@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.4: La ficha, sin parpadeo
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- Al abrir una suscripción, su logo, su nombre, el importe y el botón ya no desaparecen: se mueven hasta su sitio en la ficha, y al volver hacen el camino contrario.
+- Desde un día o una fila, viaja el logo.
+
 ## 2.3: Animaciones con más calma
 
 24 de diciembre de 2026

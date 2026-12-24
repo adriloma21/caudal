@@ -50,7 +50,7 @@ La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada 
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
 Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
-release (`node scripts/notas.mjs 2.3`). Un test falla si faltan.
+release (`node scripts/notas.mjs 2.4`). Un test falla si faltan.
 
 ## No pierdas la firma
 
