@@ -2,7 +2,13 @@ package com.suscripciones.calendario.patrimonio
 
 import com.suscripciones.calendario.cobros.Cambios
 import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlin.math.exp
 
 /** Un precio ya en euros. `aMano`: lo escribió la persona. */
 data class EnEuros(val precio: BigDecimal, val dia: LocalDate, val aMano: Boolean)
@@ -47,8 +53,159 @@ data class Venta(val activo: Activo, val dia: LocalDate, val cantidad: BigDecima
 data class Dia(val dia: LocalDate, val valor: Long, val puesto: Long)
 enum class Plazo(val nombre: String, val meses: Long?) { MES("1 mes", 1), MEDIO("6 meses", 6), ANO("1 año", 12), TODO("Todo", null) }
 
-fun posicionDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Posicion = TODO()
-fun resumenDe(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Resumen = TODO()
-/** Para la gráfica. Vacía si no hay con qué dibujarla. `activo`: solo ese. */
-fun evolucion(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate, plazo: Plazo, activo: String? = null): List<Dia> = TODO()
-fun ventasDe(p: Patrimonio, ano: Int): List<Venta> = TODO()
+private val PRECISION = MathContext.DECIMAL128
+/** Un tope para que una cantidad disparatada no dé la vuelta a un Long, ni sumando muchas. */
+private val TOPE = BigDecimal(1_000_000_000_000_000)
+internal fun enCentimos(euros: BigDecimal): Long = euros.movePointRight(2).setScale(0, RoundingMode.HALF_UP).max(-TOPE).min(TOPE).toLong()
+internal fun enEuros(centimos: Long): BigDecimal = BigDecimal.valueOf(centimos, 2)
+private fun BigDecimal.entre(n: BigDecimal) = divide(n, PRECISION)
+
+/** Por día; el mismo día, antes lo comprado que lo vendido y luego como se apuntaron. */
+internal fun enOrden(ops: List<Operacion>) = ops.sortedWith(compareBy({ it.dia }, { it.tipo == Movimiento.VENTA }))
+
+/** Lo que se cobró o se pagó por una operación, con su comisión. */
+private val Operacion.importe: BigDecimal get() = cantidad * precio + if (tipo == Movimiento.COMPRA) enEuros(comision) else -enEuros(comision)
+
+private class Lote(val cantidad: BigDecimal, val coste: BigDecimal) {
+    var queda = cantidad
+    // se multiplica antes de dividir: un lote entero cuesta justo lo que costó, sin decimales perdidos
+    fun coste(parte: BigDecimal): BigDecimal = if (parte.compareTo(cantidad) == 0) coste else (coste * parte).entre(cantidad)
+}
+private class Vendida(val op: Operacion, val coste: BigDecimal) { val cobrado get() = op.importe }
+/** Lo que se tenía después de una operación. */
+private class Foto(val dia: LocalDate, val cantidad: BigDecimal, val puesto: BigDecimal, val precio: BigDecimal)
+
+/** Las operaciones una detrás de otra, vendiendo primero lo más antiguo. */
+private class Historia(a: Activo) {
+    val ops = enOrden(a.operaciones.filter { it.cantidad.signum() > 0 })
+    val ventas = mutableListOf<Vendida>(); val fotos = mutableListOf<Foto>()
+    var cantidad: BigDecimal = BigDecimal.ZERO; var puesto: BigDecimal = BigDecimal.ZERO
+    init {
+        val lotes = ArrayDeque<Lote>(); var enteros = BigDecimal.ZERO // lo que costaron los lotes a los que les queda algo
+        for (o in ops) {
+            if (o.tipo == Movimiento.COMPRA) { lotes += Lote(o.cantidad, o.importe); enteros += o.importe; cantidad += o.cantidad }
+            else {
+                // el formulario no deja vender de más; si aun así llegara, lo que sobra se cuenta sin coste
+                var falta = o.cantidad; var coste = BigDecimal.ZERO
+                while (falta.signum() > 0 && lotes.isNotEmpty()) {
+                    val l = lotes.first(); val parte = falta.min(l.queda)
+                    coste += l.coste(parte); falta -= parte; l.queda -= parte; cantidad -= parte
+                    if (l.queda.signum() == 0) { lotes.removeFirst(); enteros -= l.coste }
+                }
+                ventas += Vendida(o, coste)
+            }
+            // solo el primer lote puede estar empezado
+            puesto = lotes.firstOrNull()?.let { enteros - it.coste + it.coste(it.queda) } ?: BigDecimal.ZERO
+            fotos += Foto(o.dia, cantidad, puesto, o.precio)
+        }
+    }
+}
+
+/** Algunas bolsas cotizan en la centésima parte de su moneda: 100 «GBp» son una libra. */
+private val CENTESIMAS = mapOf("GBp" to "GBP", "GBX" to "GBP", "ZAc" to "ZAR", "ILA" to "ILS")
+/** Lo que hay que dividir para pasar de esa moneda a euros; null si no se sabe el cambio. */
+private fun divisor(divisa: String, cambios: Cambios?): BigDecimal? {
+    val entera = CENTESIMAS[divisa]
+    val cambio = if (divisa == "EUR") BigDecimal.ONE else cambios?.porEuro?.get(entera ?: divisa)?.takeIf { it.isFinite() && it > 0 }?.let { BigDecimal.valueOf(it) }
+    return if (entera != null) cambio?.movePointRight(2) else cambio
+}
+private fun aEuros(precio: BigDecimal, divisor: BigDecimal) = if (divisor.compareTo(BigDecimal.ONE) == 0) precio else precio.entre(divisor)
+
+/** El precio de ahora y el del cierre anterior, en euros. */
+private fun precioDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Pair<EnEuros, BigDecimal?>? {
+    val c = a.clave?.let { mercado.cotizaciones[it] }?.takeIf { it.precio.signum() > 0 }; val d = c?.let { divisor(it.divisa, cambios) }
+    if (c == null || d == null) return a.aMano?.let { EnEuros(it.precio, it.dia, true) to null }
+    val dia = Instant.ofEpochMilli(c.momento).atZone(ZoneId.systemDefault()).toLocalDate()
+    return EnEuros(aEuros(c.precio, d), minOf(dia, hoy), false) to c.anterior?.takeIf { it.signum() > 0 }?.let { aEuros(it, d) }
+}
+/** Con un fin de semana largo el último cierre es de hace cuatro días; más atrás ya no es el cambio de «hoy». */
+private const val DIAS_DE_HOY = 4L
+
+private class Flujo(val dia: LocalDate, val euros: Double)
+/** `valor`: lo que se sacaría hoy por lo que queda. */
+private fun flujosDe(a: Activo, valor: Long?, hoy: LocalDate): List<Flujo> =
+    a.operaciones.map { Flujo(it.dia, it.importe.toDouble() * if (it.tipo == Movimiento.COMPRA) -1 else 1) } + listOfNotNull(valor?.takeIf { it > 0 }?.let { Flujo(hoy, it / 100.0) })
+
+/** El tanto anual con el que todo lo que entró y salió queda a cero. Con menos de un año entre lo primero y lo último saldría un disparate. */
+private fun tir(flujos: List<Flujo>): Double? {
+    val primero = flujos.minOfOrNull { it.dia } ?: return null
+    if (ChronoUnit.DAYS.between(primero, flujos.maxOf { it.dia }) < 365) return null
+    // se busca x = ln(1 + tanto): así el tanto nunca baja de -100 %
+    val anos = DoubleArray(flujos.size) { ChronoUnit.DAYS.between(primero, flujos[it].dia) / 365.0 }
+    fun neto(x: Double): Double { var s = 0.0; for (i in anos.indices) s += flujos[i].euros * exp(-x * anos[i]); return s }
+    val cero = neto(0.0); if (!cero.isFinite()) return null; if (cero == 0.0) return 0.0
+    // si sobra dinero el tanto es positivo y si falta, negativo: se aleja del cero hasta que cambia de signo, con un límite
+    var cerca = 0.0; var lejos = if (cero > 0) 0.1 else -0.1
+    while (true) {
+        val v = neto(lejos); if (!v.isFinite()) return null
+        if (v == 0.0 || (v > 0) != (cero > 0)) break
+        cerca = lejos; lejos *= 1.5; if (lejos > 9 || lejos < -9) return null
+    }
+    repeat(80) { val medio = (cerca + lejos) / 2; if ((neto(medio) > 0) == (cero > 0)) cerca = medio else lejos = medio }
+    return (exp((cerca + lejos) / 2) - 1).takeIf { it.isFinite() }
+}
+
+fun posicionDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Posicion {
+    val h = Historia(a); val cerrada = h.cantidad.signum() == 0; val puesto = enCentimos(h.puesto)
+    val (precio, anterior) = precioDe(a, mercado, cambios, hoy) ?: (null to null)
+    val valor = if (cerrada) 0L else precio?.let { enCentimos(h.cantidad * it.precio) }; val ganancia = valor?.let { it - puesto }
+    return Posicion(
+        a, h.cantidad, if (cerrada) null else h.puesto.entre(h.cantidad), puesto, precio, valor,
+        ganancia, ganancia?.takeIf { puesto > 0 }?.let { it.toDouble() / puesto },
+        hoy = if (cerrada || precio == null || anterior == null || ChronoUnit.DAYS.between(precio.dia, hoy) > DIAS_DE_HOY) null else enCentimos(h.cantidad * (precio.precio - anterior)),
+        realizado = enCentimos(h.ventas.fold(BigDecimal.ZERO) { s, v -> s + v.cobrado - v.coste }),
+        comisiones = a.operaciones.sumOf { it.comision }, primera = h.ops.firstOrNull()?.dia,
+        alAno = if (valor == null) null else tir(flujosDe(a, valor, hoy)),
+    )
+}
+
+fun resumenDe(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Resumen {
+    val todas = p.activos.map { posicionDe(it, mercado, cambios, hoy) }; val (cerradas, quedan) = todas.partition { it.cerrada }
+    val abiertas = quedan.sortedByDescending { it.valor ?: -1 }; val (con, sin) = abiertas.partition { it.valor != null }
+    val valor = con.sumOf { it.valor!! }; val puesto = con.sumOf { it.puesto }
+    return Resumen(
+        abiertas, cerradas.sortedByDescending { c -> c.activo.operaciones.maxOfOrNull { it.dia } ?: LocalDate.MIN },
+        valor, puesto, valor - puesto, if (puesto > 0) (valor - puesto).toDouble() / puesto else null, con.mapNotNull { it.hoy }.takeIf { it.isNotEmpty() }?.sum(),
+        todas.sumOf { it.realizado }, todas.sumOf { it.comisiones },
+        // sin saber lo que vale hoy, lo que se pagó por ella parecería perdido
+        alAno = tir(todas.filter { it.valor != null }.flatMap { flujosDe(it.activo, it.valor, hoy) }),
+        reparto = if (valor <= 0) emptyList() else con.groupBy { it.activo.clase }.map { (clase, l) -> l.sumOf { it.valor!! }.let { Parte(clase, it, it.toDouble() / valor) } }.filter { it.valor > 0 }.sortedByDescending { it.valor },
+        sinPrecio = sin, precioMasViejo = con.minOfOrNull { it.precio!!.dia },
+    )
+}
+
+private const val PUNTOS = 120
+/**
+ * Para la gráfica. Vacía si no hay con qué dibujarla. `activo`: solo ese.
+ * No hay histórico de cambios: los precios pasados en otra moneda se pasan a euros con el cambio de ahora.
+ */
+fun evolucion(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate, plazo: Plazo, activo: String? = null): List<Dia> {
+    val r = resumenDe(Patrimonio(p.activos.filter { activo == null || it.id == activo }), mercado, cambios, hoy)
+    // las que no tienen precio tampoco cuentan en el resumen: si contaran aquí, la gráfica caería de golpe al final
+    val lineas = (r.abiertas + r.cerradas).filter { it.valor != null }.map { Linea(it.activo, mercado, cambios) }
+    val primera = lineas.mapNotNull { it.fotos.firstOrNull()?.dia }.minOrNull() ?: return emptyList()
+    val desde = maxOf(primera, plazo.meses?.let { hoy.minusMonths(it) } ?: primera); val dias = ChronoUnit.DAYS.between(desde, hoy)
+    if (dias < 1) return emptyList()
+    val tramos = minOf(dias, PUNTOS - 1L)
+    val pasados = (0 until tramos).map { i -> desde.plusDays(i * dias / tramos).let { d -> Dia(d, lineas.sumOf { it.valor(d) }, lineas.sumOf { it.puesto(d) }) } }
+    return (pasados + Dia(hoy, r.valor, r.puesto)).takeIf { l -> l.any { it.valor > 0 } } ?: emptyList()
+}
+/** Lo que se ha tenido de una inversión y a cuánto estaba cada día. */
+private class Linea(a: Activo, mercado: Mercado, cambios: Cambios?) {
+    val fotos = Historia(a).fotos
+    private val serie = a.clave?.let { mercado.series[it] }; private val divisor = serie?.let { divisor(it.divisa, cambios) }
+    private val puntos = if (serie == null || divisor == null) emptyList() else serie.puntos; private val aMano = a.aMano
+    private fun foto(d: LocalDate) = fotos.lastOrNull { it.dia <= d }
+    fun puesto(d: LocalDate): Long = foto(d)?.let { enCentimos(it.puesto) } ?: 0
+    fun valor(d: LocalDate): Long {
+        val f = foto(d)?.takeIf { it.cantidad.signum() > 0 } ?: return 0
+        // sin serie, lo último que se sabe: lo que se pagó o lo que se escribió a mano
+        val precio = ultimo(d)?.let { aEuros(it.precio, divisor!!) } ?: aMano?.takeIf { puntos.isEmpty() && it.dia <= d && it.dia >= f.dia }?.precio ?: f.precio
+        return enCentimos(f.cantidad * precio)
+    }
+    private fun ultimo(d: LocalDate): Punto? { val i = puntos.binarySearchBy(d) { it.dia }; return puntos.getOrNull(if (i >= 0) i else -i - 2) }
+}
+
+fun ventasDe(p: Patrimonio, ano: Int): List<Venta> = p.activos.flatMap { a ->
+    Historia(a).ventas.filter { it.op.dia.year == ano }.map { Venta(a, it.op.dia, it.op.cantidad, enCentimos(it.cobrado), enCentimos(it.coste)) }
+}.sortedBy { it.dia }
