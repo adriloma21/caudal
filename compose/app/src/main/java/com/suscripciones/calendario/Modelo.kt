@@ -3,6 +3,7 @@ package com.suscripciones.calendario
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,9 @@ import com.suscripciones.calendario.datos.consultarCambios
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.datos.CajaDelMovil
 import com.suscripciones.calendario.datos.Datos
+import com.suscripciones.calendario.fuera.Avisador
+import com.suscripciones.calendario.fuera.Permiso
+import com.suscripciones.calendario.fuera.Toque
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -44,22 +48,33 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** El último cambio de moneda que se sabe, y si el último intento de preguntarlo falló. */
     var cambios by mutableStateOf(almacen.cambios); private set
     var sinCambios by mutableStateOf(false); private set
+    var permiso by mutableStateOf(Permiso.PREGUNTAR); private set
+    /** Hay que pedir permiso para avisar. */
+    var pedir by mutableStateOf(false)
     var cerrando by mutableStateOf(false); private set
 
     private fun empezar(): Datos {
-        if (prueba && almacen.sinEstrenar) return Datos(ejemplo(hoy))
+        if (prueba && almacen.sinEstrenar) return Datos(ejemplo(hoy)).also { almacen.guardar(it) }
         val l = almacen.leer()
         if (l.danados) problema = "Parte de los datos guardados estaba dañada y no se ha podido leer."
         return l.datos
     }
-    fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d } } } }
-    fun alVolver() { mirarFecha(); if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
+    private fun ponerFuera() = hilo.execute {
+        val app = getApplication<Application>()
+        try { Avisador.poner(app) } catch (e: RuntimeException) { Log.e("avisos", "", e); problema = "No se han podido programar los avisos." }
+        try { ChargesWidget.refrescar(app) } catch (e: RuntimeException) { Log.e("widget", "", e) }
+    }
+    fun permitir(p: Permiso) { permiso = p; ponerFuera() }
     fun cambiar(f: (Datos) -> Datos) {
         // lo que está en otra moneda se pone al día con el último cambio que se sepa
         val nuevos = f(datos).let { d -> cambios?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
         if (nuevos == datos) return
         datos = nuevos
         hilo.execute { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
+        ponerFuera()
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
@@ -93,6 +108,16 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (f.sub == null) cambiar { it.copy(subs = it.subs + crear(UUID.randomUUID().toString(), b)) }
         else cambiarSub(f.sub.id) { if (f.renueva) renovar(it, b) else editar(it, b, hoy) }
         cerrar()
+        if (!f.renueva && b.aviso != null && permiso == Permiso.PREGUNTAR) pedir = true
+    }
+
+    /** Se ha tocado un aviso, su botón «Pagado» o un cobro del widget. */
+    fun atender(t: Toque) {
+        if (t.pagado != null) Avisador.quitar(getApplication(), t.pagado)
+        if (datos.subs.none { it.id == t.sub }) return
+        mirarFecha()
+        if (t.pagado != null) cambiarSub(t.sub) { saldar(it, t.dia, hoy) }
+        abrir(Abierta.Detalle(t.sub, t.dia))
     }
 
     fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }
