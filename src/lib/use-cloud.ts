@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { registerPlugin } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { CloudError, decide, drive, linked, pack, readLink, type Copy, type Link, type Reason } from "./cloud";
+import { CloudError, decide, drive, linked, pack, readLink, type Copy, type Link, type Reason, type Version } from "./cloud";
 import { onResume } from "./device";
 import type { Sub } from "./subs";
 
@@ -24,6 +24,9 @@ export interface Cloud {
   /** Ya se ha comparado con Drive, o no hay cuenta: se puede cambiar algo sin que choque con otro móvil. */
   settled: boolean;
   connect(): void; sync(): void; keep(which: "drive" | "phone"): void; disconnect(): void;
+  versions(): Promise<Version[]>; open(v: Version): Promise<Sub[]>;
+  /** Pone aquí y en Drive las suscripciones de una versión anterior. false si no se ha llegado a cambiar nada. */
+  restore(subs: Sub[]): Promise<boolean>;
 }
 
 export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Promise<void>): Cloud {
@@ -58,7 +61,7 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Prom
     if (now.current.subs !== here) { again.current = true; return; }
     const what = decide(remote, here, start);
     setClash(what === "ask" ? remote : null);
-    if (what === "push") await remember(linked(start.email, await cloud.write(remote?.file ?? null, here)));
+    if (what === "push") await remember(linked(start.email, await cloud.write(remote, here)));
     else if (what === "pull") await pull(start.email, remote!);
     else if (what === "same" && start.stamp !== remote!.stamp) await remember(linked(start.email, remote!));
   };
@@ -96,10 +99,27 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Prom
       const cloud = quiet(l.email), remote = await cloud.read();
       // la copia ha vuelto a cambiar mientras se decidía: se pregunta otra vez con la nueva
       if (remote && remote.stamp !== clash.stamp) { setClash(remote); return; }
-      if (which === "drive" && remote) await pull(l.email, remote);
-      else await remember(linked(l.email, await cloud.write(remote?.file ?? null, here)));
+      if (which === "drive" && remote) { await cloud.archive(here); await pull(l.email, remote); }
+      else await remember(linked(l.email, await cloud.write(remote, here)));
       setClash(null);
     }),
+    versions: () => (now.current.link ? quiet(now.current.link.email).versions() : Promise.resolve([])),
+    open: async (v) => (await quiet(now.current.link!.email).open(v.file)).subs,
+    restore: async (old) => {
+      let ok = false;
+      await run(async () => {
+        const { link: l, subs: here } = now.current;
+        if (!l || !here) return;
+        const cloud = quiet(l.email), remote = await cloud.read();
+        // lo de aquí que aún no estuviera en Drive también se aparta
+        if (!remote || pack(remote.subs) !== pack(here)) await cloud.archive(here);
+        await now.current.replace(old);
+        ok = true;
+        await remember(linked(l.email, await cloud.write(remote, old)));
+        setClash(null);
+      });
+      return ok;
+    },
     disconnect: () => { setClash(null); setProblem(null); void remember(null); },
   };
 }
