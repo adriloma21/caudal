@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { copyText } from "@/lib/device";
 import { parseLink, searchLink } from "@/lib/link";
 import { CirclePause, CirclePlay, CircleX, ExternalLink, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { addDays, show } from "@/components/curve/payment-calendar/dates";
@@ -11,7 +12,7 @@ const STATUS = { paid: "Pagado", due: "Pendiente", failed: "Falló", ends: "Cadu
 export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUnmark, onDelete }: { sub: Sub; day?: string; today: string; onEdit: () => void; onRenew: () => void; onState: (s: State) => void; onMark: (day: string, mark: "paid" | "failed") => void; onUnmark: (day: string) => void; onDelete: () => void }) {
   const [sure, setSure] = useState(false), [copied, setCopied] = useState("");
   const link = sub.link ? parseLink(sub.link) : null;
-  const copy = () => void navigator.clipboard.writeText(sub.account!).then(() => setCopied("Copiado"), () => setCopied("No se ha podido"));
+  const copy = () => void copyText(sub.account!).then(() => setCopied("Copiado"), () => setCopied("No se ha podido"));
   const term = termOf(sub), state = stateOf(sub), next = nextCharge(sub, today), end = expiryOf(sub), trial = inTrial(sub, today);
   const past = chargesIn(sub, sub.terms[0]!.from, today, today).reverse();
   const chosen = day ? chargesIn(sub, day, day, today)[0] : undefined, list = past.filter((c) => c.key !== chosen?.key).slice(0, 12);
