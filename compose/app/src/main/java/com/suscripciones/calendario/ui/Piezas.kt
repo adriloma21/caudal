@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -40,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-val CONTROL = RoundedCornerShape(18.dp)
+val CONTROL = RoundedCornerShape(14.dp)
 
 @Composable
 fun estiloDe(tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Archivo, alinear: TextAlign = TextAlign.Unspecified, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f) =
@@ -68,12 +67,12 @@ fun Modifier.tocable(etiqueta: String? = null, rol: Role = Role.Button, puede: B
 /** Botón pequeño y redondeado. */
 @Composable
 fun Boton(texto: String, modifier: Modifier = Modifier, fondo: Color = LocalPaleta.current.superficie, tinta: Color = LocalPaleta.current.texto, puede: Boolean = true, alTocar: () -> Unit) =
-    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CircleShape).background(fondo).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center) { Texto(texto, tamano = 14.sp, color = tinta, lineas = 1) }
+    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CONTROL).background(fondo).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center) { Texto(texto, tamano = 14.sp, color = tinta, peso = 600, lineas = 1) }
 
 /** El botón grande que cierra una pantalla. */
 @Composable
 fun Principal(texto: String, modifier: Modifier = Modifier, puede: Boolean = true, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
-    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CircleShape).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 500) }
+    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CONTROL).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 700) }
 }
 @Composable
 fun Problema(texto: String, alTocar: (() -> Unit)? = null) = LocalPaleta.current.let { color -> Texto(texto, Modifier.fillMaxWidth().then(if (alTocar != null) Modifier.tocable(alTocar = alTocar) else Modifier).clip(CONTROL).background(lerp(color.tarjeta, color.mal, .14f)).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, 14.sp) }
