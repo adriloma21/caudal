@@ -195,3 +195,4 @@ textarea::placeholder { color: var(--text-secondary); opacity: 1; }
 .lock > .main { margin-top: var(--space-6); }
 [data-shut] :is(main, .dock, .sheet, .sheet *) { visibility: hidden !important; }
 section > .chips + p { margin-top: var(--space-3); }
+section > .chips ~ .error + p { margin-top: var(--space-2); }
