@@ -3,8 +3,10 @@ package com.suscripciones.calendario.cobros
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAccessor
 import java.time.temporal.TemporalAdjusters
@@ -26,6 +28,7 @@ private fun cifra(centimos: Long): String {
 
 private fun formato(patron: String) = DateTimeFormatter.ofPattern(patron, ES)
 private val MES = formato("LLLL"); private val DIA_MES = formato("d 'de' MMMM"); private val CORTO = formato("d MMM")
+private val COMPLETA = formato("d 'de' MMMM 'de' yyyy"); private val CUANDO = formato("d 'de' MMMM 'a las' HH:mm")
 private val FILA = formato("EEE, d MMM"); private val LARGO = formato("EEEE, d 'de' MMMM"); private val SEMANA = formato("EEE")
 
 fun nombreMes(mes: TemporalAccessor): String = MES.format(mes)
@@ -33,6 +36,9 @@ fun diaYMes(dia: LocalDate): String = DIA_MES.format(dia)
 fun diaCorto(dia: LocalDate): String = CORTO.format(dia)
 fun diaFila(dia: LocalDate): String = FILA.format(dia)
 fun diaLargo(dia: LocalDate): String = LARGO.format(dia)
+fun fechaCompleta(dia: LocalDate): String = COMPLETA.format(dia)
+/** "24 de diciembre a las 10:05", en la hora de aquí. */
+fun cuando(momento: String): String = runCatching { CUANDO.format(Instant.parse(momento).atZone(ZoneId.systemDefault())) }.getOrDefault(momento)
 fun diaSemana(dia: LocalDate): String = SEMANA.format(dia)
 
 /** Las semanas, de lunes a domingo, que enseña la hoja de un mes. */

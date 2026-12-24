@@ -3,7 +3,7 @@
 // - Iconos.kt: los dibujos de línea.
 // - casos.json: miles de cobros calculados por la app web, para comprobar que Kotlin da exactamente lo mismo.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -34,7 +34,7 @@ const S = await lib("subs"), { monthCharges, money } = S, B = await lib("budget"
 const { addDays, addMonths, weeksOf } = await vite.ssrLoadModule("/src/components/curve/payment-calendar/dates.ts");
 const { Stats } = await vite.ssrLoadModule("/src/screens/stats.tsx"), { Budget } = await vite.ssrLoadModule("/src/screens/budget.tsx");
 const { List } = await vite.ssrLoadModule("/src/screens/list.tsx"), { Detail } = await vite.ssrLoadModule("/src/screens/detail.tsx"), { GLYPHS } = await vite.ssrLoadModule("/src/ui/tile.tsx"), { Form } = await vite.ssrLoadModule("/src/screens/form.tsx");
-const X = await lib("export"), Z = await lib("xlsx");
+const X = await lib("export"), Z = await lib("xlsx"), V = await lib("notes"), K = await vite.ssrLoadModule("/src/screens/backup.tsx");
 await vite.close();
 const here = new URL("./app/src/", import.meta.url), argb = (hex) => { const h = hex.slice(1); return `0xFF${(h.length === 3 ? [...h].map((c) => c + c).join("") : h).toUpperCase()}`; };
 
@@ -63,7 +63,8 @@ val DIBUJOS = listOf(${Object.entries(GLYPHS).map(([k, g]) => `${JSON.stringify(
 // los dibujos de las suscripciones llevan el nombre con el que se guardan; los de las pantallas, el suyo en español
 const FILES = { dumbbell: "dumbbell", tv: "tv", music: "music", cloud: "cloud", game: "gamepad-2", wifi: "wifi", phone: "smartphone", bolt: "zap", home: "house", shield: "shield-check", car: "car", book: "book-open", health: "heart-pulse", news: "newspaper", study: "graduation-cap", pet: "paw-print", card: "credit-card",
   calendario: "calendar-days", lista: "list", ajustes: "sliders-horizontal", mas: "plus", cerrar: "x", editar: "pencil", renovar: "rotate-cw", pausar: "circle-pause", reactivar: "circle-play", baja: "circle-x", fuera: "external-link", borrar: "trash-2", barras: "chart-column", seguir: "chevron-right",
-  buscar: "search", desplegar: "chevron-down", volver: "chevron-left", antes: "chevrons-left", despues: "chevrons-right", elegido: "check", candado: "lock-keyhole" };
+  buscar: "search", desplegar: "chevron-down", volver: "chevron-left", antes: "chevrons-left", despues: "chevrons-right", elegido: "check", candado: "lock-keyhole",
+  anadido: "circle-plus", mejorado: "circle-arrow-up", eliminado: "circle-minus" };
 const missing = Object.keys(GLYPHS).filter((k) => !FILES[k]);
 if (missing.length) throw new Error(`faltan dibujos: ${missing}`);
 const arc = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
@@ -189,6 +190,15 @@ writeFileSync(new URL("test/resources/estadisticas.json", here), JSON.stringify(
 const inside = (zip) => { const v = new DataView(zip.buffer), out = {}; for (let p = 0; v.getUint32(p, true) === 0x04034b50;) { const size = v.getUint32(p + 18, true), n = v.getUint16(p + 26, true), at = p + 30 + n; out[new TextDecoder().decode(zip.subarray(p + 30, at))] = createHash("sha256").update(zip.subarray(at, at + size)).digest("hex"); p = at + size; } return out; };
 const odd = { ...groups[0].subs[0], id: "raro", name: 'Ñandú & <Cía> "1" 😀', account: "=1+1", note: "uno\ndos\u0001 tres\tcuatro" };
 writeFileSync(new URL("test/resources/excel.json", here), JSON.stringify([...groups.map((g) => g.subs), [odd], []].map((subs, i) => ({ ...(i < groups.length ? { group: i } : { subs }), files: inside(Z.workbook(X.sheetsOf(subs, today))) }))));
+// las notas de versión: primero las alphas, que están en ALPHAS.md, y detrás las de la app web
+const alphas = readFileSync(new URL("./ALPHAS.md", import.meta.url), "utf8").replace(/\r/g, "").split(/^## /m).slice(1).map((t) => {
+  const [head, ...parts] = t.split(/^### /m), [version, title] = head.trim().split(": ");
+  return { version, title, ...Object.fromEntries(parts.map((p) => { const [name, ...lines] = p.trim().split("\n").filter(Boolean); return [V.KINDS.find(([, label]) => label === name)[0], lines.map((l) => l.replace(/^- /, ""))]; })) };
+});
+mkdirSync(new URL("main/assets/", here), { recursive: true });
+writeFileSync(new URL("main/assets/notas.json", here), JSON.stringify([...alphas, ...V.NOTES], null, 1));
+const moments = ["2026-12-24T09:05:00.000Z", "2026-01-01T00:00:00.000Z", "2026-07-31T22:30:59.999Z"];
+writeFileSync(new URL("test/resources/notas.json", here), JSON.stringify({ moments: moments.map((t) => [t, K.when(t)]), days: V.NOTES.map((n) => [n.day, V.longDate(n.day)]) }));
 console.log(stats.length, "estadísticas,", stats.filter((s) => s.bars.length).length, "con barras");
 console.log(forms.length, "formularios,", forms.filter((f) => f.saved).length, "se guardan");
 console.log(groups.flatMap((g) => g.subs).length, "suscripciones completas,", groups.flatMap((g) => g.reminders).length, "avisos");
