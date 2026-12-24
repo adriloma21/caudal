@@ -123,6 +123,7 @@ main section > p + button { margin-top: var(--space-3); }
 main .small { background: var(--foreground); color: var(--background); }
 @media (max-width: 350px) { nav button { min-width: 4.6rem; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet::backdrop { animation: none; } .sheet[data-closing] { transition: none; } }
+main .field + p { margin-top: var(--space-3); }
 .field input[type="date"], .field input[type="time"] { flex: none; width: auto; margin-left: auto; }
 .sheet:focus, .sheet:focus-visible { outline: none !important; }
 button.problem { width: 100%; border: 0; text-align: start; }
