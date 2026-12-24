@@ -2,6 +2,14 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.1: El último valor de tus fondos
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- Los fondos usan el último valor publicado. Antes podían ir un día por detrás, y lo que valían no cuadraba con tu banco.
+
 ## 3.0: Caudal, ahora con tu patrimonio
 
 24 de diciembre de 2026
