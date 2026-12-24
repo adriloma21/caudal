@@ -75,6 +75,7 @@ import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
+import com.suscripciones.calendario.pantallas.ContrasenaDeCopias
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Lista
 import com.suscripciones.calendario.pantallas.Notas
@@ -116,7 +117,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun App(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    LaunchedEffect(m.datos.bloqueo, m.privado) { movil.ocultar(m.datos.bloqueo || m.privado) }
+    val secreto = m.datos.bloqueo || m.privado || Abierta.Contrasena in m.pila
+    LaunchedEffect(secreto) { movil.ocultar(secreto) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     LaunchedEffect(m.enPatrimonio, m.privado, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.privado && m.cerrada) m.preguntarSiHaceFalta(movil) }
     LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }
@@ -152,6 +154,8 @@ fun App(m: Modelo, movil: Movil) {
                             if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
                                 if (m.nube.choque != null) Problema("La copia de Drive no coincide con este móvil. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.pestana = Pestana.AJUSTES }
+                                else if (m.nube.problema == Motivo.CIFRADA) Problema("La copia en Drive está parada. Falta su contraseña.") { m.pestana = Pestana.AJUSTES }
+                                else if (m.nube.problema == Motivo.DESCIFRADA) Problema("La copia en Drive está parada, porque ahora está sin cifrar. Elige qué hacer.") { m.pestana = Pestana.AJUSTES }
                             }
                             when (m.pestana) {
                                 Pestana.CALENDARIO -> {
@@ -190,7 +194,7 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>, cerrando: 
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de las copias"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
     if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
@@ -203,6 +207,7 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>, cerrando: 
         } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
         else if (que == Abierta.Versiones) m.historial?.let { Versiones(it, subs, m.nube.ocupada, m::cerrar) }
+        else if (que == Abierta.Contrasena) ContrasenaDeCopias(m.nube, m::cerrar)
         else if (que == Abierta.Notas) Notas(m.notas, m.version)
     }
 }

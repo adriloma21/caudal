@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.datos.FalloNube
 import com.suscripciones.calendario.datos.Motivo
+import com.suscripciones.calendario.patrimonio.ConContrasena
 import com.suscripciones.calendario.patrimonio.Contrasena
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.ui.Boton
@@ -60,15 +61,28 @@ internal suspend fun probar(ilegible: String = Motivo.ILEGIBLE.texto, f: suspend
 
 private enum class Paso { MIRANDO, PRIMERA, ABRIR, CAMBIAR }
 
-/** Poner la contraseña de la copia por primera vez, abrir la que ya hay o cambiarla. */
+/** Lo que se explica en cada paso. `olvido`: qué se pierde al borrar la copia que no se puede abrir. */
+internal class TextosContrasena(val primera: String, val abrir: String, val cambiar: String, val olvido: String)
+
 @Composable
 internal fun PonerContrasena(m: Mesa) {
-    val n = m.nube; val ambito = rememberCoroutineScope()
+    if (m.cuenta == null) return Suave("Conecta antes tu cuenta de Google en Ajustes.", tamano = 16.sp)
+    PonerContrasena(m.nube, TextosContrasena(
+        "Con ella se cifra tu patrimonio antes de subirlo a tu Drive. Te la pedirá al recuperarlo en otro móvil.",
+        "En tu Drive ya hay una copia de tu patrimonio. Escribe la contraseña que le pusiste.",
+        "La copia se volverá a cifrar con la nueva. En tus otros móviles te la pedirá.",
+        "Sin la contraseña nadie puede abrir esa copia. Si la borras, se perderá para siempre con sus versiones anteriores y podrás empezar otra. Lo de este móvil no se toca.",
+    ), m::cerrar)
+}
+
+/** Poner la contraseña de una copia por primera vez, abrir la que ya hay o cambiarla. */
+@Composable
+internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerrar: () -> Unit) {
+    val ambito = rememberCoroutineScope()
     // con `remember` y no `rememberSaveable`: Android guardaría la contraseña fuera de la app
     val una = remember { TextFieldState() }; val otra = remember { TextFieldState() }; var ver by remember { mutableStateOf(false) }
     var trabajando by remember { mutableStateOf(false) }; var hecho by remember { mutableStateOf(false) }; var probado by remember { mutableStateOf(false) }
     var fallo by remember { mutableStateOf<String?>(null) }; var olvido by remember { mutableStateOf(false) }
-    if (m.cuenta == null) return Suave("Conecta antes tu cuenta de Google en Ajustes.", tamano = 16.sp)
     // al acertar cambia lo que hay puesto, pero esta hoja sigue igual mientras baja
     val ultimo = remember { arrayOf(Paso.MIRANDO) }
     val paso = if (trabajando || hecho) ultimo[0] else (if (n.puesta) Paso.CAMBIAR else when (n.hayEnDrive) { null -> Paso.MIRANDO; true -> Paso.ABRIR; false -> Paso.PRIMERA }).also { ultimo[0] = it }
@@ -87,7 +101,7 @@ internal fun PonerContrasena(m: Mesa) {
         val clave = una.text.toString()
         hacer {
             when (if (paso == Paso.CAMBIAR) n.cambiar(clave) else n.poner(clave)) {
-                Contrasena.BIEN -> { hecho = true; una.clearText(); otra.clearText(); m.cerrar(); null }
+                Contrasena.BIEN -> { hecho = true; una.clearText(); otra.clearText(); alCerrar(); null }
                 Contrasena.CORTA -> "Es demasiado corta. Usa al menos 10 caracteres."
                 Contrasena.NO_ES -> "Esa contraseña no abre la copia de tu Drive."
             }
@@ -95,9 +109,9 @@ internal fun PonerContrasena(m: Mesa) {
     }
 
     Suave(when (paso) {
-        Paso.ABRIR -> "En tu Drive ya hay una copia de tu patrimonio. Escribe la contraseña que le pusiste."
-        Paso.CAMBIAR -> "La copia se volverá a cifrar con la nueva. En tus otros móviles te la pedirá."
-        else -> "Con ella se cifra tu patrimonio antes de subirlo a tu Drive. Te la pedirá al recuperarlo en otro móvil."
+        Paso.ABRIR -> textos.abrir
+        Paso.CAMBIAR -> textos.cambiar
+        else -> textos.primera
     }, tamano = 16.sp)
     if (nueva) Aviso()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +127,7 @@ internal fun PonerContrasena(m: Mesa) {
     Fallo(fallo)
     Principal(if (trabajando) "Espera…" else when (paso) { Paso.ABRIR -> "Abrir la copia"; Paso.CAMBIAR -> "Cambiar contraseña"; else -> "Poner contraseña" }, Modifier.fillMaxWidth(), puede = !trabajando, alTocar = ::guardar)
     if (paso == Paso.ABRIR) {
-        if (olvido) Confirmar("Sin la contraseña nadie puede abrir esa copia. Si la borras, se perderá para siempre con sus versiones anteriores y podrás empezar otra. Lo de este móvil no se toca.", "Borrar la copia", puede = !trabajando, alNo = { olvido = false }) {
+        if (olvido) Confirmar(textos.olvido, "Borrar la copia", puede = !trabajando, alNo = { olvido = false }) {
             hacer { if (n.borrarDeDrive()) { olvido = false; probado = false; una.clearText(); null } else "No se ha podido borrar. Inténtalo de nuevo." }
         } else Enlace("He olvidado la contraseña", puede = !trabajando) { olvido = true }
     }
