@@ -9,7 +9,7 @@ createServer(async (q, r) => {
   let sent = ""; for await (const part of q.setEncoding("utf8")) sent += part;
   const { pathname, searchParams } = new URL(q.url, "http://x"), id = pathname.split("/").at(-1);
   const json = (x) => r.setHeader("Content-Type", "application/json").end(JSON.stringify(x));
-  if (pathname === "/_ver") return json([...files].map(([k, f]) => ({ id: k, name: f.name, subs: JSON.parse(f.body).subs.map((s) => s.name) })));
+  if (pathname === "/_ver") return json([...files].map(([k, f]) => ({ id: k, name: f.name, subs: JSON.parse(f.body).subs?.map((s) => s.name), cifrado: f.name.includes("patrimonio") ? f.body : undefined })));
   if (pathname === "/_falla") { fail = Number(searchParams.get("n")); return json({ fail }); }
   if (pathname === "/_otro") {
     const f = [...files.values()].find((x) => x.name.endsWith("suscripciones.json")), c = JSON.parse(f.body);
