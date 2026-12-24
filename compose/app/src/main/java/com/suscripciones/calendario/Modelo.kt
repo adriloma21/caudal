@@ -19,17 +19,21 @@ import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.withContext
+import com.suscripciones.calendario.patrimonio.Boveda
+import com.suscripciones.calendario.patrimonio.CifradorDelMovil
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.patrimonioDeEjemplo
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 
-enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Suscripciones", "lista"), AJUSTES("Ajustes", "ajustes") }
+enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Cuotas", "lista"), PATRIMONIO("Patrimonio", "patrimonio"), AJUSTES("Ajustes", "ajustes") }
 /** Lo que hay en la hoja de abajo. */
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
@@ -38,6 +42,7 @@ sealed interface Abierta {
     data object Tope : Abierta
     data object Versiones : Abierta
     data object Notas : Abierta
+    data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
     data class Rellenar(val titulo: String) : Abierta
 }
@@ -48,7 +53,8 @@ enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 class Modelo(app: Application) : AndroidViewModel(app) {
     /** Instalada como «Prueba Compose», aparte de la app de verdad: tiene su propio almacén y empieza con datos inventados. */
     val prueba = app.packageName.endsWith(".prueba")
-    private val almacen = Almacen(CajaDelMovil(app))
+    private val caja = CajaDelMovil(app)
+    private val almacen = Almacen(caja)
     private val pantalla = Handler(Looper.getMainLooper())
     // de uno en uno y fuera de la pantalla: guardar espera al disco
     private val hilo = Executors.newSingleThreadExecutor()
@@ -76,7 +82,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         return l.datos
     }
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
-    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = hilo.execute {
         val app = getApplication<Application>()
@@ -96,6 +102,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
+    // los datos inventados nunca se mezclan con la copia de la app de verdad
+    private fun driveDe(permiso: (String?) -> String) = if (BuildConfig.DRIVE_FALSO.isEmpty()) Drive(permiso, prefijo = if (prueba) "prueba-" else "") else Drive(permiso, base = BuildConfig.DRIVE_FALSO, prefijo = if (prueba) "prueba-" else "")
     /** La copia en Google Drive. */
     val nube = Nube(object : Aqui {
         override val subs get() = datos.subs
@@ -108,8 +116,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         override fun recordar(enlace: Enlace?) { hilo.execute { almacen.enlace = enlace } }
         override fun drive(correo: String) = driveDe(Google.callado(app, correo))
         override fun driveCon(permiso: String) = driveDe { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
-        // los datos inventados nunca se mezclan con la copia de la app de verdad
-        private fun driveDe(permiso: (String?) -> String) = if (BuildConfig.DRIVE_FALSO.isEmpty()) Drive(permiso, prefijo = if (prueba) "prueba-" else "") else Drive(permiso, base = BuildConfig.DRIVE_FALSO, prefijo = if (prueba) "prueba-" else "")
         override fun alAcabar() = cambiar { it }
     }, almacen.enlace, viewModelScope, Dispatchers.IO)
     private var esperaGoogle: CompletableDeferred<String>? = null
@@ -118,7 +124,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var historial by mutableStateOf<Historial?>(null); private set
     fun verVersiones() { historial = Historial(nube, viewModelScope); abrir(Abierta.Versiones) }
     private val conexion = app.getSystemService(ConnectivityManager::class.java)
-    private val alHaberRed = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(network: Network) { pantalla.post { if (nube.problema == Motivo.SIN_RED) nube.sincronizar() } } }
+    private val alHaberRed = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(network: Network) { pantalla.post { if (nube.problema == Motivo.SIN_RED) nube.sincronizar(); patrimonio?.nube?.let { if (it.problema == Motivo.SIN_RED) it.sincronizar() } } } }
     init { try { conexion.registerDefaultNetworkCallback(alHaberRed) } catch (e: RuntimeException) { Log.e("copia", "", e) } }
 
     val version: String = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
@@ -162,6 +168,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (t.pagado != null) Avisador.quitar(getApplication(), t.pagado)
         if (datos.subs.none { it.id == t.sub }) return
         mirarFecha()
+        // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
+        if (enPatrimonio && !datos.bloqueo) salirDePatrimonio()
         if (t.pagado != null) cambiarSub(t.sub) { saldar(it, t.dia, hoy) }
         // con la app bloqueada, se abre al desbloquear
         Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
@@ -169,10 +177,44 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }
 
-    /** Con el bloqueo puesto, solo se ve la app con la puerta abierta. */
+    /** El patrimonio, una vez abierta la bóveda: se lee la primera vez que hace falta. */
+    var patrimonio by mutableStateOf<ModeloPatrimonio?>(null); private set
+    /** Hay un patrimonio guardado que este móvil no puede descifrar. */
+    var patrimonioIlegible by mutableStateOf(false); private set
+    private val boveda by lazy { Boveda(caja, CifradorDelMovil()) }; private var abriendo = false
+    fun abrirBoveda() {
+        if (patrimonio != null || abriendo) return
+        abriendo = true
+        hilo.execute {
+            if (prueba && caja.leer("wealth") == null) boveda.guardar(patrimonioDeEjemplo(hoy))
+            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
+            pantalla.post {
+                abriendo = false; if (ida) return@post
+                patrimonioIlegible = l.ilegible
+                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, viewModelScope, hilo).also { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }
+            }
+        }
+    }
+    /** Deja aparte lo que no se puede descifrar y empieza de cero, para poder traer la copia de Drive. */
+    fun empezarPatrimonio() { hilo.execute { boveda.apartar(); pantalla.post { patrimonioIlegible = false; abrirBoveda() } } }
+    private val casa = object : Casa {
+        override val hoy get() = this@Modelo.hoy; override val cambios get() = this@Modelo.cambios; override val cuenta get() = nube.enlace?.correo; override val cerrando get() = this@Modelo.cerrando
+        override fun drive() = cuenta?.let { driveDe(Google.callado(getApplication(), it)) }
+        override fun pedirCambios() = this@Modelo.pedirCambios()
+        override fun abrir(h: HojaPatrimonio) = Abierta.DePatrimonio(h).let { if ((abierta as? Abierta.DePatrimonio)?.hoja is HojaPatrimonio.Inversion) encima(it) else this@Modelo.abrir(it) }
+        override fun cerrar() = this@Modelo.cerrar()
+        override fun fallo(texto: String) { problema = texto }
+    }
+    val enPatrimonio get() = pestana == Pestana.PATRIMONIO
+    fun salirDePatrimonio() { pestana = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
+
+    /** Con el bloqueo puesto, y siempre en Patrimonio, solo se ve la app con la puerta abierta. */
     private var puerta by mutableStateOf<Puerta>(Puerta.Cerrada)
-    val tapada get() = datos.bloqueo && puerta != Puerta.Abierta
-    val cerrada get() = datos.bloqueo && puerta == Puerta.Cerrada
+    private val conLlave get() = datos.bloqueo || enPatrimonio
+    val tapada get() = conLlave && puerta != Puerta.Abierta
+    val cerrada get() = conLlave && puerta == Puerta.Cerrada
+    /** El móvil no tiene PIN ni huella: Patrimonio se abre sin preguntar, y conviene decirlo. */
+    var sinLlave by mutableStateOf(false); private set
     private var espera: Abierta? = null
     private var preguntando = false; private var preguntado = -2000L
     // el reloj que no se puede cambiar en los ajustes del móvil
@@ -184,7 +226,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun preguntarSiHaceFalta(movil: Movil) { if (cerrada && !preguntando && ahora() - preguntado > 1000) desbloquear(movil) }
     fun desbloquear(movil: Movil) {
         preguntando = true
-        movil.pedirLlave("Desbloquea Suscripciones") { preguntando = false; preguntado = ahora(); if (abre(it)) pasar(Puerta.Abierta) }
+        movil.pedirLlave(if (datos.bloqueo) "Desbloquea Caudal" else "Abre tu patrimonio") { preguntando = false; preguntado = ahora(); sinLlave = it == Respuesta.SIN_LLAVE; if (abre(it)) pasar(Puerta.Abierta) }
     }
     fun bloquear(si: Boolean) { if (si) puerta = Puerta.Abierta; cambiar { it.copy(bloqueo = si) } }
     /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */

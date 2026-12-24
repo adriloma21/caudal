@@ -15,7 +15,7 @@ android {
         // con «-Psufijo=.prueba» se instala junto a la app de verdad, con datos inventados y sin ver los suyos
         val sufijo = providers.gradleProperty("sufijo").getOrElse("")
         applicationId = "com.suscripciones.calendario$sufijo"
-        manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Prueba Compose"
+        manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Caudal (prueba)"
         minSdk = 26
         targetSdk = 37
         versionCode = 24

@@ -1,0 +1,16 @@
+package com.suscripciones.calendario.patrimonio
+
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Inversiones inventadas para la app de prueba, con productos que existen para que los precios lleguen de verdad. */
+fun patrimonioDeEjemplo(hoy: LocalDate): Patrimonio {
+    fun compra(id: String, hace: Long, cantidad: String, precio: String, comision: Long = 0) = Operacion(id, hoy.minusDays(hace), Movimiento.COMPRA, BigDecimal(cantidad), BigDecimal(precio), comision)
+    return Patrimonio(listOf(
+        Activo("e1", "Fidelity MSCI World Index EUR P Acc", Clase.FONDO, Fuente.YAHOO, "0P0001CLDK.F", "IE00BYX5NX33", operaciones = listOf(compra("e1a", 700, "120.5", "10.20"), compra("e1b", 400, "85.25", "11.85"), compra("e1c", 120, "60", "13.40"))),
+        Activo("e2", "iShares Core MSCI World UCITS ETF", Clase.ETF, Fuente.YAHOO, "IWDA.AS", "IE00B4L5Y983", "IWDA", listOf(compra("e2a", 500, "20", "102.40", 200), compra("e2b", 200, "8", "118.10", 200), Operacion("e2c", hoy.minusDays(30), Movimiento.VENTA, BigDecimal("5"), BigDecimal("129.50"), 200))),
+        Activo("e3", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin", sigla = "BTC", operaciones = listOf(compra("e3a", 300, "0.0125", "61200", 150), compra("e3b", 60, "0.01", "47800", 150))),
+        Activo("e4", "Ethereum", Clase.CRIPTO, Fuente.COINGECKO, "ethereum", sigla = "ETH", operaciones = listOf(compra("e4a", 250, "0.35", "1900", 99))),
+        Activo("e5", "Fondo del banco", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(compra("e5a", 600, "300", "10")), aMano = PrecioAMano(hoy.minusDays(9), BigDecimal("10.85"))),
+    ))
+}

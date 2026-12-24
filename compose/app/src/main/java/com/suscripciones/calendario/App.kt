@@ -82,6 +82,14 @@ import com.suscripciones.calendario.pantallas.Proximo
 import com.suscripciones.calendario.pantallas.Rellenar
 import com.suscripciones.calendario.pantallas.Topar
 import com.suscripciones.calendario.pantallas.Versiones
+import com.suscripciones.calendario.pantallas.patrimonio.ContenidoHoja
+import com.suscripciones.calendario.pantallas.patrimonio.DetalleInversion
+import com.suscripciones.calendario.pantallas.patrimonio.PestanaPatrimonio
+import com.suscripciones.calendario.pantallas.patrimonio.colorDe
+import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
+import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CLARA
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Hoja
@@ -95,6 +103,7 @@ import com.suscripciones.calendario.ui.Pliego
 import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.ui.Raya
+import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.recordarDedo
 import com.suscripciones.calendario.ui.tintaSobre
@@ -106,7 +115,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun App(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    LaunchedEffect(m.datos.bloqueo) { movil.ocultar(m.datos.bloqueo) }
+    LaunchedEffect(m.datos.bloqueo, m.enPatrimonio) { movil.ocultar(m.datos.bloqueo || m.enPatrimonio) }
+    LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
+    LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.enPatrimonio && m.cerrada) m.preguntarSiHaceFalta(movil) }
     LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
     val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy
@@ -119,8 +130,10 @@ fun App(m: Modelo, movil: Movil) {
         var altoProximo by remember { mutableIntStateOf(0) }; val altoHora = WindowInsets.safeDrawing.getTop(LocalDensity.current)
         val alBorde by remember(siguiente == null, altoHora) { derivedStateOf { siguiente != null && rollo.value < altoProximo - altoHora } }
         // la ficha también llega hasta la hora
-        val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).lastOrNull { it is Abierta.Detalle }?.let { d -> subs.find { it.id == (d as Abierta.Detalle).id } }
-        val arriba = if (ficha != null && !m.tapada) tintaSobre(color.vivo(ficha.aspecto)) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
+        val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).firstNotNullOfOrNull { a ->
+            when (a) { is Abierta.Detalle -> subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }; is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { colorDe(it) }; else -> null }
+        }
+        val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
         // el candado invierte los colores
         LaunchedEffect(arriba, oscura, m.cerrada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba, oscura) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
@@ -145,6 +158,11 @@ fun App(m: Modelo, movil: Movil) {
                                     if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
+                                Pestana.PATRIMONIO -> {
+                                    if (m.sinLlave) Suave("Tu móvil no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
+                                    if (m.patrimonioIlegible) { Problema("Este móvil no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
+                                    else m.patrimonio?.let { PestanaPatrimonio(it) }
+                                }
                                 Pestana.AJUSTES -> Ajustes(m, movil)
                             }
                         }
@@ -159,7 +177,7 @@ fun App(m: Modelo, movil: Movil) {
             }
             m.pila.forEachIndexed { i, que -> key(i) { val ultima = i == m.pila.lastIndex; Box(Modifier.fillMaxSize().detras(!ultima)) { Abierto(que, m, subs, ultima && m.cerrando) } } }
         }
-        if (m.tapada) Candado(m.cerrada, { m.desbloquear(movil) }, movil::irse)
+        if (m.tapada) Candado(m.cerrada, m.datos.bloqueo, { m.desbloquear(movil) }) { if (m.datos.bloqueo) movil.irse() else m.salirDePatrimonio() }
     }
 }
 
@@ -171,7 +189,8 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>, cerrando: 
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
+    if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
         key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { DetalleDe(sub, que, m) } }
@@ -185,6 +204,16 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>, cerrando: 
         else if (que == Abierta.Versiones) m.historial?.let { Versiones(it, subs, m.nube.ocupada, m::cerrar) }
         else if (que == Abierta.Notas) Notas(m.notas, m.version)
     }
+}
+
+@Composable
+private fun DePatrimonio(h: HojaPatrimonio, llave: Any, titulo: String, m: Modelo, cerrando: Boolean) {
+    val mesa = m.patrimonio ?: return LaunchedEffect(llave) { m.cerrada() }
+    if (h !is HojaPatrimonio.Inversion) return Hoja(titulo, llave, cerrando, m::cerrar, m::cerrada, desplaza = h != HojaPatrimonio.Buscar) { ContenidoHoja(h, mesa) }
+    // al eliminarla ya no está, pero se sigue viendo mientras se cierra
+    val ultima = remember(llave) { arrayOfNulls<Activo>(1) }
+    val a = (mesa.patrimonio.activos.find { it.id == h.id } ?: ultima[0])?.also { ultima[0] = it } ?: return LaunchedEffect(llave) { m.cerrada() }
+    key(llave) { Pliego(titulo.ifEmpty { a.nombre }, colorDe(a), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) } }
 }
 
 @Composable
@@ -221,7 +250,7 @@ private fun Hecho(texto: String, llave: Any, alAcabar: () -> Unit, alDeshacer: (
 @Composable
 private fun Barra(m: Modelo) {
     val color = LocalPaleta.current
-    // con la letra del móvil muy grande, los tres nombres no cabrían
+    // con la letra del móvil muy grande, los cuatro nombres no cabrían
     val letra = 13.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)
     Column(Modifier.fillMaxWidth().background(color.fondo), horizontalAlignment = Alignment.CenterHorizontally) {
         Raya()
@@ -232,7 +261,8 @@ private fun Barra(m: Modelo) {
                     Icono(p.icono, tinta, lado = 23.dp, grosor = if (si) 2.25f else 1.75f); Texto(p.nombre, tamano = letra, color = tinta, peso = if (si) 700 else 500, lineas = 1, alto = 1.2f)
                 }
             }
-            Box(Modifier.tocable { m.abrir(Abierta.Buscar) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
+            val apunta = m.enPatrimonio && m.patrimonio != null
+            Box(Modifier.tocable { if (apunta) m.patrimonio?.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = if (apunta) "Apuntar una compra" else "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
         }
     }
 }
