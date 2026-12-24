@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -75,6 +74,7 @@ import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Logo
+import com.suscripciones.calendario.ui.Medida
 import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
@@ -96,16 +96,17 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
     val f = remember(sub, dia, hoy) { fichaDe(sub, dia, hoy) }; val ano = remember(sub, hoy) { anoDe(sub, hoy) }
     // el mismo cobro mientras la ficha esté abierta: si saltase al siguiente, un doble toque pagaría dos
     val porPagar = remember(sub.id, dia) { diaPorPagar(sub, dia, hoy) }; val cobro = remember(sub, porPagar, hoy) { porPagar?.let { cobrosEntre(sub, it, it, hoy).firstOrNull() } }
+    val nombre = remember { Medida() }; val precio = remember { Medida() }
     var antes by remember(sub.id, dia) { mutableStateOf<Estado?>(null) }
     // por delante del resto: al abrirse desde abajo, el logo cruza la pantalla
     Box(Modifier.zIndex(1f).fillMaxWidth().background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
             Box(Modifier.asomar().offset(x = (-12).dp).tocable(alTocar = alCerrar).size(48.dp).semantics { contentDescription = "Volver" }, Alignment.Center) { Icono("volver", tinta, lado = 26.dp, grosor = 2.25f) }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Logo(sub, 36.dp, tinta, Modifier.viajar("logo")); Texto(sub.nombre, Modifier.weight(1f).viajar("nombre", with(LocalDensity.current) { 26.sp.toPx() * 1.15f }).semantics { heading() }, 26.sp, tinta, peso = 700, familia = Ancha, lineas = 2, alto = 1.15f, juntar = -.02f)
+                Logo(sub, 36.dp, tinta, Modifier.viajar("logo")); Texto(sub.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 26.sp, tinta, peso = 700, familia = Ancha, lineas = 2, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(8.dp)) {
-                BasicText(f.precio, Modifier.weight(1f, false).alignByBaseline().viajar("precio"), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(26.sp, 60.sp, 2.sp))
+                BasicText(f.precio, Modifier.weight(1f, false).alignByBaseline().viajar("precio", precio), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(26.sp, 60.sp, 2.sp))
                 Texto(f.cadencia, Modifier.alignByBaseline().asomar(tarde = true), 18.sp, tinta)
             }
             for (linea in f.lineas) Texto(linea, Modifier.asomar(tarde = true), 17.sp, color = tinta, alto = 1.35f)
