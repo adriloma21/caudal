@@ -12,16 +12,18 @@ android {
     namespace = "com.suscripciones.calendario"
     compileSdk = 37
     defaultConfig {
-        // otro identificador: se instala junto a la app de verdad y no ve sus datos
-        applicationId = "com.suscripciones.calendario" + (providers.gradleProperty("sufijo").orNull ?: ".prueba")
+        // con «-Psufijo=.prueba» se instala junto a la app de verdad, con datos inventados y sin ver los suyos
+        val sufijo = providers.gradleProperty("sufijo").getOrElse("")
+        applicationId = "com.suscripciones.calendario$sufijo"
+        manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Prueba Compose"
         minSdk = 26
         targetSdk = 37
-        versionCode = (providers.gradleProperty("numero").orNull ?: "8").toInt()
+        versionCode = 19
         // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
         val drive = providers.gradleProperty("drive").getOrElse("")
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
-        versionName = "2.0-alpha.8"
+        versionName = "2.0"
     }
     signingConfigs {
         create("release") {
