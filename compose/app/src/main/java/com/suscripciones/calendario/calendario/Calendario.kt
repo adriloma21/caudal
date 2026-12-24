@@ -74,6 +74,7 @@ import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.ritmo
+import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tocable
 import java.time.LocalDate
 import java.time.YearMonth
@@ -213,15 +214,15 @@ private fun Tandas(tandas: List<Tanda>, hoy: LocalDate, llave: Any, filtrada: Bo
                 Titulo(t.titulo, Modifier.weight(1f)); if (filtrada) Boton("Ver el mes", alTocar = onMes)
             }
             if (t.cobros.isEmpty()) Suave("No hay cobros.", tamano = 16.sp)
-            for (c in t.cobros) Row(Modifier.fillMaxWidth().tocable("Ver ${c.sub.nombre}") { alAbrir(c) }.heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Ficha(c.sub, 44.dp)
+            for (c in t.cobros) key(c.clave) { val salida = salida(); Row(Modifier.fillMaxWidth().then(salida.toque).tocable("Ver ${c.sub.nombre}") { alAbrir(c) }.heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Ficha(c.sub, 44.dp, salida)
                 Column(Modifier.weight(1f)) {
                     Texto(c.sub.nombre, peso = 600, lineas = 1, alto = 1.3f)
                     val cuando = when (c.dia) { hoy -> "Hoy"; hoy.plusDays(1) -> "Mañana"; else -> diaFila(c.dia).replaceFirstChar(Char::uppercase) }
                     Texto(if (c.estado == Estado.FALLIDO) "$cuando, falló" else cuando, tamano = 14.sp, color = if (c.estado == Estado.FALLIDO) color.mal else color.textoSuave)
                 }
                 Texto(if (c.estado != Estado.CADUCA) dinero(c.centimos) else if (c.dia > hoy) "Caduca" else if (c.dia == hoy) "Caduca hoy" else "Caducó", peso = 600, cifras = true)
-            }
+            } }
         }
     }
 }
