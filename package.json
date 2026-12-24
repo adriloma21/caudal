@@ -7,7 +7,8 @@
     "dev": "vite --port 5199 --strictPort",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "build": "vite build"
+    "build": "vite build",
+    "notas": "node scripts/notas.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
