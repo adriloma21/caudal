@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.3: Animaciones con más calma
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- La ficha crece desde lo que tocas, y vuelve a ello, más despacio y sin parpadeo.
+- Al pulsar «Ya está pagado», el color del siguiente cobro se extiende también con más calma.
+
 ## 2.2: Solo las 5 últimas copias
 
 24 de diciembre de 2026
