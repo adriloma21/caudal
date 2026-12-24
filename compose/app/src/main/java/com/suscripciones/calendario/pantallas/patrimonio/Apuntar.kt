@@ -1,5 +1,11 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.cobros.diaCorto
+import com.suscripciones.calendario.patrimonio.textoCantidad
+import com.suscripciones.calendario.patrimonio.textoPrecio
+import com.suscripciones.calendario.patrimonio.conPrecio
+import com.suscripciones.calendario.patrimonio.cuantasSalen
+import com.suscripciones.calendario.patrimonio.precioQueNoCuadra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,6 +102,12 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
         fallo(4)
         if (f.modo != Modo.PRECIO) Suave("El total, sin la comisión.", Modifier.padding(top = 8.dp), 14.sp)
         v.calculo?.let { Texto(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, peso = 600, cifras = true) }
+        val o = v.operacion; val real = remember(o, m.serieDelFormulario) { o?.let { precioQueNoCuadra(it, m.serieDelFormulario) } }
+        if (o != null && real != null) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
+            val valia = "el ${diaCorto(o.dia)} cada una valía unos ${textoPrecio(real)}"
+            Fallo(if (f.modo == Modo.TOTAL) "No cuadra: $valia. Con ese total serían unas ${textoCantidad(cuantasSalen(o, real))}, no ${textoCantidad(o.cantidad)}." else "Ese precio no cuadra: $valia.")
+            Boton(if (f.modo == Modo.TOTAL) "Calcular la cantidad" else "Usar ese precio") { alCambiar(f.conPrecio(real)) }
+        }
         if (calculada) {
             Column(Modifier.bringIntoViewRequester(sitios[2])) { fallo(2) }
             Titulo("Decimales", Modifier.padding(top = 16.dp, bottom = 8.dp)); Opciones(CUANTOS, f.decimales) { alCambiar(f.copy(decimales = it)) }
