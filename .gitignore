@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.apk
+*.log
+.DS_Store
+.claude/settings.local.json
+
+# Clave de firma: nunca se sube
+android/signing/
+*.p12
+*.jks
+*.keystore
