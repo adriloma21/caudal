@@ -1,8 +1,9 @@
 import { show } from "@/components/curve/payment-calendar/dates";
 import { CATEGORIES, expiryOf, inTrial, isExpired, money, spanText, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
+import { ChartColumn, ChevronRight } from "lucide-react";
 
-export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOpen: (sub: Sub) => void }) {
+export function List({ subs, today, onOpen, onStats }: { subs: Sub[]; today: string; onStats: () => void; onOpen: (sub: Sub) => void }) {
   const active = subs.filter((s) => stateOf(s) === "active" && !isExpired(s, today)).map((sub) => ({ sub, next: nextCharge(sub, today)?.day ?? expiryOf(sub) ?? "9999" })).sort((a, b) => a.next.localeCompare(b.next)).map((x) => x.sub);
   const resting = subs.filter((s) => stateOf(s) !== "active"), expired = subs.filter((s) => stateOf(s) === "active" && isExpired(s, today));
   // una prueba no cuesta nada hasta su primer cobro
@@ -19,17 +20,20 @@ export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOp
       </button></li>
     );
   };
+  const stats = <button type="button" className="row stats" onClick={onStats}><ChartColumn aria-hidden="true" /><span className="grow"><b>Estadísticas</b><small>Lo que has pagado cada mes</small></span><ChevronRight aria-hidden="true" className="soft" /></button>;
   return (
     <>
       <h1>Suscripciones</h1>
       {subs.length === 0 && <p className="empty">Todavía no hay ninguna. Pulsa + para añadir la primera.</p>}
       {active.length > 0 && <>
         <dl className="totals"><div><dt>Al mes, de media</dt><dd>{money(month)}</dd></div><div><dt>Al año</dt><dd>{money(year)}</dd></div></dl>
+        {stats}
         {parts.length > 0 && <section className="split"><h2>En qué se va cada mes</h2>
           <ul>{parts.map((p) => <li key={p.c}><span>{CATEGORIES[p.c]}</span><b>{money(p.cents)}</b><i style={{ width: `${(p.cents / parts[0]!.cents) * 100}%` }} /></li>)}</ul>
         </section>}
         <section><h2>Activas</h2><ul className="rows">{active.map(row)}</ul></section>
       </>}
+      {subs.length > 0 && active.length === 0 && stats}
       {expired.length > 0 && <section><h2>Caducadas</h2><ul className="rows">{expired.map(row)}</ul></section>}
       {resting.length > 0 && <section><h2>En pausa o canceladas</h2><ul className="rows">{resting.map(row)}</ul></section>}
     </>
