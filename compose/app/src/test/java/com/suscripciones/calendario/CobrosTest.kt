@@ -1,54 +1,41 @@
 package com.suscripciones.calendario
 
 import com.suscripciones.calendario.cobros.*
-import org.json.JSONArray
-import org.json.JSONObject
+import com.suscripciones.calendario.datos.*
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** La app web ha calculado estos casos (herramientas.mjs): Kotlin tiene que dar lo mismo, día a día y céntimo a céntimo. */
 class CobrosTest {
-    private val datos = JSONObject(javaClass.getResource("/casos.json")!!.readText())
-    private val hoy = LocalDate.parse(datos.getString("today"))
-    private fun JSONArray.objetos() = List(length()) { getJSONObject(it) }
-    private fun JSONArray.textos() = List(length()) { getString(it) }
-    private fun JSONObject.fecha(k: String) = LocalDate.parse(getString(k))
+    private val datos = recurso("casos.json")
+    private val hoy = datos["today"].dia()!!
     private val nombres = mapOf(Estado.PAGADO to "paid", Estado.PENDIENTE to "due", Estado.FALLIDO to "failed", Estado.CADUCA to "ends")
-
-    private fun leer(o: JSONObject) = Suscripcion(
-        o.getString("id"), o.getString("name"), Aspecto(),
-        o.getJSONArray("terms").objetos().map {
-            val tipo = when (it.optString("kind")) { "once" -> Tipo.UNICO; "trial" -> Tipo.PRUEBA; else -> Tipo.RENUEVA }
-            Tramo(it.fecha("from"), it.fecha("anchor"), Periodo.de(it.getString("every")), it.getLong("cents"), tipo)
-        },
-        o.getJSONArray("gaps").objetos().map { Pausa(it.fecha("from"), if (it.isNull("to")) null else it.fecha("to")) },
-        o.getJSONObject("marks").let { m -> m.keys().asSequence().associate { LocalDate.parse(it) to if (m.getString(it) == "paid") Estado.PAGADO else Estado.FALLIDO } },
-    )
 
     @Test fun mismosCobrosQueLaAppWeb() {
         var vistos = 0
-        datos.getJSONArray("cases").objetos().forEachIndexed { i, caso ->
-            val subs = caso.getJSONArray("subs").objetos().map(::leer)
-            val meses = caso.getJSONObject("months")
-            for (mes in meses.keys()) {
-                val esperado = meses.getJSONArray(mes).textos()
-                assertEquals("caso $i, $mes", esperado, cobrosDelMes(subs, YearMonth.parse(mes), hoy).map { "${it.clave} ${it.centimos} ${nombres[it.estado]}" })
-                vistos += esperado.size
+        datos["cases"].lista()!!.forEachIndexed { i, caso ->
+            // estos casos solo traen lo que hace falta para calcular
+            val subs = caso.objeto()!!["subs"].lista()!!.map { leerSub(JsonObject(it.objeto()!! + BASE))!! }
+            for ((mes, esperado) in caso.objeto()!!["months"].objeto()!!) {
+                assertEquals("caso $i, $mes", esperado.lista()!!.map { it.texto() }, cobrosDelMes(subs, YearMonth.parse(mes), hoy).map { "${it.clave} ${it.centimos} ${nombres[it.estado]}" })
+                vistos += esperado.lista()!!.size
             }
         }
-        assert(vistos > 5000) { "solo $vistos cobros comparados" }
+        assertTrue("solo $vistos cobros comparados", vistos > 5000)
     }
+    private val BASE = analizar("""{"category":"other","look":{"color":"#000"},"remind":null}""").objeto()!!
 
-    @Test fun mismoDinero() = datos.getJSONArray("money").let { a -> repeat(a.length()) { assertEquals(a.getJSONArray(it).getString(1), dinero(a.getJSONArray(it).getLong(0))) } }
+    @Test fun mismoDinero() = datos["money"].lista()!!.forEach { val (c, texto) = it.lista()!!; assertEquals(texto.texto(), dinero(c.entero()!!)) }
 
-    @Test fun mismasSemanas() = datos.getJSONArray("weeks").let { a ->
-        repeat(a.length()) { i -> val (mes, lunes) = a.getJSONArray(i).let { it.getString(0) to it.getJSONArray(1).textos() }; assertEquals(lunes, semanasDe(YearMonth.parse(mes)).map { it[0].toString() }) }
-    }
+    @Test fun mismasSemanas() = datos["weeks"].lista()!!.forEach { val (mes, lunes) = it.lista()!!; assertEquals(lunes.lista()!!.map { l -> l.texto() }, semanasDe(YearMonth.parse(mes.texto())).map { s -> s[0].toString() }) }
 
     @Test fun textos() {
         val dia = LocalDate.parse("2026-12-24")
         assertEquals(listOf("diciembre", "24 de diciembre", "jue, 24 dic", "jueves, 24 de diciembre"), listOf(nombreMes(dia), diaYMes(dia), diaFila(dia), diaLargo(dia)))
     }
 }
+internal fun recurso(nombre: String) = analizar(CobrosTest::class.java.getResource("/$nombre")!!.readText()).objeto()!!

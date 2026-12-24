@@ -28,13 +28,15 @@ import com.suscripciones.calendario.cobros.Suscripcion
 /** Lo que redondea un móvil el icono de una app. */
 val ESQUINA_ICONO = RoundedCornerShape(27)
 
+private fun colorDe(texto: String) = runCatching { Color(android.graphics.Color.parseColor(texto)) }.getOrDefault(Color(0xFF2A2826))
+
 /** Icono cuadrado de una suscripción: su logo o, si no lo hay, la inicial. */
 @Composable
 fun Mosaico(sub: Suscripcion, lado: Dp, modifier: Modifier = Modifier) {
     val marca = MARCAS[sub.aspecto.marca]
     val tinta = Color(marca?.tinta ?: 0xFFFFFFFF)
     val trazo = remember(marca) { marca?.trazo?.let { PathParser().parsePathString(it).toPath() } }
-    Box(modifier.size(lado).clip(ESQUINA_ICONO).background(Color(marca?.fondo ?: sub.aspecto.color)), Alignment.Center) {
+    Box(modifier.size(lado).clip(ESQUINA_ICONO).background(marca?.let { Color(it.fondo) } ?: colorDe(sub.aspecto.color)), Alignment.Center) {
         when {
             sub.aspecto.marca == "synergym" -> Image(painterResource(R.drawable.synergym), null, Modifier.fillMaxSize())
             trazo != null -> Box(Modifier.fillMaxSize().drawBehind {

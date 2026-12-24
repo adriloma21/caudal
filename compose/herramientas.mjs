@@ -6,7 +6,8 @@ import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const { BRANDS } = await vite.ssrLoadModule("/src/lib/services.ts");
-const { monthCharges, money } = await vite.ssrLoadModule("/src/lib/subs.ts");
+const lib = (name) => vite.ssrLoadModule(`/src/lib/${name}.ts`);
+const S = await lib("subs"), { monthCharges, money } = S, B = await lib("budget"), E = await lib("stats"), A = await lib("reminders"), W = await lib("widget"), R = await lib("rates"), L = await lib("link"), N = await lib("cloud");
 const { addDays, addMonths, weeksOf } = await vite.ssrLoadModule("/src/components/curve/payment-calendar/dates.ts");
 await vite.close();
 const here = new URL("./app/src/", import.meta.url), argb = (hex) => { const h = hex.slice(1); return `0xFF${(h.length === 3 ? [...h].map((c) => c + c).join("") : h).toUpperCase()}`; };
@@ -40,4 +41,37 @@ for (let i = 0; i < 400; i++) {
 }
 const cents = [0, 1, 99, 100, 1299, 99999, 100000, 123456, 999999, 1000000, 1234567, 123456789];
 writeFileSync(new URL("test/resources/casos.json", here), JSON.stringify({ today, cases, money: cents.map((c) => [c, money(c)]), weeks: Array.from({ length: 40 }, (_, i) => addMonths("2025-01", i)).map((m) => [m, weeksOf(m, 1).map((w) => w[0])]) }));
+
+// Todo lo demás, con suscripciones completas: compartidas, en otra moneda, con notas, pausadas, a prueba…
+const opt = (n, v) => (rnd(n) ? {} : v()), DAY = () => addDays("2024-06-01", rnd(1000)), CODES = Object.keys(S.CURRENCIES);
+const terms = () => { const people = 2 + rnd(4), total = 100 + rnd(20000), rate = 0.5 + rnd(4000) / 1000, cents = 1 + rnd(9999), split = rnd(3) ? undefined : { total, ...(rnd(3) && { people }) }; return { every: pick(EVERY), cents, ...(split && { split }), ...(rnd(4) === 0 && R.convert(cents, split, pick(CODES), rate, pick(["2026-12-20", "2026-12-23"]))) }; };
+const LOOKS = [{ brand: "netflix", color: "#0d0d0d" }, { glyph: "dumbbell", color: "#b3372b" }, { color: "#2a2826" }];
+// como el formulario: la cuenta, la web y las notas van siempre, aunque sea vacías
+const draft = () => ({ account: undefined, link: undefined, note: undefined, name: pick(NAMES), category: pick(Object.keys(S.CATEGORIES)), look: pick(LOOKS), remind: pick([null, 0, 1, 2, 3, 7, 14, 30]), day: DAY(), kind: pick(["renew", "renew", "renew", "once", "trial"]), ...terms(), ...opt(3, () => ({ account: "ana@ejemplo.es" })), ...opt(3, () => ({ link: "https://ejemplo.es/baja" })), ...opt(3, () => ({ note: 'Línea 1\n"dos" ñ 🎬 \\ /' })) });
+const plainDay = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const rates = { day: "2026-12-23", at: 1, per: Object.fromEntries(CODES.filter((c) => c !== "TRY").map((c, i) => [c, 0.7 + i * 1.137])) };
+const groups = Array.from({ length: 150 }, (_, g) => {
+  const subs = Array.from({ length: 1 + rnd(5) }, (_, n) => {
+    let s = S.createSub(`g${g}s${n}`, draft());
+    if (!rnd(2)) { const d = draft(); s = S.editSub(s, d, addDays("2025-10-01", rnd(400))); }
+    if (!rnd(4)) s = S.setState(s, pick(["paused", "cancelled"]), addDays("2026-06-01", rnd(200)));
+    if (!rnd(6)) s = S.setState(s, "active", "2026-12-20");
+    for (const c of S.chargesIn(s, "2026-10-01", "2027-01-31", today)) if (!rnd(4)) s = S.markCharge(s, c.day, pick(["paid", "failed"]));
+    return s;
+  });
+  const d = draft(), one = subs[0], near = S.nextDay(one, today), same = { ...d, day: near }, budget = 500 + rnd(9000), year = 2024 + rnd(3), m = rnd(12), time = pick(["10:00", "00:05", "21:30"]), ids = (l) => l.map((x) => [x.sub.id, x.cents]);
+  const each = subs.map((s) => { const t = S.termOf(s); return { state: S.stateOf(s), next: S.nextCharge(s, today)?.key ?? null, nextDay: S.nextDay(s, today), last: S.lastPaid(s, today), expiry: S.expiryOf(s), expired: S.isExpired(s, today), trial: S.inTrial(s, today), monthly: S.monthlyCents(t), texts: [S.priceText(t), S.costText(t), S.perText(t.every), S.rateText(t.every), S.spanText(t.every), t.split ? S.splitText(t.split, t.fx) : ""] }; });
+  const spent = (month) => { const x = E.spentIn(subs, year, month, today); return { total: x.total, months: x.months, subs: ids(x.subs), categories: x.categories.map((c) => [c.category, c.cents]) }; };
+  return { subs, draft: d, near, budget, year, month: m + 1, time, each,
+    edits: { edit: S.editSub(one, d, today), editSame: S.editSub(one, same, today), untouched: S.editSub(one, { ...d, ...S.termOf(one), kind: S.kindOf(one), split: S.termOf(one).split, fx: S.termOf(one).fx, day: near }, today), renew: S.renewSub(one, d), paused: S.setState(one, "paused", today), cancelled: S.setState(one, "cancelled", today), active: S.setState(one, "active", today), paid: S.markCharge(one, near, "paid"), unmarked: S.unmarkCharge(one, Object.keys(one.marks)[0] ?? near), settled: S.settleCharge(one, near, today) },
+    monthly: [B.monthlyOf(subs, today), B.monthlyOf(subs, today, true)], fit: B.fitOf(subs, budget, today), over: [B.overWith(subs, S.createSub("nueva", d), budget, today), B.overWith(subs, S.editSub(one, d, today), budget, today)],
+    spent: spent(null), spentMonth: spent(m), first: E.firstYear(subs, today), prices: E.priceChanges(subs).map((p) => [p.sub.id, p.day, p.from, p.to, p.code ?? null, p.every]),
+    reminders: A.planReminders(subs, today, new Date(2026, 11, 24, 9, 0), time).map((r) => [r.id, plainDay(r.at), r.title, r.body, r.sub, r.day, r.pay]), widget: W.widgetItems(subs, today).map((i) => [i.sub, i.day, i.name, i.cents, i.kind]), refreshed: R.refreshRates(subs, rates, today) };
+});
+const amounts = ["12,99", "12.99", "1.234,50", "12 €", "0", "0,00", "1.234", "12.345.678", "1,234", "", "a", "-3", "12,", ",5", "999999", "1000000", "12\u00a0€", "0,01", "1.5"], links = ["ejemplo.es", "https://Ejemplo.ES/Baja?x=1#y", "http://a.b:80/", "a.b:8080/x", "https://a.b:443", "javascript:alert(1)", "mailto:a@b.es", "ftp://a.b", "hola", "a b.es", "https://u:p@a.b/", "españa.es/año?q=ñ", "", "  a.es  ", "https://a..b", "file:///etc/passwd", "netflix.com/youraccount", "https://a.b/x y", "a.b/%C3%B1"];
+const xml = `<Cube time='2026-12-23'><Cube currency='USD' rate='1.1398'/><Cube currency='GBP' rate='0.86'/><Cube currency='SEK' rate='11'/></Cube>`, json = '{"amount":1.0,"base":"EUR","date":"2026-12-23","rates":{"USD":1.1398,"GBP":0.86,"X":-1}}';
+const answers = [xml, json, "{}", "", "<html>", json.replace("EUR", "USD"), xml.replaceAll("USD", "JPY")];
+const versions = Array.from({ length: 80 }, (_, i) => ({ file: `f${i}`, savedAt: new Date(Date.UTC(2026, 11, 24) - i * i * 9e5 - (i % 7 ? 0 : 1)).toISOString(), count: i })); versions.splice(5, 0, { ...versions[4], file: "doble" });
+writeFileSync(new URL("test/resources/completo.json", here), JSON.stringify({ today, rates, groups, amounts: amounts.map((a) => [a, S.parseAmount(a)]), links: links.map((l) => [l, L.parseLink(l)]), searches: ["Netflix", "HBO Max & más", "Ñ/ü"].map((n) => [n, L.searchLink(n)]), answers: answers.map((a) => [a, R.parseRates(a, 5)]), customs: [["3", "y"], ["12", "m"], ["1", "w"], ["6", "m"], ["0", "m"], ["100", "w"], [" 2 ", "w"], ["1.5", "y"]].map(([n, u]) => [n, u, S.customEvery(n, u)]), versions, surplus: N.surplus(versions).map((v) => v.file) }));
+console.log(groups.flatMap((g) => g.subs).length, "suscripciones completas,", groups.flatMap((g) => g.reminders).length, "avisos");
 console.log(Object.keys(BRANDS).length, "marcas,", cases.reduce((n, c) => n + Object.values(c.months).flat().length, 0), "cobros");
