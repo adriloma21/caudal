@@ -22,8 +22,10 @@ class AlmacenTest {
     @Test fun loQueNoSeEntiendeSeApartaEntero() {
         for (malo in listOf("""{"subs":[$gimnasio,{"id":1}]}""", "no es json", """{"subs":3}""", """{"subs":[${gimnasio.replace("month", "siglo")}]}""", """{"subs":[${gimnasio.replace("sport", "otra")}]}""")) {
             val m = Memoria("data" to malo); val l = Almacen(m).leer(7); assertTrue(malo, l.danados); assertEquals(malo, m.m["data-damaged-7"])
+            val n = m.m.size; assertEquals(l.datos, Almacen(m).mirar()); assertEquals(n, m.m.size)
         }
     }
+    @Test fun mirarSinEstrenar() = assertNull(Almacen(Memoria()).mirar())
     @Test fun cambiosYEnlace() {
         val m = Memoria("cloud" to """{"email":"ana@ejemplo.es","stamp":null,"base":null,"savedAt":null}""", "rates" to "roto"); val a = Almacen(m)
         assertEquals(Enlace("ana@ejemplo.es", null, null, null), a.enlace); assertNull(a.cambios)

@@ -3,6 +3,7 @@ package com.suscripciones.calendario.cobros
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** `cobro`: avisa de un cobro normal, que se puede dar por pagado desde el propio aviso. */
 data class Aviso(val id: Int, val cuando: LocalDateTime, val titulo: String, val texto: String, val sub: String, val dia: LocalDate, val cobro: Boolean)
@@ -37,6 +38,15 @@ fun planearAvisos(subs: List<Suscripcion>, hoy: LocalDate, ahora: LocalDateTime,
             else aviso(c.dia, "$pronto se cobra ${sub.nombre}", if (c.centimos != t.centimos) dinero(c.centimos) else if (t.reparto != null) "${coste(t)}, ${textoReparto(t.reparto, t.divisa)}" else coste(t), true)
         } + listOfNotNull(fin?.takeIf { it >= hoy && sub.situacion == Situacion.ACTIVA }?.let { aviso(it, "$pronto caduca ${sub.nombre}", "Pagaste ${coste(t)} ${textoDuracion(t.cada)}.", false) })
     }.filter { it.cuando > ahora }.sortedBy { it.cuando }.take(MAXIMO).map { it.copy(id = numero("${it.sub}|${it.dia}|${it.cobro}", usados)) }
+}
+
+/** Los que tocaba dar después de `visto` y hasta `ahora`. Si el móvil estaba apagado llegan tarde: dicen los días que faltan de verdad, y los de cobros ya pasados no se dan. */
+fun avisosPorDar(subs: List<Suscripcion>, visto: LocalDateTime, ahora: LocalDateTime, hora: LocalTime = HORA): List<Aviso> {
+    val hoy = ahora.toLocalDate()
+    return planearAvisos(subs, visto.toLocalDate(), visto, hora).filter { it.cuando <= ahora && it.dia >= hoy }.map { a ->
+        fun pronto(desde: LocalDate) = faltan(ChronoUnit.DAYS.between(desde, a.dia).toInt())
+        a.copy(titulo = pronto(hoy) + a.titulo.removePrefix(pronto(a.cuando.toLocalDate())))
+    }
 }
 
 /** FALLIDO: un cobro de este mes que falló y sigue sin pagarse. */
