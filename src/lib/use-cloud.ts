@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { registerPlugin } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
+import { CloudError, decide, drive, linked, pack, readLink, type Copy, type Link, type Reason } from "./cloud";
+import { onResume } from "./device";
+import type { Sub } from "./subs";
+
+interface Google { authorize(o: { ask: boolean; expired?: string }): Promise<{ token: string }> }
+// en el navegador solo sirve para probar la pantalla durante el desarrollo
+const Google = registerPlugin<Google>("Google", import.meta.env.DEV ? { web: { authorize: async () => ({ token: "dev" }) } } : {});
+const REASONS: Reason[] = ["signin", "setup", "noservices", "cancelled", "offline"];
+const token = (ask: boolean) => async (expired?: string) => {
+  try { return (await Google.authorize({ ask, expired })).token; }
+  catch (e: any) { throw new CloudError(REASONS.find((r) => r === e?.code) ?? "other", e?.message); }
+};
+const KEY = "cloud", quiet = drive(token(false));
+
+export interface Cloud {
+  link: Link | null; busy: boolean; problem: Reason | null;
+  /** La copia de Drive, cuando no coincide con lo de aquí y hay que elegir. */
+  clash: Copy | null;
+  connect(): void; sync(): void; keep(which: "drive" | "phone"): void; disconnect(): void;
+}
+
+export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => void): Cloud {
+  const [link, setLink] = useState<Link | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<Reason | null>(null), [clash, setClash] = useState<Copy | null>(null);
+  const now = useRef({ subs, link, replace }), running = useRef(false), again = useRef(false);
+  now.current.subs = subs; now.current.replace = replace;
+
+  const remember = async (next: Link | null) => {
+    now.current.link = next;
+    setLink(next);
+    await (next ? Preferences.set({ key: KEY, value: JSON.stringify(next) }) : Preferences.remove({ key: KEY }));
+  };
+  /** Un trabajo cada vez; si llega otro mientras tanto, se repite la comprobación al acabar. */
+  const run = useCallback(async (job: () => Promise<void>) => {
+    if (running.current) { again.current = true; return; }
+    running.current = true;
+    setBusy(true);
+    try { await job(); setProblem(null); }
+    catch (e) { setProblem(e instanceof CloudError ? e.reason : "other"); again.current = false; }
+    running.current = false;
+    setBusy(false);
+    if (again.current) { again.current = false; void run(check); }
+  }, []);
+
+  const pull = async (email: string, copy: Copy) => { await remember(linked(email, copy)); now.current.replace(copy.subs); };
+  const settle = async (start: Link) => {
+    const here = now.current.subs;
+    if (!here) return;
+    const remote = await quiet.read();
+    // si ha cambiado algo mientras se leía, se vuelve a mirar con lo nuevo
+    if (now.current.subs !== here) { again.current = true; return; }
+    const what = decide(remote, here, start);
+    setClash(what === "ask" ? remote : null);
+    if (what === "push") await remember(linked(start.email, await quiet.write(remote?.file ?? null, here)));
+    else if (what === "pull") await pull(start.email, remote!);
+    else if (what === "same" && start.stamp !== remote!.stamp) await remember(linked(start.email, remote!));
+  };
+  const check = async () => { if (now.current.link) await settle(now.current.link); };
+
+  useEffect(() => {
+    void Preferences.get({ key: KEY }).then(({ value }) => { const l = readLink(value); now.current.link = l; setLink(l); });
+    const go = () => { if (now.current.link) void run(check); }, off = onResume(go);
+    addEventListener("online", go);
+    return () => { off(); removeEventListener("online", go); };
+  }, [run]);
+  const on = link !== null, ready = subs !== undefined;
+  useEffect(() => { if (on && ready) void run(check); }, [on, ready, run]);
+  // tras un cambio espera un poco, para no subir una copia por cada toque
+  useEffect(() => {
+    if (!link || !subs || pack(subs) === link.base) return;
+    const t = setTimeout(() => void run(check), 2500);
+    return () => clearTimeout(t);
+  }, [subs, link, run]);
+
+  return {
+    link, busy, problem, clash,
+    connect: () => void run(async () => {
+      await token(true)();
+      const old = now.current.link, email = await quiet.email();
+      // otra cuenta es otra copia: lo recordado de la anterior no vale
+      const start = old?.email === email ? old : { email, stamp: null, base: null, savedAt: null };
+      await remember(start);
+      await settle(start);
+    }),
+    sync: () => void run(check),
+    keep: (which) => void run(async () => {
+      const { link: l, subs: here } = now.current;
+      if (!l || !here || !clash) return;
+      const remote = await quiet.read();
+      // la copia ha vuelto a cambiar mientras se decidía: se pregunta otra vez con la nueva
+      if (remote && remote.stamp !== clash.stamp) { setClash(remote); return; }
+      if (which === "drive" && remote) await pull(l.email, remote);
+      else await remember(linked(l.email, await quiet.write(remote?.file ?? null, here)));
+      setClash(null);
+    }),
+    disconnect: () => { setClash(null); setProblem(null); void remember(null); },
+  };
+}
