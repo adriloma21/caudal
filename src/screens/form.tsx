@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
+import { longDay } from "./detail";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { BRANDS, COLORS, COMMON, plain } from "@/lib/services";
 import { REMIND } from "@/lib/reminders";
-import { CATEGORIES, EVERY, nextDay, parseAmount, termOf, type Category, type Draft, type Every, type Look, type Sub } from "@/lib/subs";
+import { CATEGORIES, createSub, customEvery, EVERY, isPreset, nextDay, parseAmount, partsOf, termOf, UNITS, type Category, type Draft, type Look, type Preset, type Sub, type Unit } from "@/lib/subs";
 import { GLYPHS, Tile } from "@/ui/tile";
 
 export type Start = Pick<Draft, "name" | "category" | "look">;
@@ -28,15 +29,20 @@ export function Form({ sub, start, today, onSave }: { sub?: Sub; start: Start; t
   const term = sub && termOf(sub);
   const [name, setName] = useState(start.name), [category, setCategory] = useState<Category>(start.category), [look, setLook] = useState<Look>(start.look);
   const [amount, setAmount] = useState(term ? (term.cents / 100).toFixed(2).replace(".", ",") : "");
-  const [every, setEvery] = useState<Every>(term?.every ?? "month"), [day, setDay] = useState(sub ? nextDay(sub, today) : today);
+  const [choice, setChoice] = useState<Preset | "own">(!term ? "month" : isPreset(term.every) ? term.every : "own"), [day, setDay] = useState(sub ? nextDay(sub, today) : today);
   const [remind, setRemind] = useState<number | null>(sub ? sub.remind : 1);
+  const own = term && !isPreset(term.every) ? partsOf(term.every) : null;
+  const [count, setCount] = useState(own ? String(own[0]) : "2"), [unit, setUnit] = useState<Unit>(own?.[1] ?? "y");
+  const every = choice === "own" ? customEvery(count, unit) : choice;
   const [tried, setTried] = useState(false);
   const cents = parseAmount(amount), noName = !name.trim(), noDay = !/^\d{4}-\d{2}-\d{2}$/.test(day);
+  // al apuntar algo ya pagado, enseña cuándo toca otra vez
+  const draft = !noDay && every && { name, category, look, remind, cents: cents ?? 0, every, day }, again = !sub && draft && day < today ? nextDay(createSub("", draft), today) : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (noName || cents === null || noDay) return;
+    if (noName || cents === null || noDay || !every) return;
     onSave({ name: name.trim(), category, look, remind, cents, every, day });
   };
   return (
@@ -50,14 +56,22 @@ export function Form({ sub, start, today, onSave }: { sub?: Sub; start: Start; t
       </div>
 
       <fieldset><legend>Se cobra cada</legend>
-        <div className="chips">{(Object.keys(EVERY) as Every[]).map((k) => <label key={k} className="chip"><input type="radio" name="every" checked={every === k} onChange={() => setEvery(k)} />{EVERY[k].per.replace(/^./, (c) => c.toUpperCase())}</label>)}</div>
+        <div className="chips">{(Object.keys(EVERY) as Preset[]).map((k) => <label key={k} className="chip"><input type="radio" name="every" checked={choice === k} onChange={() => setChoice(k)} />{EVERY[k].per.replace(/^./, (c) => c.toUpperCase())}</label>)}
+          <label className="chip"><input type="radio" name="every" checked={choice === "own"} onChange={() => setChoice("own")} />Personalizado</label></div>
+        {choice === "own" && <div className="custom">
+          <span>Cada</span>
+          <input inputMode="numeric" autoComplete="off" maxLength={2} aria-label="Cantidad" aria-invalid={!every} value={count} onFocus={(e) => e.target.select()} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} />
+          <select aria-label="Unidad" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>{Object.entries(UNITS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+        </div>}
+        {tried && !every && <p className="error" role="alert">Escribe un número del 1 al 99</p>}
       </fieldset>
 
       <div className="fields">
         <label className="field"><span>Nombre</span><input value={name} maxLength={40} autoComplete="off" placeholder="Mi gimnasio" aria-invalid={tried && noName} onChange={(e) => setName(e.target.value)} /></label>
         {tried && noName && <p className="error" role="alert">Ponle un nombre</p>}
-        <label className="field"><span>{sub ? "Próximo cobro" : "Primer o próximo cobro"}</span><input type="date" value={day} min="2000-01-01" max="2100-12-31" aria-invalid={tried && noDay} onChange={(e) => setDay(e.target.value)} /></label>
+        <label className="field"><span>{sub ? "Próximo cobro" : "Fecha de pago"}</span><input type="date" value={day} min="2000-01-01" max="2100-12-31" aria-invalid={tried && noDay} onChange={(e) => setDay(e.target.value)} /></label>
         {tried && noDay && <p className="error" role="alert">Elige una fecha</p>}
+        {!sub && !noDay && <p className="hint">{again ? `El siguiente será el ${longDay(again, today)}.` : "Si ya lo pagaste, pon el día en que lo compraste."}</p>}
         <label className="field"><span>Aviso</span><select value={String(remind)} onChange={(e) => setRemind(e.target.value === "null" ? null : Number(e.target.value))}>{REMIND.map(([v, t]) => <option key={t} value={String(v)}>{t}</option>)}</select></label>
         <label className="field"><span>Categoría</span><select value={category} onChange={(e) => setCategory(e.target.value as Category)}>{Object.entries(CATEGORIES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
       </div>
