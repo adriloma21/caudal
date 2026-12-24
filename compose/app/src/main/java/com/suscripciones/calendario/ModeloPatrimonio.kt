@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.patrimonio.Cuenta
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -160,5 +161,11 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
         mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
     }
+    override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long) {
+        if (casa.cerrando) return
+        val c = Cuenta(id ?: nuevoId(), banco, nombre?.trim()?.ifEmpty { null }, saldo, hoy); val cuentas = patrimonio.cuentas
+        cambiar(patrimonio.copy(cuentas = if (id == null) cuentas + c else cuentas.map { if (it.id == id) c else it })); casa.cerrar()
+    }
+    override fun borrar(c: Cuenta) { cambiar(patrimonio.copy(cuentas = patrimonio.cuentas.filter { it.id != c.id })); casa.cerrar() }
     override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }
 }
