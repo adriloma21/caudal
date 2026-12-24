@@ -4,7 +4,7 @@ import { longDay } from "./detail";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { BRANDS, COLORS, COMMON, plain } from "@/lib/services";
 import { REMIND } from "@/lib/reminders";
-import { CATEGORIES, createSub, customEvery, EVERY, expiryOf, inTrial, isPreset, kindOf, lastPaid, nextDay, parseAmount, partsOf, termOf, UNITS, type Category, type Draft, type Kind, type Look, type Preset, type Sub, type Unit } from "@/lib/subs";
+import { CATEGORIES, createSub, customEvery, EVERY, expiryOf, inTrial, isPreset, kindOf, lastPaid, money, nextDay, parseAmount, partsOf, shareOf, termOf, UNITS, type Category, type Draft, type Kind, type Look, type Preset, type Sub, type Unit } from "@/lib/subs";
 import { GLYPHS, Tile } from "@/ui/tile";
 
 export type Start = Pick<Draft, "name" | "category" | "look">;
@@ -26,6 +26,8 @@ export function Picker({ onPick }: { onPick: (start: Start) => void }) {
   );
 }
 
+const SHARES: [number | "own" | null, string][] = [[null, "No"], [2, "Entre 2"], [3, "Entre 3"], [4, "Entre 4"], [5, "Entre 5"], [6, "Entre 6"], ["own", "Otra parte"]];
+const plainAmount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 const KINDS: [Kind, string][] = [["renew", "Se renueva"], ["once", "Pago único"], ["trial", "Prueba gratis"]];
 const PERIOD: Record<Kind, string> = { renew: "Se cobra cada", once: "Dura", trial: "Después se cobra cada" };
 
@@ -33,7 +35,8 @@ const PERIOD: Record<Kind, string> = { renew: "Se cobra cada", once: "Dura", tri
 export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub; again?: boolean; start: Start; today: string; onSave: (draft: Draft) => void }) {
   const term = sub && termOf(sub);
   const [name, setName] = useState(start.name), [category, setCategory] = useState<Category>(start.category), [look, setLook] = useState<Look>(start.look);
-  const [amount, setAmount] = useState(term ? (term.cents / 100).toFixed(2).replace(".", ",") : "");
+  const [amount, setAmount] = useState(term ? plainAmount(term.split?.total ?? term.cents) : "");
+  const [share, setShare] = useState<number | "own" | null>(term?.split ? term.split.people ?? "own" : null), [mine, setMine] = useState(term?.split && !term.split.people ? plainAmount(term.cents) : "");
   const [choice, setChoice] = useState<Preset | "own">(!term ? "month" : isPreset(term.every) ? term.every : "own"), [day, setDay] = useState(sub && !renewing ? nextDay(sub, today) : today);
   const [kind, setKind] = useState<Kind>(!sub ? "renew" : kindOf(sub) !== "trial" || inTrial(sub, today) ? kindOf(sub) : "renew"), [touched, setTouched] = useState(false);
   const [warned, setWarned] = useState(false);
@@ -48,24 +51,29 @@ export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub
   const [count, setCount] = useState(own ? String(own[0]) : "2"), [unit, setUnit] = useState<Unit>(own?.[1] ?? "y");
   const every = choice === "own" ? customEvery(count, unit) : choice;
   const [tried, setTried] = useState(false);
-  const cents = parseAmount(amount), noName = !name.trim(), noDay = !/^\d{4}-\d{2}-\d{2}$/.test(day);
+  // el importe grande es siempre el precio completo; `cents`, lo que pagas tú
+  const total = parseAmount(amount), part = parseAmount(mine), badPart = share === "own" && (part === null || (total !== null && part > total));
+  const cents = total === null || badPart ? null : share === null ? total : share === "own" ? part : shareOf(total, share);
+  const split = total === null || share === null || cents === total ? undefined : { total, ...(share !== "own" && { people: share }) };
+  const noName = !name.trim(), noDay = !/^\d{4}-\d{2}-\d{2}$/.test(day);
   // al apuntar algo ya pagado, enseña cuándo toca otra vez
-  const draft = !noDay && every && { name, category, look, remind, cents: cents ?? 0, every, day, kind }, preview = draft && createSub("", draft), again = !sub && kind === "renew" && draft && day < today ? nextDay(createSub("", draft), today) : null, end = preview && expiryOf(preview), late = kind === "trial" && !noDay && day < today;
+  const draft = !noDay && every && { name, category, look, remind, cents: cents ?? 0, every, day, kind, split }, preview = draft && createSub("", draft), again = !sub && kind === "renew" && draft && day < today ? nextDay(createSub("", draft), today) : null, end = preview && expiryOf(preview), late = kind === "trial" && !noDay && day < today;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setTried(true);
     if (noName || cents === null || noDay || !every || late) return;
-    onSave({ name: name.trim(), category, look, remind, cents, every, day, kind });
+    onSave({ name: name.trim(), category, look, remind, cents, every, day, kind, split });
   };
   return (
     <form onSubmit={submit} noValidate>
       <div className="hero">
         <span className="tile huge"><Tile look={look} name={name} /></span>
-        <label className="amount" data-bad={(tried && cents === null) || undefined}>
-          <input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label="Importe en euros" aria-invalid={tried && cents === null} value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: `${Math.max(4, amount.length) - 0.35}ch` }} /><span>€</span>
+        <label className="amount" data-bad={(tried && total === null) || undefined}>
+          <input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label={share === null ? "Importe en euros" : "Precio completo en euros"} aria-invalid={tried && total === null} value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: `${Math.max(4, amount.length) - 0.35}ch` }} /><span>€</span>
         </label>
-        {tried && cents === null && <p className="error" role="alert">Escribe un importe, por ejemplo 12,99</p>}
+        {share !== null && <p className="soft">Precio completo</p>}
+        {tried && total === null && <p className="error" role="alert">Escribe un importe, por ejemplo 12,99</p>}
       </div>
 
       <fieldset><legend>Tipo</legend>
@@ -80,6 +88,13 @@ export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub
           <select aria-label="Unidad" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>{Object.entries(UNITS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
         </div>}
         {tried && !every && <p className="error" role="alert">Escribe un número del 1 al 99</p>}
+      </fieldset>
+
+      <fieldset><legend>¿La compartes?</legend>
+        <div className="chips">{SHARES.map(([k, t]) => <label key={t} className="chip"><input type="radio" name="share" checked={share === k} onChange={() => setShare(k)} />{t}</label>)}</div>
+        {share === "own" && <div className="custom part"><span>Yo pago</span><input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label="Tu parte en euros" aria-invalid={tried && badPart} value={mine} onChange={(e) => setMine(e.target.value)} /><span>€</span></div>}
+        {tried && badPart && <p className="error" role="alert">{part === null ? "Escribe cuánto pagas tú" : "Tu parte no puede ser mayor que el precio"}</p>}
+        {share !== null && share !== "own" && cents !== null && <p className="hint">Tu parte: {money(cents)}. Es lo que cuenta en la app.</p>}
       </fieldset>
 
       <div className="fields">
