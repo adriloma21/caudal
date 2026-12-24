@@ -2,6 +2,21 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.0: Rehecha para Android
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Si Android tiene bloqueados los avisos, un botón te lleva a sus ajustes.
+
+### Mejorado
+
+- App hecha de nuevo como app nativa, con las mismas funciones y tus datos de siempre. Ya no necesita «Android System WebView».
+- Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app.
+- Si el móvil estaba apagado a la hora de un aviso, al encenderlo dice los días que faltan de verdad.
+- Si la copia en Drive falla por falta de conexión, se termina sola en cuanto vuelve.
+
 ## 1.16: Notas de versión
 
 24 de diciembre de 2026
