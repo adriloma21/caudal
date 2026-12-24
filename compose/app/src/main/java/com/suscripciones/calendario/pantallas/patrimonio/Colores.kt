@@ -19,9 +19,9 @@ internal val CONOCIDAS = listOf(
     Triple("monero", "XMR", 0xFFF26822), Triple("uniswap", "UNI", 0xFFFF007A), Triple("shiba-inu", "SHIB", 0xFFF08C00), Triple("the-open-network", "TON", 0xFF0098EA), Triple("sui", "SUI", 0xFF4DA2FF),
 )
 
-/** El color de una inversión, igual en los dos temas; encima, `tintaSobre`. Sale de su código, así que es el mismo al buscarla que ya apuntada. */
-fun colorDe(a: Activo): Color = colorDe(a.clase, a.codigo, a.sigla, a.id)
-internal fun colorDe(h: Hallazgo): Color = colorDe(h.clase, h.clave.codigo, h.sigla, h.nombre)
+/** El color de una inversión, igual en los dos temas; encima, `tintaSobre`. Si no se conoce su logo, sale de su código, así que es el mismo al buscarla que ya apuntada. */
+fun colorDe(a: Activo): Color = logoDe(a)?.let { Color(it.color) } ?: colorDe(a.clase, a.codigo, a.sigla, a.id)
+internal fun colorDe(h: Hallazgo): Color = logoDe(h)?.let { Color(it.color) } ?: colorDe(h.clase, h.clave.codigo, h.sigla, h.nombre)
 private fun colorDe(clase: Clase, codigo: String?, sigla: String?, id: String): Color {
     if (clase == Clase.CRIPTO) CONOCIDAS.find { if (codigo != null) it.first == codigo else it.second == sigla?.uppercase() }?.let { return Color(it.third) }
     // el producto reparte bien los textos que se parecen; el hash de un texto es siempre el mismo

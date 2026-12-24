@@ -11,6 +11,8 @@ fun patrimonioDeEjemplo(hoy: LocalDate): Patrimonio {
         Activo("e2", "iShares Core MSCI World UCITS ETF", Clase.ETF, Fuente.YAHOO, "IWDA.AS", "IE00B4L5Y983", "IWDA", listOf(compra("e2a", 500, "20", "102.40", 200), compra("e2b", 200, "8", "118.10", 200), Operacion("e2c", hoy.minusDays(30), Movimiento.VENTA, BigDecimal("5"), BigDecimal("129.50"), 200))),
         Activo("e3", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin", sigla = "BTC", operaciones = listOf(compra("e3a", 300, "0.0125", "61200", 150), compra("e3b", 60, "0.01", "47800", 150))),
         Activo("e4", "Ethereum", Clase.CRIPTO, Fuente.COINGECKO, "ethereum", sigla = "ETH", operaciones = listOf(compra("e4a", 250, "0.35", "1900", 99))),
+        Activo("e6", "Vanguard FTSE All-World UCITS ETF", Clase.ETF, Fuente.YAHOO, "VWRL.AS", "IE00B3RBWM25", "VWRL", listOf(compra("e6a", 330, "14", "121.30", 200))),
+        Activo("e7", "Solana", Clase.CRIPTO, Fuente.COINGECKO, "solana", sigla = "SOL", operaciones = listOf(compra("e7a", 150, "6", "95", 99))),
         Activo("e5", "Fondo del banco", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(compra("e5a", 600, "300", "10")), aMano = PrecioAMano(hoy.minusDays(9), BigDecimal("10.85"))),
     ))
 }
