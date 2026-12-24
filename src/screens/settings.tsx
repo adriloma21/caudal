@@ -4,10 +4,11 @@ import type { Theme } from "@/lib/store";
 import type { Cloud } from "@/lib/use-cloud";
 import type { Sub } from "@/lib/subs";
 import { Backup } from "./backup";
+import { NOTES } from "@/lib/notes";
 import { Export } from "./export";
 
 const THEMES: [Theme, string][] = [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]];
-export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, onLock, cloud, subs, onVersions }: { theme: Theme; onTheme: (t: Theme) => void; time: string; onTime: (t: string) => void; allowed: Allowed; onAsk: () => void; lock: boolean; onLock: (on: boolean) => void; cloud: Cloud; subs: Sub[]; onVersions: () => void }) {
+export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, onLock, cloud, subs, onVersions, onNotes }: { theme: Theme; onTheme: (t: Theme) => void; time: string; onTime: (t: string) => void; allowed: Allowed; onAsk: () => void; lock: boolean; onLock: (on: boolean) => void; cloud: Cloud; subs: Sub[]; onVersions: () => void; onNotes: () => void }) {
   const [trouble, setTrouble] = useState("");
   // se comprueba antes de activarlo, para no cerrar con una llave que no funciona
   const turnOn = () => { setTrouble(""); askLock("Activar el bloqueo").then((a) => (a.ok ? onLock(true) : setTrouble(a.secure ? "No se ha activado, porque no se ha confirmado." : "Tu móvil no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del móvil.")), () => setTrouble("No se ha podido activar.")); };
@@ -28,6 +29,7 @@ export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, o
       </section>
       <Backup cloud={cloud} count={subs.length} onVersions={onVersions} />
       <Export subs={subs} />
+      <section><h2>Notas de versión</h2><p>Tienes la versión {NOTES[0]!.version}.</p><button type="button" className="small" onClick={onNotes}>Ver qué ha cambiado</button></section>
       <p className="note credit">Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.</p>
     </>
   );

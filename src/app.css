@@ -208,3 +208,14 @@ section > .chips ~ .error + p { margin-top: var(--space-2); }
 .diff { display: grid; gap: var(--space-4); }
 .diff dt { color: var(--text-secondary); font-size: var(--text-sm); }
 .diff dd { overflow-wrap: anywhere; font-weight: 500; }
+
+/* notas de versión */
+.releases { display: grid; margin: 0; padding: 0; list-style: none; }
+.releases > li { padding-block: var(--space-6); border-top: 1px solid var(--border); }
+.releases > li:first-child { padding-top: 0; border-top: 0; }
+.releases h3 { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-1); font-size: 1.25rem; }
+.mine { padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--surface-muted); font-size: var(--text-sm); }
+.change { margin-top: var(--space-4); }
+.change h4 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.change h4 svg { width: 16px; height: 16px; flex: none; color: var(--text-secondary); }
+.change li { margin-top: var(--space-1); padding-inline-start: calc(16px + var(--space-2)); text-wrap: pretty; }
