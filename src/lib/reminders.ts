@@ -10,7 +10,7 @@ const DAYS = 400, MOST = 200; // Android admite 500 alarmas por app
 const when = (n: number) => (n === 0 ? "Hoy" : n === 1 ? "Mañana" : n === 7 ? "En una semana" : n === 14 ? "En dos semanas" : `En ${n} días`);
 
 /** Los cobros de los próximos meses o, si no hay ninguno, el siguiente aunque falten años. */
-function upcoming(sub: Sub, today: string): Charge[] {
+export function upcoming(sub: Sub, today: string): Charge[] {
   const soon = chargesIn(sub, today, addDays(today, DAYS), today).filter((c) => c.status === "due"), next = soon.length ? null : nextCharge(sub, today);
   return next ? [next] : soon;
 }

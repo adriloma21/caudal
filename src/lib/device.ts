@@ -1,9 +1,11 @@
 import { App } from "@capacitor/app";
-import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, type Plugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { localToday } from "../components/curve/payment-calendar/dates";
 import { planReminders } from "./reminders";
 import type { Sub } from "./subs";
+import { widgetItems } from "./widget";
+import { iconsOf } from "./widget-icons";
 
 export const native = Capacitor.isNativePlatform();
 export type Allowed = "yes" | "no" | "ask";
@@ -39,6 +41,22 @@ export const onReminder = (fn: (r: { sub: string; day: string; paid: boolean }) 
     const { sub, day } = notification?.extra ?? {};
     if (typeof sub === "string" && typeof day === "string") fn({ sub, day, paid: actionId === "paid" });
   });
+  return () => void h.then((x) => x.remove());
+};
+
+const Widget = registerPlugin<{ set(o: { data: string }): Promise<void> } & Plugin>("Widget");
+let drawing: Promise<unknown> = Promise.resolve();
+export const syncWidget = (subs: Sub[]): void => {
+  if (!native) return;
+  drawing = drawing.then(async () => {
+    const items = widgetItems(subs, localToday()), used = new Set(items.map((i) => i.sub));
+    await Widget.set({ data: JSON.stringify({ count: subs.length, items, icons: await iconsOf(subs.filter((s) => used.has(s.id))) }) });
+  }).catch((e) => console.error("widget", e));
+};
+/** Al tocar un cobro del widget. */
+export const onWidget = (fn: (r: { sub: string; day: string }) => void) => {
+  if (!native) return () => {};
+  const h = Widget.addListener("open", fn);
   return () => void h.then((x) => x.remove());
 };
 
