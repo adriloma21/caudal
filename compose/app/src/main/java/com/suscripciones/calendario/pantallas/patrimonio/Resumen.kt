@@ -74,31 +74,37 @@ import kotlin.math.min
 /** La pestaña. Va dentro de la columna que ya se desplaza, con 32 dp entre lo que emita. */
 @Composable
 fun PestanaPatrimonio(m: Mesa) {
-    if (m.patrimonio.activos.isEmpty()) return Vacia(m)
+    if (m.patrimonio.vacio) return Vacia(m)
+    val bancos = m.patrimonio.enBancos; val cuentas = m.patrimonio.cuentas; val invertido = m.patrimonio.activos.isNotEmpty()
     val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
     val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
+    val todo = r.valor + bancos
     Cabecera(r, m)
     if (valoradas.isNotEmpty()) {
         var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
         val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
-        Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto) { plazo = it } }
-        Mapa(valoradas, r.valor, m)
-        if (r.reparto.size > 1) Column { Titulo("Por clase", Modifier.padding(bottom = 8.dp)); Reparto(r.reparto, m.tapado) }
+        Column { Titulo(if (cuentas.isEmpty()) "Evolución" else "Evolución de tus inversiones", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto) { plazo = it } }
+        Mapa(valoradas, todo, m)
     }
-    if (r.abiertas.isNotEmpty()) Column { Titulo("Tus inversiones", Modifier.padding(bottom = 4.dp)); for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { r.valor > 0 }?.let { it.toDouble() / r.valor }, m) } }
+    val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
+    if (partes.size > 1) Column { Titulo(if (bancos > 0) "Dónde está" else "Por clase", Modifier.padding(bottom = 8.dp)); Reparto(partes, m.tapado) }
+    if (r.abiertas.isNotEmpty()) Column { Titulo("Tus inversiones", Modifier.padding(bottom = 4.dp)); for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) } }
+    if (cuentas.isNotEmpty()) Column { Titulo("Tus bancos", Modifier.padding(bottom = 4.dp)); for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) } }
+    Ir("banco", if (cuentas.isEmpty()) "Añadir un banco" else "Añadir otro banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     if (r.cerradas.isNotEmpty()) Column {
         Titulo("Ya vendidas"); Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp)
         for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) }
     }
-    Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
+    if (invertido) Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
 }
 
 @Composable
 private fun Vacia(m: Mesa) {
     Texto("Patrimonio", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
-    Texto("Apunta tus fondos, ETF, acciones y criptos: cuándo compraste y a qué precio. Aquí verás cuánto valen ahora y cómo van.", tamano = 17.sp)
+    Texto("Apunta tus fondos, ETF, acciones y criptos: cuándo compraste y a qué precio. Aquí verás cuánto valen ahora y cómo van. También el dinero que tengas en el banco.", tamano = 17.sp)
     Principal("Apunta tu primera compra", Modifier.fillMaxWidth()) { m.abrir(HojaPatrimonio.Buscar) }
+    Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     if (m.cuenta != null && !m.nube.puesta && m.nube.hayEnDrive == true) Enlace("Recuperar la copia de mi Drive") { m.abrir(HojaPatrimonio.Contrasena) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icono("candado", LocalPaleta.current.textoSuave, Modifier.padding(top = 1.dp), 18.dp)
@@ -108,23 +114,31 @@ private fun Vacia(m: Mesa) {
 
 @Composable
 private fun Cabecera(r: Resumen, m: Mesa) = Column {
-    val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }
+    val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
         Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
     }
-    if (conPrecio) {
-        BasicText(
-            euros(r.valor, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(60.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+    if (conPrecio || cuentas.isNotEmpty()) BasicText(
+            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(60.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
             // con la letra del móvil grande, el mínimo también tiene que caber
             maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
         )
-        Variacion(r.ganancia, r.rentabilidad, m.tapado, Modifier.padding(top = 6.dp), "en total", 17.sp)
+    if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
+    if (conPrecio) {
+        Variacion(r.ganancia, r.rentabilidad, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
         // un sábado, el último cambio es el del viernes
         r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
         Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), Modifier.padding(top = 6.dp), 15.sp, cifras = true)
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
-    } else Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
+    } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
+}
+
+/** Una parte de todo el patrimonio, con su nombre. */
+internal data class Trozo(val nombre: String, val valor: Long, val peso: Double)
+internal fun repartoCon(partes: List<Parte>, bancos: Long): List<Trozo> {
+    val todo = partes.sumOf { it.valor } + bancos; if (todo <= 0) return emptyList()
+    return (partes.map { it.clase.plural to it.valor } + listOf("Bancos" to bancos).filter { it.second > 0 }).sortedByDescending { it.second }.map { (nombre, v) -> Trozo(nombre, v, v.toDouble() / todo) }
 }
 
 private const val HUECO = 4f
@@ -160,9 +174,9 @@ private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Reparto(partes: List<Parte>, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+private fun Reparto(partes: List<Trozo>, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     for (p in partes) Column(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(5.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Texto(p.clase.plural, Modifier.padding(end = 12.dp), 14.sp); Texto(if (tapado) peso(p.peso) else "${euros(p.valor)} · ${peso(p.peso)}", tamano = 14.sp, peso = 500, cifras = true) }
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Texto(p.nombre, Modifier.padding(end = 12.dp), 14.sp); Texto(if (tapado) peso(p.peso) else "${euros(p.valor)} · ${peso(p.peso)}", tamano = 14.sp, peso = 500, cifras = true) }
         Box(Modifier.fillMaxWidth(p.peso.toFloat().coerceIn(0f, 1f)).widthIn(min = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(LocalPaleta.current.marcador))
     }
 }

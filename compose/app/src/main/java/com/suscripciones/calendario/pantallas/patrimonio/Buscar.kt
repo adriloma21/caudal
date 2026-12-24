@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ internal fun Buscar(m: Mesa) {
                     Icono("seguir", color.textoSuave)
                 }
             }
+            if (nombre.isEmpty()) item(contentType = "banco") { Ir("banco", "Dinero en un banco", "Su saldo lo escribes tú") { m.abrir(HojaPatrimonio.Bancos) } }
             // la última: con un ISIN escrito, arriba parecería el resultado
             item(contentType = "propia") {
                 Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
