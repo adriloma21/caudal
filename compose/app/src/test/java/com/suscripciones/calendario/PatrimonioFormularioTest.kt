@@ -94,6 +94,18 @@ class PatrimonioFormularioTest {
         // apuntada por el precio, sin tocar nada se queda igual aunque el total se redondee
         val q = op("y", 50, Movimiento.COMPRA, "3.32", "71.176"); val g = formularioDe(fondo(q), Movimiento.COMPRA, hoy, q); assertEquals("236,3", g.importe); assertEquals(q, vista(g).operacion)
     }
+    @Test fun avisaSiNoCuadraConElPrecioDeEseDia() {
+        val dia = LocalDate.of(2026, 1, 9); val s = Serie("EUR", listOf(Punto(dia.minusDays(1), n("258.26")), Punto(dia, n("258.8399963")), Punto(dia.plusDays(3), n("260.44"))))
+        fun o(cantidad: String, total: String, d: LocalDate = dia) = Operacion("x", d, Movimiento.COMPRA, n(cantidad), n(total).divide(n(cantidad), 16, java.math.RoundingMode.HALF_UP))
+        igual("258.84", precioQueNoCuadra(o("0.02", "20"), s)); igual("0.0773", cuantasSalen(o("0.02", "20"), n("258.84")))
+        // redondeada por el banco, o un precio parecido: no molesta
+        assertNull(precioQueNoCuadra(o("0.08", "20"), s)); assertNull(precioQueNoCuadra(o("0.0773", "20"), s)); assertNull(precioQueNoCuadra(o("1", "240"), s)); assertNull(precioQueNoCuadra(o("0.03", "7"), s))
+        // un sábado vale lo del viernes; sin precio de esos días, o en otra moneda, no se dice nada
+        igual("258.84", precioQueNoCuadra(o("0.02", "20", dia.plusDays(1)), s)); assertNull(precioQueNoCuadra(o("0.02", "20", dia.minusDays(5)), s)); assertNull(precioQueNoCuadra(o("0.02", "20", dia.plusDays(30)), s)); assertNull(precioQueNoCuadra(o("0.02", "20"), s.copy(divisa = "USD"))); assertNull(precioQueNoCuadra(o("0.02", "20"), null))
+        // con un toque sale la cantidad
+        val f = FormularioInversion(hallazgo = mundo, clase = Clase.FONDO, dia = dia, cantidad = "0,02", modo = Modo.TOTAL, importe = "20").conPrecio(n("258.8400")); assertEquals(Modo.CALCULADA, f.modo); assertEquals("258,84", f.otro)
+        igual("0.08", vista(f.copy(decimales = 2)).operacion!!.cantidad); igual("0.0773", vista(f.copy(decimales = 4)).operacion!!.cantidad); assertNull(precioQueNoCuadra(vista(f.copy(decimales = 2)).operacion!!, s))
+    }
     @Test fun losNombresEnteros() {
         for ((de, a) in listOf(
             "Vanguard Em Mkts Stk Idx € Acc" to "Vanguard Emerging Markets Stock Index EUR Acc", "Vanguard U.S. 500 Stk Idx € Acc" to "Vanguard U.S. 500 Stock Index EUR Acc", "Vanguard €pean Stk Idx € Acc" to "Vanguard European Stock Index EUR Acc",
