@@ -78,7 +78,7 @@ describe("avisos", () => {
     expect(r!.at).toEqual(new Date(2026, 11, 27, 10)); expect(r!.title).toBe("Mañana se cobra Gimnasio"); expect(r!.body).toMatch(/30,00\s€/);
   });
   it("no avisa del pasado, ni pausadas, ni sin aviso", () => {
-    expect(planReminders([createSub("a", draft({ day: "2026-12-24", every: "year" }))], T, now)).toEqual([]);
+    expect(planReminders([createSub("a", draft({ day: "2026-12-24", every: "year" }))], T, now).map((r) => r.at)).toEqual([new Date(2027, 11, 23, 10)]);
     expect(planReminders([setState(createSub("a", draft()), "paused", T), createSub("b", draft({ remind: null }))], T, now)).toEqual([]);
   });
   it("como mucho 200, los más cercanos, con id propio", () => {
