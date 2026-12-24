@@ -7,6 +7,8 @@ import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, onWid
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
 import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
+import { monthlyOf } from "@/lib/budget";
+import { Budget } from "@/screens/budget";
 import { Detail } from "@/screens/detail";
 import { Form, Picker, type Start } from "@/screens/form";
 import { List } from "@/screens/list";
@@ -15,7 +17,7 @@ import { Stats } from "@/screens/stats";
 import { Sheet } from "@/ui/sheet";
 
 type Tab = "calendar" | "list" | "settings";
-type Open = { kind: "pick" } | { kind: "stats" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "renew"; id: string } | { kind: "detail"; id: string; day?: string };
+type Open = { kind: "pick" } | { kind: "stats" } | { kind: "budget" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "renew"; id: string } | { kind: "detail"; id: string; day?: string };
 const TABS = [["calendar", "Calendario", CalendarDays], ["list", "Suscripciones", ListIcon], ["settings", "Ajustes", SlidersHorizontal]] as const;
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
@@ -84,7 +86,7 @@ export function App() {
   const ask = () => void askAllowed().then(setAllowed);
   const add = (draft: Draft) => { change((all) => [...all, createSub(crypto.randomUUID(), draft)]); close(); if (draft.remind !== null && allowed === "ask") ask(); };
 
-  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "stats" ? "Estadísticas" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : open.kind === "renew" ? "Renovar" : current?.name ?? "";
+  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "stats" ? "Estadísticas" : open.kind === "budget" ? "Tope al mes" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : open.kind === "renew" ? "Renovar" : current?.name ?? "";
   return (
     <>
       <main key={tab} data-tab={tab}>
@@ -94,7 +96,7 @@ export function App() {
           <PaymentCalendar charges={charges} today={today} onOpen={(c) => show({ kind: "detail", id: c.sub.id, day: c.day })} />
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
-        {data && tab === "list" && <List subs={data.subs} today={today} onStats={() => show({ kind: "stats" })} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
+        {data && tab === "list" && <List subs={data.subs} today={today} budget={data.budget} onBudget={() => show({ kind: "budget" })} onStats={() => show({ kind: "stats" })} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
         {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} cloud={cloud} count={data.subs.length} />}
       </main>
       <div className="dock">
@@ -103,11 +105,12 @@ export function App() {
       </div>
       {open && (
         <Sheet title={title} closing={closing} onClose={close} onGone={() => { setOpen(null); setClosing(false); }}>
+          {open.kind === "budget" && data && <Budget budget={data.budget} spent={monthlyOf(data.subs, today)} onSave={(budget) => { setData((d) => d && { ...d, budget }); close(); }} />}
           {open.kind === "stats" && subs && <Stats subs={subs} today={today} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
           {open.kind === "pick" && <Picker onPick={(start) => show({ kind: "new", start })} />}
-          {open.kind === "new" && <Form start={open.start} today={today} onSave={add} />}
-          {open.kind === "edit" && current && <Form sub={current} start={current} today={today} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
-          {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
+          {open.kind === "new" && <Form start={open.start} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={add} />}
+          {open.kind === "edit" && current && <Form sub={current} start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
+          {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
           {open.kind === "detail" && current && <Detail sub={current} day={open.day} today={today} onEdit={() => show({ kind: "edit", id: current.id })} onRenew={() => show({ kind: "renew", id: current.id })} onState={(st) => update(current.id, (s) => setState(s, st, today))}
             onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onUnmark={(d) => update(current.id, (s) => unmarkCharge(s, d))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
         </Sheet>

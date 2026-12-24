@@ -166,3 +166,12 @@ fieldset > .error { margin-top: var(--space-2); }
 .bars i[data-none] { min-height: 0; }
 .bars [data-dim] i { background: color-mix(in oklab, var(--text-secondary) 62%, var(--surface)); }
 .bars [aria-pressed="true"] small { color: var(--foreground); font-weight: 600; }
+
+/* tope */
+.limit { display: grid; gap: var(--space-2); padding: 0; border: 0; background: none; text-align: start; }
+.ends { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.gauge { overflow: hidden; height: 10px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--foreground) 12%, transparent); }
+.gauge i { display: block; height: 100%; border-radius: inherit; background: var(--foreground); }
+.limit[data-over] b { color: var(--danger); }
+.limit[data-over] .gauge i { background: var(--danger); }
+main > .unlink { justify-self: start; margin-block: calc(var(--space-6) * -1) calc(var(--space-4) * -1) !important; }
