@@ -1,0 +1,122 @@
+package com.suscripciones.calendario.pantallas.patrimonio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suscripciones.calendario.cobros.DIAS_POSIBLES
+import com.suscripciones.calendario.pantallas.ImporteGrande
+import com.suscripciones.calendario.pantallas.Signo
+import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.Clase
+import com.suscripciones.calendario.patrimonio.FormularioInversion
+import com.suscripciones.calendario.patrimonio.Mesa
+import com.suscripciones.calendario.patrimonio.Modo
+import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.leerDecimal
+import com.suscripciones.calendario.patrimonio.posicionDe
+import com.suscripciones.calendario.patrimonio.vistaDe
+import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.Boton
+import com.suscripciones.calendario.ui.CampoDia
+import com.suscripciones.calendario.ui.CampoTexto
+import com.suscripciones.calendario.ui.DECIMAL
+import com.suscripciones.calendario.ui.Fallo
+import com.suscripciones.calendario.ui.LocalPaleta
+import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.Suave
+import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.tintaSobre
+
+private val CLASES = Clase.entries.map { it to it.nombre }
+private val TIPOS = listOf(Movimiento.COMPRA to "Compra", Movimiento.VENTA to "Venta")
+private val MODOS = listOf(Modo.PRECIO to "Precio de cada una", Modo.TOTAL to "Total")
+
+/** Una compra o una venta: nueva o corregida. */
+@Composable
+internal fun Apuntar(f: FormularioInversion, m: Mesa) {
+    val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA
+    val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision)
+    // al guardar con algo mal, lleva hasta lo primero que haya que corregir
+    val sitios = remember { List(fallos.size) { BringIntoViewRequester() } }
+    LaunchedEffect(f.intentos) { if (probado) fallos.indexOfFirst { it != null }.takeIf { it >= 0 }?.let { sitios[it].bringIntoView() } }
+    @Composable fun fallo(i: Int) = Fallo(fallos[i].takeIf { probado })
+
+    Quien(f)
+    if (f.activo != null) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(TIPOS, f.tipo) { alCambiar(f.copy(tipo = it)) } }
+    else if (f.hallazgo == null) {
+        Column { CampoTexto("Nombre", f.nombre, Modifier.bringIntoViewRequester(sitios[0]), "Mi fondo", maximo = 80) { alCambiar(f.copy(nombre = it)) }; fallo(0) }
+        Column { Titulo("Clase", Modifier.padding(bottom = 8.dp)); Opciones(CLASES, f.clase) { alCambiar(f.copy(clase = it)) } }
+    }
+    Column {
+        CampoDia("Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, Modifier.bringIntoViewRequester(sitios[1])) { alCambiar(f.copy(dia = it)) }
+        fallo(1)
+        CampoTexto(if (venta) "Cuántas vendiste" else "Cuántas compraste", f.cantidad, Modifier.bringIntoViewRequester(sitios[2]), "0", DECIMAL, 24) { alCambiar(f.copy(cantidad = it)) }
+        fallo(2)
+        val hay = v.disponible
+        if (venta && hay != null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Suave("Ese día tenías ${cantidadDe(hay, m.tapado)}", Modifier.weight(1f), 14.sp, cifras = true)
+            if (hay.signum() > 0) Boton("Vender todo") { alCambiar(f.copy(cantidad = escrita(hay))) }
+        }
+    }
+    Column {
+        Titulo("Lo que escribes es", Modifier.padding(bottom = 8.dp)); Opciones(MODOS, f.modo) { alCambiar(f.copy(modo = it)) }
+        CampoTexto(if (f.modo == Modo.PRECIO) "Precio en euros" else "Total en euros", f.importe, Modifier.padding(top = 8.dp).bringIntoViewRequester(sitios[3]), "0,00", DECIMAL, 24) { alCambiar(f.copy(importe = it)) }
+        fallo(3)
+        CampoTexto("Comisión en euros", f.comision, Modifier.bringIntoViewRequester(sitios[4]), "Opcional", DECIMAL, 16) { alCambiar(f.copy(comision = it)) }
+        fallo(4)
+        if (f.modo == Modo.TOTAL) Suave("El total, sin la comisión.", Modifier.padding(top = 8.dp), 14.sp)
+        v.calculo?.let { Texto(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, peso = 600, cifras = true) }
+    }
+    Principal(if (f.corrige != null) "Guardar cambios" else if (venta) "Guardar venta" else "Guardar compra", Modifier.fillMaxWidth(), alTocar = m::guardarFormulario)
+}
+
+/** De qué producto se trata, con su color. */
+@Composable
+private fun Quien(f: FormularioInversion) {
+    val a = f.activo; val h = f.hallazgo; val nombre = a?.nombre ?: h?.nombre ?: f.nombre.ifBlank { "Sin nombre" }
+    val fondo = if (a != null) colorDe(a) else if (h != null) colorDe(h) else LocalPaleta.current.texto; val tinta = tintaSobre(fondo)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Sello(selloDe(a?.sigla ?: h?.sigla, nombre), 42.dp, tinta)
+        Column(Modifier.weight(1f)) { Texto(nombre, tamano = 20.sp, color = tinta, peso = 700, familia = Ancha, lineas = 3, alto = 1.2f); Texto((a?.clase ?: h?.clase ?: f.clase).nombre, tamano = 14.sp, color = tinta) }
+    }
+}
+
+/** El precio que escribe la persona. */
+@Composable
+internal fun PonerPrecio(a: Activo, m: Mesa) {
+    var escrito by rememberSaveable(a.id) { mutableStateOf("") }; var probado by rememberSaveable(a.id) { mutableStateOf(false) }
+    val precio = remember(escrito) { leerDecimal(escrito) }; val mal = probado && precio == null
+    val actual = remember(a, m.mercado, m.cambios, m.hoy) { posicionDe(a, m.mercado, m.cambios, m.hoy).precio }
+    Texto(a.nombre, tamano = 17.sp, peso = 600)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        ImporteGrande(escrito, "Precio de cada una en euros", mal, { escrito = it }) { Signo("€") }
+        Suave("lo que vale hoy cada una", tamano = 16.sp)
+        if (mal) Fallo("Escribe un precio, por ejemplo 12,50")
+    }
+    actual?.let { Suave("Ahora se usa ${precioDe(it.precio, m.tapado)}. ${textoDelPrecio(it, m.hoy)}.", tamano = 14.sp, cifras = true) }
+    Principal("Guardar precio", Modifier.fillMaxWidth()) { probado = true; if (precio != null) { m.ponerPrecio(a, precio); m.cerrar() } }
+}

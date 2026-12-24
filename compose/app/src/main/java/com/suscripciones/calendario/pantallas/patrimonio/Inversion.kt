@@ -1,0 +1,178 @@
+package com.suscripciones.calendario.pantallas.patrimonio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.suscripciones.calendario.cobros.fechaCompleta
+import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.Fuente
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.Mesa
+import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.Posicion
+import com.suscripciones.calendario.patrimonio.Venta
+import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.evolucion
+import com.suscripciones.calendario.patrimonio.posicionDe
+import com.suscripciones.calendario.patrimonio.textoCantidad
+import com.suscripciones.calendario.patrimonio.textoPrecio
+import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.CONTROL
+import com.suscripciones.calendario.ui.Fallo
+import com.suscripciones.calendario.ui.Icono
+import com.suscripciones.calendario.ui.LocalPaleta
+import com.suscripciones.calendario.ui.Medida
+import com.suscripciones.calendario.ui.Raya
+import com.suscripciones.calendario.ui.Suave
+import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.asomar
+import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.tintaSobre
+import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.viajar
+import kotlin.math.max
+import kotlin.math.min
+
+/** La ficha de una inversión. Va dentro de un Pliego de `colorDe(a)`. */
+@Composable
+fun DetalleInversion(a: Activo, m: Mesa) {
+    val color = LocalPaleta.current; val fondo = colorDe(a); val tinta = tintaSobre(fondo)
+    val p = remember(a, m.mercado, m.cambios, m.hoy) { posicionDe(a, m.mercado, m.cambios, m.hoy) }
+    Portada(p, m, fondo, tinta)
+    Box(Modifier.fillMaxWidth().asomar().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(28.dp)) {
+            val botones = @Composable { cada: Modifier ->
+                Hacer("mas", "Comprar", cada) { m.apuntarEn(a, Movimiento.COMPRA) }
+                if (!p.cerrada) { Hacer("moneda", "Vender", cada) { m.apuntarEn(a, Movimiento.VENTA) }; Hacer("editar", "Poner precio", cada) { m.abrir(HojaPatrimonio.Precio(a.id)) } }
+            }
+            if (letraGrande()) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { botones(Modifier.fillMaxWidth()) }
+            else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { botones(Modifier.weight(1f).fillMaxHeight()) }
+            if (!p.cerrada) {
+                var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
+                val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }
+                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto)) { plazo = it } }
+            }
+            Datos(p, m)
+            Historial(a, m)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                a.nota?.let { Suave(it, tamano = 14.sp) }
+                listOfNotNull(a.isin?.let { "ISIN $it" }, a.clave?.let { "Precio de ${if (it.fuente == Fuente.YAHOO) "Yahoo Finance" else "CoinGecko"} (${it.codigo})" }).takeIf { it.isNotEmpty() }?.let { Suave(it.joinToString("\n")) }
+            }
+            var seguro by remember(a.id) { mutableStateOf(false) }
+            if (seguro) Confirmar("Se borrará ${a.nombre} con todas sus compras y ventas. No se puede deshacer.", "Eliminar", alNo = { seguro = false }) { m.borrar(a); m.cerrar() }
+            else Peligro("Eliminar") { seguro = true }
+        }
+    }
+}
+
+@Composable
+private fun Portada(p: Posicion, m: Mesa, fondo: Color, tinta: Color) {
+    val a = p.activo; val nombre = remember { Medida() }; val precio = remember { Medida() }; val valor = p.valor
+    // por delante del resto: al abrirse desde abajo, la sigla cruza la pantalla
+    Box(Modifier.zIndex(1f).fillMaxWidth().background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+            Box(Modifier.asomar().offset(x = (-12).dp).tocable(alTocar = m::cerrar).size(48.dp).semantics { contentDescription = "Volver" }, Alignment.Center) { Icono("volver", tinta, lado = 26.dp, grosor = 2.25f) }
+            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Sello(remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, 42.dp, tinta, Modifier.viajar("logo"))
+                Texto(a.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 24.sp, tinta, peso = 700, familia = Ancha, lineas = 3, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
+            }
+            val grande = when { p.cerrada -> eurosConSigno(p.realizado, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
+            BasicText(
+                grande, Modifier.padding(top = 16.dp, bottom = 4.dp).viajar("precio", precio), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), precio.alMedir,
+                maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
+            )
+            Column(Modifier.asomar(tarde = true), Arrangement.spacedBy(2.dp)) {
+                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (p.realizado < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
+                else if (valor == null) Texto(if (m.actualizando && a.clave != null) "Buscando su precio…" else "Ponlo tú para saber cuánto vale.", tamano = 17.sp, color = tinta, alto = 1.35f)
+                else {
+                    Variacion(p.ganancia, p.rentabilidad, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
+                    p.hoy?.let { Variacion(it, parteDeHoy(valor, it), m.tapado, cuando = if (p.precio?.dia == m.hoy) "hoy" else "el último día", tamano = 15.sp, peso = 500, tinta = tinta) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hacer(icono: String, texto: String, modifier: Modifier, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
+    Column(modifier.tocable(alTocar = alTocar).clip(CONTROL).background(color.superficie).heightIn(min = 68.dp).padding(4.dp), Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Icono(icono, color.texto, grosor = 1.75f); Texto(texto, tamano = 14.sp, peso = 600, alinear = TextAlign.Center, alto = 1.2f)
+    }
+}
+
+@Composable
+private fun Datos(p: Posicion, m: Mesa) = Column {
+    Titulo("Cómo va", Modifier.padding(bottom = 4.dp))
+    if (!p.cerrada) {
+        Dato("Tienes", cantidadDe(p.cantidad, m.tapado)); Dato("Has puesto", euros(p.puesto, m.tapado))
+        p.medio?.let { Dato("Precio medio", precioDe(it, m.tapado), "Con la comisión de compra") }
+        p.precio?.let { Dato("Precio actual", precioDe(it.precio, m.tapado), textoDelPrecio(it, m.hoy)) }
+    }
+    if (p.realizado != 0L || p.activo.operaciones.any { it.tipo == Movimiento.VENTA }) Dato(if (p.realizado < 0) "Perdido al vender" else "Ganado al vender", eurosConSigno(p.realizado, m.tapado))
+    if (p.comisiones > 0) Dato("Comisiones", euros(p.comisiones, m.tapado))
+    p.alAno?.let { Dato("Al año", tanto(it), "Según cuándo entró y salió el dinero") }
+    p.primera?.let { Dato("Primera compra", fechaCompleta(it)) }
+}
+
+@Composable
+private fun Historial(a: Activo, m: Mesa) = Column {
+    val color = LocalPaleta.current; val lista = remember(a.operaciones) { a.operaciones.sortedByDescending { it.dia } }
+    var aBorrar by remember(a.id) { mutableStateOf<String?>(null) }; var fallo by remember(a.id) { mutableStateOf<String?>(null) }
+    Titulo("Compras y ventas"); Suave(if (lista.isEmpty()) "Todavía no hay ninguna." else "Toca una para corregirla.", Modifier.padding(bottom = 4.dp), 14.sp)
+    for (o in lista) key(o.id) {
+        val compra = o.tipo == Movimiento.COMPRA
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).tocable("Corregir") { m.apuntarEn(a, o.tipo, o) }.heightIn(min = 64.dp).padding(vertical = 10.dp), Arrangement.Center) {
+                Texto("${if (compra) "Compra" else "Venta"} de ${euros(totalDe(o), m.tapado)}", peso = 600, cifras = true, alto = 1.3f)
+                Suave(fechaCompleta(o.dia), tamano = 14.sp)
+                Suave(if (m.tapado) TAPADO else "${textoCantidad(o.cantidad)} a ${textoPrecio(o.precio)}" + if (o.comision > 0) ", comisión ${euros(o.comision)}" else "", tamano = 14.sp, cifras = true)
+            }
+            Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar la ${if (compra) "compra" else "venta"} del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
+        }
+        if (aBorrar == o.id) Column(Modifier.padding(bottom = 12.dp)) {
+            Confirmar(if (compra) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes la venta." }
+            Fallo(fallo)
+        }
+        Raya()
+    }
+}
