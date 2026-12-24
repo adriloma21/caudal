@@ -85,9 +85,9 @@ export function Form({ sub, again: renewing, start, today, subs, budget, exchang
           <input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label={share === null ? "Importe" : "Precio completo"} aria-invalid={tried && total === null} value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: `${Math.max(4, amount.length) - 0.35}ch` }} />
           <span className="coin">{sign}<ChevronDown aria-hidden="true" /><select aria-label="Moneda" value={code} onChange={(e) => { setCode(e.target.value); if (e.target.value !== "EUR") exchange.load(); }}><option value="EUR">Euros (€)</option>{Object.entries(CURRENCIES).map(([k, [t, s]]) => <option key={k} value={k}>{t} ({s})</option>)}{code !== "EUR" && !CURRENCIES[code] && <option value={code}>{code}</option>}</select></span>
         </label>
-        {rate ? cents !== null && <p className="soft">Unos {money(cents)}{split && " tu parte"}, al cambio del {longDay(rate.day, today)}</p>
-          : rate === undefined && (exchange.failed ? <><p className="error" role="alert">No se ha podido consultar el cambio. Revisa la conexión.</p><button type="button" className="small" onClick={exchange.load}>Reintentar</button></> : <p className="soft" role="status">Buscando el cambio…</p>)}
         {share !== null && <p className="soft">Precio completo</p>}
+        {rate ? cents !== null && <p className="soft">{split ? "Tu parte: unos" : "Unos"} {money(cents)}, al cambio del {longDay(rate.day, today)}</p>
+          : rate === undefined && (exchange.failed ? <><p className="error" role="alert">No se ha podido consultar el cambio. Revisa la conexión.</p><button type="button" className="small" onClick={exchange.load}>Reintentar</button></> : <p className="soft" role="status">Buscando el cambio…</p>)}
         {tried && total === null && <p className="error" role="alert">Escribe un importe, por ejemplo 12,99</p>}
       </div>
 
