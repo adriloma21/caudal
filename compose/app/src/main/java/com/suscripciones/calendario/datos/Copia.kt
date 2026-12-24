@@ -40,15 +40,10 @@ fun comparar(ahora: List<Suscripcion>, luego: List<Suscripcion>): Diferencias {
     val aqui = ahora.associateBy { it.id }; val alli = luego.map { it.id }.toSet()
     return Diferencias(luego.filter { it.id !in aqui }, ahora.filter { it.id !in alli }, luego.filter { it.id in aqui && aqui[it.id] != it })
 }
-/** Las que ya no hacen falta: se quedan las 10 últimas y la última de cada día, hasta 30 días. `lista` va de la más nueva a la más antigua. */
-fun sobrantes(lista: List<Version>): List<Version> {
-    val vistas = HashSet<String>(); val dias = HashSet<String>()
-    return lista.filter { v ->
-        if (!vistas.add(v.guardada)) return@filter true
-        val primera = dias.size < 30 && dias.add(v.guardada.take(10))
-        vistas.size > 10 && !primera
-    }
-}
+/** Cuántas versiones anteriores se conservan en Drive, además de la copia actual. */
+const val VERSIONES = 5
+/** Las que ya no hacen falta: todas menos las más recientes. `lista` va de la más nueva a la más antigua. */
+fun sobrantes(lista: List<Version>): List<Version> = lista - lista.distinctBy { it.guardada }.take(VERSIONES).toSet()
 fun enlazar(correo: String, c: Copia) = Enlace(correo, c.sello, escribirSubs(c.subs).toString(), c.guardada)
 
 internal fun leerEnlaceDrive(texto: String?): Enlace? {

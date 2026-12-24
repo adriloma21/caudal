@@ -74,7 +74,9 @@ class DriveTest {
     @Test fun siFallaLaLimpiezaSeGuardaIgual() {
         val e = Estante(); val d = e.drive(); var u = d.guardar(null, listOf(a)); e.atascado = "DELETE"
         repeat(14) { u = d.guardar(u, listOf(if (it % 2 == 0) b else a)) }; assertEquals(14, d.versiones().size)
-        e.atascado = ""; d.guardar(u, listOf(c)); assertTrue(d.versiones().size <= 11); assertEquals(listOf(c), d.leer()!!.subs)
+        e.atascado = ""; d.guardar(u, listOf(c)); val v = d.versiones(); assertEquals(5, v.size); assertEquals(listOf(c), d.leer()!!.subs)
+        // quedan las últimas: la más nueva es la que se acaba de sustituir
+        assertEquals(u.guardada, v[0].guardada); assertEquals(v.map { it.guardada }.sortedDescending(), v.map { it.guardada })
     }
     @Test fun laDePruebaNoSeMezclaConLaDeVerdad() {
         val e = Estante(); val buena = e.drive(""); val prueba = e.drive("prueba-"); buena.guardar(buena.guardar(null, listOf(a)), listOf(b))
