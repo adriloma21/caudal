@@ -55,6 +55,7 @@ import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Venta
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.evolucion
+import com.suscripciones.calendario.patrimonio.otroLado
 import com.suscripciones.calendario.patrimonio.posicionDe
 import com.suscripciones.calendario.patrimonio.textoCantidad
 import com.suscripciones.calendario.patrimonio.textoPrecio
@@ -102,7 +103,7 @@ fun DetalleInversion(a: Activo, m: Mesa) {
                 listOfNotNull(a.isin?.let { "ISIN $it" }, a.clave?.let { "Precio de ${if (it.fuente == Fuente.YAHOO) "Yahoo Finance" else "CoinGecko"} (${it.codigo})" }).takeIf { it.isNotEmpty() }?.let { Suave(it.joinToString("\n")) }
             }
             var seguro by remember(a.id) { mutableStateOf(false) }
-            if (seguro) Confirmar("Se borrará ${a.nombre} con todas sus compras y ventas. No se puede deshacer.", "Eliminar", alNo = { seguro = false }) { m.borrar(a); m.cerrar() }
+            if (seguro) Confirmar("Se borrará ${a.nombre} con todas sus compras y ventas.${if (a.operaciones.any { otroLado(m.patrimonio, a, it) != null }) " Los traspasos con otros fondos se quedan en ellos, con su fecha y su coste." else ""} No se puede deshacer.", "Eliminar", alNo = { seguro = false }) { m.borrar(a); m.cerrar() }
             else Peligro("Eliminar") { seguro = true }
         }
     }
@@ -119,13 +120,14 @@ private fun Portada(p: Posicion, m: Mesa, fondo: Color, tinta: Color) {
                 Sello(remember(a) { logoDe(a) }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, 42.dp, tinta, Modifier.viajar("logo"))
                 Texto(a.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 24.sp, tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
             }
-            val grande = when { p.cerrada -> eurosConSigno(p.realizado, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
+            val traspasada = p.cerrada && soloTraspasada(a)
+            val grande = when { traspasada -> "Traspasado"; p.cerrada -> eurosConSigno(p.realizado, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
             BasicText(
                 grande, Modifier.padding(top = 16.dp, bottom = 4.dp).viajar("precio", precio), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), precio.alMedir,
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
             )
             Column(Modifier.asomar(tarde = true), Arrangement.spacedBy(2.dp)) {
-                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (p.realizado < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
+                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (traspasada) "Su fecha y su coste siguen en el fondo al que fue." else if (p.realizado < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else if (valor == null) Texto(if (m.actualizando && a.clave != null) "Buscando su precio…" else "Ponlo tú para saber cuánto vale.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else {
                     Variacion(p.ganancia, p.rentabilidad, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
@@ -161,24 +163,29 @@ private fun Datos(p: Posicion, m: Mesa) = Column {
 private fun Historial(a: Activo, m: Mesa) = Column {
     val color = LocalPaleta.current; val lista = remember(a.operaciones) { a.operaciones.sortedByDescending { it.dia } }
     // las acciones se dividen y Yahoo rehace los precios de antes: una compra antigua bien apuntada parecería mal
-    val serie = a.clave?.takeIf { a.clase != Clase.ACCION }?.let { m.mercado.series[it] }; val raras = remember(a.operaciones, serie) { a.operaciones.filter { precioQueNoCuadra(it, serie) != null }.map { it.id }.toSet() }
+    val serie = a.clave?.takeIf { a.clase != Clase.ACCION }?.let { m.mercado.series[it] }; val raras = remember(a.operaciones, serie) { a.operaciones.filter { it.tipo != Movimiento.SALIDA && precioQueNoCuadra(it, serie) != null }.map { it.id }.toSet() }
     val pedidas = remember(a.operaciones, serie) { a.operaciones.filter { esElImportePedido(it, a.clase, serie) }.map { it.id }.toSet() }
     var aBorrar by remember(a.id) { mutableStateOf<String?>(null) }; var fallo by remember(a.id) { mutableStateOf<String?>(null) }
-    Titulo("Compras y ventas"); Suave(if (lista.isEmpty()) "Todavía no hay ninguna." else "Toca una para corregirla.", Modifier.padding(bottom = 4.dp), 14.sp)
+    Titulo(if (a.operaciones.all { it.tipo == Movimiento.COMPRA || it.tipo == Movimiento.VENTA }) "Compras y ventas" else "Compras, ventas y traspasos"); Suave(if (lista.isEmpty()) "Todavía no hay ninguna." else "Toca una para corregirla.", Modifier.padding(bottom = 4.dp), 14.sp)
     for (o in lista) key(o.id) {
-        val compra = o.tipo == Movimiento.COMPRA
+        val compra = o.tipo == Movimiento.COMPRA; val traspaso = o.tipo == Movimiento.ENTRADA || o.tipo == Movimiento.SALIDA
+        val otro = remember(m.patrimonio, a, o) { otroLado(m.patrimonio, a, o) }; val suya = otro?.operaciones?.find { it.id == o.id }
+        // un traspaso se corrige en el fondo al que llegó; si aquel ya no está, solo se puede borrar
+        val corregir: (() -> Unit)? = if (o.tipo != Movimiento.SALIDA) ({ m.apuntarEn(a, o.tipo, o) }) else if (otro != null && suya != null) ({ m.apuntarEn(otro, suya.tipo, suya) }) else null
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).tocable("Corregir") { m.apuntarEn(a, o.tipo, o) }.heightIn(min = 64.dp).padding(vertical = 10.dp), Arrangement.Center) {
-                Texto("${if (compra) "Compra" else "Venta"} de ${euros(totalDe(o), m.tapado)}", peso = 600, cifras = true, alto = 1.3f)
+            Column(Modifier.weight(1f).then(if (corregir != null) Modifier.tocable("Corregir", alTocar = corregir) else Modifier).heightIn(min = 64.dp).padding(vertical = 10.dp), Arrangement.Center) {
+                Texto(if (traspaso) queEs(o, otro?.nombre) else "${queEs(o, null)} de ${euros(totalDe(o), m.tapado)}", peso = 600, cifras = true, alto = 1.3f)
                 Suave(fechaCompleta(o.dia), tamano = 14.sp)
                 Suave(if (m.tapado) TAPADO else "${textoCantidad(o.cantidad)} a ${textoPrecio(o.visto)}" + if (o.comision > 0) ", comisión ${euros(o.comision)}" else "", tamano = 14.sp, cifras = true)
+                if (traspaso) Suave("Por ${euros(totalDe(o), m.tapado)}", tamano = 14.sp, cifras = true)
+                if (o.origen.isNotEmpty()) Suave("Costó ${euros(costeDe(o), m.tapado)}, desde el ${fechaCompleta(o.origen.minOf { it.dia })}", tamano = 14.sp, cifras = true)
                 if (o.id in raras) Texto("Revísala: no cuadra con lo que valía ese día", tamano = 14.sp, color = color.mal)
                 else if (o.id in pedidas) Texto("Revísala: pon el importe neto de la orden", tamano = 14.sp, color = color.mal)
             }
-            Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar la ${if (compra) "compra" else "venta"} del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
+            Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar ${if (traspaso) "el traspaso" else if (compra) "la compra" else "la venta"} del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
         }
         if (aBorrar == o.id) Column(Modifier.padding(bottom = 12.dp)) {
-            Confirmar(if (compra) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes la venta." }
+            Confirmar(if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (compra) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes ${if (traspaso) "lo que salió después" else "la venta"}." }
             Fallo(fallo)
         }
         Raya()

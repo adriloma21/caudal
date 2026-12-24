@@ -14,13 +14,21 @@ enum class Clase(val clave: String, val nombre: String, val plural: String) {
 }
 /** De dónde sale el precio. A MANO: no hay fuente, lo pone la persona. */
 enum class Fuente(val clave: String) { YAHOO("yahoo"), COINGECKO("coingecko"), A_MANO("manual") }
-enum class Movimiento(val clave: String) { COMPRA("buy"), VENTA("sell") }
+/**
+ * Un traspaso son dos operaciones con el mismo `id`: la ENTRADA en el fondo al que llega y, si el de origen está en la app, su SALIDA.
+ * No es una venta: no se gana ni se pierde nada, y lo que llega conserva la fecha y el coste de sus compras.
+ */
+enum class Movimiento(val clave: String) { COMPRA("buy"), VENTA("sell"), ENTRADA("in"), SALIDA("out"); val suma get() = this == COMPRA || this == ENTRADA }
+/** Una compra del fondo de origen, o la parte que se traspasó. `cantidad`: de participaciones de aquel fondo; solo sirve para repartir las que llegan. `coste`: en euros, con comisión. */
+data class Origen(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigDecimal)
 
 /** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
 data class Operacion(
     val id: String, val dia: LocalDate, val tipo: Movimiento, val cantidad: BigDecimal, val precio: BigDecimal, val comision: Long = 0,
     /** El precio que dio el banco, si se escribió junto al total. Con la cantidad redondeada no da justo lo pagado: para las cuentas vale `precio`. */
     val cotizado: BigDecimal? = null,
+    /** Solo en una ENTRADA, y nunca vacío: de qué compras viene. Es una copia: si se borra el fondo de origen, se conserva. */
+    val origen: List<Origen> = emptyList(),
 ) {
     /** El que se enseña. */
     val visto get() = cotizado ?: precio

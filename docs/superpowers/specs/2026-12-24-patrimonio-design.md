@@ -7,9 +7,10 @@ Aprobado en el chat el 2026-12-24. Una pestaña para llevar al día fondos index
 - Por inversión: cantidad, precio medio, precio actual con su fecha, ganancia, lo realizado, comisiones, al año (TIR) e historial.
 - Apuntar compras y ventas buscando por nombre, sigla o ISIN; o uno propio con el precio a mano.
 - Ventas por año, primero lo más antiguo (FIFO). Orientativo.
+- Traspasos entre fondos: lo que llega conserva la fecha y el coste de sus compras, y no cuenta como venta. El fondo de origen puede estar en la app (sale primero lo más antiguo) o escribirse a mano. Son dos operaciones con el mismo `id`, una en cada fondo. Con traspasos, el patrimonio se guarda con el formato 3, que las versiones anteriores no abren; sin ellos, como siempre.
 
 ## Qué no hace
-Aconsejar, operar, conectarse a brókers, traspasos entre fondos, dividendos, desdoblamientos ni calcular impuestos.
+Aconsejar, operar, conectarse a brókers, dividendos, desdoblamientos ni calcular impuestos.
 
 ## Privacidad
 - En el móvil: todo cifrado con AES-256-GCM y una clave de Android Keystore, también los precios guardados. La pestaña pide huella o PIN.

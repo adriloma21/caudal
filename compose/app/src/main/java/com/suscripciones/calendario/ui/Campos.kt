@@ -191,8 +191,8 @@ private fun RowScope.Elegido(texto: String) = Row(Modifier.weight(1f).heightIn(m
 }
 
 @Composable
-fun CampoDia(nombre: String, dia: LocalDate, hoy: LocalDate, posibles: ClosedRange<LocalDate>, modifier: Modifier = Modifier, alElegir: (LocalDate) -> Unit) = Column(modifier) {
-    var abierto by remember { mutableStateOf(false) }; val texto = "${diaCorto(dia)} ${dia.year}"
+fun CampoDia(nombre: String, dia: LocalDate?, hoy: LocalDate, posibles: ClosedRange<LocalDate>, modifier: Modifier = Modifier, alElegir: (LocalDate) -> Unit) = Column(modifier) {
+    var abierto by remember { mutableStateOf(false) }; val texto = dia?.let { "${diaCorto(it)} ${it.year}" } ?: "Elegir"
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
     Raya()
     if (abierto && !LocalTapada.current) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
@@ -213,8 +213,8 @@ fun CampoHora(nombre: String, hora: LocalTime, alElegir: (LocalTime) -> Unit) = 
 
 /** Un calendario pequeño: las flechas dobles van de año en año. */
 @Composable
-private fun ElegirDia(titulo: String, dia: LocalDate, hoy: LocalDate, posibles: ClosedRange<LocalDate>, alElegir: (LocalDate) -> Unit) {
-    val color = LocalPaleta.current; var mes by remember { mutableStateOf(YearMonth.from(dia)) }
+private fun ElegirDia(titulo: String, dia: LocalDate?, hoy: LocalDate, posibles: ClosedRange<LocalDate>, alElegir: (LocalDate) -> Unit) {
+    val color = LocalPaleta.current; var mes by remember { mutableStateOf(YearMonth.from(dia ?: hoy)) }
     val primero = YearMonth.from(posibles.start); val ultimo = YearMonth.from(posibles.endInclusive)
     Column(Modifier.padding(16.dp).widthIn(max = 360.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(color.tarjeta).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(4.dp)) {
         Texto(titulo, Modifier.padding(start = 8.dp, top = 4.dp), 14.sp, color.textoSuave)

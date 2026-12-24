@@ -97,6 +97,7 @@ internal fun FilaInversion(p: Posicion, parte: Double?, m: Mesa) {
     val cuanto = @Composable { alinear: Alignment.Horizontal ->
         Column(horizontalAlignment = alinear) {
             if (precio == null && !p.cerrada) Boton("Poner precio", Modifier.semantics { contentDescription = "Poner precio a ${a.nombre}" }) { m.abrir(HojaPatrimonio.Precio(a.id)) }
+            else if (p.cerrada && soloTraspasada(a)) Suave("Traspasado", tamano = 14.sp)
             else if (p.cerrada) Variacion(p.realizado, null, m.tapado, tamano = 16.sp)
             else p.valor?.let { Texto(euros(it, m.tapado), peso = 600, cifras = true, alto = 1.3f); if (p.rentabilidad != null) Variacion(null, p.rentabilidad, m.tapado) }
         }

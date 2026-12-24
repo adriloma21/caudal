@@ -25,6 +25,8 @@ import java.util.Base64
 private const val FORMATO = 1L
 /** El del patrimonio cuando lleva cuentas: una app anterior las perdería al guardar, así que mejor que no lo lea. */
 private const val CON_CUENTAS = 2L
+/** El del patrimonio cuando lleva traspasos, por lo mismo. Sin ellos se sigue escribiendo como antes. */
+private const val CON_TRASPASOS = 3L
 /** Sin decir qué ni con qué valor: esto podría acabar en un registro. */
 private class Ilegible : Exception()
 private fun falla(): Nothing = throw Ilegible()
@@ -46,7 +48,7 @@ private fun JsonElement?.fuente() = texto().let { t -> Fuente.entries.find { it.
 
 fun escribirPatrimonio(p: Patrimonio): String = objetoDe(p).toString()
 private fun objetoDe(p: Patrimonio) = buildJsonObject {
-    put("format", if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
+    put("format", if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }) CON_TRASPASOS else if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
     if (p.cuentas.isNotEmpty()) put("accounts", JsonArray(p.cuentas.map { c -> buildJsonObject { put("id", c.id); c.banco?.let { put("bank", it) }; c.nombre?.let { put("name", it) }; put("balance", c.saldo); put("day", "${c.dia}") } }))
     put("assets", JsonArray(p.activos.map { a ->
         buildJsonObject {
@@ -54,13 +56,16 @@ private fun objetoDe(p: Patrimonio) = buildJsonObject {
             a.codigo?.let { put("code", it) }; a.isin?.let { put("isin", it) }; a.sigla?.let { put("ticker", it) }; a.nota?.let { put("note", it) }
             a.aMano?.let { m -> put("manual", buildJsonObject { put("day", "${m.dia}"); put("price", m.precio.plano()) }) }
             put("moves", JsonArray(a.operaciones.map { o ->
-                buildJsonObject { put("id", o.id); put("day", "${o.dia}"); put("kind", o.tipo.clave); put("amount", o.cantidad.plano()); put("price", o.precio.plano()); put("fee", o.comision); o.cotizado?.let { put("quoted", it.plano()) } }
+                buildJsonObject {
+                    put("id", o.id); put("day", "${o.dia}"); put("kind", o.tipo.clave); put("amount", o.cantidad.plano()); put("price", o.precio.plano()); put("fee", o.comision); o.cotizado?.let { put("quoted", it.plano()) }
+                    if (o.origen.isNotEmpty()) put("origin", JsonArray(o.origen.map { c -> buildJsonObject { put("day", "${c.dia}"); put("amount", c.cantidad.plano()); put("cost", c.coste.plano()) } }))
+                }
             }))
         }
     }))
 }
 /** null si no se entiende entero o es de una versión más nueva. */
-fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_CUENTAS, ::patrimonioDe)
+fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_TRASPASOS, ::patrimonioDe)
 private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e ->
     val a = e.objeto() ?: falla()
     // hasta la 3.3 se guardaban como los abrevia Yahoo
@@ -70,9 +75,13 @@ private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e 
         a.opcional("code") { it.texto() }, a.opcional("isin") { it.texto() }, a.opcional("ticker") { it.texto() },
         a.cada("moves") { m ->
             val o = m.objeto() ?: falla()
+            val tipo = o.exige("kind") { k -> Movimiento.entries.find { it.clave == k.texto() } }
+            // una entrada sin sus compras contaría como dinero nuevo
+            if ((tipo == Movimiento.ENTRADA) != ("origin" in o)) falla()
             Operacion(
-                o.exige("id") { it.texto() }, o.exige("day") { it.dia() }, o.exige("kind") { k -> Movimiento.entries.find { it.clave == k.texto() } },
+                o.exige("id") { it.texto() }, o.exige("day") { it.dia() }, tipo,
                 o.exige("amount") { it.decimal() }, o.exige("price") { it.decimal() }, o.exige("fee") { f -> f.entero()?.takeIf { it >= 0 } }, o.opcional("quoted") { q -> q.decimal()?.takeIf { it.signum() > 0 } },
+                if (tipo != Movimiento.ENTRADA) emptyList() else o.cada("origin") { e -> val c = e.objeto() ?: falla(); Origen(c.exige("day") { it.dia() }, c.exige("amount") { q -> q.decimal()?.takeIf { it.signum() > 0 } }, c.exige("cost") { it.decimal() }) }.ifEmpty { falla() },
             )
         },
         a.opcional("manual") { it.objeto() }?.let { m -> PrecioAMano(m.exige("day") { it.dia() }, m.exige("price") { it.decimal() }) }, a.opcional("note") { it.texto() },
@@ -105,7 +114,7 @@ fun leerMercado(texto: String?): Mercado? = leyendo(texto) { raiz ->
 internal class Contenido(val sello: String, val guardada: String, val patrimonio: Patrimonio)
 internal fun escribirContenido(c: Contenido): String = buildJsonObject { put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada); put("wealth", objetoDe(c.patrimonio)) }.toString()
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_CUENTAS } } }))
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_TRASPASOS } } }))
 }
 
 /**

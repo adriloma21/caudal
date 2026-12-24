@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.altoDelMapa
 import com.suscripciones.calendario.cobros.cuando
 import com.suscripciones.calendario.cobros.repartir
+import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.Contrasena
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
@@ -92,9 +93,10 @@ fun PestanaPatrimonio(m: Mesa) {
     if (cuentas.isNotEmpty()) Column { Titulo("Tus bancos", Modifier.padding(bottom = 4.dp)); for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) } }
     Ir("banco", if (cuentas.isEmpty()) "Añadir un banco" else "Añadir otro banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     if (r.cerradas.isNotEmpty()) Column {
-        Titulo("Ya vendidas"); Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp)
+        Titulo(if (r.cerradas.any { soloTraspasada(it.activo) }) "Ya vendidas o traspasadas" else "Ya vendidas"); Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp)
         for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) }
     }
+    Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
     if (invertido) Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
 }
