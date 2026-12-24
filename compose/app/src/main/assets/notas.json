@@ -1,5 +1,17 @@
 [
  {
+  "version": "3.3",
+  "day": "2026-12-24",
+  "title": "Tus bancos, en el patrimonio",
+  "added": [
+   "Apunta el dinero que tienes en cada banco y se suma a tu patrimonio. El saldo lo escribes tú: la app no se conecta con tu banco.",
+   "23 bancos para elegir, como BBVA, Santander, CaixaBank, ING, ABANCA, Revolut o Trade Republic. Si falta el tuyo, ponle tú el nombre."
+  ],
+  "improved": [
+   "El reparto dice cuánto está en bancos y cuánto invertido."
+  ]
+ },
+ {
   "version": "3.2",
   "day": "2026-12-24",
   "title": "Compras que cuadran con tu banco",
