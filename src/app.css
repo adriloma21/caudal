@@ -123,5 +123,5 @@ main section > p + button { margin-top: var(--space-3); }
 main .small { background: var(--foreground); color: var(--background); }
 @media (max-width: 350px) { nav button { min-width: 4.6rem; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet::backdrop { animation: none; } .sheet[data-closing] { transition: none; } }
-/* Android alinea la fecha por su cuenta */
-::-webkit-date-and-time-value { margin: 0; text-align: end; }
+.field input[type="date"] { flex: none; width: auto; margin-left: auto; }
+.sheet:focus, .sheet:focus-visible { outline: none !important; }
