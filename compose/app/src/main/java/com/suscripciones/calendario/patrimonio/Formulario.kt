@@ -1,6 +1,10 @@
 package com.suscripciones.calendario.patrimonio
 
+import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.cobros.leerImporte
 import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import java.time.LocalDate
 
 /** Qué se escribe además de la cantidad: lo que cuesta cada una o lo que se pagó en total. */
@@ -27,15 +31,125 @@ data class VistaInversion(
     val disponible: BigDecimal? = null,
 )
 
-fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion? = null): FormularioInversion = TODO()
-fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInversion = TODO()
+/** Con todos sus decimales y sin puntos de miles, para que corregir una cifra no la descoloque. */
+private fun escrito(n: BigDecimal) = (if (n.signum() == 0) "0" else n.stripTrailingZeros().toPlainString()).replace('.', ',')
+private fun escrita(comision: Long) = if (comision == 0L) "" else enEuros(comision).toPlainString().replace('.', ',')
+
+fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion? = null): FormularioInversion {
+    val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy)
+    return if (corrige == null) f else f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = escrito(corrige.precio), comision = escrita(corrige.comision))
+}
+
+/** Al dividir un total: de sobra para que multiplicando vuelva a salir al céntimo. */
+private val AL_DIVIDIR = MathContext(16, RoundingMode.HALF_UP)
+/** Un billón de euros: más es que se ha escrito mal. */
+private val DEMASIADO = BigDecimal(1_000_000_000_000)
+private val CERO = Regex("""0+([.,]0{1,2})?""")
+
+/** Lo que se va teniendo después de cada operación; por debajo de cero es que se ha vendido de más. */
+private fun saldos(ops: List<Operacion>): List<Pair<LocalDate, BigDecimal>> {
+    var n = BigDecimal.ZERO
+    return enOrden(ops).map { n += if (it.tipo == Movimiento.COMPRA) it.cantidad else -it.cantidad; it.dia to n }
+}
+
+fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInversion {
+    val c = f.corrige; val venta = f.tipo == Movimiento.VENTA
+    // lo que no se ha tocado se queda como estaba, hasta el último decimal
+    val cantidad = (if (c != null && f.cantidad == escrito(c.cantidad)) c.cantidad else leerDecimal(f.cantidad))?.takeIf { it.signum() > 0 }
+    val importe = if (c != null && f.modo == Modo.PRECIO && f.importe == escrito(c.precio)) c.precio else leerDecimal(f.importe)
+    val comision = if (c != null && f.comision == escrita(c.comision)) c.comision else if (f.comision.isBlank() || CERO.matches(f.comision.trim())) 0L else leerImporte(f.comision)
+    val total = if (importe == null) null else if (f.modo == Modo.TOTAL) importe else cantidad?.times(importe)
+    val excesivo = total != null && total > DEMASIADO
+    val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.TOTAL) importe.divide(cantidad, AL_DIVIDIR) else importe
+    val neto = if (total == null || comision == null || excesivo) null else enCentimos(total) + if (venta) -comision else comision
+
+    val saldos = saldos(f.activo?.operaciones.orEmpty().filter { it.id != c?.id })
+    val eseDia = saldos.lastOrNull { it.first <= f.dia }?.second ?: BigDecimal.ZERO
+    /** Lo menos que se tiene desde ese día en adelante, sin contar esta. */
+    val minimo = saldos.filter { it.first > f.dia }.minOfOrNull { it.second }?.min(eseDia) ?: eseDia
+    var falloDia = if (f.dia > hoy) "Elige hoy o un día anterior" else null
+    var falloCantidad = if (cantidad == null) "Escribe una cantidad, por ejemplo 2,5" else null
+    if (cantidad != null && falloDia == null) {
+        if (venta) {
+            if (cantidad > minimo) falloCantidad = when {
+                eseDia.signum() <= 0 -> "Ese día no tenías nada: cambia la fecha o apunta antes la compra"
+                minimo.signum() <= 0 -> "Lo que tenías lo vendiste después: corrige antes esa venta"
+                minimo < eseDia -> "Después vendiste más: pon ${textoCantidad(minimo)} o menos"
+                else -> "Ese día tenías ${textoCantidad(eseDia)}: pon ${textoCantidad(eseDia)} o menos"
+            }
+        } else if (c != null) { // una compra nueva nunca estorba; una que se corrige puede dejar sin nada a una venta
+            if (saldos.any { it.first < f.dia && it.second.signum() < 0 }) falloDia = "Vendiste antes de ese día: elige una fecha anterior"
+            else if (cantidad < -minimo) falloCantidad = "Después vendiste más: pon ${textoCantidad(-minimo)} o más"
+        }
+    }
+    val falloNombre = if (f.activo == null && f.hallazgo == null && f.nombre.isBlank()) "Ponle un nombre" else null
+    val falloImporte = when {
+        importe == null -> if (f.modo == Modo.TOTAL) "Escribe el total, por ejemplo 150" else "Escribe el precio de cada una, por ejemplo 12,99"
+        excesivo -> "Sale un total enorme: revisa la cantidad y el importe"
+        else -> null
+    }
+    val falloComision = when {
+        comision == null -> "Escribe la comisión, por ejemplo 1,50, o déjala vacía"
+        venta && neto != null && neto < 0 -> "La comisión no puede ser mayor que lo que cobras"
+        else -> null
+    }
+    val vale = listOf(falloNombre, falloCantidad, falloImporte, falloComision, falloDia).all { it == null }
+    return VistaInversion(
+        if (vale) Operacion(c?.id ?: nuevoId, f.dia, f.tipo, cantidad!!, precio!!, comision!!) else null, falloNombre, falloCantidad, falloImporte, falloComision, falloDia,
+        calculo = when {
+            precio == null || excesivo -> null
+            f.modo == Modo.TOTAL -> "Sale a ${textoPrecio(precio)} cada una"
+            neto == null || neto < 0 -> null
+            else -> "Total: ${dinero(neto)}${if (comision == 0L) "" else if (venta) " sin la comisión" else " con comisión"}"
+        },
+        disponible = if (venta) eseDia.max(BigDecimal.ZERO) else null,
+    )
+}
+
 /** El patrimonio con lo del formulario ya apuntado; el mismo si no vale. */
-fun apuntar(p: Patrimonio, f: FormularioInversion, hoy: LocalDate, nuevoId: () -> String): Patrimonio = TODO()
+fun apuntar(p: Patrimonio, f: FormularioInversion, hoy: LocalDate, nuevoId: () -> String): Patrimonio {
+    // lo que hay ahora, no lo que había al abrir el formulario; y si lo encontrado ya se tiene, se suma a ello
+    val activo = if (f.activo != null) p.activos.find { it.id == f.activo.id } ?: return p else f.hallazgo?.let { h -> p.activos.find { it.clave == h.clave } }
+    if (f.corrige != null && activo?.operaciones.orEmpty().none { it.id == f.corrige.id }) return p
+    val o = vistaDe(f.copy(activo = activo), hoy, f.corrige?.id ?: nuevoId()).operacion ?: return p
+    if (activo != null) {
+        val ops = if (f.corrige != null) activo.operaciones.map { if (it.id == o.id) o else it } else activo.operaciones + o
+        return p.copy(activos = p.activos.map { if (it.id == activo.id) it.copy(operaciones = ops) else it })
+    }
+    val nuevo = f.hallazgo?.let { Activo(nuevoId(), it.nombre, it.clase, it.clave.fuente, it.clave.codigo, it.isin, it.sigla) } ?: Activo(nuevoId(), f.nombre.trim(), f.clase, Fuente.A_MANO)
+    return p.copy(activos = p.activos + nuevo.copy(operaciones = listOf(o)))
+}
 /** Sin esa operación. null si entonces se habría vendido más de lo que se tenía. */
-fun sinOperacion(a: Activo, operacion: String): Activo? = TODO()
-/** «1.234,5678» o «0.00012»: una cantidad o un precio mayor que cero; null si no se entiende. */
-fun leerDecimal(texto: String): BigDecimal? = TODO()
+fun sinOperacion(a: Activo, operacion: String): Activo? {
+    val (fuera, quedan) = a.operaciones.partition { it.id == operacion }
+    // quitar una venta nunca deja a otra sin nada
+    return if (fuera.any { it.tipo == Movimiento.COMPRA } && saldos(quedan).any { it.second.signum() < 0 }) null else a.copy(operaciones = quedan)
+}
+
+private val SOBRA = Regex("[\\s\u00a0\u202f€]"); private val MILES = Regex("""[1-9]\d{0,2}(\.\d{3})+(,\d{1,40})?"""); private val DECIMAL = Regex("""\d{1,15}([.,]\d{1,40})?""")
+/**
+ * «1.234,5678» o «0.00012»: una cantidad o un precio mayor que cero; null si no se entiende.
+ * «1.234» son mil doscientos treinta y cuatro, como en `leerImporte`; con un cero delante, «0.123», el punto solo puede ser de decimales.
+ */
+fun leerDecimal(texto: String): BigDecimal? {
+    var t = texto.replace(SOBRA, "")
+    if (MILES.matches(t)) t = t.replace(".", "")
+    return if (DECIMAL.matches(t)) BigDecimal(t.replace(',', '.')).takeIf { it.signum() > 0 } else null
+}
+/** Como en `dinero`: el punto de los miles sale a partir de cinco cifras. */
+private fun conMiles(llano: String): String {
+    val enteros = llano.substringBefore('.'); val resto = llano.substringAfter('.', "")
+    return (if (enteros.length < 5) enteros else enteros.reversed().chunked(3).joinToString(".").reversed()) + if (resto.isEmpty()) "" else ",$resto"
+}
 /** Una cantidad, sin ceros de más y con coma: «12,3456». */
-fun textoCantidad(n: BigDecimal): String = TODO()
+fun textoCantidad(n: BigDecimal): String = if (n.signum() == 0) "0" else conMiles(n.stripTrailingZeros().toPlainString())
 /** Un precio por unidad, con los decimales que haga falta: «45.170,00 €», «14,5568 €», «0,00001234 €». */
-fun textoPrecio(n: BigDecimal): String = TODO()
+fun textoPrecio(n: BigDecimal): String {
+    val corto = when {
+        n >= BigDecimal(1_000) -> n.setScale(2, RoundingMode.HALF_UP)
+        n >= BigDecimal.ONE -> n.setScale(4, RoundingMode.HALF_UP)
+        else -> n.round(MathContext(4, RoundingMode.HALF_UP))
+    }
+    val justo = if (corto.signum() == 0) BigDecimal.ZERO else corto.stripTrailingZeros()
+    return "${conMiles(justo.setScale(maxOf(2, justo.scale())).toPlainString())}\u00a0€"
+}
