@@ -115,9 +115,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun App(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    LaunchedEffect(m.datos.bloqueo, m.enPatrimonio) { movil.ocultar(m.datos.bloqueo || m.enPatrimonio) }
+    LaunchedEffect(m.datos.bloqueo, m.privado) { movil.ocultar(m.datos.bloqueo || m.privado) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
-    LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.enPatrimonio && m.cerrada) m.preguntarSiHaceFalta(movil) }
+    LaunchedEffect(m.enPatrimonio, m.privado, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.privado && m.cerrada) m.preguntarSiHaceFalta(movil) }
     LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
     val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy

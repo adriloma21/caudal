@@ -178,9 +178,9 @@ class PatrimonioNubeTest {
         e.alPedir = { if (it.metodo == "PATCH") { dentro = true; Thread.sleep(200) } }; t.nube.mirar(); while (!dentro) delay(5)
         t.nube.quitar(); t.quieta(); assertFalse(t.nube.puesta); assertNull(t.guardado); assertNull(t.nube.problema); assertNull(t.nube.hayEnDrive); assertEquals(PRINCIPAL, e.nombres.first())
     }
-    @Test fun cerrarLaHojaNoCortaLaContrasena() = prueba { e ->
-        val t = Telefono(e, A, this); val hoja = launch { t.nube.poner(BUENA) }; while (!t.nube.ocupada) delay(1); hoja.cancel(); t.quieta(); assertTrue(t.nube.puesta); assertEquals(1, e.archivos.size); t.mirar(); assertFalse(t.nube.ocupada)
-    }
+    @Test fun cerrarLaHojaNoCortaLaContrasena() = repeat(50) { prueba { e ->
+        val t = Telefono(e, A, this); val hoja = launch { t.nube.poner(BUENA) }; while (!t.nube.ocupada && hoja.isActive) delay(1); hoja.cancel(); t.quieta(); assertTrue(t.nube.puesta); assertEquals(1, e.archivos.size); t.mirar(); assertFalse(t.nube.ocupada)
+    } }
     @Test fun sinCuenta() = prueba { e -> val t = Telefono(e, A, this); t.conCuenta = false; t.mirar(); assertNull(t.nube.hayEnDrive); assertEquals(Motivo.SIN_PERMISO, motivo { t.poner() }); assertEquals(emptyList<Version>(), t.nube.versiones()); assertFalse(t.nube.borrarDeDrive()) }
     @Test fun unRecuerdoRotoEsNoTenerlo() = prueba { e -> assertFalse(Telefono(e, A, this, "{roto").nube.puesta) }
 }
