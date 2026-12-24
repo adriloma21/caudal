@@ -30,12 +30,13 @@ val ESQUINA_ICONO = RoundedCornerShape(27)
 
 private fun colorDe(texto: String) = runCatching { Color(android.graphics.Color.parseColor(texto)) }.getOrDefault(Color(0xFF2A2826))
 
-/** Icono cuadrado de una suscripción: su logo o, si no lo hay, la inicial. */
+/** Icono cuadrado de una suscripción: su logo, un dibujo o, si no los hay, la inicial. */
 @Composable
 fun Mosaico(sub: Suscripcion, lado: Dp, modifier: Modifier = Modifier) {
     val marca = MARCAS[sub.aspecto.marca]
     val tinta = Color(marca?.tinta ?: 0xFFFFFFFF)
     val trazo = remember(marca) { marca?.trazo?.let { PathParser().parsePathString(it).toPath() } }
+    val dibujo = remember(marca, sub.aspecto.dibujo) { if (marca == null) trazoDe(sub.aspecto.dibujo) else null }
     Box(modifier.size(lado).clip(ESQUINA_ICONO).background(marca?.let { Color(it.fondo) } ?: colorDe(sub.aspecto.color)), Alignment.Center) {
         when {
             sub.aspecto.marca == "synergym" -> Image(painterResource(R.drawable.synergym), null, Modifier.fillMaxSize())
@@ -43,6 +44,7 @@ fun Mosaico(sub: Suscripcion, lado: Dp, modifier: Modifier = Modifier) {
                 val u = size.width / 48
                 withTransform({ translate(11 * u, 11 * u); scale(1.0833f * u, 1.0833f * u, Offset.Zero) }) { drawPath(trazo, tinta) }
             })
+            dibujo != null -> Box(Modifier.fillMaxSize().drawBehind { val u = size.width / 48; trazar(dibujo, 11 * u, 11 * u, 26 * u, tinta) })
             else -> BasicText(sub.nombre.trim().take(1).uppercase().ifEmpty { "?" }, style = TextStyle(tinta, with(LocalDensity.current) { (lado * .52f).toSp() }, FontWeight(600), fontFamily = Geist))
         }
     }
