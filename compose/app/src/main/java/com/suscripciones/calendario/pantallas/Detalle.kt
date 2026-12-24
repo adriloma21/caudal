@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.suscripciones.calendario.cobros.Accion
 import com.suscripciones.calendario.cobros.AnoDeUna
 import com.suscripciones.calendario.cobros.Estado
@@ -77,9 +79,12 @@ import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.asomar
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.viajar
+import com.suscripciones.calendario.ui.viajarBoton
 import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
@@ -92,28 +97,29 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
     // el mismo cobro mientras la ficha esté abierta: si saltase al siguiente, un doble toque pagaría dos
     val porPagar = remember(sub.id, dia) { diaPorPagar(sub, dia, hoy) }; val cobro = remember(sub, porPagar, hoy) { porPagar?.let { cobrosEntre(sub, it, it, hoy).firstOrNull() } }
     var antes by remember(sub.id, dia) { mutableStateOf<Estado?>(null) }
-    Box(Modifier.fillMaxWidth().background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+    // por delante del resto: al abrirse desde abajo, el logo cruza la pantalla
+    Box(Modifier.zIndex(1f).fillMaxWidth().background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
-            Box(Modifier.offset(x = (-12).dp).tocable(alTocar = alCerrar).size(48.dp).semantics { contentDescription = "Volver" }, Alignment.Center) { Icono("volver", tinta, lado = 26.dp, grosor = 2.25f) }
+            Box(Modifier.asomar().offset(x = (-12).dp).tocable(alTocar = alCerrar).size(48.dp).semantics { contentDescription = "Volver" }, Alignment.Center) { Icono("volver", tinta, lado = 26.dp, grosor = 2.25f) }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Logo(sub, 36.dp, tinta); Texto(sub.nombre, Modifier.weight(1f).semantics { heading() }, 26.sp, tinta, peso = 700, familia = Ancha, lineas = 2, alto = 1.15f, juntar = -.02f)
+                Logo(sub, 36.dp, tinta, Modifier.viajar("logo")); Texto(sub.nombre, Modifier.weight(1f).viajar("nombre", with(LocalDensity.current) { 26.sp.toPx() * 1.15f }).semantics { heading() }, 26.sp, tinta, peso = 700, familia = Ancha, lineas = 2, alto = 1.15f, juntar = -.02f)
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(8.dp)) {
-                BasicText(f.precio, Modifier.weight(1f, false).alignByBaseline(), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(26.sp, 60.sp, 2.sp))
-                Texto(f.cadencia, Modifier.alignByBaseline(), 18.sp, tinta)
+                BasicText(f.precio, Modifier.weight(1f, false).alignByBaseline().viajar("precio"), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(26.sp, 60.sp, 2.sp))
+                Texto(f.cadencia, Modifier.alignByBaseline().asomar(tarde = true), 18.sp, tinta)
             }
-            for (linea in f.lineas) Texto(linea, tamano = 17.sp, color = tinta, alto = 1.35f)
+            for (linea in f.lineas) Texto(linea, Modifier.asomar(tarde = true), 17.sp, color = tinta, alto = 1.35f)
             if (cobro != null) {
                 val pagado = cobro.estado == Estado.PAGADO; val previo = antes; val cual = largo(cobro.dia, hoy)
                 // el botón es de este cobro: se dice cuál si no es el que ya pone arriba
-                if (cobro.estado == Estado.FALLIDO) Texto("El cobro del $cual falló", tamano = 17.sp, color = tinta, peso = 700, alto = 1.35f)
-                else if ((!pagado || previo != null) && cobro.dia != remember(sub, hoy) { proximoCobro(sub, hoy)?.dia }) Texto("Cobro del $cual", tamano = 17.sp, color = tinta, alto = 1.35f)
+                if (cobro.estado == Estado.FALLIDO) Texto("El cobro del $cual falló", Modifier.asomar(tarde = true), 17.sp, color = tinta, peso = 700, alto = 1.35f)
+                else if ((!pagado || previo != null) && cobro.dia != remember(sub, hoy) { proximoCobro(sub, hoy)?.dia }) Texto("Cobro del $cual", Modifier.asomar(tarde = true), 17.sp, color = tinta, alto = 1.35f)
                 if (!pagado) Ancho(if (cobro.estado == Estado.FALLIDO) "Al final se pagó" else "Ya está pagado", tinta, fondo) { antes = cobro.estado; alMarcar(cobro.dia, Marca.PAGADO) }
                 else if (previo != null) Ancho("Pagado. Deshacer", tinta.copy(alpha = .16f), tinta) { antes = null; alMarcar(cobro.dia, if (previo == Estado.FALLIDO) Marca.FALLIDO else Marca.DESHACER) }
             }
         }
     }
-    Column(Modifier.align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 480.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(28.dp)) {
+    Column(Modifier.asomar().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 480.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(28.dp)) {
         // lo que ya se puede hacer arriba no se repite
         val sinRepetir = { m: Movimiento -> if (m.cobro.dia == cobro?.dia && (m.cobro.estado != Estado.PAGADO || antes != null)) m.copy(marcas = m.marcas - Marca.PAGADO - Marca.DESHACER) else m }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -155,7 +161,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
 
 @Composable
 private fun Ancho(texto: String, fondo: Color, tinta: Color, alTocar: () -> Unit) =
-    Box(Modifier.padding(top = 20.dp).fillMaxWidth().tocable(alTocar = alTocar).clip(RoundedCornerShape(14.dp)).background(fondo).heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite }, Alignment.Center) { Texto(texto, color = tinta, peso = 700, lineas = 1) }
+    Box(Modifier.padding(top = 20.dp).fillMaxWidth().tocable(alTocar = alTocar).viajarBoton("boton", fondo, 14.dp).heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite }, Alignment.Center) { Texto(texto, color = tinta, peso = 700, lineas = 1) }
 
 /** Los doce meses: lleno si se pagó, con borde rojo si falló y gris si no hay nada o está por llegar. */
 @Composable

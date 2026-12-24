@@ -67,7 +67,7 @@ fun Logo(a: Aspecto, nombre: String, lado: Dp, tinta: Color, modifier: Modifier 
 
 /** El icono de una suscripción en una lista. */
 @Composable
-fun Ficha(sub: Suscripcion, lado: Dp, modifier: Modifier = Modifier) {
+fun Ficha(sub: Suscripcion, lado: Dp, salida: Salida) {
     val vivo = LocalPaleta.current.vivo(sub.aspecto)
-    Box(modifier.size(lado).clip(ESQUINA_ICONO).background(vivo), Alignment.Center) { Logo(sub, lado * if (sub.aspecto.marca == "synergym") .74f else .55f, tintaSobre(vivo)) }
+    Box(salida.hueco.size(lado).clip(ESQUINA_ICONO).background(vivo), Alignment.Center) { Logo(sub, lado * if (sub.aspecto.marca == "synergym") .74f else .55f, tintaSobre(vivo), salida.parte("logo")) }
 }

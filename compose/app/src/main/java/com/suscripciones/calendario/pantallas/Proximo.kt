@@ -78,16 +78,16 @@ private fun Capa(cobro: Cobro, hoy: LocalDate, modifier: Modifier, alAbrir: () -
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(20.dp)) {
             Column(Modifier.fillMaxWidth().tocable("Ver ${cobro.sub.nombre}", alTocar = alAbrir)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Logo(cobro.sub, 30.dp, tinta); Texto(cobro.sub.nombre, tamano = 22.sp, color = tinta, peso = 700, familia = Ancha, lineas = 1, alto = 1.2f)
+                    Logo(cobro.sub, 30.dp, tinta, salida.parte("logo")); Texto(cobro.sub.nombre, salida.parte("nombre"), 22.sp, tinta, peso = 700, familia = Ancha, lineas = 1, alto = 1.15f, juntar = -.02f)
                 }
                 BasicText(
-                    dinero(cobro.centimos), Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp), estiloDe(68.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+                    dinero(cobro.centimos), Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp).then(salida.parte("precio")), estiloDe(68.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
                     maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(28.sp, 68.sp, 2.sp),
                 )
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Texto(cuandoSeCobra(cobro.dia, hoy), Modifier.weight(1f), 17.sp, tinta, alto = 1.25f)
-                Box(Modifier.tocable(alTocar = alPagar).clip(RoundedCornerShape(14.dp)).background(tinta).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center) { Texto("Ya está pagado", color = fondo, peso = 700, lineas = 1) }
+                Box(Modifier.then(salida.parte("boton")).tocable(alTocar = alPagar).clip(RoundedCornerShape(14.dp)).background(tinta).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center) { Texto("Ya está pagado", color = fondo, peso = 700, lineas = 1) }
             }
         }
     }

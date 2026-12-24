@@ -44,7 +44,7 @@ import com.suscripciones.calendario.ui.vivo
 fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: String = "", barra: Float? = null, apagada: Boolean = false, alTocar: () -> Unit) {
     val salida = salida()
     Row(Modifier.fillMaxWidth().then(salida.toque).tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Ficha(sub, 44.dp, salida.hueco)
+        Ficha(sub, 44.dp, salida)
         Column(Modifier.weight(1f)) { Texto(sub.nombre, peso = 600, lineas = 1, alto = 1.3f); for (t in debajo) if (t.isNotEmpty()) Suave(t, tamano = 14.sp)
             if (barra != null) Box(Modifier.padding(top = 6.dp).fillMaxWidth(barra).widthIn(min = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(LocalPaleta.current.vivo(sub.aspecto)))
         }
