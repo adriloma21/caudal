@@ -62,13 +62,16 @@ import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.cobrosDelMes
 import com.suscripciones.calendario.cobros.desmarcar
+import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.cobros.vistaDe
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Detalle
+import com.suscripciones.calendario.pantallas.Pagado
 import com.suscripciones.calendario.pantallas.Rellenar
+import com.suscripciones.calendario.pantallas.Topar
 import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.pantallas.Lista
@@ -109,7 +112,7 @@ fun App(m: Modelo, alPintar: (oscura: Boolean) -> Unit) {
                                     Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
                                     if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
                                 }
-                                Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Pendiente("Tope al mes")) }, { m.abrir(Abierta.Pendiente("Estadísticas")) })
+                                Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
                                 Pestana.AJUSTES -> Ajustes(m)
                             }
                         }
@@ -129,7 +132,7 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { is Abierta.Pendiente -> que.titulo; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
     Hoja(titulo, que, m.cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
         if (que is Abierta.Detalle && sub != null) Detalle(
             sub, que.dia, m.hoy,
@@ -148,7 +151,8 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
         else if (que is Abierta.Rellenar) m.formulario?.let { f ->
             val v = remember(f, subs, m.datos.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.tope, m.cambios, m.hoy) }
             Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
-        } else Suave("Esta pantalla todavía no está en la versión de prueba. Llegará en las próximas.", tamano = 16.sp)
+        } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.abrir(Abierta.Detalle(it.id)) }
+        else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
     }
 }
 

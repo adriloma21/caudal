@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -58,9 +59,9 @@ fun Titulo(texto: String, modifier: Modifier = Modifier) = Texto(texto, modifier
 
 /** Se puede tocar, y mientras se toca se atenúa. */
 @Composable
-fun Modifier.tocable(etiqueta: String? = null, rol: Role = Role.Button, alTocar: () -> Unit): Modifier {
+fun Modifier.tocable(etiqueta: String? = null, rol: Role = Role.Button, puede: Boolean = true, alTocar: () -> Unit): Modifier {
     val toques = remember { MutableInteractionSource() }; val pulsado by toques.collectIsPressedAsState()
-    return clickable(toques, null, onClickLabel = etiqueta, role = rol, onClick = alTocar).graphicsLayer { alpha = if (pulsado) .6f else 1f }
+    return clickable(toques, null, puede, onClickLabel = etiqueta, role = rol, onClick = alTocar).graphicsLayer { alpha = if (pulsado) .6f else 1f }
 }
 
 /** Botón pequeño y redondeado. */
@@ -78,6 +79,11 @@ fun Problema(texto: String) = LocalPaleta.current.let { color -> Texto(texto, Mo
 
 @Composable
 fun Raya() = Box(Modifier.fillMaxWidth().height(1.dp).background(LocalPaleta.current.linea))
+
+/** Un texto subrayado que se toca. */
+@Composable
+fun Enlace(texto: String, modifier: Modifier = Modifier, alTocar: () -> Unit) =
+    BasicText(texto, modifier.tocable(alTocar = alTocar).padding(vertical = 12.dp), estiloDe(14.sp, LocalPaleta.current.textoSuave).copy(textDecoration = TextDecoration.Underline))
 
 /** Se acerca a lo de arriba y a lo de abajo, como un margen negativo. */
 fun Modifier.acercar(arriba: Dp = 0.dp, abajo: Dp = 0.dp) = layout { medible, limites ->
