@@ -92,3 +92,26 @@ class CompletoTest {
     @Test fun lasVersionesQueSobran() = assertEquals(
         datos["surplus"].lista()!!.map { it.texto() }, sobrantes(datos["versions"].lista()!!.map { val o = it.objeto()!!; Version(o["file"].texto()!!, o["savedAt"].texto()!!, o["count"].entero()!!.toInt()) }).map { it.archivo })
 }
+
+/** Las palabras que pinta la app web en la lista y en el detalle, en el mismo orden. */
+class PantallasTest {
+    private val datos = recurso("completo.json"); private val hoy = datos["today"].dia()!!
+    private fun fila(f: Fila) = listOf(f.sub.nombre, f.cuando, f.precio, f.detalle)
+    private fun mov(m: Movimiento) = listOf(m.dia, m.estado) + m.marcas.map { it.texto }
+
+    @Test fun mismasPalabras() = datos["groups"].lista()!!.forEachIndexed { n, e ->
+        val g = e.objeto()!!; val subs = leerSubs(g["subs"])!!; val tope = if (n % 3 > 0) g["budget"].entero() else null
+        val l = listadoDe(subs, hoy, tope); val estadisticas = listOf("Estadísticas", "Lo que has pagado cada mes")
+        val lista = listOf("Suscripciones") + (if (l.activas.isEmpty()) estadisticas else listOf("Al mes, de media", l.alMes, "Al año", l.alAno) + (l.tope?.let { listOfNotNull(it.titular, it.detalle, it.aviso) } ?: listOf("Poner un tope al mes")) + estadisticas +
+            (if (l.categorias.isEmpty()) emptyList() else listOf("En qué se va cada mes") + l.categorias.flatMap { listOf(it.first.nombre, it.second) }) + "Activas" + l.activas.flatMap(::fila)) +
+            (if (l.caducadas.isEmpty()) emptyList() else listOf("Caducadas") + l.caducadas.flatMap(::fila)) + (if (l.paradas.isEmpty()) emptyList() else listOf("En pausa o canceladas") + l.paradas.flatMap(::fila))
+        assertEquals("grupo $n, lista", g["list"].lista()!!.map { it.texto() }, lista.filter { it.isNotEmpty() })
+        g["details"].lista()!!.forEachIndexed { i, d ->
+            val s = subs[i]; val f = fichaDe(s, if (i == 0) g["day"].dia() else null, hoy)
+            assertEquals("grupo $n, detalle $i", d.lista()!!.map { it.texto() },
+                listOf(f.precio, f.cadencia) + f.lineas + (f.elegido?.let { listOf("Este cobro") + mov(it) } ?: emptyList()) + f.acciones.map { it.texto } + listOfNotNull(f.nota, f.enlace?.first) +
+                    (if (s.cuenta != null || s.notas != null) listOf("Tus datos") else emptyList()) + (s.cuenta?.let { listOf("Cuenta", it, "Copiar") } ?: emptyList()) + (s.notas?.let { listOf("Notas", it) } ?: emptyList()) +
+                    (if (f.cobros.isEmpty()) emptyList() else listOf(f.titulo) + f.cobros.flatMap(::mov)) + "Eliminar")
+        }
+    }
+}

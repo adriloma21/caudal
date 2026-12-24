@@ -57,7 +57,7 @@ fun proximoCobro(sub: Suscripcion, hoy: LocalDate): Cobro? {
 /** Fecha que propone el formulario al editar. */
 fun proximoDia(sub: Suscripcion, hoy: LocalDate): LocalDate = diasDe(sub.tramo, hoy, maxOf(sub.tramo.ancla, hoy).plusDays(alcance(sub.tramo))).firstOrNull() ?: sub.tramo.ancla
 
-private fun alAno(tramo: Tramo): Double = tramo.centimos * (if (tramo.cada.semanas > 0) 52.0 / tramo.cada.semanas else 12.0 / tramo.cada.meses)
+internal fun alAno(tramo: Tramo): Double = tramo.centimos * (if (tramo.cada.semanas > 0) 52.0 / tramo.cada.semanas else 12.0 / tramo.cada.meses)
 /** Lo que cuesta al mes, de media, en céntimos sin redondear. */
 fun alMes(tramo: Tramo): Double = alAno(tramo) / 12
 
