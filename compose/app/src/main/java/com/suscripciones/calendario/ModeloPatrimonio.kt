@@ -142,7 +142,12 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         if (vistaDe(f, hoy, "").operacion == null) { formulario = f.copy(intentos = f.intentos + 1); return }
         cambiar(apuntar(patrimonio, f, hoy, ::nuevoId)); casa.cerrar(); actualizar()
     }
-    override fun borrar(a: Activo, o: Operacion): Boolean { cambiar(sinOperacion(a, o.id) ?: return false); return true }
+    override fun borrar(a: Activo, o: Operacion): Boolean {
+        val queda = sinOperacion(a, o.id) ?: return false
+        // sin operaciones no queda nada que enseñar
+        if (queda.operaciones.isEmpty()) borrar(a) else cambiar(queda)
+        return true
+    }
     override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); casa.cerrar() }
     override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }
 }
