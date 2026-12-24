@@ -124,7 +124,7 @@
 .listHead { display: flex; min-height: 32px; align-items: center; justify-content: space-between; margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: var(--weight-medium); }
 .listHead button { min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-secondary); cursor: pointer; font: inherit; font-size: var(--text-ui); font-weight: var(--weight-regular); }
 .list ul { margin: 0; padding: 0; list-style: none; animation: arrive var(--duration-considered) var(--ease-enter); }
-.list li { display: flex; min-height: 56px; align-items: center; gap: var(--space-3); }
+.list li button { display: flex; width: 100%; min-height: 56px; align-items: center; gap: var(--space-3); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: start; }
 .small { width: 36px; height: 36px; box-shadow: 0 0 0 .5px var(--border-strong); }
 .who { display: grid; flex: 1; min-width: 0; gap: 1px; font-size: var(--text-sm); }
 .who > :first-child { overflow: hidden; font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
