@@ -105,7 +105,7 @@ export function App() {
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
         {data && tab === "list" && <List subs={data.subs} today={today} budget={data.budget} onBudget={() => show({ kind: "budget" })} onStats={() => show({ kind: "stats" })} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
-        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} lock={data.lock} onLock={(on) => { if (on) lock.open(); setData((d) => d && { ...d, lock: on }); }} cloud={cloud} count={data.subs.length} />}
+        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} lock={data.lock} onLock={(on) => { if (on) lock.open(); setData((d) => d && { ...d, lock: on }); }} cloud={cloud} subs={data.subs} />}
       </main>
       <div className="dock">
         <nav aria-label="Secciones">{TABS.map(([k, label, Icon]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); scrollTo(0, 0); }}><Icon aria-hidden="true" /><span>{label}</span></button>)}</nav>

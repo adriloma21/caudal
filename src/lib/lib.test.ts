@@ -5,6 +5,8 @@ import { firstYear, priceChanges, spentIn } from "./stats";
 import { fitOf, monthlyOf, overWith } from "./budget";
 import { parseLink, searchLink } from "./link";
 import { enter, GRACE, leave, opens } from "./lock";
+import { sheetsOf } from "./export";
+import { serial, workbook, zip } from "./xlsx";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -216,6 +218,26 @@ describe("bloqueo", () => {
     expect((await load(b)).lock).toBe(false); await save(b, { subs: [], theme: "auto", time: "10:00", budget: null, lock: true }); expect((await load(b)).lock).toBe(true);
     v = '{"subs":[]}'; expect((await load(b)).lock).toBe(false);
   });
+});
+
+describe("exportar", () => {
+  const vpn = createSub("b", draft({ name: "NordVPN", day: "2025-03-10", every: "3y", cents: 10800, kind: "once" }));
+  const gym = markCharge(createSub("a", draft({ cents: 1000, split: { total: 3000, people: 3 }, account: "yo@x.es", note: "=1+1 <&>\u0001" })), "2026-11-05", "failed");
+  const [list, pays] = sheetsOf([vpn, gym], T);
+  it("una fila por suscripción, por nombre", () => {
+    expect(list!.rows.map((r) => r[0])).toEqual(["Gimnasio", "NordVPN"]);
+    expect(list!.rows[0]!.slice(2, 10)).toEqual(["Activa", { cents: 1000 }, { cents: 3000 }, "al mes", { cents: 1000 }, { day: "2027-01-05" }, null, "yo@x.es"]);
+    expect(list!.rows[1]!.slice(2, 9)).toEqual(["Activa", { cents: 10800 }, { cents: 10800 }, "por 3 años", { cents: 300 }, null, { day: "2028-03-10" }]);
+  });
+  it("todos los pagos, del último al primero, con su estado", () => expect(pays!.rows.map((r) => [(r[0] as any).day, r[1], (r[3] as any).cents, r[4]])).toEqual([["2026-12-05", "Gimnasio", 1000, "Pagado"], ["2026-11-05", "Gimnasio", 1000, "Falló"], ["2026-10-05", "Gimnasio", 1000, "Pagado"], ["2025-03-10", "NordVPN", 10800, "Pagado"]]));
+  it("lo pagado por adelantado entra; lo que falta por cobrar no", () => { const s = markCharge(createSub("a", draft()), "2027-01-05", "paid"); expect(sheetsOf([s], T)[1]!.rows.map((r) => (r[0] as any).day)).toEqual(["2027-01-05", "2026-12-05", "2026-11-05", "2026-10-05"]); });
+  it("en pausa, cancelada, caducada y en prueba no suman al mes", () => {
+    const all = [setState(createSub("1", draft({ name: "a" })), "paused", T), setState(createSub("2", draft({ name: "b" })), "cancelled", T), createSub("3", draft({ name: "c", day: "2025-01-01", every: "year", kind: "once" })), createSub("4", draft({ name: "d", day: "2027-01-09", kind: "trial" }))];
+    expect(sheetsOf(all, T)[0]!.rows.map((r) => [r[2], r[6]])).toEqual([["En pausa", null], ["Cancelada", null], ["Caducada", null], ["Prueba gratis", null]]);
+  });
+  it("fechas de Excel", () => expect([serial("1900-03-01"), serial("2026-12-23")]).toEqual([61, 46379]));
+  it("el texto nunca es fórmula ni rompe el XML", () => { const x = new TextDecoder().decode(workbook([list!, pays!])); expect(x).toContain(">=1+1 &lt;&amp;&gt;</t>"); expect(x).not.toContain("<f>"); expect(x).not.toContain("\u0001<"); });
+  it("ZIP con la suma de control correcta", () => { const z = zip([["a", "123456789"]]), v = new DataView(z.buffer); expect(v.getUint32(0, true)).toBe(0x04034b50); expect(v.getUint32(14, true)).toBe(0xcbf43926); });
 });
 
 describe("cambios", () => {
