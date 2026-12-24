@@ -15,6 +15,8 @@ fun ContenidoHoja(h: HojaPatrimonio, m: Mesa) {
         is HojaPatrimonio.Apuntar -> m.formulario?.let { Apuntar(it, m) }
         is HojaPatrimonio.Precio -> activo(h.id)?.let { PonerPrecio(it, m) }
         HojaPatrimonio.Ventas -> VentasPorAno(m)
+        HojaPatrimonio.Bancos -> ElegirBanco(m)
+        is HojaPatrimonio.Saldo -> PonerSaldo(h, m)
         HojaPatrimonio.Contrasena -> PonerContrasena(m)
         HojaPatrimonio.Versiones -> VersionesPatrimonio(m)
     }
@@ -25,6 +27,8 @@ fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
     is HojaPatrimonio.Apuntar -> h.titulo
     is HojaPatrimonio.Precio -> "Poner precio"
     HojaPatrimonio.Ventas -> "Ventas por año"
+    HojaPatrimonio.Bancos -> "Elige tu banco"
+    is HojaPatrimonio.Saldo -> if (h.id == null) "Dinero en un banco" else "Tu saldo"
     HojaPatrimonio.Contrasena -> "Contraseña de la copia"
     HojaPatrimonio.Versiones -> "Versiones anteriores"
 }

@@ -33,6 +33,16 @@ class PatrimonioFormularioTest {
         for (t in listOf("", "0", "0,00", "-1", "abc", "1,2,3", "1.23.456", "1,234.56", "12,", "1e5", ".", "9".repeat(40))) assertNull(t, leerDecimal(t))
     }
 
+    @Test fun losSaldos() {
+        assertEquals(125_030L, leerSaldo("1.250,30")); assertEquals(0L, leerSaldo("0")); assertEquals(0L, leerSaldo("0,00")); for (t in listOf("", "-5", "x")) assertNull(t, leerSaldo(t))
+    }
+    @Test fun lasCuentasSeGuardanYLoDeAntesSigueIgual() {
+        val a = activo(compra); val sin = escribirPatrimonio(Patrimonio(listOf(a))); assertTrue(sin.startsWith("{\"format\":1,\"assets\"")); assertEquals(Patrimonio(listOf(a)), leerPatrimonio(sin))
+        val p = Patrimonio(listOf(a), listOf(Cuenta("x", "bbva", "Nómina", 125_030, hoy), Cuenta("y", null, "Caja", 0, hoy))); val t = escribirPatrimonio(p)
+        assertTrue(t.startsWith("{\"format\":2")); assertEquals(p, leerPatrimonio(t)); assertEquals(125_030L, p.enBancos)
+        assertNull(leerPatrimonio(t.replace("125030", "-1"))); assertNull(leerPatrimonio(t.replace("\"format\":2", "\"format\":3")))
+    }
+
     @Test fun escribir() {
         assertEquals("12,3456", textoCantidad(n("12.345600"))); assertEquals("100", textoCantidad(n("1E+2"))); assertEquals("0", textoCantidad(n("0.000"))); assertEquals("0,00000001", textoCantidad(n("1E-8"))); assertEquals("1234,5", textoCantidad(n("1234.5"))); assertEquals("12.345,5", textoCantidad(n("12345.5")))
         assertEquals("45.170,00\u00a0€", textoPrecio(n("45170"))); assertEquals("14,5568\u00a0€", textoPrecio(n("14.5568"))); assertEquals("0,00001234\u00a0€", textoPrecio(n("0.00001234"))); assertEquals("14,50\u00a0€", textoPrecio(n("14.5")))

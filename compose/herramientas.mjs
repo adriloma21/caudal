@@ -63,7 +63,7 @@ val DIBUJOS = listOf(${Object.entries(GLYPHS).map(([k, g]) => `${JSON.stringify(
 // los dibujos de las suscripciones llevan el nombre con el que se guardan; los de las pantallas, el suyo en español
 const FILES = { dumbbell: "dumbbell", tv: "tv", music: "music", cloud: "cloud", game: "gamepad-2", wifi: "wifi", phone: "smartphone", bolt: "zap", home: "house", shield: "shield-check", car: "car", book: "book-open", health: "heart-pulse", news: "newspaper", study: "graduation-cap", pet: "paw-print", card: "credit-card",
   calendario: "calendar-days", lista: "list", ajustes: "sliders-horizontal", mas: "plus", cerrar: "x", editar: "pencil", renovar: "rotate-cw", pausar: "circle-pause", reactivar: "circle-play", baja: "circle-x", fuera: "external-link", borrar: "trash-2", barras: "chart-column", seguir: "chevron-right",
-  buscar: "search", patrimonio: "chart-pie", sube: "arrow-up-right", cae: "arrow-down-right", ver: "eye", ocultar: "eye-off", actualizar: "refresh-cw", llave: "key-round", moneda: "coins", nota: "receipt-text", desplegar: "chevron-down", volver: "chevron-left", antes: "chevrons-left", despues: "chevrons-right", elegido: "check", candado: "lock-keyhole",
+  buscar: "search", patrimonio: "chart-pie", sube: "arrow-up-right", cae: "arrow-down-right", ver: "eye", ocultar: "eye-off", actualizar: "refresh-cw", llave: "key-round", moneda: "coins", nota: "receipt-text", desplegar: "chevron-down", volver: "chevron-left", antes: "chevrons-left", despues: "chevrons-right", elegido: "check", candado: "lock-keyhole", banco: "landmark",
   anadido: "circle-plus", mejorado: "circle-arrow-up", eliminado: "circle-minus" };
 const missing = Object.keys(GLYPHS).filter((k) => !FILES[k]);
 if (missing.length) throw new Error(`faltan dibujos: ${missing}`);
