@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.ui
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,6 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -73,6 +76,7 @@ import com.suscripciones.calendario.cobros.diaYMes
 import com.suscripciones.calendario.cobros.nombreMes
 import com.suscripciones.calendario.cobros.semanasDe
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 
 val CORREO = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Email)
@@ -188,6 +192,19 @@ fun CampoDia(nombre: String, dia: LocalDate, hoy: LocalDate, posibles: ClosedRan
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
     Raya()
     if (abierto) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
+}
+
+/** La hora se elige con el reloj de Android. */
+@Composable
+fun CampoHora(nombre: String, hora: LocalTime, alElegir: (LocalTime) -> Unit) = Column {
+    var abierto by remember { mutableStateOf(false) }; val texto = hora.toString(); val contexto = LocalContext.current; val oscura = LocalPaleta.current.oscura
+    Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
+    Raya()
+    if (abierto) DisposableEffect(Unit) {
+        val reloj = TimePickerDialog(contexto, if (oscura) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, { _, h, m -> alElegir(LocalTime.of(h, m)) }, hora.hour, hora.minute, true)
+        reloj.setOnDismissListener { abierto = false }; reloj.show()
+        onDispose { reloj.dismiss() }
+    }
 }
 
 /** Un calendario pequeño: las flechas dobles van de año en año. */
