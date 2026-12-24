@@ -1,12 +1,12 @@
 // Curve UI, Payment calendar (licencia MIT), https://curveui.com/components/payment-calendar
 // Adaptado: los cobros llegan ya calculados desde lib/subs, los textos están en español y las filas se pueden pulsar.
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { animate } from "motion/react";
 import { SlotText } from "../slot-text/slot-text";
 import { addDays, addMonths, localToday, sameDay, show, weeksOf } from "./dates";
-import { copyPage, mountSheet, pull, type Sheet } from "./peel";
+import { copyPage, mountSheet, pull, takePhoto, type Photo, type Sheet } from "./peel";
 import { money, type Charge, type Status } from "@/lib/subs";
 import { Tile as Face } from "@/ui/tile";
 import styles from "./payment-calendar.module.css";
@@ -38,6 +38,24 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
   const sheet = useRef<Sheet | null>(null), run = useRef<{ stop: () => void; done: () => void } | null>(null);
   const hold = useRef<{ x: number; y: number; id: number; p: number; lean: number; moved: boolean; taken: boolean } | null>(null);
   const picking = useRef<string | null>(null);
+  // the page's picture is taken while nothing happens, so a turn starts at once; any new render makes it stale
+  const photo = useRef<Photo | null>(null);
+  useLayoutEffect(() => {
+    photo.current = null;
+    if (moving || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let gone = false;
+    const t = setTimeout(() => void document.fonts.ready.then(() => {
+      if (gone || sheet.current || !page.current || !stage.current) return;
+      photo.current = takePhoto(page.current);
+      if (warm) return;
+      // the first bend of all also has to build the phone's drawing programs: do it once, unseen
+      warm = true;
+      const s = mountSheet(stage.current, page.current, photo.current);
+      s.draw(page.current.offsetHeight * 0.6, -0.15, 0.94);
+      requestAnimationFrame(() => requestAnimationFrame(() => s.dispose()));
+    }), 350);
+    return () => { gone = true; clearTimeout(t); };
+  });
 
   const weeks = useMemo(() => weeksOf(shown, weekStartsOn), [shown, weekStartsOn]);
   const onPage = useMemo(() => charges(shown), [charges, shown]);
@@ -75,7 +93,7 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
   /** Gets the strips made while the finger is still going down, so the page can follow at once. */
   const ready = () => { if (sheet.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return; lift(); sheet.current!.draw(0, -LEAN_START, 0); };
   const unready = () => { if (sheet.current && !run.current && !hold.current) clear(); };
-  const lift = () => { sheet.current = mountSheet(stage.current!, under.current!, page.current!, styles.sheet!, styles.behind!); };
+  const lift = () => { sheet.current = mountSheet(stage.current!, page.current!, photo.current); };
 
   const turn = (by: 1 | -1) => {
     settle();
@@ -237,6 +255,7 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
     </div>
   );
 }
+let warm = false;
 /** How much the curl leans when the page turns by itself. */
 const LEAN_START = 0.24;
 /** How far to pull before the page turns by itself, as a part of its height. */
