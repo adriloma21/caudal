@@ -51,7 +51,8 @@
   --ink-soft: oklch(73% .003 82);
   --ink-faint: oklch(52% .003 80);
   --marker: oklch(49% .075 92);
-  --lift: oklch(8% .008 75);
+  --lift: #000; /* los WebView antiguos aclaran las sombras con oklch muy oscuro */
+  --edge: #000;
 }
 
 .sum { display: grid; justify-items: center; gap: var(--space-1); text-align: center; }
