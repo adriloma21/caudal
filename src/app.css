@@ -175,3 +175,13 @@ fieldset > .error { margin-top: var(--space-2); }
 .limit[data-over] b { color: var(--danger); }
 .limit[data-over] .gauge i { background: var(--danger); }
 main > .unlink { justify-self: start; margin-block: calc(var(--space-6) * -1) calc(var(--space-4) * -1) !important; }
+
+/* datos para cancelar */
+.out { display: flex; min-height: 50px; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: calc(var(--space-3) * -1); padding-inline: var(--space-4); border-radius: var(--radius-control); background: var(--surface-muted); color: inherit; font-size: var(--text-sm); text-decoration: none; }
+.out svg { width: 18px; flex: none; color: var(--text-secondary); }
+.about { display: flex; min-height: 58px; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--border); }
+.about p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.about .grow > b { user-select: text; -webkit-user-select: text; }
+.notes { display: grid; gap: 0; padding-top: var(--space-3); }
+.notes textarea { width: 100%; padding: var(--space-2) 0 var(--space-3); border: 0; background: none; color: inherit; font: inherit; field-sizing: content; resize: none; }
+textarea::placeholder { color: var(--text-secondary); opacity: 1; }

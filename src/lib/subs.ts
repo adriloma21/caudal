@@ -50,6 +50,8 @@ export interface Sub {
   id: string; name: string; category: Category; look: Look;
   /** Días de antelación del aviso, o null si no se quiere. */
   remind: number | null;
+  /** Con qué correo o usuario se contrató, la web para cancelarla y lo que se quiera recordar. */
+  account?: string; link?: string; note?: string;
   terms: Term[]; gaps: Gap[]; marks: Record<string, "paid" | "failed">;
 }
 /** "ends" no es un cobro: marca el día en que caduca un pago único. */
@@ -127,7 +129,7 @@ export function nextDay(sub: Sub, today: string): string {
 export const yearlyCents = (term: Term) => { const { weeks, months } = lengthOf(term.every); return term.cents * (weeks ? 52 / weeks : 12 / months); };
 export const monthlyCents = (term: Term) => yearlyCents(term) / 12;
 
-export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind; split?: Split }
+export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind; split?: Split; account?: string; link?: string; note?: string }
 const termFrom = (from: string, anchor: string, { every, cents, kind, split }: Pick<Draft, "every" | "cents" | "kind" | "split">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }), ...(split && { split }) });
 /** Tu parte a partes iguales, redondeada al céntimo. */
 export const shareOf = (total: number, people: number) => Math.max(1, Math.round(total / people));

@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(BackdropPlugin.class);
+        registerPlugin(CopyPlugin.class);
         registerPlugin(GooglePlugin.class);
         registerPlugin(WidgetPlugin.class);
         super.onCreate(savedInstanceState);
