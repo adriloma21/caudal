@@ -26,6 +26,7 @@ import com.suscripciones.calendario.cobros.cuando
 import com.suscripciones.calendario.datos.Historial
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Nube
+import com.suscripciones.calendario.datos.VERSIONES
 import com.suscripciones.calendario.datos.comparar
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
@@ -86,8 +87,9 @@ fun Versiones(h: Historial, subs: List<Suscripcion>, ocupada: Boolean, alAcabar:
     }
     Fallo(h.fallo)
     if (lista == null) { if (h.fallo != null) Boton("Reintentar", alTocar = h::buscar) else Suave("Buscando versiones…", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, 16.sp) }
-    else if (lista.isEmpty()) Suave("Todavía no hay ninguna. Se guardará una cada vez que cambies algo y se actualice la copia.", tamano = 16.sp)
+    else if (lista.isEmpty()) Suave("Todavía no hay ninguna. Se guardará una cada vez que cambies algo y se actualice la copia. Quedan las $VERSIONES más recientes.", tamano = 16.sp)
     else Column {
+        Suave("Se conservan las $VERSIONES más recientes.", tamano = 14.sp)
         for (v in lista) {
             Row(Modifier.fillMaxWidth().tocable(puede = h.abriendo == null) { h.abrir(v) }.heightIn(min = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Texto(cuando(v.guardada), peso = 500); Suave(if (h.abriendo == v.archivo) "Abriendo…" else cuantas(v.cuantas)) }

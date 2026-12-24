@@ -105,12 +105,12 @@ describe("versiones anteriores", () => {
     const { d, s } = shelf(); let last = await d.write(null, [a]); s.stuck = "DELETE";
     for (let i = 0; i < 14; i++) { await new Promise((r) => setTimeout(r, 2)); last = await d.write(last, i % 2 ? [a] : [b]); }
     expect(await d.versions()).toHaveLength(14); s.stuck = ""; await new Promise((r) => setTimeout(r, 2)); await d.write(last, [c]);
-    expect((await d.versions()).length).toBeLessThanOrEqual(11); expect((await d.read())!.subs).toEqual([c]);
+    expect(await d.versions()).toHaveLength(5); expect((await d.read())!.subs).toEqual([c]);
   });
   const at = (savedAt: string): Version => ({ file: savedAt, savedAt, count: 1 }), day = (i: number) => new Date(Date.UTC(2026, 11, 23, 10) - i * 864e5).toISOString();
-  it("quedan las 10 últimas y una por día", () => {
-    const today = Array.from({ length: 15 }, (_, i) => at(`2026-12-23T10:${59 - i}:00.000Z`)), before = Array.from({ length: 40 }, (_, i) => at(day(i + 1))), out = surplus([...today, ...before]);
-    expect(out).toEqual([...today.slice(10), ...before.slice(29)]);
+  it("quedan las 5 más recientes", () => {
+    const list = Array.from({ length: 40 }, (_, i) => at(day(i)));
+    expect(surplus(list)).toEqual(list.slice(5)); expect(surplus(list.slice(0, 5))).toEqual([]);
   });
   it("una repetida sobra", () => expect(surplus([at(day(0)), { ...at(day(0)), file: "z" }]).map((v) => v.file)).toEqual(["z"]));
   it("dice qué cambiaría", () => { const a2 = { ...a, name: "otra" }, r = compare([a2, b], [a, c]); expect([r.back, r.gone, r.changed]).toEqual([[c], [b], [a]]); expect(compare([a], [a])).toEqual({ back: [], gone: [], changed: [] }); });

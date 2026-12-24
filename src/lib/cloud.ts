@@ -10,17 +10,11 @@ export class CloudError extends Error { constructor(readonly reason: Reason, det
 
 /** Una copia anterior, que se apartó justo antes de sustituirla. */
 export interface Version { file: string; savedAt: string; count: number }
-const LAST = 10, DAYS = 30;
-/** Las que ya no hacen falta: se quedan las 10 últimas y la última de cada día, hasta 30 días. `list` va de la más nueva a la más antigua. */
+const LAST = 5;
+/** Las que ya no hacen falta: todas menos las 5 más recientes. `list` va de la más nueva a la más antigua. */
 export function surplus(list: Version[]): Version[] {
-  const seen = new Set<string>(), days = new Set<string>();
-  return list.filter((v) => {
-    if (seen.has(v.savedAt)) return true;
-    seen.add(v.savedAt);
-    const day = v.savedAt.slice(0, 10), first = !days.has(day) && days.size < DAYS;
-    if (first) days.add(day);
-    return seen.size > LAST && !first;
-  });
+  const seen = new Set<string>();
+  return list.filter((v) => seen.has(v.savedAt) || seen.add(v.savedAt).size > LAST);
 }
 /** Qué pasaría al cambiar `now` por `then`. */
 export function compare(now: Sub[], then: Sub[]): { back: Sub[]; gone: Sub[]; changed: Sub[] } {
