@@ -70,6 +70,16 @@ export const hideRecents = (on: boolean) => { if (native) void Lock.hide({ on })
 /** Al dejar de verse la app y al volver a verse. */
 export const onActive = (fn: (active: boolean) => void) => { const h = App.addListener("appStateChange", ({ isActive }) => fn(isActive)); return () => void h.then((x) => x.remove()); };
 
+interface Packed { name: string; type: string; data: string }
+const download = async ({ name, type, data }: Packed) => { const a = document.createElement("a"); a.href = `data:${type};base64,${data}`; a.download = name; a.click(); return { saved: true }; };
+const Export = registerPlugin<{ save(o: Packed): Promise<{ saved: boolean }>; share(o: Packed): Promise<void> }>("Export", import.meta.env.DEV ? { web: { save: download, share: download } } : {});
+export interface Out { name: string; type: string; bytes: Uint8Array }
+const packed = ({ name, type, bytes }: Out): Packed => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return { name, type, data: btoa(s) }; };
+/** true si se ha guardado; false si se cierra sin elegir dónde. */
+export const saveFile = async (o: Out): Promise<boolean> => (await Export.save(packed(o))).saved;
+/** Siempre false: Android no dice qué ha hecho la otra app con él. */
+export const shareFile = async (o: Out): Promise<boolean> => { await Export.share(packed(o)); return false; };
+
 const Backdrop = registerPlugin<{ paint(o: { color: string }): Promise<void> }>("Backdrop");
 export const paintBars = (dark: boolean) => {
   if (!native) return;
