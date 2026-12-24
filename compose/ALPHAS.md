@@ -1,6 +1,20 @@
 # Alphas
 
-Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
+Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
+
+## 3.0-alpha.1: Patrimonio
+
+### Añadido
+
+- Pestaña Patrimonio, con unas inversiones inventadas y sus precios de verdad: lo que vale, lo que ganas o pierdes, la gráfica y cómo se reparte.
+- La ficha de cada inversión, con sus compras y ventas, el precio medio y las comisiones.
+- Apuntar compras y ventas buscando por nombre, sigla o ISIN, o creando una propia con el precio que pongas.
+- Se guarda cifrado y pide la huella o el PIN. Un botón tapa los importes.
+- La copia del patrimonio en Drive, cifrada con tu contraseña. En esta app de prueba, conectar con Google necesita su propio cliente: está explicado en `compose/LEEME.md`.
+
+### Mejorado
+
+- La app se llama Caudal y la pestaña Suscripciones, Cuotas.
 
 ## 2.1-alpha.4: Todo a color
 
