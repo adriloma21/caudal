@@ -31,7 +31,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.patrimonio.Mesa
-import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
@@ -64,13 +64,13 @@ internal fun Buscar(m: Mesa) {
             items(hallazgos.orEmpty(), contentType = { "hallazgo" }) { h ->
                 // si ya se tiene, otra compra va a la misma
                 val suya = remember(m.patrimonio, h) { m.patrimonio.activos.find { it.clave == h.clave } }
-                Row(Modifier.fillMaxWidth().tocable { if (suya != null) m.apuntarEn(suya, Movimiento.COMPRA) else m.elegir(h) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().tocable { m.elegir(h) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Insignia(logoDe(h), selloDe(h.sigla, h.nombre), colorDe(h))
-                    Column(Modifier.weight(1f)) { Texto(h.nombre, peso = 600, lineas = 4, alto = 1.3f); Suave(listOfNotNull(h.clase.nombre, h.sigla, h.mercado).joinToString(" · "), tamano = 14.sp); if (suya != null) Suave("Ya la tienes: apunta otra compra", tamano = 14.sp) }
+                    Column(Modifier.weight(1f)) { Texto(h.nombre, peso = 600, lineas = 4, alto = 1.3f); Suave(listOfNotNull(h.clase.nombre, h.sigla, h.mercado).joinToString(" · "), tamano = 14.sp); if (suya != null) Suave(if (m.traspasando && suya.clase == Clase.FONDO) "Ya lo tienes: apunta aquí el traspaso" else "Ya la tienes: apunta otra compra", tamano = 14.sp) }
                     Icono("seguir", color.textoSuave)
                 }
             }
-            if (nombre.isEmpty()) item(contentType = "banco") { Ir("banco", "Dinero en un banco", "Su saldo lo escribes tú") { m.abrir(HojaPatrimonio.Bancos) } }
+            if (nombre.isEmpty() && !m.traspasando) item(contentType = "banco") { Ir("banco", "Dinero en un banco", "Su saldo lo escribes tú") { m.abrir(HojaPatrimonio.Bancos) } }
             // la última: con un ISIN escrito, arriba parecería el resultado
             item(contentType = "propia") {
                 Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {

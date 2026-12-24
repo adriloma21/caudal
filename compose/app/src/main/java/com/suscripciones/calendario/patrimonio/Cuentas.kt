@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import kotlin.math.exp
 
 /** Un precio ya en euros. `aMano`: lo escribió la persona. */
@@ -60,13 +61,14 @@ internal fun enCentimos(euros: BigDecimal): Long = euros.movePointRight(2).setSc
 internal fun enEuros(centimos: Long): BigDecimal = BigDecimal.valueOf(centimos, 2)
 private fun BigDecimal.entre(n: BigDecimal) = divide(n, PRECISION)
 
-/** Por día; el mismo día, antes lo comprado que lo vendido y luego como se apuntaron. */
-internal fun enOrden(ops: List<Operacion>) = ops.sortedWith(compareBy({ it.dia }, { it.tipo == Movimiento.VENTA }))
+/** Por día; el mismo día, antes lo que entra que lo que sale y luego como se apuntaron. */
+internal fun enOrden(ops: List<Operacion>) = ops.sortedWith(compareBy({ it.dia }, { !it.tipo.suma }))
 
 /** Lo que se cobró o se pagó por una operación, con su comisión. */
-private val Operacion.importe: BigDecimal get() = cantidad * precio + if (tipo == Movimiento.COMPRA) enEuros(comision) else -enEuros(comision)
+private val Operacion.importe: BigDecimal get() = cantidad * precio + if (tipo.suma) enEuros(comision) else -enEuros(comision)
 
-private class Lote(val cantidad: BigDecimal, val coste: BigDecimal) {
+/** `dia`: el de la compra, aunque llegara después por un traspaso. */
+private class Lote(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigDecimal) {
     var queda = cantidad
     // se multiplica antes de dividir: un lote entero cuesta justo lo que costó, sin decimales perdidos
     fun coste(parte: BigDecimal): BigDecimal = if (parte.compareTo(cantidad) == 0) coste else (coste * parte).entre(cantidad)
@@ -75,30 +77,67 @@ private class Vendida(val op: Operacion, val coste: BigDecimal) { val cobrado ge
 /** Lo que se tenía después de una operación. */
 private class Foto(val dia: LocalDate, val cantidad: BigDecimal, val puesto: BigDecimal, val precio: BigDecimal)
 
-/** Las operaciones una detrás de otra, vendiendo primero lo más antiguo. */
+/** Lo que llega se reparte entre sus compras como estaban repartidas en el fondo de origen, sin que se pierda ni un decimal. */
+private fun lotesDe(o: Operacion): List<Lote> {
+    val total = o.origen.fold(BigDecimal.ZERO) { s, c -> s + c.cantidad }
+    if (total.signum() <= 0) return listOf(Lote(o.dia, o.cantidad, o.origen.fold(BigDecimal.ZERO) { s, c -> s + c.coste }))
+    var van = BigDecimal.ZERO; var antes = BigDecimal.ZERO
+    return o.origen.map { c ->
+        van += c.cantidad
+        val hasta = if (van.compareTo(total) == 0) o.cantidad else (o.cantidad * van).entre(total)
+        Lote(c.dia, hasta - antes, c.coste).also { antes = hasta }
+    }
+}
+
+/** Las operaciones una detrás de otra. Sale primero lo comprado antes; lo que llegó por un traspaso cuenta desde que se compró en el fondo de origen. */
 private class Historia(a: Activo) {
     val ops = enOrden(a.operaciones.filter { it.cantidad.signum() > 0 })
     val ventas = mutableListOf<Vendida>(); val fotos = mutableListOf<Foto>()
+    /** Las compras de las que era lo que se llevó cada traspaso, por su `id`. */
+    val traspasado = mutableMapOf<String, List<Origen>>()
     var cantidad: BigDecimal = BigDecimal.ZERO; var puesto: BigDecimal = BigDecimal.ZERO
     init {
         val lotes = ArrayDeque<Lote>(); var enteros = BigDecimal.ZERO // lo que costaron los lotes a los que les queda algo
+        fun entra(l: Lote) { lotes.add(lotes.indexOfLast { it.dia <= l.dia } + 1, l); enteros += l.coste; cantidad += l.cantidad }
         for (o in ops) {
-            if (o.tipo == Movimiento.COMPRA) { lotes += Lote(o.cantidad, o.importe); enteros += o.importe; cantidad += o.cantidad }
+            if (o.tipo.suma) { if (o.tipo == Movimiento.ENTRADA && o.origen.isNotEmpty()) lotesDe(o).forEach(::entra) else entra(Lote(o.dia, o.cantidad, o.importe)) }
             else {
                 // el formulario no deja vender de más; si aun así llegara, lo que sobra se cuenta sin coste
-                var falta = o.cantidad; var coste = BigDecimal.ZERO
+                var falta = o.cantidad; var coste = BigDecimal.ZERO; val partes = mutableListOf<Origen>()
                 while (falta.signum() > 0 && lotes.isNotEmpty()) {
                     val l = lotes.first(); val parte = falta.min(l.queda)
-                    coste += l.coste(parte); falta -= parte; l.queda -= parte; cantidad -= parte
+                    l.coste(parte).let { coste += it; partes += Origen(l.dia, parte, it) }; falta -= parte; l.queda -= parte; cantidad -= parte
                     if (l.queda.signum() == 0) { lotes.removeFirst(); enteros -= l.coste }
                 }
-                ventas += Vendida(o, coste)
+                if (o.tipo == Movimiento.VENTA) ventas += Vendida(o, coste) else traspasado[o.id] = partes.filter { it.cantidad.signum() > 0 }
             }
-            // solo el primer lote puede estar empezado
-            puesto = lotes.firstOrNull()?.let { enteros - it.coste + it.coste(it.queda) } ?: BigDecimal.ZERO
+            // casi siempre solo el primero está empezado; un traspaso puede poner delante otro más antiguo
+            puesto = if (lotes.isEmpty()) BigDecimal.ZERO else lotes.fold(enteros) { s, l -> if (l.queda === l.cantidad) s else s - l.coste + l.coste(l.queda) }
             fotos += Foto(o.dia, cantidad, puesto, o.precio)
         }
     }
+}
+
+/** De qué compras es lo que se lleva esa SALIDA, que puede no estar aún apuntada. Vacío si ese día no había nada. */
+internal fun origenDe(a: Activo, salida: Operacion): List<Origen> = Historia(a.copy(operaciones = a.operaciones.filter { it.id != salida.id } + salida)).traspasado[salida.id].orEmpty()
+
+/**
+ * Pone al día de qué compras viene cada traspaso cuyo fondo de origen está en la app: al corregir una compra de aquel, cambia lo que llegó a este.
+ * Lo que ya no tiene de dónde salir se queda como estaba.
+ */
+internal fun cuadrarTraspasos(p: Patrimonio): Patrimonio {
+    var q = p; val cuantos = p.activos.sumOf { a -> a.operaciones.count { it.tipo == Movimiento.SALIDA } }
+    // de un fondo a otro y de ese a un tercero: cada vuelta lo lleva un paso más allá
+    repeat(cuantos) {
+        val salen = q.activos.filter { a -> a.operaciones.any { it.tipo == Movimiento.SALIDA } }.fold(emptyMap<String, List<Origen>>()) { m, a -> m + Historia(a).traspasado }
+        val nuevo = q.copy(activos = q.activos.map { a ->
+            if (a.operaciones.none { it.tipo == Movimiento.ENTRADA }) a
+            else a.copy(operaciones = a.operaciones.map { o -> salen[o.id]?.takeIf { o.tipo == Movimiento.ENTRADA && it.isNotEmpty() && it != o.origen }?.let { o.copy(origen = it) } ?: o })
+        })
+        if (nuevo == q) return q
+        q = nuevo
+    }
+    return q
 }
 
 /** Algunas bolsas cotizan en la centésima parte de su moneda: 100 «GBp» son una libra. */
@@ -122,9 +161,22 @@ private fun precioDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalD
 private const val DIAS_DE_HOY = 4L
 
 private class Flujo(val dia: LocalDate, val euros: Double)
-/** `valor`: lo que se sacaría hoy por lo que queda. */
-private fun flujosDe(a: Activo, valor: Long?, hoy: LocalDate): List<Flujo> =
-    a.operaciones.map { Flujo(it.dia, it.importe.toDouble() * if (it.tipo == Movimiento.COMPRA) -1 else 1) } + listOfNotNull(valor?.takeIf { it > 0 }?.let { Flujo(hoy, it / 100.0) })
+/**
+ * `valor`: lo que se sacaría hoy por lo que queda.
+ * En un traspaso no entra ni sale dinero: lo que se puso, el día que se puso, pasa de un fondo al otro. Así la suma de los dos no lo cuenta dos veces.
+ */
+private fun flujosDe(a: Activo, valor: Long?, hoy: LocalDate): List<Flujo> {
+    val traspasos = a.operaciones.any { it.tipo == Movimiento.SALIDA }; val traspasado = if (traspasos) Historia(a).traspasado else emptyMap()
+    val todos = a.operaciones.flatMap { o ->
+        when (o.tipo) {
+            Movimiento.COMPRA -> listOf(Flujo(o.dia, -o.importe.toDouble())); Movimiento.VENTA -> listOf(Flujo(o.dia, o.importe.toDouble()))
+            Movimiento.ENTRADA -> o.origen.map { Flujo(it.dia, -it.coste.toDouble()) }; Movimiento.SALIDA -> traspasado[o.id].orEmpty().map { Flujo(it.dia, it.coste.toDouble()) }
+        }
+    }
+    // lo que se fue entero ya no es de este fondo: no cuenta ni como fecha
+    val suyos = if (!traspasos) todos else todos.groupBy { it.dia }.map { (dia, l) -> Flujo(dia, l.sumOf { it.euros }) }.filter { abs(it.euros) >= .005 }
+    return suyos + listOfNotNull(valor?.takeIf { it > 0 }?.let { Flujo(hoy, it / 100.0) })
+}
 
 /** El tanto anual con el que todo lo que entró y salió queda a cero. Con menos de un año entre lo primero y lo último saldría un disparate. */
 private fun tir(flujos: List<Flujo>): Double? {
@@ -154,7 +206,7 @@ fun posicionDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): 
         ganancia, ganancia?.takeIf { puesto > 0 }?.let { it.toDouble() / puesto },
         hoy = if (cerrada || precio == null || anterior == null || ChronoUnit.DAYS.between(precio.dia, hoy) > DIAS_DE_HOY) null else enCentimos(h.cantidad * (precio.precio - anterior)),
         realizado = enCentimos(h.ventas.fold(BigDecimal.ZERO) { s, v -> s + v.cobrado - v.coste }),
-        comisiones = a.operaciones.sumOf { it.comision }, primera = h.ops.firstOrNull()?.dia,
+        comisiones = a.operaciones.sumOf { it.comision }, primera = h.ops.minOfOrNull { o -> o.origen.minOfOrNull { it.dia } ?: o.dia },
         alAno = if (valor == null) null else tir(flujosDe(a, valor, hoy)),
     )
 }

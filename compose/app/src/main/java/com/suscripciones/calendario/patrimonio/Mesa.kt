@@ -11,6 +11,8 @@ sealed interface HojaPatrimonio {
     data class Apuntar(val titulo: String) : HojaPatrimonio
     data class Precio(val id: String) : HojaPatrimonio
     data object Ventas : HojaPatrimonio
+    /** Elegir el fondo al que llegó un traspaso. */
+    data object Traspaso : HojaPatrimonio
     /** Elegir el banco. */
     data object Bancos : HojaPatrimonio
     /** El saldo en un banco: nuevo si `id` es null. */
@@ -44,8 +46,12 @@ interface Mesa {
     /** Elegir uno de los encontrados, o uno propio con ese nombre, abre el formulario. */
     fun elegir(h: Hallazgo); fun elegirPropio(nombre: String)
     fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion? = null)
+    /** Se está buscando el fondo al que llegó un traspaso. */
+    val traspasando: Boolean
+    /** Apuntar un traspaso que llegó a ese fondo; null: a uno que aún no está, y hay que buscarlo. */
+    fun traspasarA(a: Activo?)
     fun escribir(f: FormularioInversion); fun guardarFormulario()
-    /** false: no se puede, porque se habría vendido más de lo que se tenía. */
+    /** Un traspaso se borra de los dos fondos. false: no se puede, porque se habría vendido más de lo que se tenía. */
     fun borrar(a: Activo, o: Operacion): Boolean
     fun borrar(a: Activo)
     fun ponerPrecio(a: Activo, precio: BigDecimal)

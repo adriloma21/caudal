@@ -62,10 +62,20 @@ fun contenidoDe(p: Patrimonio) = inversiones(p.activos.size) + when (val n = p.c
 /** Lo que se pagó o se cobró, ya con la comisión, en céntimos. */
 fun totalDe(o: Operacion): Long {
     val bruto = (o.cantidad * o.precio).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
-    return if (o.tipo == Movimiento.COMPRA) bruto + o.comision else bruto - o.comision
+    return if (o.tipo.suma) bruto + o.comision else bruto - o.comision
 }
+/** Lo que costó en su día lo que llegó en un traspaso, en céntimos. */
+fun costeDe(o: Operacion): Long = o.origen.fold(BigDecimal.ZERO) { s, c -> s + c.coste }.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
 /** El fallo de una venta puede decir cuánto se tiene: con los importes tapados, no. */
 fun falloTapado(fallo: String?, tapado: Boolean): String? = if (tapado && fallo != null && fallo.any(Char::isDigit)) "Ese día no tenías tantas." else fallo
+
+/** Se fue entera a otro fondo: ni se ganó ni se perdió nada. */
+fun soloTraspasada(a: Activo) = a.operaciones.any { it.tipo == Movimiento.SALIDA } && a.operaciones.none { it.tipo == Movimiento.VENTA }
+/** «Compra», «Venta», «Traspaso desde Fondo A». `otro`: el nombre del otro fondo, si está en la app. */
+fun queEs(o: Operacion, otro: String?): String = when (o.tipo) {
+    Movimiento.COMPRA -> "Compra"; Movimiento.VENTA -> "Venta"
+    Movimiento.ENTRADA -> "Traspaso desde ${otro ?: "otro fondo"}"; Movimiento.SALIDA -> "Traspaso a ${otro ?: "otro fondo"}"
+}
 
 /** Los años de los que se puede mirar qué se vendió: desde la primera venta hasta este. */
 fun anosDeVentas(p: Patrimonio, hoy: LocalDate): IntRange {
