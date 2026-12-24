@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargesIn, createSub, customEvery, editSub, isEvery, perText, rateText, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
+import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
 import { load, save, type Box } from "./store";
 
@@ -58,6 +58,58 @@ describe("frecuencia personalizada", () => {
   it("se guarda y se lee", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
     await save(b, { subs: [vpn], theme: "auto" }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", damaged: false });
+  });
+});
+
+describe("pago único", () => {
+  const vpn = createSub("a", draft({ name: "NordVPN", day: "2025-03-10", every: "3y", cents: 10800, kind: "once", remind: 7 })), noon = new Date(2026, 11, 23, 12);
+  it("se paga una vez y caduca", () => {
+    expect(days(vpn, "2020-01-01", "2040-01-01")).toEqual(["2025-03-10"]); expect(nextCharge(vpn, T)).toBeNull();
+    expect(expiryOf(vpn)).toBe("2028-03-10"); expect([isExpired(vpn, "2028-03-09"), isExpired(vpn, "2028-03-10")]).toEqual([false, true]);
+    expect(expiryOf(createSub("a", draft({ day: "2026-12-01", every: "2w", kind: "once" })))).toBe("2026-12-15");
+    expect(expiryOf(createSub("a", draft({ day: "2027-01-31", every: "month", kind: "once" })))).toBe("2027-02-28"); expect(expiryOf(createSub("a", draft()))).toBeNull();
+  });
+  it("el calendario marca el día en que caduca", () => {
+    expect(monthCharges([vpn], "2028-03", T).map((c) => [c.day, c.status, c.cents])).toEqual([["2028-03-10", "ends", 0]]);
+    expect(monthCharges([vpn], "2025-03", T).map((c) => c.status)).toEqual(["paid"]);
+  });
+  it("avisa de que caduca, no de un cobro", () => {
+    const r = planReminders([vpn], T, noon);
+    expect(r.map((x) => [x.at, x.title])).toEqual([[new Date(2028, 2, 3, 10), "En una semana caduca NordVPN"]]); expect(r[0]!.body).toMatch(/^Pagaste 108,00\s€ por 3 años\.$/);
+    expect(planReminders([vpn], "2028-03-11", new Date(2028, 2, 11))).toEqual([]);
+  });
+  it("pasar una que se renovaba a pago único quita lo futuro y conserva lo cobrado", () => {
+    const old = createSub("a", draft({ day: "2025-03-10", every: "3y", cents: 10800 })), s = editSub(old, draft({ day: lastPaid(old, T)!, every: "3y", cents: 10800, kind: "once" }), T);
+    expect(days(s, "2020-01-01", "2040-01-01")).toEqual(["2025-03-10"]); expect(s.terms).toHaveLength(1);
+    const m = createSub("a", draft()), n = editSub(m, draft({ day: "2026-12-10", every: "year", cents: 9900, kind: "once" }), T);
+    expect(chargesIn(n, "2026-01-01", "2030-01-01", T).map((c) => [c.day, c.cents])).toEqual([["2026-10-05", 3000], ["2026-11-05", 3000], ["2026-12-05", 3000], ["2026-12-10", 9900]]);
+  });
+  it("corregirlo no duplica el pago; renovarlo sí añade otro", () => {
+    const fixed = editSub(vpn, draft({ day: "2025-03-12", every: "3y", cents: 9900, kind: "once" }), T);
+    expect(chargesIn(fixed, "2020-01-01", "2040-01-01", T).map((c) => [c.day, c.cents])).toEqual([["2025-03-12", 9900]]);
+    const again = renewSub(vpn, draft({ day: "2028-03-01", every: "year", cents: 5000, kind: "once" }));
+    expect(days(again, "2020-01-01", "2040-01-01")).toEqual(["2025-03-10", "2028-03-01"]); expect(expiryOf(again)).toBe("2029-03-01");
+  });
+  it("de pago único a renovarse", () => {
+    const s = editSub(vpn, draft({ day: "2028-03-10", every: "year", cents: 6000 }), T);
+    expect(days(s, "2020-01-01", "2029-12-31")).toEqual(["2025-03-10", "2028-03-10", "2029-03-10"]); expect(expiryOf(s)).toBeNull();
+  });
+});
+
+describe("prueba gratis", () => {
+  const p = createSub("a", draft({ name: "Dazn", day: "2027-01-05", cents: 1999, kind: "trial", remind: 2 }));
+  it("no cobra hasta que acaba y luego se renueva", () => {
+    expect(days(p, "2026-12-01", "2027-02-28")).toEqual(["2027-01-05", "2027-02-05"]); expect([inTrial(p, T), inTrial(p, "2027-01-05")]).toEqual([true, false]);
+  });
+  it("avisa de que acaba y después de los cobros normales", () => {
+    const r = planReminders([p], T, new Date(2026, 11, 23, 12));
+    expect(r[0]).toMatchObject({ at: new Date(2027, 0, 3, 10), title: "En 2 días acaba la prueba de Dazn" }); expect(r[0]!.body).toMatch(/pagarás 19,99\s€ al mes/); expect(r[1]!.title).toBe("En 2 días se cobra Dazn");
+  });
+  it("cancelada a tiempo no cobra ni avisa", () => { const c = setState(p, "cancelled", T); expect(days(c, "2026-12-01", "2027-12-31")).toEqual([]); expect(planReminders([c], T, new Date(2026, 11, 23))).toEqual([]); });
+  it("se guarda y se lee; un tipo desconocido no", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
+    await save(b, { subs: [p], theme: "auto" }); expect((await load(b)).subs).toEqual([p]);
+    v = v!.replace('"trial"', '"raro"'); expect((await load(b)).damaged).toBe(true);
   });
 });
 
