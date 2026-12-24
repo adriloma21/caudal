@@ -40,7 +40,10 @@ export interface Term {
   kind?: "once" | "trial";
   /** Si se comparte: `cents` es tu parte y esto, el precio completo. Sin `people`, el reparto no es a partes iguales. */
   split?: Split;
+  /** Si se cobra en otra moneda. `cents` y `split` van siempre en euros; esto es lo que dice el recibo y el cambio usado. */
+  fx?: Fx;
 }
+export interface Fx { code: string; /** tu parte */ cents: number; /** precio completo, si se comparte */ total?: number; /** unidades por euro */ rate: number; /** día de ese cambio */ day: string }
 export interface Split { total: number; people?: number }
 export type Kind = "renew" | "once" | "trial";
 /** Tiempo sin cobros. `to` es el primer día en que vuelve a cobrarse. */
@@ -129,33 +132,35 @@ export function nextDay(sub: Sub, today: string): string {
 export const yearlyCents = (term: Term) => { const { weeks, months } = lengthOf(term.every); return term.cents * (weeks ? 52 / weeks : 12 / months); };
 export const monthlyCents = (term: Term) => yearlyCents(term) / 12;
 
-export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind; split?: Split; account?: string; link?: string; note?: string }
-const termFrom = (from: string, anchor: string, { every, cents, kind, split }: Pick<Draft, "every" | "cents" | "kind" | "split">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }), ...(split && { split }) });
+export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind; split?: Split; fx?: Fx; account?: string; link?: string; note?: string }
+const termFrom = (from: string, anchor: string, { every, cents, kind, split, fx }: Pick<Draft, "every" | "cents" | "kind" | "split" | "fx">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }), ...(split && { split }), ...(fx && { fx }) });
 /** Tu parte a partes iguales, redondeada al céntimo. */
 export const shareOf = (total: number, people: number) => Math.max(1, Math.round(total / people));
-export const splitText = ({ total, people }: Split) => `tu parte de ${money(total)}${people ? `, entre ${people}` : ""}`;
-export const createSub = (id: string, { cents, every, day, kind, split, ...rest }: Draft): Sub =>
-  ({ id, ...rest, terms: [termFrom(day, day, { every, cents, kind, split })], gaps: [], marks: {} });
+export const splitText = ({ total, people }: Split, fx?: Fx) => `tu parte de ${fx ? foreign(fx.total ?? fx.cents, fx.code) : money(total)}${people ? `, entre ${people}` : ""}`;
+export const createSub = (id: string, { cents, every, day, kind, split, fx, ...rest }: Draft): Sub =>
+  ({ id, ...rest, terms: [termFrom(day, day, { every, cents, kind, split, fx })], gaps: [], marks: {} });
 
 /** Los cambios de precio, frecuencia o fecha valen desde hoy: lo ya cobrado no se toca. */
-export function editSub(sub: Sub, { cents, every, day, kind = "renew", split, ...rest }: Draft, today: string): Sub {
+export function editSub(sub: Sub, { cents, every, day, kind = "renew", split, fx, ...rest }: Draft, today: string): Sub {
   const old = termOf(sub), moved = day !== nextDay(sub, today);
-  const same = old.cents === cents && old.every === every && !moved && kindOf(sub) === kind && old.split?.total === split?.total && old.split?.people === split?.people;
+  // en otra moneda manda lo que dice el recibo: que se mueva el cambio no es un cambio de precio
+  const price = old.fx || fx ? old.fx?.code === fx?.code && old.fx?.cents === fx?.cents && old.fx?.total === fx?.total : old.cents === cents && old.split?.total === split?.total;
+  const same = price && old.every === every && !moved && kindOf(sub) === kind && old.split?.people === split?.people;
   if (same) return { ...sub, ...rest };
   if (kind === "once") {
     // de un pago único se corrige el propio pago; si antes se renovaba, se conserva lo cobrado antes de ese día
     const from = day < today ? day : today, before = (old.kind === "once" ? sub.terms.slice(0, -1) : sub.terms).filter((t) => t.from < from);
-    return { ...sub, ...rest, terms: [...before, termFrom(before.length ? from : day, day, { every, cents, kind, split })] };
+    return { ...sub, ...rest, terms: [...before, termFrom(before.length ? from : day, day, { every, cents, kind, split, fx })] };
   }
   const anchor = moved ? day : every === old.every ? old.anchor : day;
   const kept = sub.terms.filter((t) => t.from < today);
   // si todavía no se ha cobrado nada, no hay pasado que conservar
   const from = kept.length ? today : anchor;
-  return { ...sub, ...rest, terms: [...kept, termFrom(from, anchor, { every, cents, kind, split })] };
+  return { ...sub, ...rest, terms: [...kept, termFrom(from, anchor, { every, cents, kind, split, fx })] };
 }
 /** Otro pago único después del anterior, que se queda en el historial. */
-export const renewSub = (sub: Sub, { cents, every, day, kind, split, ...rest }: Draft): Sub =>
-  ({ ...sub, ...rest, terms: [...sub.terms.filter((t) => t.from < day), termFrom(day, day, { every, cents, kind, split })] });
+export const renewSub = (sub: Sub, { cents, every, day, kind, split, fx, ...rest }: Draft): Sub =>
+  ({ ...sub, ...rest, terms: [...sub.terms.filter((t) => t.from < day), termFrom(day, day, { every, cents, kind, split, fx })] });
 
 export function setState(sub: Sub, state: State, today: string): Sub {
   const gaps = sub.gaps.map((g) => (g.to === null ? { ...g, to: today } : g)).filter((g) => g.to === null || g.from < g.to);
@@ -178,3 +183,15 @@ export function parseAmount(text: string): number | null {
 }
 const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 export const money = (cents: number) => euro.format(cents / 100);
+
+/** Las monedas que se pueden elegir, además del euro. */
+export const CURRENCIES: Record<string, [name: string, sign: string]> = {
+  USD: ["Dólares", "$"], GBP: ["Libras", "£"], CHF: ["Francos suizos", "CHF"], CAD: ["Dólares canadienses", "CA$"], AUD: ["Dólares australianos", "AU$"], MXN: ["Pesos mexicanos", "MX$"],
+  BRL: ["Reales brasileños", "R$"], PLN: ["Eslotis", "zł"], SEK: ["Coronas suecas", "SEK"], NOK: ["Coronas noruegas", "NOK"], DKK: ["Coronas danesas", "DKK"], TRY: ["Liras turcas", "₺"],
+};
+const plain = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const foreign = (cents: number, code: string) => `${plain.format(cents / 100)}\u00a0${CURRENCIES[code]?.[1] ?? code}`;
+/** El precio como lo dice el recibo. */
+export const priceText = ({ cents, fx }: Term) => (fx ? foreign(fx.cents, fx.code) : money(cents));
+/** Y con los euros al lado, si no es en euros. */
+export const costText = (term: Term) => (term.fx ? `${priceText(term)} (unos ${money(term.cents)})` : money(term.cents));
