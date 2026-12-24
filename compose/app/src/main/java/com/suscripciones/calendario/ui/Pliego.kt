@@ -79,19 +79,17 @@ fun Modifier.tomarFoco(): Modifier {
     return focusRequester(foco).focusTarget()
 }
 
-private val ABRE = ritmo(.23f, 1f, .32f, 1f)
-private val CIERRA = ritmo(.4f, 0f, .2f, 1f)
-
 /** Pantalla entera que crece desde lo que se ha tocado. `cerrando` la encoge, y al terminar llama a `alIrse`. `vivo` es el color con el que nace y el de detrás de la hora. */
 @Composable
 fun Pliego(titulo: String, vivo: Color, cerrando: Boolean, alCerrar: () -> Unit, alIrse: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
     val color = LocalPaleta.current; val origen = LocalOrigen.current; val ido by rememberUpdatedState(alIrse)
     val desde = remember { origen.tomar() }; val abierto = remember { Animatable(0f) }; val foco = LocalFocusManager.current
-    LaunchedEffect(cerrando) { if (cerrando) { foco.clearFocus(); abierto.animateTo(0f, tween(260, easing = CIERRA)); ido() } else abierto.animateTo(1f, tween(380, easing = ABRE)) }
+    LaunchedEffect(cerrando) { if (cerrando) { foco.clearFocus(); abierto.animateTo(0f, tween(460, easing = CRECE)); ido() } else abierto.animateTo(1f, tween(600, easing = CRECE)) }
     BackHandler { if (!cerrando) alCerrar() }
     val silueta = remember { Path() }
     Box(
-        Modifier.fillMaxSize().drawWithContent {
+        // junto a lo que se ha tocado el color se funde con ello, para que no aparezca ni desaparezca de golpe
+        Modifier.fillMaxSize().graphicsLayer { alpha = (abierto.value / .08f).coerceIn(0f, 1f) }.drawWithContent {
             val t = abierto.value
             if (t >= 1f) return@drawWithContent drawContent()
             val todo = Rect(0f, 0f, size.width, size.height); val ahora = lerp(desde ?: Rect(0f, size.height, size.width, size.height), todo, t)
@@ -99,8 +97,8 @@ fun Pliego(titulo: String, vivo: Color, cerrando: Boolean, alCerrar: () -> Unit,
             clipPath(silueta) { drawRect(vivo); this@drawWithContent.drawContent() }
         }.pointerInput(Unit) { detectTapGestures { } }.tomarFoco().semantics { paneTitle = titulo },
     ) {
-        // primero crece el color y enseguida aparece lo escrito
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((abierto.value - .3f) / .5f).coerceIn(0f, 1f) }.background(color.fondo)) {
+        // primero crece el color y, ya con sitio, aparece lo escrito
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((abierto.value - .45f) / .45f).coerceIn(0f, 1f) }.background(color.fondo)) {
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), content = contenido)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
