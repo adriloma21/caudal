@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CirclePause, CirclePlay, CircleX, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { parseLink, searchLink } from "@/lib/link";
+import { CirclePause, CirclePlay, CircleX, ExternalLink, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { addDays, show } from "@/components/curve/payment-calendar/dates";
 import { chargesIn, expiryOf, inTrial, money, nextCharge, perText, spanText, splitText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
@@ -8,7 +9,9 @@ export const longDay = (day: string, today: string) => show(day, "es-ES", { day:
 const STATUS = { paid: "Pagado", due: "Pendiente", failed: "Falló", ends: "Caduca" };
 
 export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUnmark, onDelete }: { sub: Sub; day?: string; today: string; onEdit: () => void; onRenew: () => void; onState: (s: State) => void; onMark: (day: string, mark: "paid" | "failed") => void; onUnmark: (day: string) => void; onDelete: () => void }) {
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), [copied, setCopied] = useState("");
+  const link = sub.link ? parseLink(sub.link) : null;
+  const copy = () => void navigator.clipboard.writeText(sub.account!).then(() => setCopied("Copiado"), () => setCopied("No se ha podido"));
   const term = termOf(sub), state = stateOf(sub), next = nextCharge(sub, today), end = expiryOf(sub), trial = inTrial(sub, today);
   const past = chargesIn(sub, sub.terms[0]!.from, today, today).reverse();
   const chosen = day ? chargesIn(sub, day, day, today)[0] : undefined, list = past.filter((c) => c.key !== chosen?.key).slice(0, 12);
@@ -35,6 +38,11 @@ export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUn
         {state !== "cancelled" && !end && <button type="button" onClick={() => onState("cancelled")}><CircleX />Dar de baja</button>}
       </div>
       {!end && <p className="note">{trial && `Si no la cancelas antes, ese día se cobrarán ${money(term.cents)}. `}Aquí solo llevas la cuenta: para darte de baja de verdad, hazlo también en su web o con la empresa.</p>}
+      {(link || (!end && state !== "cancelled")) && <a className="out" href={link ?? searchLink(sub.name)} target="_blank" rel="noreferrer"><span>{link ? "Abrir la web para cancelar" : "Buscar cómo cancelarla"}</span><ExternalLink aria-hidden="true" /></a>}
+      {(sub.account || sub.note) && <section><h3>Tus datos</h3>
+        {sub.account && <div className="about"><span className="grow"><small>Cuenta</small><b>{sub.account}</b></span><button type="button" className="small" onClick={copy} aria-live="polite">{copied || "Copiar"}</button></div>}
+        {sub.note && <div className="about"><span className="grow"><small>Notas</small><p>{sub.note}</p></span></div>}
+      </section>}
       {list.length > 0 && <section><h3>{chosen ? "Otros cobros" : "Últimos cobros"}</h3><ul className="history">{list.map(row)}</ul></section>}
       {sure ? <div className="sure" role="alert"><p>Se borrará {sub.name} con todo su historial. No se puede deshacer.</p><div><button type="button" className="small" onClick={() => setSure(false)}>Conservar</button><button type="button" className="small danger" onClick={onDelete}>Eliminar</button></div></div>
         : <button type="button" className="quiet" onClick={() => setSure(true)}><Trash2 />Eliminar</button>}
