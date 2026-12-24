@@ -1,11 +1,12 @@
+import { isTime, TIME } from "./reminders";
 import { CATEGORIES, isEvery, type Sub } from "./subs";
 
 export type Theme = "auto" | "light" | "dark";
-export interface Data { subs: Sub[]; theme: Theme }
+export interface Data { subs: Sub[]; theme: Theme; /** hora de los avisos, "HH:MM" */ time: string }
 /** Lo mínimo que hace falta de Preferences, para poder probarlo. */
 export interface Box { get(o: { key: string }): Promise<{ value: string | null }>; set(o: { key: string; value: string }): Promise<void> }
 const KEY = "data";
-const empty = (): Data => ({ subs: [], theme: "auto" });
+const empty = (): Data => ({ subs: [], theme: "auto", time: TIME });
 
 const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 export function isSub(v: any): v is Sub {
@@ -24,6 +25,6 @@ export async function load(box: Box): Promise<Data & { damaged: boolean }> {
   const list: unknown[] = Array.isArray(raw?.subs) ? raw.subs : [], subs = list.filter(isSub);
   const damaged = !Array.isArray(raw?.subs) || subs.length !== list.length;
   if (damaged) await box.set({ key: `${KEY}-damaged-${Date.now()}`, value });
-  return { subs, theme: ["light", "dark"].includes(raw?.theme) ? raw.theme : "auto", damaged };
+  return { subs, theme: ["light", "dark"].includes(raw?.theme) ? raw.theme : "auto", time: isTime(raw?.time) ? raw.time : TIME, damaged };
 }
-export const save = (box: Box, { subs, theme }: Data) => box.set({ key: KEY, value: JSON.stringify({ subs, theme }) });
+export const save = (box: Box, { subs, theme, time }: Data) => box.set({ key: KEY, value: JSON.stringify({ subs, theme, time }) });
