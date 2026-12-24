@@ -97,8 +97,8 @@ private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion)
                 val logo = if (escrito) minOf(38f, h - 28 - 46 * letra) else minOf(26f, w * .55f, h * .55f)
                 if (logo >= 15) Logo(sub, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
-                    Texto(sub.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f)
-                    BasicText(importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
+                    Texto(sub.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
+                    BasicText(importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
                 }
             }
         }
