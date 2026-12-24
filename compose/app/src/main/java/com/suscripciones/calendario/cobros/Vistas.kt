@@ -7,7 +7,7 @@ import java.time.LocalDate
  */
 
 private fun corto(dia: LocalDate, hoy: LocalDate) = if (dia.year == hoy.year) diaCorto(dia) else "${diaCorto(dia)} ${dia.year}"
-private fun largo(dia: LocalDate, hoy: LocalDate) = if (dia.year == hoy.year) diaYMes(dia) else "${diaYMes(dia)} de ${dia.year}"
+internal fun largo(dia: LocalDate, hoy: LocalDate) = if (dia.year == hoy.year) diaYMes(dia) else "${diaYMes(dia)} de ${dia.year}"
 
 /** `apagada`: ya no se cobra. */
 data class Fila(val sub: Suscripcion, val cuando: String, val precio: String, val detalle: String, val apagada: Boolean)
