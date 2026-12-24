@@ -51,6 +51,8 @@ export function iconPicture(svg: SVGSVGElement, size: number) {
   g.beginPath(); g.roundRect(0, 0, size, size, size * .27); g.clip();
   g.fillStyle = getComputedStyle(svg).backgroundColor; g.fillRect(0, 0, size, size);
   drawIcon(g, svg, size, size);
+  // half of the stroke falls outside the clip; it keeps white and black tiles apart from the ground
+  g.beginPath(); g.roundRect(0, 0, size, size, size * .27); g.strokeStyle = "rgb(128 128 128 / .4)"; g.lineWidth = size / 24; g.stroke();
   return c;
 }
 
