@@ -164,7 +164,7 @@ private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
                 val logo = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
                 if (logo >= 15) Sello(if (escrito || !repetido) suLogo else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
-                    Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
+                    Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1 + ((h - 70 - 46 * letra) / (17 * letra)).toInt().coerceIn(0, 2), alto = 1.15f, alMedir = salida.nombre.alMedir)
                     BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
                 }
             }
