@@ -2,6 +2,9 @@ package com.suscripciones.calendario.ui
 
 import androidx.compose.animation.core.Easing
 
+/** Para lo que crece hasta llenar la pantalla: arranca y frena suave, y el recorrido se llega a ver. */
+val CRECE = ritmo(.4f, 0f, .2f, 1f)
+
 /**
  * La cubic-bezier de CSS. No se usa CubicBezierEasing porque lanza una excepción («has no solution at 0.99999994»)
  * con algunas curvas justo antes del final, y cierra la app. Buscar por mitades siempre encuentra un valor.
