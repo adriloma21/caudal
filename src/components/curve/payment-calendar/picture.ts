@@ -44,6 +44,18 @@ function drawIcon(g: CanvasRenderingContext2D, svg: SVGSVGElement, w: number, h:
   g.restore();
 }
 
+/** One square icon on its own, with the rounded corners it has in the app. */
+export function iconPicture(svg: SVGSVGElement, size: number) {
+  const c = document.createElement("canvas"), g = c.getContext("2d")!;
+  c.width = c.height = size;
+  g.beginPath(); g.roundRect(0, 0, size, size, size * .27); g.clip();
+  g.fillStyle = getComputedStyle(svg).backgroundColor; g.fillRect(0, 0, size, size);
+  drawIcon(g, svg, size, size);
+  // half of the stroke falls outside the clip; it keeps white and black tiles apart from the ground
+  g.beginPath(); g.roundRect(0, 0, size, size, size * .27); g.strokeStyle = "rgb(128 128 128 / .4)"; g.lineWidth = size / 24; g.stroke();
+  return c;
+}
+
 export function picture(page: HTMLElement, scale: number, fibre: HTMLImageElement) {
   const c = document.createElement("canvas"), g = c.getContext("2d")!, from = page.getBoundingClientRect(), zoom = from.width / page.offsetWidth || 1;
   c.width = Math.ceil(page.offsetWidth * scale); c.height = Math.ceil(page.offsetHeight * scale);
