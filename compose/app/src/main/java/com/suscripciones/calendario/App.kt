@@ -67,6 +67,7 @@ import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.cobros.vistaDe
+import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Pagado
@@ -91,9 +92,10 @@ import kotlinx.coroutines.delay
 import java.time.YearMonth
 
 @Composable
-fun App(m: Modelo, alPintar: (oscura: Boolean) -> Unit) {
+fun App(m: Modelo, alPedir: () -> Unit, alPintar: (oscura: Boolean) -> Unit) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
     LaunchedEffect(oscura) { alPintar(oscura) }
+    LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; alPedir() } }
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
     val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy
     val cobrosDe = remember(subs, hoy) { val hechos = HashMap<YearMonth, List<Cobro>>(); { mes: YearMonth -> hechos.getOrPut(mes) { cobrosDelMes(subs, mes, hoy) } } }
@@ -113,7 +115,7 @@ fun App(m: Modelo, alPintar: (oscura: Boolean) -> Unit) {
                                     if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
-                                Pestana.AJUSTES -> Ajustes(m)
+                                Pestana.AJUSTES -> Ajustes(m.datos, m.permiso, m.prueba, alPedir, m::cambiar)
                             }
                         }
                     }
@@ -154,21 +156,6 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
         } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.abrir(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
     }
-}
-
-@Composable
-private fun Ajustes(m: Modelo) {
-    Texto("Ajustes", Modifier.semantics { heading() }, 28.sp, peso = 500, familia = Geist, alto = 1.2f, juntar = -.02f)
-    Column {
-        Titulo("Tema", Modifier.padding(bottom = 8.dp)); val color = LocalPaleta.current
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((tema, nombre) in listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")) {
-                val si = m.datos.tema == tema
-                Boton(nombre, Modifier.semantics { selected = si }, if (si) color.marcador else color.superficie, if (si) color.sobreMarcador else color.texto) { m.cambiar { it.copy(tema = tema) } }
-            }
-        }
-    }
-    if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)
 }
 
 /** La navegación de abajo. */
