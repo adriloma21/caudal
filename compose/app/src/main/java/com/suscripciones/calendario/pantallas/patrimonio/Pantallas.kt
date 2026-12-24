@@ -11,7 +11,7 @@ import com.suscripciones.calendario.patrimonio.Mesa
 /** Lo de dentro de cada hoja, salvo Inversion, que va en un Pliego del color de `colorDe`. */
 @Composable fun ContenidoHoja(h: HojaPatrimonio, m: Mesa): Unit = TODO()
 @Composable fun DetalleInversion(a: Activo, m: Mesa): Unit = TODO()
-/** El color sin ajustar de una inversión; `Paleta.vivo` lo adapta al tema. */
+/** El color de una inversión, igual en claro y en oscuro. */
 fun colorDe(a: Activo): Color = TODO()
 fun tituloDe(h: HojaPatrimonio, m: Mesa): String = TODO()
 /** La sección de Ajustes. */

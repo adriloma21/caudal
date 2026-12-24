@@ -1,6 +1,6 @@
 # control-suscripciones
 
-App Android para llevar al día las suscripciones: plataformas, gimnasio, seguros...
+**Caudal**, una app Android para llevar al día las suscripciones y el patrimonio (fondos, ETF, acciones y criptos).
 
 - Instalación, copia en Google Drive y cómo cambiar la app: [LEEME.md](LEEME.md).
 - Qué cambió en cada versión: [CHANGELOG.md](CHANGELOG.md). Los APK están en [Releases](https://github.com/adriloma21/control-suscripciones/releases).

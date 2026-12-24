@@ -26,10 +26,11 @@ import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
+import com.suscripciones.calendario.pantallas.patrimonio.CopiaPatrimonio
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
 import com.suscripciones.calendario.ui.Fallo
-import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Opciones
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
@@ -59,7 +60,8 @@ fun Ajustes(m: Modelo, movil: Movil) {
         }
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
-    Seccion("Copia en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) }
+    Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) }
+    Seccion("Copia de Patrimonio") { m.patrimonio?.let { CopiaPatrimonio(it) } ?: Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
@@ -82,7 +84,7 @@ private fun Bloqueo(m: Modelo, movil: Movil) {
         }
     }
     Fallo(fallo)
-    Suave(if (puesto) "Se pide al abrir la app y al volver tras más de un minuto. Los avisos y el widget se siguen viendo fuera de la app." else "Usa el mismo bloqueo que tu móvil para que nadie más abra la app.", tamano = 14.sp)
+    Suave(if (puesto) "Se pide al abrir la app y al volver tras más de un minuto. Patrimonio lo pide siempre. Los avisos y el widget se siguen viendo fuera de la app." else "Usa el mismo bloqueo que tu móvil para que nadie más abra la app. Patrimonio lo pide siempre.", tamano = 14.sp)
 }
 
 @Composable
