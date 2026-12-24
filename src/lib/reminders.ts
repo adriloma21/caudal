@@ -1,5 +1,5 @@
 import { addDays } from "../components/curve/payment-calendar/dates";
-import { chargesIn, expiryOf, inTrial, money, nextCharge, perText, rateText, stateOf, termOf, type Charge, type Sub } from "./subs";
+import { chargesIn, expiryOf, inTrial, money, nextCharge, rateText, spanText, stateOf, termOf, type Charge, type Sub } from "./subs";
 
 export interface Reminder { id: number; at: Date; title: string; body: string }
 export const REMIND: [number | null, string][] = [[null, "Sin aviso"], [0, "El mismo día"], [1, "1 día antes"], [2, "2 días antes"], [3, "3 días antes"], [7, "1 semana antes"], [14, "2 semanas antes"], [30, "1 mes antes"]];
@@ -17,7 +17,7 @@ function notes(sub: Sub, today: string): Note[] {
   const list = upcoming(sub, today).map((c) => trial && c.day === term.anchor
     ? { day: c.day, title: `${soon} acaba la prueba de ${sub.name}`, body: `Si no la cancelas, pagarás ${money(c.cents)} ${rateText(term.every)}.` }
     : { day: c.day, title: `${soon} se cobra ${sub.name}`, body: money(c.cents) });
-  if (end && end >= today && stateOf(sub) === "active") list.push({ day: end, title: `${soon} caduca ${sub.name}`, body: `Pagaste ${money(term.cents)} por ${perText(term.every)}.` });
+  if (end && end >= today && stateOf(sub) === "active") list.push({ day: end, title: `${soon} caduca ${sub.name}`, body: `Pagaste ${money(term.cents)} ${spanText(term.every)}.` });
   return list;
 }
 /** Los próximos avisos, del más cercano al más lejano. */
