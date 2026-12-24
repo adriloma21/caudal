@@ -7,7 +7,7 @@ import { parseLink, searchLink } from "./link";
 import { enter, GRACE, leave, opens } from "./lock";
 import { sheetsOf } from "./export";
 import { serial, workbook, zip } from "./xlsx";
-import { convert, isOld, parseRates, readRates, refreshRates, type Rates } from "./rates";
+import { convert, fetchRates, isOld, parseRates, readRates, refreshRates, type Rates } from "./rates";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -248,6 +248,12 @@ describe("otras monedas", () => {
     expect(parseRates("<Cube time='2026-12-23'><Cube currency='USD' rate='1.0678'/><Cube currency='GBP' rate='0.83670'/>", 5)).toEqual({ day: "2026-12-23", at: 5, per: { USD: 1.0678, GBP: 0.8367 } });
     expect(parseRates("<html>Error</html>", 5)).toBeNull(); expect(readRates("{")).toBeNull(); expect(readRates(null)).toBeNull();
     expect([isOld(null, 0), isOld(R("x", 1), 6 * 3_600_000), isOld(R("x", 1), 6 * 3_600_000 + 1)]).toEqual([true, false, true]);
+  });
+  it("si el BCE falla o da algo raro, pregunta a la otra", async () => {
+    const other = '{"amount":1.0,"base":"EUR","date":"2026-12-23","rates":{"USD":1.0678}}', asked: string[] = [], from = (first: () => Promise<string>) => (u: string) => { asked.push(u); return u.includes("ecb") ? first() : Promise.resolve(other); };
+    const good = { day: "2026-12-23", at: 7, per: { USD: 1.0678 } };
+    expect(await fetchRates(from(async () => { throw new Error("ssl"); }), () => 7)).toEqual(good); expect(await fetchRates(from(async () => "<html>"), () => 7)).toEqual(good); expect(asked).toHaveLength(4);
+    await expect(fetchRates(async () => { throw new Error("offline"); }, () => 7)).rejects.toThrow(); expect(parseRates('{"base":"USD","date":"2026-12-23","rates":{"USD":1}}', 1)).toBeNull();
   });
   it("convierte tu parte y el precio completo", () => expect(convert(500, { total: 1000, people: 2 }, "USD", 1.25, "d")).toEqual({ cents: 400, split: { total: 800, people: 2 }, fx: { code: "USD", cents: 500, total: 1000, rate: 1.25, day: "d" } }));
   it("lo ya cobrado conserva su cambio y hoy usa el nuevo", () => {

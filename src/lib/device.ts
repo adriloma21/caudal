@@ -67,8 +67,8 @@ export const copyText = (text: string): Promise<void> => (native ? Copy.text({ t
 export const getText = async (url: string): Promise<string> => {
   if (!native) { const t = (globalThis as any).ecb; if (typeof t === "string") return t; throw new Error("offline"); }
   const { status, data } = await CapacitorHttp.get({ url, responseType: "text", connectTimeout: 10_000, readTimeout: 10_000 });
-  if (status !== 200 || typeof data !== "string") throw new Error(`http ${status}`);
-  return data;
+  if (status !== 200) throw new Error(`http ${status}`);
+  return typeof data === "string" ? data : JSON.stringify(data);
 };
 
 // en el navegador solo sirve para probar la pantalla durante el desarrollo
