@@ -2,6 +2,22 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
 
+## 2.1-alpha.3: La ficha a color
+
+### Añadido
+
+- La ficha ocupa toda la pantalla, crece desde lo que tocas y al cerrarla vuelve allí. Arriba, el color de su marca y el importe en grande.
+- «Ya está pagado» también en la ficha, con «Deshacer».
+- Los doce meses del año de cada suscripción, con lo pagado.
+
+### Mejorado
+
+- Al guardar o cerrar «Editar» se vuelve a la ficha, y desde la ficha a las estadísticas si venías de ellas.
+
+### Corregido
+
+- Con un teclado físico, la tecla Intro podía pulsar lo que había detrás de una ventana abierta.
+
 ## 2.1-alpha.2: El mapa del gasto
 
 ### Añadido
