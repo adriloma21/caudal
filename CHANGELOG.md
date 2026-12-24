@@ -2,6 +2,19 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.2: Compras que cuadran con tu banco
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Apunta una compra o una venta con el total y el precio: la cantidad la calcula la app, con los decimales que use tu banco.
+
+### Mejorado
+
+- En los fondos se pide la cantidad y el total, que es lo que cuadra al céntimo. Puedes elegir otra forma.
+- Al corregir algo apuntado con su total, sale ese total.
+
 ## 3.1: El último valor de tus fondos
 
 24 de diciembre de 2026

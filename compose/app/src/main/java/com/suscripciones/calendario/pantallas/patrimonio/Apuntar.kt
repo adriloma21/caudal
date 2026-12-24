@@ -29,11 +29,13 @@ import com.suscripciones.calendario.cobros.DIAS_POSIBLES
 import com.suscripciones.calendario.pantallas.ImporteGrande
 import com.suscripciones.calendario.pantallas.Signo
 import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.DECIMALES
 import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.FormularioInversion
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Modo
 import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.decimalesDe
 import com.suscripciones.calendario.patrimonio.leerDecimal
 import com.suscripciones.calendario.patrimonio.posicionDe
 import com.suscripciones.calendario.patrimonio.vistaDe
@@ -53,13 +55,14 @@ import com.suscripciones.calendario.ui.tintaSobre
 
 private val CLASES = Clase.entries.map { it to it.nombre }
 private val TIPOS = listOf(Movimiento.COMPRA to "Compra", Movimiento.VENTA to "Venta")
-private val MODOS = listOf(Modo.PRECIO to "Precio de cada una", Modo.TOTAL to "Total")
+private val MODOS = listOf(Modo.TOTAL to "Cantidad y total", Modo.PRECIO to "Cantidad y precio", Modo.CALCULADA to "Total y precio")
+private val CUANTOS = DECIMALES.map { it to "$it" }
 
 /** Una compra o una venta: nueva o corregida. */
 @Composable
 internal fun Apuntar(f: FormularioInversion, m: Mesa) {
-    val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA
-    val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision)
+    val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA
+    val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision, v.falloPrecio)
     // al guardar con algo mal, lleva hasta lo primero que haya que corregir
     val sitios = remember { List(fallos.size) { BringIntoViewRequester() } }
     LaunchedEffect(f.intentos) { if (probado) fallos.indexOfFirst { it != null }.takeIf { it >= 0 }?.let { sitios[it].bringIntoView() } }
@@ -69,27 +72,35 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
     if (f.activo != null) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(TIPOS, f.tipo) { alCambiar(f.copy(tipo = it)) } }
     else if (f.hallazgo == null) {
         Column { CampoTexto("Nombre", f.nombre, Modifier.bringIntoViewRequester(sitios[0]), "Mi fondo", maximo = 80) { alCambiar(f.copy(nombre = it)) }; fallo(0) }
-        Column { Titulo("Clase", Modifier.padding(bottom = 8.dp)); Opciones(CLASES, f.clase) { alCambiar(f.copy(clase = it)) } }
+        Column { Titulo("Clase", Modifier.padding(bottom = 8.dp)); Opciones(CLASES, f.clase) { alCambiar(f.copy(clase = it, decimales = decimalesDe(it))) } }
     }
     Column {
         CampoDia("Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, Modifier.bringIntoViewRequester(sitios[1])) { alCambiar(f.copy(dia = it)) }
         fallo(1)
-        CampoTexto(if (venta) "Cuántas vendiste" else "Cuántas compraste", f.cantidad, Modifier.bringIntoViewRequester(sitios[2]), "0", DECIMAL, 24) { alCambiar(f.copy(cantidad = it)) }
-        fallo(2)
+        Titulo("Lo que sabes", Modifier.padding(top = 16.dp, bottom = 8.dp)); Opciones(MODOS, f.modo) { alCambiar(f.con(it)) }
+        if (!calculada) {
+            CampoTexto(if (venta) "Cuántas vendiste" else "Cuántas compraste", f.cantidad, Modifier.padding(top = 8.dp).bringIntoViewRequester(sitios[2]), "0", DECIMAL, 24) { alCambiar(f.copy(cantidad = it)) }
+            fallo(2)
+        }
         val hay = v.disponible
         if (venta && hay != null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Suave("Ese día tenías ${cantidadDe(hay, m.tapado)}", Modifier.weight(1f), 14.sp, cifras = true)
-            if (hay.signum() > 0) Boton("Vender todo") { alCambiar(f.copy(cantidad = escrita(hay))) }
+            if (hay.signum() > 0 && !calculada) Boton("Vender todo") { alCambiar(f.copy(cantidad = escrita(hay))) }
         }
     }
     Column {
-        Titulo("Lo que escribes es", Modifier.padding(bottom = 8.dp)); Opciones(MODOS, f.modo) { alCambiar(f.copy(modo = it)) }
-        CampoTexto(if (f.modo == Modo.PRECIO) "Precio en euros" else "Total en euros", f.importe, Modifier.padding(top = 8.dp).bringIntoViewRequester(sitios[3]), "0,00", DECIMAL, 24) { alCambiar(f.copy(importe = it)) }
+        CampoTexto(if (f.modo == Modo.PRECIO) "Precio en euros" else "Total en euros", f.importe, Modifier.bringIntoViewRequester(sitios[3]), "0,00", DECIMAL, 24) { alCambiar(f.copy(importe = it)) }
         fallo(3)
+        if (calculada) { CampoTexto("Precio de cada una", f.otro, Modifier.bringIntoViewRequester(sitios[5]), "0,00", DECIMAL, 24) { alCambiar(f.copy(otro = it)) }; fallo(5) }
         CampoTexto("Comisión en euros", f.comision, Modifier.bringIntoViewRequester(sitios[4]), "Opcional", DECIMAL, 16) { alCambiar(f.copy(comision = it)) }
         fallo(4)
-        if (f.modo == Modo.TOTAL) Suave("El total, sin la comisión.", Modifier.padding(top = 8.dp), 14.sp)
+        if (f.modo != Modo.PRECIO) Suave("El total, sin la comisión.", Modifier.padding(top = 8.dp), 14.sp)
         v.calculo?.let { Texto(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, peso = 600, cifras = true) }
+        if (calculada) {
+            Column(Modifier.bringIntoViewRequester(sitios[2])) { fallo(2) }
+            Titulo("Decimales", Modifier.padding(top = 16.dp, bottom = 8.dp)); Opciones(CUANTOS, f.decimales) { alCambiar(f.copy(decimales = it)) }
+            Suave("Los mismos con los que tu banco enseña la cantidad, para que cuadre.", Modifier.padding(top = 8.dp), 14.sp)
+        }
     }
     Principal(if (f.corrige != null) "Guardar cambios" else if (venta) "Guardar venta" else "Guardar compra", Modifier.fillMaxWidth(), alTocar = m::guardarFormulario)
 }
