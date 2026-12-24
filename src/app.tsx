@@ -4,6 +4,7 @@ import { CalendarDays, List as ListIcon, Plus, SlidersHorizontal } from "lucide-
 import { PaymentCalendar } from "@/components/curve/payment-calendar/payment-calendar";
 import { localToday } from "@/components/curve/payment-calendar/dates";
 import { allowed as readAllowed, askAllowed, onBack, onResume, paintBars, syncReminders, type Allowed } from "@/lib/device";
+import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
 import { createSub, editSub, markCharge, monthCharges, setState, type Draft, type Sub } from "@/lib/subs";
 import { Detail } from "@/screens/detail";
@@ -22,7 +23,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>("calendar"), [open, setOpen] = useState<Open | null>(null), [closing, setClosing] = useState(false);
   const [today, setToday] = useState(localToday), [allowed, setAllowed] = useState<Allowed>("ask");
   const subs = data?.subs, theme = data?.theme ?? "auto";
-  const loaded = useRef<Data | null>(null);
+  const loaded = useRef<Data | null>(null), latest = useRef(theme);
+  latest.current = theme;
 
   useEffect(() => {
     load(Preferences).then(({ damaged, ...d }) => {
@@ -46,6 +48,11 @@ export function App() {
     return () => dark.removeEventListener("change", paint);
   }, [theme]);
 
+  const cloud = useCloud(subs, async (next) => {
+    const d = { subs: next, theme: latest.current };
+    await save(Preferences, d);
+    setData((old) => ({ subs: next, theme: old?.theme ?? d.theme }));
+  });
   const close = useCallback(() => setClosing(true), []);
   const show = (o: Open) => { setClosing(false); setOpen(o); };
   useEffect(() => onBack(() => {
@@ -66,12 +73,13 @@ export function App() {
     <>
       <main key={tab} data-tab={tab}>
         {problem && <p className="problem" role="alert">{problem}</p>}
+        {cloud.link && tab !== "settings" && (cloud.clash || cloud.problem === "signin") && <button type="button" className="problem" onClick={() => setTab("settings")}>{cloud.clash ? "La copia de Drive no coincide con este móvil. Elige cuál conservar." : "La copia en Drive está parada. Vuelve a conectar tu cuenta."}</button>}
         {data && tab === "calendar" && <>
           <PaymentCalendar charges={charges} today={today} onOpen={(c) => show({ kind: "detail", id: c.sub.id, day: c.day })} />
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
         {data && tab === "list" && <List subs={data.subs} today={today} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
-        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} allowed={allowed} onAsk={ask} />}
+        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} allowed={allowed} onAsk={ask} cloud={cloud} count={data.subs.length} />}
       </main>
       <div className="dock">
         <nav aria-label="Secciones">{TABS.map(([k, label, Icon]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); scrollTo(0, 0); }}><Icon aria-hidden="true" /><span>{label}</span></button>)}</nav>

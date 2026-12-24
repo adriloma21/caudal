@@ -125,3 +125,10 @@ main .small { background: var(--foreground); color: var(--background); }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet::backdrop { animation: none; } .sheet[data-closing] { transition: none; } }
 .field input[type="date"] { flex: none; width: auto; margin-left: auto; }
 .sheet:focus, .sheet:focus-visible { outline: none !important; }
+button.problem { width: 100%; border: 0; text-align: start; }
+button:disabled { opacity: .55; }
+section > .error, section > .chips:not(:nth-child(2)) { margin-top: var(--space-3); }
+.clash { display: grid; gap: var(--space-2); }
+.clash p { margin-bottom: var(--space-2); }
+.clash button { display: grid; gap: 2px; min-height: 64px; align-content: center; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); text-align: start; }
+.unlink { min-height: 44px; margin-top: var(--space-2) !important; padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; }
