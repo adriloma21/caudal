@@ -18,7 +18,7 @@ async function reschedule(subs: Sub[]) {
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
   await LocalNotifications.createChannel({ id: "charges", name: "Próximos cobros", importance: 4 });
   const next = planReminders(subs, localToday(), new Date());
-  if (next.length) await LocalNotifications.schedule({ notifications: next.map(({ id, at, title, body }) => ({ id, title, body, channelId: "charges", schedule: { at, allowWhileIdle: true } })) });
+  if (next.length) await LocalNotifications.schedule({ notifications: next.map(({ id, at, title, body }) => ({ id, title, body, channelId: "charges", isExactNotification: false, schedule: { at, allowWhileIdle: true } })) });
 }
 // de uno en uno: dos a la vez podrían borrar lo que acaba de programar el otro
 let queue: Promise<unknown> = Promise.resolve();
