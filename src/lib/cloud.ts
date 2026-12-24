@@ -74,7 +74,7 @@ export function drive(token: (old?: string) => Promise<string>, get: typeof fetc
     const r = await call(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": `multipart/related; boundary=${edge}` }, body: `${part(JSON.stringify({ name, parents: ["appDataFolder"] }))}${part(body)}--${edge}--` });
     return (await r.json()).id;
   };
-  const versions = async (): Promise<Version[]> => (await find(`name contains '${OLD}'`, "name desc", 100)).flatMap(({ id, name }) => {
+  const versions = async (): Promise<Version[]> => (await find(`name != '${NAME}'`, "name desc", 100)).flatMap(({ id, name }) => {
     const m = /^version-(.+)_(\d+)\.json$/.exec(name);
     return m && !Number.isNaN(Date.parse(m[1]!)) ? [{ file: id, savedAt: m[1]!, count: Number(m[2]) }] : [];
   }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));

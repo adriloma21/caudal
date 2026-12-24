@@ -86,8 +86,8 @@ function shelf() {
     if (how === "PATCH") { files.get(id)!.body = String(init.body); return Response.json({}); }
     if (how === "DELETE") { files.delete(id); return new Response(null, { status: 204 }); }
     if (searchParams.get("alt")) return new Response(files.get(id)!.body);
-    const q = searchParams.get("q")!, exact = /name = '(.+?)'/.exec(q)?.[1], start = /name contains '(.+?)'/.exec(q)?.[1];
-    return Response.json({ files: [...files].filter(([, f]) => (exact ? f.name === exact : f.name.startsWith(start!))).map(([k, f]) => ({ id: k, name: f.name })) });
+    const q = searchParams.get("q")!, exact = /name = '(.+?)'/.exec(q)?.[1], not = /name != '(.+?)'/.exec(q)?.[1];
+    return Response.json({ files: [...files].filter(([, f]) => (exact ? f.name === exact : f.name !== not)).map(([k, f]) => ({ id: k, name: f.name })) });
   }) as typeof fetch;
   return { s, files, d: drive(async () => "t", get) };
 }
