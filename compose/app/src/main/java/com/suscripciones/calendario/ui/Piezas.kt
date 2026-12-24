@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,8 +49,8 @@ fun estiloDe(tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto,
 @Composable
 fun Texto(
     texto: String, modifier: Modifier = Modifier, tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Archivo,
-    alinear: TextAlign = TextAlign.Unspecified, lineas: Int = Int.MAX_VALUE, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f,
-) = BasicText(texto, modifier, estiloDe(tamano, color, peso, familia, alinear, cifras, alto, juntar), overflow = TextOverflow.Ellipsis, maxLines = lineas)
+    alinear: TextAlign = TextAlign.Unspecified, lineas: Int = Int.MAX_VALUE, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f, alMedir: ((TextLayoutResult) -> Unit)? = null,
+) = BasicText(texto, modifier, estiloDe(tamano, color, peso, familia, alinear, cifras, alto, juntar), alMedir, overflow = TextOverflow.Ellipsis, maxLines = lineas)
 
 @Composable
 fun Suave(texto: String, modifier: Modifier = Modifier, tamano: TextUnit = 13.sp, alinear: TextAlign = TextAlign.Unspecified, cifras: Boolean = false) = Texto(texto, modifier, tamano, LocalPaleta.current.textoSuave, alinear = alinear, cifras = cifras)
