@@ -141,6 +141,7 @@ public class ChargesWidget extends AppWidgetProvider {
 
         float scale = Math.max(1, context.getResources().getConfiguration().fontScale);
         int room = (int) Math.max(1, Math.min(MOST, (height - 38 - 48 * scale) / Math.max(46, 36 * scale)));
+        // en estrecho no caben los dos: la fecha importa más que el precio
         boolean narrow = width < 210;
         view.setTextViewText(R.id.widget_label, narrow ? "Por pagar este mes" : context.getString(R.string.widget_left));
         JSONObject icons = data == null ? null : data.optJSONObject("icons");
@@ -150,7 +151,7 @@ public class ChargesWidget extends AppWidgetProvider {
             String price = "ends".equals(kind) ? "" : euro.format(item.optLong("cents") / 100.0);
             String text = "ends".equals(kind) ? "Caduca " + lower(when) : "trial".equals(kind) ? "Fin de prueba " + lower(when) : "failed".equals(kind) ? "Falló · " + when : when;
             row.setTextViewText(R.id.widget_title, item.optString("name"));
-            row.setTextViewText(R.id.widget_when, narrow && !price.isEmpty() ? price + " · " + lower(text) : text);
+            row.setTextViewText(R.id.widget_when, text);
             row.setTextViewText(R.id.widget_price, price);
             row.setViewVisibility(R.id.widget_price, narrow || price.isEmpty() ? View.GONE : View.VISIBLE);
             Bitmap icon = icon(icons == null ? "" : icons.optString(sub));
