@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.5: Avisa si una compra no cuadra
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Al apuntar o corregir una compra o una venta, la app la compara con lo que valía ese día y te avisa si no cuadra. Con un toque calcula la cantidad o pone el precio.
+- En las compras y ventas de cada inversión se señalan las que conviene revisar.
+
 ## 3.4: Compras por el total y nombres enteros
 
 24 de diciembre de 2026

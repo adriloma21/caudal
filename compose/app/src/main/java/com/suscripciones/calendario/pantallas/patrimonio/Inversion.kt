@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.patrimonio.Clase
+import com.suscripciones.calendario.patrimonio.precioQueNoCuadra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -157,6 +159,8 @@ private fun Datos(p: Posicion, m: Mesa) = Column {
 @Composable
 private fun Historial(a: Activo, m: Mesa) = Column {
     val color = LocalPaleta.current; val lista = remember(a.operaciones) { a.operaciones.sortedByDescending { it.dia } }
+    // las acciones se dividen y Yahoo rehace los precios de antes: una compra antigua bien apuntada parecería mal
+    val serie = a.clave?.takeIf { a.clase != Clase.ACCION }?.let { m.mercado.series[it] }; val raras = remember(a.operaciones, serie) { a.operaciones.filter { precioQueNoCuadra(it, serie) != null }.map { it.id }.toSet() }
     var aBorrar by remember(a.id) { mutableStateOf<String?>(null) }; var fallo by remember(a.id) { mutableStateOf<String?>(null) }
     Titulo("Compras y ventas"); Suave(if (lista.isEmpty()) "Todavía no hay ninguna." else "Toca una para corregirla.", Modifier.padding(bottom = 4.dp), 14.sp)
     for (o in lista) key(o.id) {
@@ -166,6 +170,7 @@ private fun Historial(a: Activo, m: Mesa) = Column {
                 Texto("${if (compra) "Compra" else "Venta"} de ${euros(totalDe(o), m.tapado)}", peso = 600, cifras = true, alto = 1.3f)
                 Suave(fechaCompleta(o.dia), tamano = 14.sp)
                 Suave(if (m.tapado) TAPADO else "${textoCantidad(o.cantidad)} a ${textoPrecio(o.precio)}" + if (o.comision > 0) ", comisión ${euros(o.comision)}" else "", tamano = 14.sp, cifras = true)
+                if (o.id in raras) Texto("Revísala: no cuadra con lo que valía ese día", tamano = 14.sp, color = color.mal)
             }
             Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar la ${if (compra) "compra" else "venta"} del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
         }

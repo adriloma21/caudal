@@ -31,6 +31,8 @@ interface Mesa {
     /** Correo de la cuenta de Google conectada; null si no hay. */
     val cuenta: String?
     val formulario: FormularioInversion?
+    /** Los precios con los que comparar lo que se escribe; null si aún no se saben. */
+    val serieDelFormulario: Serie?
     /** null: aún no se ha buscado. */
     val hallazgos: List<Hallazgo>?
     val buscando: Boolean; val sinBusqueda: Boolean
