@@ -31,6 +31,8 @@ class CajaDelMovil(contexto: Context) : Caja {
 }
 
 class Almacen(private val caja: Caja) {
+    /** Todavía no se ha guardado nada en este móvil. */
+    val sinEstrenar get() = caja.leer(DATOS) == null
     /** Si algo guardado no se entiende, lo deja aparte antes de seguir, para no perderlo al guardar. */
     fun leer(ahora: Long = System.currentTimeMillis()): Lectura {
         val texto = caja.leer(DATOS)?.takeIf { it.isNotEmpty() } ?: return Lectura(Datos(), false)
