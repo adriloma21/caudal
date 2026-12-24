@@ -96,6 +96,22 @@ class Drive(
         if (vieja != null) pedir("$subida/${vieja.archivo}?uploadType=media", "PATCH", "application/json", cuerpo)
         return Copia(vieja?.archivo ?: crear(principal, sello, cuerpo), sello, guardada, subs)
     }
+
+    // Archivos de texto sueltos, para lo que no son suscripciones. Los nombres van sin el prefijo.
+    fun momento(): String = MOMENTO.format(ahora())
+    /** Los que se llaman así, el último cambiado primero. */
+    fun textosLlamados(nombre: String): List<String> = buscar("name = '$prefijo$nombre'", "modifiedTime desc", 100).filter { it.second == prefijo + nombre }.map { it.first }
+    /**
+     * Archivo y nombre de los que empiezan así, por nombre del último al primero. Se filtra aquí: el «contains» de Drive
+     * busca por palabras y no está claro qué hace con los guiones.
+     */
+    fun textosQueEmpiezan(comienzo: String): List<Pair<String, String>> =
+        buscar("name != '$principal'", "name desc", 1000).filter { it.second.startsWith(prefijo + comienzo) }.map { (id, nombre) -> id to nombre.removePrefix(prefijo) }
+    fun leerTexto(archivo: String): String = pedir("$api/files/$archivo?alt=media")
+    /** El cuerpo tiene que ser JSON. Devuelve el archivo. */
+    fun crearTexto(nombre: String, json: String): String = crear(prefijo + nombre, "${UUID.randomUUID()}", json)
+    fun sustituirTexto(archivo: String, json: String) { pedir("$subida/$archivo?uploadType=media", "PATCH", "application/json", json) }
+    fun borrarTexto(archivo: String) { pedir("$api/files/$archivo", "DELETE") }
 }
 
 private fun porInternet(p: Peticion): Contestacion {
