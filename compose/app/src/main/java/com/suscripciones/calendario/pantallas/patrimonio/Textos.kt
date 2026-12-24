@@ -1,0 +1,80 @@
+package com.suscripciones.calendario.pantallas.patrimonio
+
+import com.suscripciones.calendario.cobros.diaCorto
+import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.EnEuros
+import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.Operacion
+import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.textoCantidad
+import com.suscripciones.calendario.patrimonio.textoPrecio
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+
+/** Lo que se ve en lugar de un importe o una cantidad con el ojo cerrado. */
+const val TAPADO = "•••"
+
+fun euros(centimos: Long, tapado: Boolean = false): String = if (tapado) TAPADO else if (centimos < 0) "-${dinero(-centimos)}" else dinero(centimos)
+/** «+12,30 €», «-12,30 €», «0,00 €» */
+fun eurosConSigno(centimos: Long, tapado: Boolean = false): String = if (!tapado && centimos > 0) "+${euros(centimos)}" else euros(centimos, tapado)
+fun cantidadDe(n: BigDecimal, tapado: Boolean): String = if (tapado) TAPADO else textoCantidad(n)
+fun precioDe(n: BigDecimal, tapado: Boolean): String = if (tapado) TAPADO else textoPrecio(n)
+/** Una cantidad para dejarla escrita en un campo: sin puntos de miles, que al leerla podrían parecer decimales. */
+fun escrita(n: BigDecimal): String = if (n.signum() == 0) "0" else n.stripTrailingZeros().toPlainString().replace('.', ',')
+
+/** De tanto por uno a «+12,30 %». El signo es el de lo ya redondeado: nunca «-0,00 %». */
+fun tanto(parte: Double, decimales: Int = 2, signo: Boolean = true): String {
+    if (!parte.isFinite()) return "—"
+    val n = BigDecimal(parte).movePointRight(2).setScale(decimales, RoundingMode.HALF_UP); val trozos = n.abs().toPlainString().split('.')
+    val enteros = trozos[0].let { if (it.length < 5) it else it.reversed().chunked(3).joinToString(".").reversed() }
+    return (if (!signo) "" else when (n.signum()) { 1 -> "+"; -1 -> "-"; else -> "" }) + enteros + (trozos.getOrNull(1)?.let { ",$it" } ?: "") + "\u00a0%"
+}
+/** Lo que pesa algo en el total. */
+fun peso(parte: Double): String = if (parte > 0 && parte < .001) "<0,1\u00a0%" else tanto(parte, 1, signo = false)
+
+/** 1 si sube, -1 si baja y 0 si se queda igual. */
+fun sentido(centimos: Long?, parte: Double?): Int = centimos?.compareTo(0)?.coerceIn(-1, 1) ?: parte?.takeIf { it.isFinite() }?.compareTo(0.0)?.coerceIn(-1, 1) ?: 0
+/** «+12,30 € (+4,50 %)» */
+fun textoVariacion(centimos: Long?, parte: Double?, tapado: Boolean): String {
+    val importe = centimos?.let { eurosConSigno(it, tapado) }; val tanto = parte?.let { tanto(it) }
+    return if (importe == null) tanto.orEmpty() else if (tanto == null) importe else "$importe ($tanto)"
+}
+/** Lo mismo, dicho por un lector de pantalla, que se salta los signos y no ve la flecha. */
+fun variacionLeida(centimos: Long?, parte: Double?, tapado: Boolean): String {
+    val s = sentido(centimos, parte); if (s == 0) return "Sin cambios"
+    val cuanto = listOfNotNull(centimos?.takeIf { !tapado }?.let { euros(abs(it)) }, parte?.let { tanto(abs(it), signo = false) })
+    return (if (s > 0) "Ganancia" else "Pérdida") + if (cuanto.isEmpty()) "" else " de ${cuanto.joinToString(", ")}"
+}
+/** El cambio de hoy, en tanto por uno de lo que valía ayer. */
+fun parteDeHoy(valor: Long, hoy: Long): Double? = (valor - hoy).takeIf { it > 0 }?.let { hoy.toDouble() / it }
+
+/** Un fin de semana o un festivo no son noticia; más días, sí. */
+fun atrasado(dia: LocalDate, hoy: LocalDate) = ChronoUnit.DAYS.between(dia, hoy) > 4
+fun cuandoEs(dia: LocalDate, hoy: LocalDate): String = when (ChronoUnit.DAYS.between(dia, hoy)) { in Long.MIN_VALUE..0L -> "de hoy"; 1L -> "de ayer"; else -> "del ${diaCorto(dia)}${if (dia.year != hoy.year) " ${dia.year}" else ""}" }
+fun textoDelPrecio(p: EnEuros, hoy: LocalDate): String = "Precio ${if (p.aMano) "que pusiste, " else ""}${cuandoEs(p.dia, hoy)}"
+fun inversiones(n: Int) = if (n == 1) "1 inversión" else "$n inversiones"
+
+/** Lo que se pagó o se cobró, ya con la comisión, en céntimos. */
+fun totalDe(o: Operacion): Long {
+    val bruto = (o.cantidad * o.precio).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
+    return if (o.tipo == Movimiento.COMPRA) bruto + o.comision else bruto - o.comision
+}
+/** El fallo de una venta puede decir cuánto se tiene: con los importes tapados, no. */
+fun falloTapado(fallo: String?, tapado: Boolean): String? = if (tapado && fallo != null && fallo.any(Char::isDigit)) "Ese día no tenías tantas." else fallo
+
+/** Los años de los que se puede mirar qué se vendió: desde la primera venta hasta este. */
+fun anosDeVentas(p: Patrimonio, hoy: LocalDate): IntRange {
+    val primero = p.activos.flatMap { it.operaciones }.filter { it.tipo == Movimiento.VENTA }.minOfOrNull { it.dia.year } ?: hoy.year
+    return minOf(primero, hoy.year)..hoy.year
+}
+
+class Diferencias(val vuelven: List<Activo>, val seVan: List<Activo>, val cambian: List<Activo>) { val ninguna get() = vuelven.isEmpty() && seVan.isEmpty() && cambian.isEmpty() }
+/** Qué pasaría al cambiar `ahora` por `luego`. */
+fun comparar(ahora: Patrimonio, luego: Patrimonio): Diferencias {
+    val aqui = ahora.activos.associateBy { it.id }; val alli = luego.activos.map { it.id }.toSet()
+    return Diferencias(luego.activos.filter { it.id !in aqui }, ahora.activos.filter { it.id !in alli }, luego.activos.filter { it.id in aqui && aqui[it.id] != it })
+}
