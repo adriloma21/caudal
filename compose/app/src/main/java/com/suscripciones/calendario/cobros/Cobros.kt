@@ -6,44 +6,6 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Cada cuánto se cobra: en semanas o en meses, nunca las dos. */
-data class Periodo(val semanas: Int = 0, val meses: Int = 0) {
-    companion object {
-        /** "month", "year"… o una propia: "3y" es cada 3 años, "18m" cada 18 meses, "2w" cada 2 semanas. */
-        fun de(texto: String): Periodo = when (texto) {
-            "week" -> Periodo(semanas = 1)
-            "month" -> Periodo(meses = 1)
-            "quarter" -> Periodo(meses = 3)
-            "half" -> Periodo(meses = 6)
-            "year" -> Periodo(meses = 12)
-            else -> {
-                val n = texto.dropLast(1).toInt()
-                when (texto.last()) { 'w' -> Periodo(semanas = n); 'm' -> Periodo(meses = n); else -> Periodo(meses = n * 12) }
-            }
-        }
-    }
-}
-
-enum class Tipo { RENUEVA, UNICO, PRUEBA }
-
-/** Condiciones de cobro que valen desde un día hasta que empiezan las siguientes. Los importes van en céntimos. */
-data class Tramo(val desde: LocalDate, val ancla: LocalDate, val cada: Periodo, val centimos: Long, val tipo: Tipo = Tipo.RENUEVA)
-
-/** Tiempo sin cobros. `hasta` es el primer día en que vuelve a cobrarse. */
-data class Pausa(val desde: LocalDate, val hasta: LocalDate?)
-
-/** CADUCA no es un cobro: marca el día en que deja de valer un pago único. */
-enum class Estado { PAGADO, PENDIENTE, FALLIDO, CADUCA }
-
-data class Aspecto(val marca: String? = null, val color: Long = 0xFF444444)
-
-data class Suscripcion(
-    val id: String, val nombre: String, val aspecto: Aspecto, val tramos: List<Tramo>,
-    val pausas: List<Pausa> = emptyList(), val marcas: Map<LocalDate, Estado> = emptyMap(),
-)
-
-data class Cobro(val clave: String, val dia: LocalDate, val centimos: Long, val estado: Estado, val sub: Suscripcion)
-
 /** El mismo día en otro mes, o el último de ese mes si es más corto. */
 fun mismoDia(dia: LocalDate, mes: YearMonth): LocalDate = mes.atDay(minOf(dia.dayOfMonth, mes.lengthOfMonth()))
 
@@ -52,7 +14,7 @@ fun diasDe(tramo: Tramo, desde: LocalDate, hasta: LocalDate): List<LocalDate> {
     val inicio = maxOf(desde, tramo.ancla)
     if (inicio > hasta) return emptyList()
     if (tramo.tipo == Tipo.UNICO) return if (desde <= tramo.ancla) listOf(tramo.ancla) else emptyList()
-    val (semanas, meses) = tramo.cada
+    val semanas = tramo.cada.semanas; val meses = tramo.cada.meses
     if (meses == 0) {
         val paso = 7L * semanas
         val saltos = (ChronoUnit.DAYS.between(tramo.ancla, inicio) + paso - 1) / paso
@@ -73,16 +35,37 @@ fun cobrosEntre(sub: Suscripcion, desde: LocalDate, hasta: LocalDate, hoy: Local
 
 /** El día en que un pago único deja de valer; null si se renueva. */
 fun caducidad(sub: Suscripcion): LocalDate? {
-    val tramo = sub.tramos.last()
+    val tramo = sub.tramo
     if (tramo.tipo != Tipo.UNICO) return null
-    val (semanas, meses) = tramo.cada
+    val semanas = tramo.cada.semanas; val meses = tramo.cada.meses
     return if (semanas > 0) tramo.ancla.plusWeeks(semanas.toLong()) else mismoDia(tramo.ancla, YearMonth.from(tramo.ancla).plusMonths(meses.toLong()))
 }
 
-private val alfabeto: Collator = Collator.getInstance(Locale.forLanguageTag("es"))
+fun caducada(sub: Suscripcion, hoy: LocalDate) = caducidad(sub)?.let { it <= hoy } ?: false
+/** Prueba gratis que todavía no ha llegado a su primer cobro. */
+fun enPrueba(sub: Suscripcion, hoy: LocalDate) = sub.tipo == Tipo.PRUEBA && sub.situacion == Situacion.ACTIVA && sub.tramo.ancla > hoy
+/** El último día ya cobrado, si hay alguno. */
+fun ultimoCobrado(sub: Suscripcion, hoy: LocalDate) = cobrosEntre(sub, sub.tramos[0].desde, hoy, hoy).lastOrNull()?.dia
+
+/** Días que seguro que contienen el siguiente cobro. */
+private fun alcance(tramo: Tramo) = tramo.cada.semanas * 7L + tramo.cada.meses * 31L + 7
+/** El próximo cobro desde hoy, por lejos que caiga. */
+fun proximoCobro(sub: Suscripcion, hoy: LocalDate): Cobro? {
+    if (sub.situacion != Situacion.ACTIVA) return null
+    return cobrosEntre(sub, hoy, maxOf(sub.tramo.ancla, hoy).plusDays(alcance(sub.tramo)), hoy).find { it.estado == Estado.PENDIENTE }
+}
+/** Fecha que propone el formulario al editar. */
+fun proximoDia(sub: Suscripcion, hoy: LocalDate): LocalDate = diasDe(sub.tramo, hoy, maxOf(sub.tramo.ancla, hoy).plusDays(alcance(sub.tramo))).firstOrNull() ?: sub.tramo.ancla
+
+private fun alAno(tramo: Tramo): Double = tramo.centimos * (if (tramo.cada.semanas > 0) 52.0 / tramo.cada.semanas else 12.0 / tramo.cada.meses)
+/** Lo que cuesta al mes, de media, en céntimos sin redondear. */
+fun alMes(tramo: Tramo): Double = alAno(tramo) / 12
+
+/** Alfabético en español. */
+val alfabeto: Collator = Collator.getInstance(Locale.forLanguageTag("es"))
 
 /** Lo que enseña el calendario en un mes: los cobros y lo que caduca. */
 fun cobrosDelMes(subs: List<Suscripcion>, mes: YearMonth, hoy: LocalDate): List<Cobro> = subs.flatMap { sub ->
-    val fin = caducidad(sub)?.takeIf { YearMonth.from(it) == mes && sub.pausas.none { p -> p.hasta == null } }
+    val fin = caducidad(sub)?.takeIf { YearMonth.from(it) == mes && sub.situacion == Situacion.ACTIVA }
     cobrosEntre(sub, mes.atDay(1), mes.atEndOfMonth(), hoy) + listOfNotNull(fin?.let { Cobro("${sub.id}-ends", it, 0, Estado.CADUCA, sub) })
 }.sortedWith(compareBy<Cobro> { it.dia }.thenComparing({ it.sub.nombre }, alfabeto))
