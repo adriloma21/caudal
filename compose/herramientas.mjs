@@ -1,7 +1,10 @@
 // Saca de la app web lo que la app nativa debe compartir con ella (se ejecuta con «node compose/herramientas.mjs»):
 // - Marcas.kt: nombre, colores y logo de cada servicio.
+// - Iconos.kt: los dibujos de línea.
 // - casos.json: miles de cobros calculados por la app web, para comprobar que Kotlin da exactamente lo mismo.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
@@ -9,6 +12,7 @@ const { BRANDS } = await vite.ssrLoadModule("/src/lib/services.ts");
 const lib = (name) => vite.ssrLoadModule(`/src/lib/${name}.ts`);
 const S = await lib("subs"), { monthCharges, money } = S, B = await lib("budget"), E = await lib("stats"), A = await lib("reminders"), W = await lib("widget"), R = await lib("rates"), L = await lib("link"), N = await lib("cloud");
 const { addDays, addMonths, weeksOf } = await vite.ssrLoadModule("/src/components/curve/payment-calendar/dates.ts");
+const { List } = await vite.ssrLoadModule("/src/screens/list.tsx"), { Detail } = await vite.ssrLoadModule("/src/screens/detail.tsx"), { GLYPHS } = await vite.ssrLoadModule("/src/ui/tile.tsx");
 await vite.close();
 const here = new URL("./app/src/", import.meta.url), argb = (hex) => { const h = hex.slice(1); return `0xFF${(h.length === 3 ? [...h].map((c) => c + c).join("") : h).toUpperCase()}`; };
 
@@ -19,6 +23,31 @@ class Marca(val nombre: String, val fondo: Long, val tinta: Long, val trazo: Str
 
 val MARCAS: Map<String, Marca> = mapOf(
 ${Object.entries(BRANDS).map(([id, b]) => `    ${JSON.stringify(id)} to Marca(${JSON.stringify(b.name)}, ${argb(b.bg)}, ${argb(b.fg)}${b.path ? `, ${JSON.stringify(b.path)}` : ""}),`).join("\n")}
+)
+`);
+
+// los dibujos de las suscripciones llevan el nombre con el que se guardan; los de las pantallas, el suyo en español
+const FILES = { dumbbell: "dumbbell", tv: "tv", music: "music", cloud: "cloud", game: "gamepad-2", wifi: "wifi", phone: "smartphone", bolt: "zap", home: "house", shield: "shield-check", car: "car", book: "book-open", health: "heart-pulse", news: "newspaper", study: "graduation-cap", pet: "paw-print", card: "credit-card",
+  calendario: "calendar-days", lista: "list", ajustes: "sliders-horizontal", mas: "plus", cerrar: "x", editar: "pencil", renovar: "rotate-cw", pausar: "circle-pause", reactivar: "circle-play", baja: "circle-x", fuera: "external-link", borrar: "trash-2", barras: "chart-column", seguir: "chevron-right" };
+const missing = Object.keys(GLYPHS).filter((k) => !FILES[k]);
+if (missing.length) throw new Error(`faltan dibujos: ${missing}`);
+const arc = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
+const toPath = ([tag, a]) => { const n = (k) => Number(a[k] ?? 0);
+  if (tag === "path") return a.d;
+  if (tag === "circle") return arc(n("cx"), n("cy"), n("r"), n("r"));
+  if (tag === "ellipse") return arc(n("cx"), n("cy"), n("rx"), n("ry"));
+  if (tag === "line") return `M${a.x1} ${a.y1}L${a.x2} ${a.y2}`;
+  if (tag === "polyline" || tag === "polygon") return `M${a.points}${tag === "polygon" ? "z" : ""}`;
+  if (tag === "rect") { const r = n("rx") || n("ry"), w = n("width"), h = n("height"), c = (x, y) => (r ? `a${r} ${r} 0 0 1 ${x * r} ${y * r}` : ""); return `M${n("x") + r} ${n("y")}h${w - 2 * r}${c(1, 1)}v${h - 2 * r}${c(-1, 1)}h${2 * r - w}${c(-1, -1)}v${2 * r - h}${c(1, -1)}z`; }
+  throw new Error(`no sé dibujar ${tag}`); };
+// algunos archivos son solo otro nombre de un icono
+const drawing = async (f) => { const url = new URL(`../node_modules/lucide-react/dist/esm/icons/${f}.mjs`, import.meta.url), own = (await import(url)).__iconData; return own ?? drawing(/from '\.\/([\w-]+)\.mjs'/.exec(readFileSync(url, "utf8"))[1]); };
+const icons = await Promise.all(Object.entries(FILES).map(async ([k, f]) => [k, (await drawing(f)).node.map(toPath).join("|")]));
+writeFileSync(new URL("main/java/com/suscripciones/calendario/ui/Iconos.kt", here), `package com.suscripciones.calendario.ui
+
+// Generado por herramientas.mjs a partir de los iconos de Lucide (licencia ISC). Cada trazo va separado por una barra.
+val ICONOS: Map<String, String> = mapOf(
+${icons.map(([k, d]) => `    ${JSON.stringify(k)} to ${JSON.stringify(d)},`).join("\n")}
 )
 `);
 
@@ -50,6 +79,9 @@ const LOOKS = [{ brand: "netflix", color: "#0d0d0d" }, { glyph: "dumbbell", colo
 const draft = () => ({ account: undefined, link: undefined, note: undefined, name: pick(NAMES), category: pick(Object.keys(S.CATEGORIES)), look: pick(LOOKS), remind: pick([null, 0, 1, 2, 3, 7, 14, 30]), day: DAY(), kind: pick(["renew", "renew", "renew", "once", "trial"]), ...terms(), ...opt(3, () => ({ account: "ana@ejemplo.es" })), ...opt(3, () => ({ link: "https://ejemplo.es/baja" })), ...opt(3, () => ({ note: 'Línea 1\n"dos" ñ 🎬 \\ /' })) });
 const plainDay = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const rates = { day: "2026-12-23", at: 1, per: Object.fromEntries(CODES.filter((c) => c !== "TRY").map((c, i) => [c, 0.7 + i * 1.137])) };
+// lo que se lee en una pantalla, trozo a trozo
+const plain = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+const words = (screen, props) => renderToStaticMarkup(createElement(screen, { today, ...props })).replace(/<svg[\s\S]*?<\/svg>/g, "").split(/<[^>]*>/).map((t) => plain(t).replace(/^ +| +$/g, "")).filter(Boolean);
 const groups = Array.from({ length: 150 }, (_, g) => {
   const subs = Array.from({ length: 1 + rnd(5) }, (_, n) => {
     let s = S.createSub(`g${g}s${n}`, draft());
@@ -62,7 +94,8 @@ const groups = Array.from({ length: 150 }, (_, g) => {
   const d = draft(), one = subs[0], near = S.nextDay(one, today), same = { ...d, day: near }, budget = 500 + rnd(9000), year = 2024 + rnd(3), m = rnd(12), time = pick(["10:00", "00:05", "21:30"]), ids = (l) => l.map((x) => [x.sub.id, x.cents]);
   const each = subs.map((s) => { const t = S.termOf(s); return { state: S.stateOf(s), next: S.nextCharge(s, today)?.key ?? null, nextDay: S.nextDay(s, today), last: S.lastPaid(s, today), expiry: S.expiryOf(s), expired: S.isExpired(s, today), trial: S.inTrial(s, today), monthly: S.monthlyCents(t), texts: [S.priceText(t), S.costText(t), S.perText(t.every), S.rateText(t.every), S.spanText(t.every), t.split ? S.splitText(t.split, t.fx) : ""] }; });
   const spent = (month) => { const x = E.spentIn(subs, year, month, today); return { total: x.total, months: x.months, subs: ids(x.subs), categories: x.categories.map((c) => [c.category, c.cents]) }; };
-  return { subs, draft: d, near, budget, year, month: m + 1, time, each,
+  const day = S.chargesIn(one, "2026-11-20", "2027-02-10", today)[rnd(3)]?.day ?? null;
+  return { subs, day, list: words(List, { subs, budget: g % 3 ? budget : null }), details: subs.map((sub, i) => words(Detail, { sub, day: i ? undefined : day ?? undefined })), draft: d, near, budget, year, month: m + 1, time, each,
     edits: { edit: S.editSub(one, d, today), editSame: S.editSub(one, same, today), untouched: S.editSub(one, { ...d, ...S.termOf(one), kind: S.kindOf(one), split: S.termOf(one).split, fx: S.termOf(one).fx, day: near }, today), renew: S.renewSub(one, d), paused: S.setState(one, "paused", today), cancelled: S.setState(one, "cancelled", today), active: S.setState(one, "active", today), paid: S.markCharge(one, near, "paid"), unmarked: S.unmarkCharge(one, Object.keys(one.marks)[0] ?? near), settled: S.settleCharge(one, near, today) },
     monthly: [B.monthlyOf(subs, today), B.monthlyOf(subs, today, true)], fit: B.fitOf(subs, budget, today), over: [B.overWith(subs, S.createSub("nueva", d), budget, today), B.overWith(subs, S.editSub(one, d, today), budget, today)],
     spent: spent(null), spentMonth: spent(m), first: E.firstYear(subs, today), prices: E.priceChanges(subs).map((p) => [p.sub.id, p.day, p.from, p.to, p.code ?? null, p.every]),
