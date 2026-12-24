@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -251,7 +252,8 @@ private fun Hecho(texto: String, llave: Any, alAcabar: () -> Unit, alDeshacer: (
 private fun Barra(m: Modelo) {
     val color = LocalPaleta.current
     // con la letra del móvil muy grande, los cuatro nombres no cabrían
-    val letra = 13.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)
+    val cabe = (((minOf(LocalConfiguration.current.screenWidthDp, 520) - 88) / 4f) / 73).coerceIn(.8f, 1.15f)
+    val letra = 13.sp * minOf(1f, cabe / LocalDensity.current.fontScale)
     Column(Modifier.fillMaxWidth().background(color.fondo), horizontalAlignment = Alignment.CenterHorizontally) {
         Raya()
         Row(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).bottom()).widthIn(max = 520.dp).fillMaxWidth().padding(8.dp, 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
