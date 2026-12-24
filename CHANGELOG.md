@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.4: Compras por el total y nombres enteros
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- Los fondos salen con su nombre entero, sin abreviaturas ni símbolos. También los que ya tenías.
+- Al corregir una compra de un fondo se abre con su cantidad y su total. Si cambias a cantidad y precio, el otro importe ya sale calculado.
+
 ## 3.3: Tus bancos, en el patrimonio
 
 24 de diciembre de 2026
