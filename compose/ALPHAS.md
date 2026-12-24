@@ -2,6 +2,17 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
 
+## 2.1-alpha.2: El mapa del gasto
+
+### Añadido
+
+- Un mapa con tus suscripciones: cuanto más cuesta una al mes, más ocupa, y con el color de su marca. Al tocarla se abre.
+
+### Mejorado
+
+- El total al mes y al año encabeza la pantalla. Las más baratas salen algo más grandes en el mapa, para poder tocarlas.
+- La lista va por fecha de cobro y sin rayas. El gasto por categoría queda al final.
+
 ## 2.1-alpha.1: El mes a todo color
 
 ### Añadido
