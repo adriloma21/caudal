@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.2",
+    "day": "2026-12-24",
+    "title": "Solo las 5 últimas copias",
+    "improved": [
+      "En Drive quedan la copia actual y las 5 versiones anteriores más recientes. Antes podían juntarse unas 40."
+    ],
+    "removed": [
+      "La copia de cada día de los últimos 30. Las que sobren se borran la próxima vez que cambies algo."
+    ]
+  },
+  {
     "version": "2.1",
     "day": "2026-12-24",
     "title": "Interfaz a color",
