@@ -32,7 +32,7 @@ export function Detail({ sub, day, today, onEdit, onState, onMark, onDelete }: {
         {state === "active" ? <button type="button" onClick={() => onState("paused")}><CirclePause />Pausar</button> : <button type="button" onClick={() => onState("active")}><CirclePlay />Reactivar</button>}
         {state !== "cancelled" && <button type="button" onClick={() => onState("cancelled")}><CircleX />Dar de baja</button>}
       </div>
-      <p className="note">Aquí solo llevas la cuenta: para darte de baja de verdad, hazlo también con {sub.name}.</p>
+      <p className="note">Aquí solo llevas la cuenta: para darte de baja de verdad, hazlo también en su web o con la empresa.</p>
       {list.length > 0 && <section><h3>{chosen ? "Otros cobros" : "Últimos cobros"}</h3><ul className="history">{list.map(row)}</ul></section>}
       {sure ? <div className="sure" role="alert"><p>Se borrará {sub.name} con todo su historial. No se puede deshacer.</p><div><button type="button" className="small" onClick={() => setSure(false)}>Conservar</button><button type="button" className="small danger" onClick={onDelete}>Eliminar</button></div></div>
         : <button type="button" className="quiet" onClick={() => setSure(true)}><Trash2 />Eliminar</button>}
