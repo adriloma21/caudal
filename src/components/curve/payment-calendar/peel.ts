@@ -53,13 +53,19 @@ export function copyPage(page: HTMLElement) {
 }
 
 
+const sharpness = () => Math.min(devicePixelRatio || 1, SHARP);
+/** A picture taken ahead of time, and what it depends on besides the page itself. */
+export interface Photo { image: HTMLCanvasElement; look: string }
+const lookOf = (page: HTMLElement) => [page.offsetWidth, page.offsetHeight, sharpness(), document.documentElement.dataset.theme].join();
+export const takePhoto = (page: HTMLElement): Photo => ({ image: picture(page, sharpness(), grain), look: lookOf(page) });
+
 /** stage sits exactly over the page. */
-export function mountSheet(stage: HTMLElement, page: HTMLElement): Sheet {
+export function mountSheet(stage: HTMLElement, page: HTMLElement, ready: Photo | null): Sheet {
   const css = getComputedStyle(page), prop = (n: string) => css.getPropertyValue(n).trim();
   const deep = Number(prop("--shade-strength")) || 1, shine = Number(prop("--shine-strength")) || 1, shade = prop("--shade").replace(/\)$/, ""), reverse = prop("--paper-back");
   const dim = (a: number) => `${shade} / ${Math.min(0.92, a * deep).toFixed(3)})`;
-  const w = page.offsetWidth, h = page.offsetHeight, corner = parseFloat(css.borderBottomLeftRadius) || 0, scale = Math.min(devicePixelRatio || 1, SHARP);
-  const photo = picture(page, scale, grain), shape = new Path2D();
+  const w = page.offsetWidth, h = page.offsetHeight, corner = parseFloat(css.borderBottomLeftRadius) || 0, scale = sharpness();
+  const photo = (ready?.look === lookOf(page) ? ready : takePhoto(page)).image, shape = new Path2D();
   shape.roundRect(-w / 2, -h / 2, w, h, [0, 0, corner, corner]);
   // room for the paper to rise and lean outside the page
   const left = Math.round(w * 0.2), above = Math.round(h * 0.75), wide = w + left * 2, high = h * 1.05 + above;
