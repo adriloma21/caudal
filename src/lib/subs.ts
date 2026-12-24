@@ -32,7 +32,12 @@ export const CATEGORIES: Record<Category, string> = {
 };
 
 /** Condiciones de cobro que valen desde un día hasta que empiezan las siguientes. */
-export interface Term { from: string; anchor: string; every: Every; cents: number }
+export interface Term {
+  from: string; anchor: string; every: Every; cents: number;
+  /** "once": un solo pago en `anchor` que dura `every` y caduca. "trial": gratis hasta `anchor`, que es el primer cobro. Sin nada: se renueva. */
+  kind?: "once" | "trial";
+}
+export type Kind = "renew" | "once" | "trial";
 /** Tiempo sin cobros. `to` es el primer día en que vuelve a cobrarse. */
 export interface Gap { kind: "paused" | "cancelled"; from: string; to: string | null }
 export interface Look { brand?: string; glyph?: string; color: string }
@@ -42,7 +47,8 @@ export interface Sub {
   remind: number | null;
   terms: Term[]; gaps: Gap[]; marks: Record<string, "paid" | "failed">;
 }
-export type Status = "paid" | "due" | "failed";
+/** "ends" no es un cobro: marca el día en que caduca un pago único. */
+export type Status = "paid" | "due" | "failed" | "ends";
 export interface Charge { key: string; day: string; cents: number; status: Status; sub: Sub }
 export type State = "active" | "paused" | "cancelled";
 
@@ -53,6 +59,7 @@ export const stateOf = (sub: Sub): State => sub.gaps.find((g) => g.to === null)?
 export function daysOf(term: Term, from: string, to: string): string[] {
   const out: string[] = [], start = from > term.anchor ? from : term.anchor;
   if (start > to) return out;
+  if (term.kind === "once") return from <= term.anchor ? [term.anchor] : out;
   const { months, weeks } = lengthOf(term.every);
   if (!months) {
     const gone = Math.ceil((Date.parse(start) - Date.parse(term.anchor)) / (6048e5 * weeks));
@@ -75,8 +82,27 @@ export function chargesIn(sub: Sub, from: string, to: string, today: string): Ch
       .map((day) => ({ key: `${sub.id}-${day}`, day, cents: term.cents, status: sub.marks[day] ?? (day < today ? "paid" as const : "due" as const), sub }));
   });
 }
+export const kindOf = (sub: Sub): Kind => termOf(sub).kind ?? "renew";
+/** El día en que un pago único deja de valer; null si se renueva. */
+export function expiryOf(sub: Sub): string | null {
+  const term = termOf(sub);
+  if (term.kind !== "once") return null;
+  const { weeks, months } = lengthOf(term.every);
+  return weeks ? addDays(term.anchor, weeks * 7) : sameDay(term.anchor, addMonths(term.anchor.slice(0, 7), months));
+}
+export const isExpired = (sub: Sub, today: string) => { const end = expiryOf(sub); return end !== null && end <= today; };
+/** Prueba gratis que todavía no ha llegado a su primer cobro. */
+export const inTrial = (sub: Sub, today: string) => kindOf(sub) === "trial" && stateOf(sub) === "active" && termOf(sub).anchor > today;
+/** El último día ya cobrado, si hay alguno. */
+export const lastPaid = (sub: Sub, today: string) => chargesIn(sub, sub.terms[0]!.from, today, today).at(-1)?.day ?? null;
+
+const endingIn = (sub: Sub, month: string): Charge[] => {
+  const day = expiryOf(sub);
+  return day?.slice(0, 7) === month && stateOf(sub) === "active" ? [{ key: `${sub.id}-ends`, day, cents: 0, status: "ends", sub }] : [];
+};
+/** Lo que enseña el calendario en un mes: los cobros y lo que caduca. */
 export const monthCharges = (subs: Sub[], month: string, today: string) =>
-  subs.flatMap((s) => chargesIn(s, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1), today))
+  subs.flatMap((s) => [...chargesIn(s, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1), today), ...endingIn(s, month)])
     .sort((a, b) => a.day.localeCompare(b.day) || a.sub.name.localeCompare(b.sub.name, "es"));
 
 /** Días que seguro que contienen el siguiente cobro. */
@@ -96,21 +122,30 @@ export function nextDay(sub: Sub, today: string): string {
 export const yearlyCents = (term: Term) => { const { weeks, months } = lengthOf(term.every); return term.cents * (weeks ? 52 / weeks : 12 / months); };
 export const monthlyCents = (term: Term) => yearlyCents(term) / 12;
 
-export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string }
-export const createSub = (id: string, { cents, every, day, ...rest }: Draft): Sub =>
-  ({ id, ...rest, terms: [{ from: day, anchor: day, every, cents }], gaps: [], marks: {} });
+export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind }
+const termFrom = (from: string, anchor: string, { every, cents, kind }: Pick<Draft, "every" | "cents" | "kind">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }) });
+export const createSub = (id: string, { cents, every, day, kind, ...rest }: Draft): Sub =>
+  ({ id, ...rest, terms: [termFrom(day, day, { every, cents, kind })], gaps: [], marks: {} });
 
 /** Los cambios de precio, frecuencia o fecha valen desde hoy: lo ya cobrado no se toca. */
-export function editSub(sub: Sub, { cents, every, day, ...rest }: Draft, today: string): Sub {
+export function editSub(sub: Sub, { cents, every, day, kind = "renew", ...rest }: Draft, today: string): Sub {
   const old = termOf(sub), moved = day !== nextDay(sub, today);
-  const same = old.cents === cents && old.every === every && !moved;
+  const same = old.cents === cents && old.every === every && !moved && kindOf(sub) === kind;
   if (same) return { ...sub, ...rest };
+  if (kind === "once") {
+    // de un pago único se corrige el propio pago; si antes se renovaba, se conserva lo cobrado antes de ese día
+    const from = day < today ? day : today, before = (old.kind === "once" ? sub.terms.slice(0, -1) : sub.terms).filter((t) => t.from < from);
+    return { ...sub, ...rest, terms: [...before, termFrom(before.length ? from : day, day, { every, cents, kind })] };
+  }
   const anchor = moved ? day : every === old.every ? old.anchor : day;
   const kept = sub.terms.filter((t) => t.from < today);
   // si todavía no se ha cobrado nada, no hay pasado que conservar
   const from = kept.length ? today : anchor;
-  return { ...sub, ...rest, terms: [...kept, { from, anchor, every, cents }] };
+  return { ...sub, ...rest, terms: [...kept, termFrom(from, anchor, { every, cents, kind })] };
 }
+/** Otro pago único después del anterior, que se queda en el historial. */
+export const renewSub = (sub: Sub, { cents, every, day, kind, ...rest }: Draft): Sub =>
+  ({ ...sub, ...rest, terms: [...sub.terms.filter((t) => t.from < day), termFrom(day, day, { every, cents, kind })] });
 
 export function setState(sub: Sub, state: State, today: string): Sub {
   const gaps = sub.gaps.map((g) => (g.to === null ? { ...g, to: today } : g)).filter((g) => g.to === null || g.from < g.to);
