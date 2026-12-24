@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
@@ -84,13 +86,17 @@ import com.suscripciones.calendario.ui.CLARA
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Hoja
 import com.suscripciones.calendario.ui.Icono
+import com.suscripciones.calendario.ui.LocalOrigen
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.LocalTapada
 import com.suscripciones.calendario.ui.OSCURA
+import com.suscripciones.calendario.ui.Origen
+import com.suscripciones.calendario.ui.Pliego
 import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.recordarDedo
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
@@ -105,19 +111,21 @@ fun App(m: Modelo, movil: Movil) {
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
     val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy
     val cobrosDe = remember(subs, hoy) { val hechos = HashMap<YearMonth, List<Cobro>>(); { mes: YearMonth -> hechos.getOrPut(mes) { cobrosDelMes(subs, mes, hoy) } } }
-    CompositionLocalProvider(LocalPaleta provides color, LocalTapada provides m.tapada) {
+    val origen = remember { Origen() }
+    CompositionLocalProvider(LocalPaleta provides color, LocalTapada provides m.tapada, LocalOrigen provides origen) {
         val siguiente = remember(subs, hoy) { proximoDeTodas(subs, hoy) }.takeIf { m.pestana == Pestana.CALENDARIO }
         val rollo = key(m.pestana) { rememberScrollState() }
         // mientras el próximo cobro toca el borde de arriba, su color llega hasta la hora
         var altoProximo by remember { mutableIntStateOf(0) }; val altoHora = WindowInsets.safeDrawing.getTop(LocalDensity.current)
         val alBorde by remember(siguiente == null, altoHora) { derivedStateOf { siguiente != null && rollo.value < altoProximo - altoHora } }
-        val arriba = if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
+        // la ficha también llega hasta la hora
+        val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).lastOrNull { it is Abierta.Detalle }?.let { d -> subs.find { it.id == (d as Abierta.Detalle).id } }
+        val arriba = if (ficha != null && !m.tapada) tintaSobre(color.vivo(ficha.aspecto)) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
         LaunchedEffect(arriba, oscura) { movil.pintarBarras(arriba, oscura) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
         BackHandler(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
-        Box(Modifier.fillMaxSize().background(color.fondo).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
-            // con la hoja abierta, lo de detrás no se lee
-            Box(Modifier.fillMaxSize().then(if (m.abierta != null) Modifier.clearAndSetSemantics { } else Modifier), Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
+            Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
                 key(m.pestana) {
                     Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }, { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
@@ -148,42 +156,52 @@ fun App(m: Modelo, movil: Movil) {
                     Barra(m)
                 }
             }
-            m.abierta?.let { Abierto(it, m, subs) }
+            m.pila.forEachIndexed { i, que -> key(i) { val ultima = i == m.pila.lastIndex; Box(Modifier.fillMaxSize().detras(!ultima)) { Abierto(que, m, subs, ultima && m.cerrando) } } }
         }
         if (m.tapada) Candado(m.cerrada, { m.desbloquear(movil) }, movil::irse)
     }
 }
 
+/** Con algo abierto encima, esto ni se lee ni recibe teclas. */
+private fun Modifier.detras(si: Boolean) = if (si) onPreviewKeyEvent { true }.clearAndSetSemantics { } else this
+
 @Composable
-private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
+private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>, cerrando: Boolean) {
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
     val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
-    Hoja(titulo, que, m.cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
-        if (que is Abierta.Detalle && sub != null) Detalle(
-            sub, que.dia, m.hoy,
-            { a ->
-                when (a) {
-                    Accion.EDITAR -> m.corregir(sub)
-                    Accion.RENOVAR -> m.renovarla(sub)
-                    Accion.PAUSAR -> m.cambiarSub(sub.id) { situar(it, Situacion.PAUSADA, m.hoy) }
-                    Accion.REACTIVAR -> m.cambiarSub(sub.id) { situar(it, Situacion.ACTIVA, m.hoy) }
-                    Accion.BAJA -> m.cambiarSub(sub.id) { situar(it, Situacion.CANCELADA, m.hoy) }
-                }
-            },
-            { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
-            { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
-        ) else if (que == Abierta.Buscar) Buscador(m::nueva)
+    if (que is Abierta.Detalle) {
+        if (sub == null) return LaunchedEffect(que) { m.cerrada() }
+        key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { DetalleDe(sub, que, m) } }
+    } else Hoja(titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
+        if (que == Abierta.Buscar) Buscador(m::nueva)
         else if (que is Abierta.Rellenar) m.formulario?.let { f ->
             val v = remember(f, subs, m.datos.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.tope, m.cambios, m.hoy) }
             Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
-        } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.abrir(Abierta.Detalle(it.id)) }
+        } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
         else if (que == Abierta.Versiones) m.historial?.let { Versiones(it, subs, m.nube.ocupada, m::cerrar) }
         else if (que == Abierta.Notas) Notas(m.notas, m.version)
     }
 }
+
+@Composable
+private fun ColumnScope.DetalleDe(sub: Suscripcion, que: Abierta.Detalle, m: Modelo) =
+    Detalle(
+        sub, que.dia, m.hoy, m::cerrar,
+        { a ->
+            when (a) {
+                Accion.EDITAR -> m.corregir(sub)
+                Accion.RENOVAR -> m.renovarla(sub)
+                Accion.PAUSAR -> m.cambiarSub(sub.id) { situar(it, Situacion.PAUSADA, m.hoy) }
+                Accion.REACTIVAR -> m.cambiarSub(sub.id) { situar(it, Situacion.ACTIVA, m.hoy) }
+                Accion.BAJA -> m.cambiarSub(sub.id) { situar(it, Situacion.CANCELADA, m.hoy) }
+            }
+        },
+        { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
+        { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
+    )
 
 /** Lo que se acaba de hacer, unos segundos, por si no se quería. */
 @Composable

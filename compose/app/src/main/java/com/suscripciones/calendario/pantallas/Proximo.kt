@@ -45,6 +45,7 @@ import com.suscripciones.calendario.ui.Logo
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.ritmo
+import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
@@ -72,7 +73,8 @@ fun Proximo(cobro: Cobro, hoy: LocalDate, modifier: Modifier = Modifier, alAbrir
 @Composable
 private fun Capa(cobro: Cobro, hoy: LocalDate, modifier: Modifier, alAbrir: () -> Unit, alPagar: () -> Unit) {
     val fondo = LocalPaleta.current.vivo(cobro.sub.aspecto); val tinta = tintaSobre(fondo)
-    Box(modifier.fillMaxWidth().background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+    val salida = salida()
+    Box(modifier.fillMaxWidth().then(salida.hueco).then(salida.toque).background(fondo).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(20.dp)) {
             Column(Modifier.fillMaxWidth().tocable("Ver ${cobro.sub.nombre}", alTocar = alAbrir)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -70,7 +70,7 @@ fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, al
         Column(
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(top = 24.dp).widthIn(max = 512.dp).fillMaxWidth()
                 .graphicsLayer { alto = size.height.toInt().coerceAtLeast(1); translationY = baja.value * size.height }
-                .clip(FORMA).background(color.tarjeta).pointerInput(Unit) { detectTapGestures { } }.semantics { paneTitle = titulo },
+                .clip(FORMA).background(color.tarjeta).pointerInput(Unit) { detectTapGestures { } }.tomarFoco().semantics { paneTitle = titulo },
         ) {
             Row(
                 Modifier.fillMaxWidth().draggable(

@@ -26,25 +26,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Suscripcion
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.DECIMAL
 import com.suscripciones.calendario.ui.Escribir
-import com.suscripciones.calendario.ui.Ancha
-import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Ficha
+import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.anchoDe
 import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tocable
 
 /** Una suscripción en una lista. */
 @Composable
-fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: String = "", apagada: Boolean = false, alTocar: () -> Unit) =
-    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Ficha(sub, 44.dp)
+fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: String = "", apagada: Boolean = false, alTocar: () -> Unit) {
+    val salida = salida()
+    Row(Modifier.fillMaxWidth().then(salida.toque).tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Ficha(sub, 44.dp, salida.hueco)
         Column(Modifier.weight(1f)) { Texto(sub.nombre, peso = 600, lineas = 1, alto = 1.3f); for (t in debajo) if (t.isNotEmpty()) Suave(t, tamano = 14.sp) }
         Column(horizontalAlignment = Alignment.End) { Texto(derecha, peso = 600, cifras = true, alto = 1.3f); if (detalle.isNotEmpty()) Suave(detalle, tamano = 14.sp, cifras = true) }
     }
+}
 
 /** Cuánto se va en cada categoría, con su barra. */
 @Composable
