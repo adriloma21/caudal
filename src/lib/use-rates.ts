@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Preferences } from "@capacitor/preferences";
 import { getText, onResume } from "./device";
-import { ECB, isOld, parseRates, readRates, type Rates } from "./rates";
+import { fetchRates, isOld, readRates, type Rates } from "./rates";
 
 const KEY = "rates";
 export interface Exchange { rates: Rates | null; busy: boolean; failed: boolean; load(): void }
@@ -15,8 +15,7 @@ export function useRates(wanted: boolean): Exchange {
     now.current.busy = true;
     setBusy(true); setFailed(false);
     try {
-      const fresh = parseRates(await getText(ECB), Date.now());
-      if (!fresh) throw new Error("rates");
+      const fresh = await fetchRates(getText, Date.now);
       setRates(fresh);
       await Preferences.set({ key: KEY, value: JSON.stringify(fresh) });
     } catch { setFailed(true); }
