@@ -1,0 +1,36 @@
+# Alphas de la 2.0
+
+Las versiones de prueba de la app pasada a Jetpack Compose. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos.
+
+## 2.0-alpha.5: Tope mensual y estadísticas
+
+### Añadido
+
+- Poner, cambiar o quitar el tope al mes.
+- Estadísticas: lo pagado cada mes, por categoría y por suscripción, y los cambios de precio.
+
+## 2.0-alpha.4: Añadir, editar y renovar
+
+### Añadido
+
+- Buscador de servicios y formulario completo: periodo personalizado, gastos compartidos, otras monedas y notas.
+- Consulta del cambio de moneda por internet.
+
+## 2.0-alpha.3: Lista y detalle
+
+### Añadido
+
+- Barra de navegación, lista de suscripciones y detalle de cada una: marcar cobros, pausar, dar de baja y eliminar.
+- Tema claro, oscuro o automático.
+
+## 2.0-alpha.2: Cálculos y datos
+
+### Añadido
+
+- Todos los cálculos y los datos guardados, pasados a Kotlin y comparados con la app actual. A la vista no cambia nada.
+
+## 2.0-alpha.1: Calendario
+
+### Añadido
+
+- Primer prototipo: el calendario con su hoja que se dobla y el total del mes.
