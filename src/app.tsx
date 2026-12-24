@@ -3,10 +3,10 @@ import { Preferences } from "@capacitor/preferences";
 import { CalendarDays, List as ListIcon, Plus, SlidersHorizontal } from "lucide-react";
 import { PaymentCalendar } from "@/components/curve/payment-calendar/payment-calendar";
 import { localToday } from "@/components/curve/payment-calendar/dates";
-import { allowed as readAllowed, askAllowed, onBack, onResume, paintBars, syncReminders, type Allowed } from "@/lib/device";
+import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, paintBars, syncReminders, type Allowed } from "@/lib/device";
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
-import { createSub, editSub, markCharge, monthCharges, renewSub, setState, type Draft, type Sub } from "@/lib/subs";
+import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
 import { Detail } from "@/screens/detail";
 import { Form, Picker, type Start } from "@/screens/form";
 import { List } from "@/screens/list";
@@ -22,9 +22,9 @@ export function App() {
   const [data, setData] = useState<Data | null>(null), [problem, setProblem] = useState("");
   const [tab, setTab] = useState<Tab>("calendar"), [open, setOpen] = useState<Open | null>(null), [closing, setClosing] = useState(false);
   const [today, setToday] = useState(localToday), [allowed, setAllowed] = useState<Allowed>("ask");
-  const subs = data?.subs, theme = data?.theme ?? "auto";
-  const loaded = useRef<Data | null>(null), latest = useRef(theme);
-  latest.current = theme;
+  const subs = data?.subs, theme = data?.theme ?? "auto", time = data?.time, ready = data !== null;
+  const loaded = useRef<Data | null>(null), latest = useRef(data);
+  latest.current = data;
 
   useEffect(() => {
     load(Preferences).then(({ damaged, ...d }) => {
@@ -35,7 +35,7 @@ export function App() {
     void readAllowed().then(setAllowed);
   }, []);
   useEffect(() => { if (data && data !== loaded.current) save(Preferences, data).catch(() => setProblem("No se ha podido guardar el último cambio.")); }, [data]);
-  useEffect(() => { if (subs && allowed === "yes") syncReminders(subs).catch(() => setProblem("No se han podido programar los avisos.")); }, [subs, allowed, today]);
+  useEffect(() => { if (subs && time && allowed === "yes") syncReminders(subs, time).catch(() => setProblem("No se han podido programar los avisos.")); }, [subs, time, allowed, today]);
   useEffect(() => {
     const fresh = () => { setToday(localToday()); void readAllowed().then(setAllowed); };
     const off = onResume(fresh), t = setInterval(() => setToday(localToday()), 60_000);
@@ -49,9 +49,10 @@ export function App() {
   }, [theme]);
 
   const cloud = useCloud(subs, async (next) => {
-    const d = { subs: next, theme: latest.current };
-    await save(Preferences, d);
-    setData((old) => ({ subs: next, theme: old?.theme ?? d.theme }));
+    const old = latest.current;
+    if (!old) return;
+    await save(Preferences, { ...old, subs: next });
+    setData((d) => d && { ...d, subs: next });
   });
   const close = useCallback(() => setClosing(true), []);
   const show = (o: Open) => { setClosing(false); setOpen(o); };
@@ -60,6 +61,14 @@ export function App() {
     if (tab !== "calendar") { setTab("calendar"); return true; }
     return false;
   }), [open, tab, close]);
+
+  // solo con los datos ya leídos; hasta entonces el aviso espera
+  useEffect(() => (ready ? onReminder(({ sub, day, paid }) => {
+    if (!latest.current?.subs.some((s) => s.id === sub)) return;
+    if (paid) setData((d) => d && { ...d, subs: d.subs.map((s) => (s.id === sub ? settleCharge(s, day, localToday()) : s)) });
+    setClosing(false);
+    setOpen({ kind: "detail", id: sub, day });
+  }) : undefined), [ready]);
 
   const charges = useCallback((month: string) => monthCharges(subs ?? [], month, today), [subs, today]);
   const current = useMemo(() => (open && "id" in open ? subs?.find((s) => s.id === open.id) : undefined), [open, subs]);
@@ -79,7 +88,7 @@ export function App() {
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
         {data && tab === "list" && <List subs={data.subs} today={today} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
-        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} allowed={allowed} onAsk={ask} cloud={cloud} count={data.subs.length} />}
+        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} cloud={cloud} count={data.subs.length} />}
       </main>
       <div className="dock">
         <nav aria-label="Secciones">{TABS.map(([k, label, Icon]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); scrollTo(0, 0); }}><Icon aria-hidden="true" /><span>{label}</span></button>)}</nav>
@@ -92,7 +101,7 @@ export function App() {
           {open.kind === "edit" && current && <Form sub={current} start={current} today={today} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
           {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
           {open.kind === "detail" && current && <Detail sub={current} day={open.day} today={today} onEdit={() => show({ kind: "edit", id: current.id })} onRenew={() => show({ kind: "renew", id: current.id })} onState={(st) => update(current.id, (s) => setState(s, st, today))}
-            onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
+            onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onUnmark={(d) => update(current.id, (s) => unmarkCharge(s, d))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
         </Sheet>
       )}
     </>

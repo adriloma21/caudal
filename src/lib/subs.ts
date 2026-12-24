@@ -154,6 +154,11 @@ export function setState(sub: Sub, state: State, today: string): Sub {
   return { ...sub, gaps: state === "active" ? gaps : [...gaps, { kind: state, from: today, to: null }] };
 }
 export const markCharge = (sub: Sub, day: string, mark: "paid" | "failed"): Sub => ({ ...sub, marks: { ...sub.marks, [day]: mark } });
+/** Quita la marca: el cobro vuelve a contar como diga su fecha. */
+export const unmarkCharge = (sub: Sub, day: string): Sub => { const { [day]: _, ...marks } = sub.marks; return { ...sub, marks }; };
+/** «Pagado» desde un aviso: solo si ese cobro sigue pendiente, porque el aviso puede haberse quedado antiguo. */
+export const settleCharge = (sub: Sub, day: string, today: string): Sub =>
+  chargesIn(sub, day, day, today)[0] && !sub.marks[day] ? markCharge(sub, day, "paid") : sub;
 
 /** "12,99", "12.99", "1.234,50" o "12 €" en céntimos; null si no es un importe válido. */
 export function parseAmount(text: string): number | null {
