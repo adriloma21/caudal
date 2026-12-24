@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Suscripciones</string>
-    <color name="icon_back">#F5DF83</color>
-    <color name="fondo">#F6F4F0</color>
+    <color name="icon_back">#101214</color>
+    <color name="fondo">#FFFFFF</color>
     <string name="widget_name">Próximos cobros</string>
     <string name="widget_about">Lo que queda por pagar este mes y los siguientes cobros.</string>
     <string name="widget_left">Queda por pagar este mes</string>
-    <color name="widget_back">#FDFCFA</color>
-    <color name="widget_text">#1D1B19</color>
-    <color name="widget_soft">#5F5A54</color>
+    <color name="widget_back">#FFFFFF</color>
+    <color name="widget_text">#101214</color>
+    <color name="widget_soft">#5A6168</color>
     <dimen name="widget_corner">20dp</dimen>
     <style name="Tema" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/fondo</item></style>
 </resources>
