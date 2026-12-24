@@ -10,4 +10,6 @@ App Android para llevar al día las suscripciones: plataformas, gimnasio, seguro
 
 Cada función se hace en su rama (`feature/...` o `fix/...`). Cuando se genera su APK, se fusiona en `main` y se etiqueta con la versión.
 
-La 2.0, pasada a Jetpack Compose, se prepara en la rama `compose`. Cada etapa tiene su alpha (`v2.0-alpha.N`), marcada como «Pre-release»: [compose/ALPHAS.md](compose/ALPHAS.md).
+Desde la 2.0 la app está hecha en Kotlin con Jetpack Compose, en [compose/](compose/LEEME.md). Se preparó por etapas en la rama `compose`, cada una con su alpha (`v2.0-alpha.N`): [compose/ALPHAS.md](compose/ALPHAS.md).
+
+Hasta la 1.16 era una app web con Capacitor (`src/` y `android/`). Ya no se publica: se conserva para comprobar que la nueva da los mismos resultados.
