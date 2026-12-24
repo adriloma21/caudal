@@ -1,5 +1,5 @@
 import { show } from "@/components/curve/payment-calendar/dates";
-import { CATEGORIES, EVERY, money, monthlyCents, nextCharge, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
+import { CATEGORIES, money, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 
 export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOpen: (sub: Sub) => void }) {
@@ -13,7 +13,7 @@ export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOp
       <li key={sub.id}><button type="button" className="row" data-rest={state !== "active" || undefined} onClick={() => onOpen(sub)}>
         <span className="tile"><Tile look={sub.look} name={sub.name} /></span>
         <span className="grow"><b>{sub.name}</b><small>{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : next ? `${next.day === today ? "Hoy" : show(next.day, "es-ES", { day: "numeric", month: "short", ...(next.day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) })}` : ""}</small></span>
-        <span className="cost"><b>{money(term.cents)}</b><small>{term.every === "week" ? "a la semana" : `al ${EVERY[term.every].per}`}</small></span>
+        <span className="cost"><b>{money(term.cents)}</b><small>{rateText(term.every)}</small></span>
       </button></li>
     );
   };
