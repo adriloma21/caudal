@@ -153,6 +153,23 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     )
 }
 
+/** Lo que valía ese día, o el último anterior. Solo en euros: de otra moneda no se sabe el cambio que había. */
+internal fun precioDelDia(s: Serie?, dia: LocalDate): BigDecimal? =
+    s?.takeIf { it.divisa == "EUR" }?.puntos?.lastOrNull { it.dia <= dia }?.takeIf { it.dia >= dia.minusDays(6) && it.precio.signum() > 0 }?.precio?.let { if (it >= BigDecimal.ONE) it.setScale(4, RoundingMode.HALF_UP) else it }
+/** Lo que valía ese día, si lo apuntado se aleja más de un 10 % y no es por redondear la cantidad. null: cuadra, o no se sabe. */
+fun precioQueNoCuadra(o: Operacion, s: Serie?): BigDecimal? {
+    val real = precioDelDia(s, o.dia) ?: return null
+    if ((o.precio - real).abs() <= real.movePointLeft(1)) return null
+    val justa = (o.cantidad * o.precio).divide(real, AL_DIVIDIR); val decimales = o.cantidad.stripTrailingZeros().scale()
+    return real.takeUnless { decimales >= 2 && (o.cantidad - justa).abs() <= BigDecimal("0.5").movePointLeft(decimales) }
+}
+/** El producto del formulario, para saber lo que valía. */
+val FormularioInversion.clave: Clave? get() = if (activo != null) activo.clave else hallazgo?.clave
+/** Con el precio de verdad: si se escribió el total, la cantidad se calcula; si no, se cambia el precio. */
+fun FormularioInversion.conPrecio(real: BigDecimal) = when (modo) { Modo.TOTAL -> copy(modo = Modo.CALCULADA, otro = escrito(real)); Modo.PRECIO -> copy(importe = escrito(real)); Modo.CALCULADA -> copy(otro = escrito(real)) }
+/** Cuántas salen con ese total a ese precio, para decirlo. */
+fun cuantasSalen(o: Operacion, real: BigDecimal): BigDecimal = (o.cantidad * o.precio).divide(real, 4, RoundingMode.HALF_UP).let { if (it.signum() > 0) it else (o.cantidad * o.precio).divide(real, MathContext(3)) }
+
 /** El patrimonio con lo del formulario ya apuntado; el mismo si no vale. */
 fun apuntar(p: Patrimonio, f: FormularioInversion, hoy: LocalDate, nuevoId: () -> String): Patrimonio {
     // lo que hay ahora, no lo que había al abrir el formulario; y si lo encontrado ya se tiene, se suma a ello

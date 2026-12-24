@@ -1,5 +1,8 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.patrimonio.precioDelDia
+import com.suscripciones.calendario.patrimonio.Serie
+import com.suscripciones.calendario.patrimonio.Clave
 import com.suscripciones.calendario.patrimonio.Cuenta
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +60,7 @@ interface Casa {
 class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?)
 
 /** El patrimonio en marcha. Solo existe una vez abierta la bóveda, para que nunca se guarde ni se suba uno vacío por no haber leído todavía. */
-class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val disco: Executor, private val mercados: Mercados = Mercados()) : Mesa {
+class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val disco: Executor, private val mercados: Mercados = Mercados(), private val consultas: Mercados = Mercados()) : Mesa {
     override var patrimonio by mutableStateOf(abierto.patrimonio); private set
     override var mercado by mutableStateOf(abierto.mercado); private set
     override val cambios get() = casa.cambios; override val hoy get() = casa.hoy; override val cuenta get() = casa.cuenta
@@ -132,7 +135,23 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
             hallazgos = r; buscando = false
         }
     }
-    private fun rellenar(titulo: String, f: FormularioInversion) { formulario = f; casa.abrir(HojaPatrimonio.Apuntar(titulo)) }
+    /** Precios de días que no hay en `mercado`: de lo que aún no se tiene o de antes de la primera compra. No se guardan. */
+    private var aparte by mutableStateOf<Map<Clave, Serie>>(emptyMap()); private var mirando: Job? = null
+    override val serieDelFormulario: Serie? get() {
+        val f = formulario; val clave = f?.clave ?: return null
+        return listOfNotNull(mercado.series[clave], aparte[clave]).firstOrNull { precioDelDia(it, f.dia) != null }
+    }
+    private fun mirarEseDia() {
+        mirando?.cancel(); val f = formulario; val clave = f?.clave
+        if (clave == null || f.dia > hoy || serieDelFormulario != null) return
+        mirando = ambito.launch {
+            delay(400)
+            // con otro `Mercados`: el de siempre creería que esos días ya están guardados
+            val s = withContext(Dispatchers.IO) { try { consultas.poner(mapOf(clave to f.dia), Mercado()).series[clave] } catch (_: SinPrecios) { null } }
+            if (s != null) aparte = aparte + (clave to s)
+        }
+    }
+    private fun rellenar(titulo: String, f: FormularioInversion) { formulario = f; mirarEseDia(); casa.abrir(HojaPatrimonio.Apuntar(titulo)) }
     override fun elegir(h: Hallazgo) {
         val ya = patrimonio.activos.find { it.clave == h.clave }
         if (ya != null) apuntarEn(ya, Movimiento.COMPRA) else rellenar("Nueva compra", FormularioInversion(hallazgo = h, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy))
@@ -140,7 +159,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun elegirPropio(nombre: String) = rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
     override fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion?) =
         rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else "Comprar más", formularioDe(a, tipo, hoy, corrige))
-    override fun escribir(f: FormularioInversion) { formulario = f }
+    override fun escribir(f: FormularioInversion) { val otroDia = f.dia != formulario?.dia; formulario = f; if (otroDia) mirarEseDia() }
     override fun guardarFormulario() {
         val f = formulario ?: return
         if (casa.cerrando) return
