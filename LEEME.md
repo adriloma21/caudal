@@ -45,7 +45,7 @@ Configuración > Gestionar aplicaciones.
 ## Patrimonio y privacidad
 
 - En el móvil se guarda cifrado con AES-256 y una clave de Android que no sale de él. La pestaña pide siempre huella o PIN.
-- A Drive solo sube si pones una contraseña en Ajustes > Copia de Patrimonio, y sube ya cifrado.
+- A Drive solo sube si pones una contraseña en Ajustes > Copia del patrimonio, y sube ya cifrado.
   **Si la olvidas y pierdes el móvil, nadie puede recuperarlo.** Guárdala en un gestor de contraseñas.
 - Los precios salen de Yahoo Finance (un acceso no oficial, que podría fallar) y de CoinGecko, y el cambio de moneda, del
   Banco Central Europeo. Ven qué producto se consulta y tu IP, nunca cuánto tienes. Siempre puedes poner el precio a mano.

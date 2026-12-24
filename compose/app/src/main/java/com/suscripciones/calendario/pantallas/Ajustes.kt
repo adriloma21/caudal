@@ -61,7 +61,9 @@ fun Ajustes(m: Modelo, movil: Movil) {
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
     Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) }
-    Seccion("Copia de Patrimonio") { m.patrimonio?.let { CopiaPatrimonio(it) } ?: Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
+    val patrimonio = m.patrimonio
+    if (patrimonio != null) CopiaPatrimonio(patrimonio)
+    else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
