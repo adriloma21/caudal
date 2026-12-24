@@ -34,11 +34,13 @@ class Almacen(private val caja: Caja) {
     /** Todavía no se ha guardado nada en este móvil. */
     val sinEstrenar get() = caja.leer(DATOS) == null
     /** Si algo guardado no se entiende, lo deja aparte antes de seguir, para no perderlo al guardar. */
-    fun leer(ahora: Long = System.currentTimeMillis()): Lectura {
+    fun leer(ahora: Long = System.currentTimeMillis()): Lectura = entender().also { if (it.danados) caja.escribir("$DATOS-damaged-$ahora", caja.leer(DATOS)) }
+    /** Para los avisos y el widget: lo que se entienda, sin apartar nada. Null si la app aún no ha guardado. */
+    fun mirar(): Datos? = if (sinEstrenar) null else entender().datos
+    private fun entender(): Lectura {
         val texto = caja.leer(DATOS)?.takeIf { it.isNotEmpty() } ?: return Lectura(Datos(), false)
         val o = analizar(texto).objeto(); val lista = o?.get("subs").lista(); val subs = lista.orEmpty().mapNotNull(::leerSub)
         val danados = lista == null || subs.size != lista.size
-        if (danados) caja.escribir("$DATOS-damaged-$ahora", texto)
         return Lectura(
             Datos(
                 subs, Tema.entries.find { it.clave == o?.get("theme").texto() } ?: Tema.SISTEMA,
