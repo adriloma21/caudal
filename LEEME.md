@@ -1,11 +1,12 @@
-# Suscripciones
+# Caudal
 
-App Android para llevar al día tus suscripciones. El calendario es una adaptación de
+App Android para llevar al día tus suscripciones y tu patrimonio: fondos indexados, ETF, acciones y criptos.
+Hasta la 2.5 se llamaba Suscripciones. El calendario es una adaptación de
 [Payment calendar de Curve UI](https://curveui.com/components/payment-calendar) (licencia MIT).
 
 ## Instalar en el móvil
 
-1. Pasa `Suscripciones.apk` al móvil (cable, Drive, Telegram...).
+1. Pasa `Caudal.apk` al móvil (cable, Drive, Telegram...).
 2. Ábrelo y permite instalar aplicaciones de esa fuente cuando Android lo pida.
 3. Al añadir la primera suscripción con aviso, acepta las notificaciones.
 
@@ -36,10 +37,20 @@ el paquete y la huella por estar repetidos.
 No hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
 Al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 5 más recientes.
-Se recuperan en Ajustes > Copia en Google Drive > Versiones anteriores.
+Se recuperan en Ajustes > Copia de las suscripciones en Google Drive > Versiones anteriores.
 
 La copia está en una carpeta oculta de tu Drive. Puedes borrarla desde la web de Drive, en
 Configuración > Gestionar aplicaciones.
+
+## Patrimonio y privacidad
+
+- En el móvil se guarda cifrado con AES-256 y una clave de Android que no sale de él. La pestaña pide siempre huella o PIN.
+- A Drive solo sube si pones una contraseña en Ajustes > Copia del patrimonio, y sube ya cifrado.
+  **Si la olvidas y pierdes el móvil, nadie puede recuperarlo.** Guárdala en un gestor de contraseñas.
+- Los precios salen de Yahoo Finance (un acceso no oficial, que podría fallar) y de CoinGecko, y el cambio de moneda, del
+  Banco Central Europeo. Ven qué producto se consulta y tu IP, nunca cuánto tienes. Siempre puedes poner el precio a mano.
+- Las cuentas de ventas van primero con lo más antiguo (FIFO) y son orientativas. No se apuntan traspasos entre fondos ni dividendos.
+- Las suscripciones siguen guardándose sin cifrar, en el móvil y en Drive.
 
 ## Cambiar la app
 
@@ -50,7 +61,7 @@ La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada 
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
 Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
-release (`node scripts/notas.mjs 2.5`). Un test falla si faltan.
+release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 
 ## No pierdas la firma
 

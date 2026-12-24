@@ -1,0 +1,163 @@
+package com.suscripciones.calendario
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.suscripciones.calendario.cobros.Cambios
+import com.suscripciones.calendario.datos.Drive
+import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.AquiPatrimonio
+import com.suscripciones.calendario.patrimonio.Boveda
+import com.suscripciones.calendario.patrimonio.Clase
+import com.suscripciones.calendario.patrimonio.FormularioInversion
+import com.suscripciones.calendario.patrimonio.Hallazgo
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.Mercado
+import com.suscripciones.calendario.patrimonio.Mercados
+import com.suscripciones.calendario.patrimonio.Mesa
+import com.suscripciones.calendario.patrimonio.Movimiento
+import com.suscripciones.calendario.patrimonio.NubePatrimonio
+import com.suscripciones.calendario.patrimonio.Operacion
+import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.PrecioAMano
+import com.suscripciones.calendario.patrimonio.SinPrecios
+import com.suscripciones.calendario.patrimonio.apuntar
+import com.suscripciones.calendario.patrimonio.caducado
+import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.formularioDe
+import com.suscripciones.calendario.patrimonio.sinOperacion
+import com.suscripciones.calendario.patrimonio.vistaDe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.Executor
+
+/** Lo que Patrimonio necesita del modelo de la app. */
+interface Casa {
+    val hoy: LocalDate; val cambios: Cambios?; val cuenta: String?
+    fun drive(): Drive?
+    fun pedirCambios()
+    fun abrir(h: HojaPatrimonio); fun cerrar()
+    /** Una hoja ya está bajando: otro toque la repetiría. */
+    val cerrando: Boolean
+    fun fallo(texto: String)
+}
+
+/** Lo que hay al abrir la bóveda. Se lee fuera de la pantalla. */
+class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?)
+
+/** El patrimonio en marcha. Solo existe una vez abierta la bóveda, para que nunca se guarde ni se suba uno vacío por no haber leído todavía. */
+class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val disco: Executor, private val mercados: Mercados = Mercados()) : Mesa {
+    override var patrimonio by mutableStateOf(abierto.patrimonio); private set
+    override var mercado by mutableStateOf(abierto.mercado); private set
+    override val cambios get() = casa.cambios; override val hoy get() = casa.hoy; override val cuenta get() = casa.cuenta
+    override var actualizando by mutableStateOf(false); private set
+    override var sinPrecios by mutableStateOf(false); private set
+    override var tapado by mutableStateOf(false); private set
+    override var formulario by mutableStateOf<FormularioInversion?>(null); private set
+    override var hallazgos by mutableStateOf<List<Hallazgo>?>(null); private set
+    override var buscando by mutableStateOf(false); private set
+    override var sinBusqueda by mutableStateOf(false); private set
+
+    override val nube = NubePatrimonio(object : AquiPatrimonio {
+        override val patrimonio get() = this@ModeloPatrimonio.patrimonio
+        override suspend fun poner(p: Patrimonio) {
+            val antes = this@ModeloPatrimonio.patrimonio; this@ModeloPatrimonio.patrimonio = p
+            if (!withContext(disco.asCoroutineDispatcher()) { boveda.guardar(p) }) {
+                // si se quedara aquí pero no en el móvil, al volver a abrir lo viejo parecería un cambio y se subiría encima
+                if (this@ModeloPatrimonio.patrimonio === p) this@ModeloPatrimonio.patrimonio = antes
+                throw IOException("no se ha podido guardar")
+            }
+            actualizar()
+        }
+        override fun recordar(enlace: String?) { disco.execute { boveda.guardarEnlace(enlace) } }
+        override fun drive() = casa.drive()
+    }, abierto.enlace, ambito, Dispatchers.IO)
+
+    private fun cambiar(p: Patrimonio) {
+        if (p == patrimonio) return
+        patrimonio = p
+        // directo al hilo que guarda: una corrutina se cancelaría al cerrar la app
+        disco.execute { if (boveda.guardar(p)) ambito.launch { nube.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
+    }
+    private fun cambiar(a: Activo) = cambiar(patrimonio.copy(activos = patrimonio.activos.map { if (it.id == a.id) a else it }))
+    private fun nuevoId() = UUID.randomUUID().toString()
+
+    /** Al entrar en la pestaña. */
+    fun alMirar() { if (caducado(mercado, System.currentTimeMillis()) || faltan()) actualizar(); nube.sincronizar() }
+    private fun faltan() = patrimonio.activos.any { a -> a.clave.let { it != null && it !in mercado.cotizaciones } }
+    private var otra = false
+    override fun actualizar() {
+        val claves = patrimonio.activos.mapNotNull { a -> a.clave?.let { c -> c to (a.operaciones.minOfOrNull { it.dia } ?: hoy) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.min() }
+        if (claves.isEmpty()) return
+        // lo apuntado mientras se pregunta no puede quedarse sin precio
+        if (actualizando) { otra = true; return }
+        actualizando = true
+        ambito.launch {
+            try {
+                val viejo = mercado; val nuevo = withContext(Dispatchers.IO) { mercados.poner(claves, viejo) }
+                mercado = nuevo; sinPrecios = false
+                disco.execute { boveda.guardarMercado(nuevo) }; limpiar()
+                if (nuevo.cotizaciones.values.any { it.divisa != "EUR" }) casa.pedirCambios()
+            } catch (_: SinPrecios) { sinPrecios = true } finally { actualizando = false }
+            if (otra) { otra = false; actualizar() }
+        }
+    }
+    override fun tapar(si: Boolean) { tapado = si }
+
+    override fun abrir(h: HojaPatrimonio) { if (h == HojaPatrimonio.Buscar) { espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }; casa.abrir(h) }
+    override fun cerrar() = casa.cerrar()
+
+    private var espera: Job? = null
+    override fun buscar(texto: String) {
+        espera?.cancel(); sinBusqueda = false
+        val q = texto.trim()
+        if (q.length < 2) { hallazgos = null; buscando = false; return }
+        buscando = true
+        espera = ambito.launch {
+            delay(450)
+            // si entre tanto se ha escrito otra cosa, esto se cancela y lo encontrado ya no cuenta
+            val r = withContext(Dispatchers.IO) { try { mercados.buscar(q) } catch (_: SinPrecios) { null } }
+            if (r == null) sinBusqueda = true
+            hallazgos = r; buscando = false
+        }
+    }
+    private fun rellenar(titulo: String, f: FormularioInversion) { formulario = f; casa.abrir(HojaPatrimonio.Apuntar(titulo)) }
+    override fun elegir(h: Hallazgo) {
+        val ya = patrimonio.activos.find { it.clave == h.clave }
+        if (ya != null) apuntarEn(ya, Movimiento.COMPRA) else rellenar("Nueva compra", FormularioInversion(hallazgo = h, nombre = h.nombre, clase = h.clase, dia = hoy))
+    }
+    override fun elegirPropio(nombre: String) = rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
+    override fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion?) =
+        rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else "Comprar más", formularioDe(a, tipo, hoy, corrige))
+    override fun escribir(f: FormularioInversion) { formulario = f }
+    override fun guardarFormulario() {
+        val f = formulario ?: return
+        if (casa.cerrando) return
+        if (vistaDe(f, hoy, "").operacion == null) { formulario = f.copy(intentos = f.intentos + 1); return }
+        cambiar(apuntar(patrimonio, f, hoy, ::nuevoId)); casa.cerrar(); actualizar()
+    }
+    override fun borrar(a: Activo, o: Operacion): Boolean {
+        val queda = sinOperacion(a, o.id) ?: return false
+        // sin operaciones no queda nada que enseñar
+        if (queda.operaciones.isEmpty()) borrar(a) else cambiar(queda)
+        return true
+    }
+    override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); limpiar(); casa.cerrar() }
+    /** Los precios guardados de lo que ya no se tiene dirían que se tuvo. */
+    private fun limpiar() {
+        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet(); val m = mercado
+        if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return
+        val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
+        mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
+    }
+    override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }
+}

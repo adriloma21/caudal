@@ -2,6 +2,24 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.0: Caudal, ahora con tu patrimonio
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Pestaña Patrimonio para llevar tus fondos indexados, ETF, acciones y criptos: qué compraste, cuándo y a qué precio, y cuánto vale ahora.
+- Busca un producto por su nombre, su sigla o su ISIN. El precio se actualiza solo con Yahoo Finance y CoinGecko, o lo pones tú.
+- Logos de iShares, Vanguard, Bitcoin, Ethereum y Solana. Las demás inversiones llevan su sigla.
+- Lo que ganas o pierdes en total, hoy y al año, la gráfica de su evolución y cómo se reparte.
+- Ventas, con lo que ganaste en cada una y por año. Se vende primero lo más antiguo. Es orientativo.
+- Patrimonio se guarda cifrado en el móvil y pide siempre tu huella o tu PIN. Un botón tapa los importes.
+- Copia del patrimonio en tu Drive, solo si le pones una contraseña. Sube ya cifrada y, si la olvidas, nadie puede recuperarla.
+
+### Mejorado
+
+- La app pasa a llamarse Caudal, y la pestaña Suscripciones, Cuotas. Tus datos siguen igual.
+
 ## 2.5: El nombre ya no da un salto
 
 24 de diciembre de 2026
