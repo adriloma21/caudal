@@ -4,6 +4,7 @@ import { planReminders } from "./reminders";
 import { firstYear, priceChanges, spentIn } from "./stats";
 import { fitOf, monthlyOf, overWith } from "./budget";
 import { parseLink, searchLink } from "./link";
+import { enter, GRACE, leave, opens } from "./lock";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -62,7 +63,7 @@ describe("frecuencia personalizada", () => {
   it("avisa aunque falten años", () => expect(planReminders([vpn], T, new Date(2026, 11, 23, 12)).map((r) => r.at)).toEqual([new Date(2028, 2, 9, 10)]));
   it("se guarda y se lee", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
-    await save(b, { subs: [vpn], theme: "auto", time: "10:00", budget: null }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", time: "10:00", budget: null, damaged: false });
+    await save(b, { subs: [vpn], theme: "auto", time: "10:00", budget: null, lock: false }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", time: "10:00", budget: null, lock: false, damaged: false });
   });
 });
 
@@ -113,7 +114,7 @@ describe("prueba gratis", () => {
   it("cancelada a tiempo no cobra ni avisa", () => { const c = setState(p, "cancelled", T); expect(days(c, "2026-12-01", "2027-12-31")).toEqual([]); expect(planReminders([c], T, new Date(2026, 11, 23))).toEqual([]); });
   it("se guarda y se lee; un tipo desconocido no", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
-    await save(b, { subs: [p], theme: "auto", time: "10:00", budget: null }); expect((await load(b)).subs).toEqual([p]);
+    await save(b, { subs: [p], theme: "auto", time: "10:00", budget: null, lock: false }); expect((await load(b)).subs).toEqual([p]);
     v = v!.replace('"trial"', '"raro"'); expect((await load(b)).damaged).toBe(true);
   });
 });
@@ -137,7 +138,7 @@ describe("compartida", () => {
   });
   it("se guarda y se lee; un reparto imposible no", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
-    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null }); expect((await load(b)).subs).toEqual([s]);
+    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null, lock: false }); expect((await load(b)).subs).toEqual([s]);
     v = v!.replace('"people":2', '"people":0'); expect((await load(b)).damaged).toBe(true);
   });
 });
@@ -182,7 +183,7 @@ describe("tope", () => {
   });
   it("se guarda; uno imposible se ignora", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
-    await save(b, { subs: [], theme: "auto", time: "10:00", budget: 5000 }); expect((await load(b)).budget).toBe(5000);
+    await save(b, { subs: [], theme: "auto", time: "10:00", budget: 5000, lock: false }); expect((await load(b)).budget).toBe(5000);
     v = v!.replace("5000", "-1"); expect(await load(b)).toMatchObject({ budget: null, damaged: false });
   });
 });
@@ -198,7 +199,22 @@ describe("datos para cancelar", () => {
   });
   it("se guardan y se leen", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } }, s = createSub("a", draft(info));
-    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null }); expect(await load(b)).toMatchObject({ subs: [s], damaged: false });
+    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null, lock: false }); expect(await load(b)).toMatchObject({ subs: [s], damaged: false });
+  });
+});
+
+describe("bloqueo", () => {
+  it("vuelve abierta antes de un minuto y cerrada después", () => {
+    const out = leave("open", 1000); expect(out).toBe(1000);
+    expect([enter(out, 1000), enter(out, 999 + GRACE), enter(out, 1000 + GRACE)]).toEqual(["open", "open", "locked"]);
+  });
+  it("atrasar el reloj no la abre", () => expect(enter(leave("open", 5000), 4999)).toBe("locked"));
+  it("salir y volver no abre una cerrada, ni alarga el minuto", () => { expect(enter(leave("locked", 0), 1)).toBe("locked"); expect(leave(1000, 50_000)).toBe(1000); });
+  it("solo abre si se confirma, o si el móvil ya no tiene bloqueo", () => expect([opens({ ok: true, secure: true }), opens({ ok: false, secure: true }), opens({ ok: false, secure: false })]).toEqual([true, false, true]));
+  it("se guarda; por defecto, sin bloqueo", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
+    expect((await load(b)).lock).toBe(false); await save(b, { subs: [], theme: "auto", time: "10:00", budget: null, lock: true }); expect((await load(b)).lock).toBe(true);
+    v = '{"subs":[]}'; expect((await load(b)).lock).toBe(false);
   });
 });
 
@@ -303,8 +319,8 @@ describe("widget", () => {
 
 describe("guardado", () => {
   const box = (start?: string) => { const m = new Map<string, string>(start === undefined ? [] : [["data", start]]); const b: Box = { get: async ({ key }) => ({ value: m.get(key) ?? null }), set: async ({ key, value }) => void m.set(key, value) }; return { m, b }; };
-  it("ida y vuelta", async () => { const { b } = box(), s = createSub("a", draft()); await save(b, { subs: [s], theme: "dark", time: "20:30", budget: null }); expect(await load(b)).toEqual({ subs: [s], theme: "dark", time: "20:30", budget: null, damaged: false }); });
-  it("sin hora o con una imposible, las 10:00", async () => { for (const t of ["", ',"time":"25:00"']) expect(await load(box(`{"subs":[],"theme":"dark"${t}}`).b)).toMatchObject({ time: "10:00", budget: null, damaged: false }); });
-  it("vacío", async () => expect(await load(box().b)).toEqual({ subs: [], theme: "auto", time: "10:00", budget: null, damaged: false }));
+  it("ida y vuelta", async () => { const { b } = box(), s = createSub("a", draft()); await save(b, { subs: [s], theme: "dark", time: "20:30", budget: null, lock: false }); expect(await load(b)).toEqual({ subs: [s], theme: "dark", time: "20:30", budget: null, lock: false, damaged: false }); });
+  it("sin hora o con una imposible, las 10:00", async () => { for (const t of ["", ',"time":"25:00"']) expect(await load(box(`{"subs":[],"theme":"dark"${t}}`).b)).toMatchObject({ time: "10:00", budget: null, lock: false, damaged: false }); });
+  it("vacío", async () => expect(await load(box().b)).toEqual({ subs: [], theme: "auto", time: "10:00", budget: null, lock: false, damaged: false }));
   it.each(["{roto", "null", '{"subs":[{"id":1}]}'])("dañado se aparta: %s", async (t) => { const { m, b } = box(t); expect((await load(b)).damaged).toBe(true); expect([...m.keys()].some((k) => k.startsWith("data-damaged"))).toBe(true); });
 });

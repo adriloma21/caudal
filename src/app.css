@@ -185,3 +185,14 @@ main > .unlink { justify-self: start; margin-block: calc(var(--space-6) * -1) ca
 .notes { display: grid; gap: 0; padding-top: var(--space-3); }
 .notes textarea { width: 100%; padding: var(--space-2) 0 var(--space-3); border: 0; background: none; color: inherit; font: inherit; field-sizing: content; resize: none; }
 textarea::placeholder { color: var(--text-secondary); opacity: 1; }
+
+/* bloqueo */
+.lock { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: var(--space-8) var(--space-5); border: 0; background: var(--background); color: inherit; text-align: center; }
+.lock[open] { display: grid; align-content: center; justify-items: center; gap: var(--space-3); }
+.lock::backdrop { background: var(--background); }
+.lock:focus, .lock:focus-visible { outline: none !important; }
+.lock > svg { width: 36px; height: 36px; margin-bottom: var(--space-3); color: var(--text-secondary); }
+.lock > .main { margin-top: var(--space-6); }
+[data-shut] :is(main, .dock, .sheet, .sheet *) { visibility: hidden !important; }
+section > .chips + p { margin-top: var(--space-3); }
+section > .chips ~ .error + p { margin-top: var(--space-2); }

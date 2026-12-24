@@ -4,6 +4,7 @@ import { CalendarDays, List as ListIcon, Plus, SlidersHorizontal } from "lucide-
 import { PaymentCalendar } from "@/components/curve/payment-calendar/payment-calendar";
 import { localToday } from "@/components/curve/payment-calendar/dates";
 import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, onWidget, paintBars, syncReminders, syncWidget, type Allowed } from "@/lib/device";
+import { useLock } from "@/lib/use-lock";
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
 import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
@@ -12,6 +13,7 @@ import { Budget } from "@/screens/budget";
 import { Detail } from "@/screens/detail";
 import { Form, Picker, type Start } from "@/screens/form";
 import { List } from "@/screens/list";
+import { Lock } from "@/screens/lock";
 import { Settings } from "@/screens/settings";
 import { Stats } from "@/screens/stats";
 import { Sheet } from "@/ui/sheet";
@@ -28,6 +30,8 @@ export function App() {
   const subs = data?.subs, theme = data?.theme ?? "auto", time = data?.time, ready = data !== null;
   const loaded = useRef<Data | null>(null), latest = useRef(data);
   latest.current = data;
+  const lock = useLock(data?.lock ?? false), waiting = useRef<Open | null>(null), shut = useRef(lock.shut);
+  shut.current = lock.shut;
 
   useEffect(() => {
     load(Preferences).then(({ damaged, ...d }) => {
@@ -61,6 +65,7 @@ export function App() {
   const close = useCallback(() => setClosing(true), []);
   const show = (o: Open) => { setClosing(false); setOpen(o); };
   useEffect(() => onBack(() => {
+    if (shut.current) return false;
     if (open) { close(); return true; }
     if (tab !== "calendar") { setTab("calendar"); return true; }
     return false;
@@ -72,12 +77,15 @@ export function App() {
     const go = ({ sub, day, paid }: { sub: string; day: string; paid?: boolean }) => {
       if (!latest.current?.subs.some((s) => s.id === sub)) return;
       if (paid) setData((d) => d && { ...d, subs: d.subs.map((s) => (s.id === sub ? settleCharge(s, day, localToday()) : s)) });
-      setClosing(false);
-      setOpen({ kind: "detail", id: sub, day });
+      const next: Open = { kind: "detail", id: sub, day };
+      if (shut.current) waiting.current = next; else show(next);
     };
     const offs = [onReminder(go), onWidget(go)];
     return () => offs.forEach((off) => off());
   }, [ready]);
+
+  // lo que se tocó fuera con la app bloqueada se abre al desbloquear
+  useEffect(() => { if (!lock.shut && waiting.current) { show(waiting.current); waiting.current = null; } }, [lock.shut]);
 
   const charges = useCallback((month: string) => monthCharges(subs ?? [], month, today), [subs, today]);
   const current = useMemo(() => (open && "id" in open ? subs?.find((s) => s.id === open.id) : undefined), [open, subs]);
@@ -97,7 +105,7 @@ export function App() {
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
         {data && tab === "list" && <List subs={data.subs} today={today} budget={data.budget} onBudget={() => show({ kind: "budget" })} onStats={() => show({ kind: "stats" })} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
-        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} cloud={cloud} count={data.subs.length} />}
+        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} lock={data.lock} onLock={(on) => { if (on) lock.open(); setData((d) => d && { ...d, lock: on }); }} cloud={cloud} count={data.subs.length} />}
       </main>
       <div className="dock">
         <nav aria-label="Secciones">{TABS.map(([k, label, Icon]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); scrollTo(0, 0); }}><Icon aria-hidden="true" /><span>{label}</span></button>)}</nav>
@@ -115,6 +123,7 @@ export function App() {
             onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onUnmark={(d) => update(current.id, (s) => unmarkCharge(s, d))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
         </Sheet>
       )}
+      {lock.shut && <Lock idle={!lock.locked} onUnlock={() => void lock.unlock()} />}
     </>
   );
 }
