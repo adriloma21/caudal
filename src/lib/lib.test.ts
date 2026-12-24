@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, settleCharge, unmarkCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
+import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
 const T = "2026-12-23";
@@ -188,6 +189,28 @@ describe("avisos", () => {
   it("como mucho 200, los más cercanos, con id propio", () => {
     const r = planReminders(Array.from({ length: 10 }, (_, i) => createSub(`${i}`, draft({ every: "week" }))), T, now);
     expect(r).toHaveLength(200); expect(new Set(r.map((x) => x.id)).size).toBe(200);
+  });
+});
+
+describe("widget", () => {
+  const list = (s: ReturnType<typeof createSub>[]) => widgetItems(s, T).map((i) => [i.sub, i.day, i.kind, i.cents]);
+  it("mezcla cobros, caducidades y fin de prueba por fecha", () => {
+    const r = list([createSub("a", draft({ day: "2026-12-28", every: "year" })), createSub("b", draft({ day: "2025-12-26", every: "year", kind: "once" })), createSub("c", draft({ day: "2026-12-30", every: "year", kind: "trial" }))]);
+    expect(r.slice(0, 3)).toEqual([["b", "2026-12-26", "ends", 0], ["a", "2026-12-28", "due", 3000], ["c", "2026-12-30", "trial", 3000]]);
+    expect(r.slice(3).map((i) => i[2])).toEqual(["due", "due"]);
+  });
+  it("lo fallido de este mes sigue pendiente; lo de otro mes no", () => {
+    const s = markCharge(markCharge(createSub("a", draft()), "2026-12-05", "failed"), "2026-11-05", "failed");
+    expect(list([s])[0]).toEqual(["a", "2026-12-05", "failed", 3000]); expect(list([s]).filter((i) => i[2] === "failed")).toHaveLength(1);
+  });
+  it("suma lo mismo que el calendario en el mes", () => {
+    const s = [markCharge(createSub("a", draft()), "2026-12-05", "failed"), createSub("b", draft({ day: "2026-12-02", every: "week", cents: 500 })), createSub("c", draft({ day: "2026-12-23" }))];
+    const cal = monthCharges(s, "2026-12", T).filter((c) => c.status === "due" || c.status === "failed").reduce((n, c) => n + c.cents, 0);
+    expect(widgetItems(s, T).filter((i) => i.day.startsWith("2026-12")).reduce((n, i) => n + i.cents, 0)).toBe(cal);
+  });
+  it("ni pausadas, ni canceladas, ni ya pagadas", () => {
+    expect(list([setState(createSub("a", draft()), "paused", T), setState(createSub("b", draft()), "cancelled", T)])).toEqual([]);
+    expect(list([settleCharge(createSub("a", draft({ day: "2026-12-28" })), "2026-12-28", T)])[0]![1]).toBe("2027-01-28");
   });
 });
 

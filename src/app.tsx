@@ -3,7 +3,7 @@ import { Preferences } from "@capacitor/preferences";
 import { CalendarDays, List as ListIcon, Plus, SlidersHorizontal } from "lucide-react";
 import { PaymentCalendar } from "@/components/curve/payment-calendar/payment-calendar";
 import { localToday } from "@/components/curve/payment-calendar/dates";
-import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, paintBars, syncReminders, type Allowed } from "@/lib/device";
+import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, onWidget, paintBars, syncReminders, syncWidget, type Allowed } from "@/lib/device";
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
 import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
@@ -36,6 +36,7 @@ export function App() {
   }, []);
   useEffect(() => { if (data && data !== loaded.current) save(Preferences, data).catch(() => setProblem("No se ha podido guardar el último cambio.")); }, [data]);
   useEffect(() => { if (subs && time && allowed === "yes") syncReminders(subs, time).catch(() => setProblem("No se han podido programar los avisos.")); }, [subs, time, allowed, today]);
+  useEffect(() => { if (subs) syncWidget(subs); }, [subs, today]);
   useEffect(() => {
     const fresh = () => { setToday(localToday()); void readAllowed().then(setAllowed); };
     const off = onResume(fresh), t = setInterval(() => setToday(localToday()), 60_000);
@@ -63,12 +64,17 @@ export function App() {
   }), [open, tab, close]);
 
   // solo con los datos ya leídos; hasta entonces el aviso espera
-  useEffect(() => (ready ? onReminder(({ sub, day, paid }) => {
-    if (!latest.current?.subs.some((s) => s.id === sub)) return;
-    if (paid) setData((d) => d && { ...d, subs: d.subs.map((s) => (s.id === sub ? settleCharge(s, day, localToday()) : s)) });
-    setClosing(false);
-    setOpen({ kind: "detail", id: sub, day });
-  }) : undefined), [ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const go = ({ sub, day, paid }: { sub: string; day: string; paid?: boolean }) => {
+      if (!latest.current?.subs.some((s) => s.id === sub)) return;
+      if (paid) setData((d) => d && { ...d, subs: d.subs.map((s) => (s.id === sub ? settleCharge(s, day, localToday()) : s)) });
+      setClosing(false);
+      setOpen({ kind: "detail", id: sub, day });
+    };
+    const offs = [onReminder(go), onWidget(go)];
+    return () => offs.forEach((off) => off());
+  }, [ready]);
 
   const charges = useCallback((month: string) => monthCharges(subs ?? [], month, today), [subs, today]);
   const current = useMemo(() => (open && "id" in open ? subs?.find((s) => s.id === open.id) : undefined), [open, subs]);
