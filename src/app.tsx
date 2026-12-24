@@ -5,9 +5,11 @@ import { PaymentCalendar } from "@/components/curve/payment-calendar/payment-cal
 import { localToday } from "@/components/curve/payment-calendar/dates";
 import { allowed as readAllowed, askAllowed, onBack, onReminder, onResume, onWidget, paintBars, syncReminders, syncWidget, type Allowed } from "@/lib/device";
 import { useLock } from "@/lib/use-lock";
+import { refreshRates } from "@/lib/rates";
+import { useRates } from "@/lib/use-rates";
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
-import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
+import { createSub, editSub, markCharge, monthCharges, renewSub, setState, settleCharge, stateOf, termOf, unmarkCharge, type Draft, type Sub } from "@/lib/subs";
 import { monthlyOf } from "@/lib/budget";
 import { Budget } from "@/screens/budget";
 import { Detail } from "@/screens/detail";
@@ -62,6 +64,8 @@ export function App() {
     await save(Preferences, { ...old, subs: next });
     setData((d) => d && { ...d, subs: next });
   });
+  const exchange = useRates(!!subs?.some((s) => termOf(s).fx && stateOf(s) === "active")), { rates } = exchange;
+  useEffect(() => { if (rates && cloud.settled) setData((d) => { if (!d) return d; const next = refreshRates(d.subs, rates, today); return next === d.subs ? d : { ...d, subs: next }; }); }, [rates, cloud.settled, subs, today]);
   const close = useCallback(() => setClosing(true), []);
   const show = (o: Open) => { setClosing(false); setOpen(o); };
   useEffect(() => onBack(() => {
@@ -116,9 +120,9 @@ export function App() {
           {open.kind === "budget" && data && <Budget budget={data.budget} spent={monthlyOf(data.subs, today)} onSave={(budget) => { setData((d) => d && { ...d, budget }); close(); }} />}
           {open.kind === "stats" && subs && <Stats subs={subs} today={today} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
           {open.kind === "pick" && <Picker onPick={(start) => show({ kind: "new", start })} />}
-          {open.kind === "new" && <Form start={open.start} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={add} />}
-          {open.kind === "edit" && current && <Form sub={current} start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
-          {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
+          {open.kind === "new" && <Form start={open.start} today={today} subs={subs ?? []} budget={data?.budget ?? null} exchange={exchange} onSave={add} />}
+          {open.kind === "edit" && current && <Form sub={current} start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} exchange={exchange} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
+          {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} subs={subs ?? []} budget={data?.budget ?? null} exchange={exchange} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
           {open.kind === "detail" && current && <Detail sub={current} day={open.day} today={today} onEdit={() => show({ kind: "edit", id: current.id })} onRenew={() => show({ kind: "renew", id: current.id })} onState={(st) => update(current.id, (s) => setState(s, st, today))}
             onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onUnmark={(d) => update(current.id, (s) => unmarkCharge(s, d))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
         </Sheet>

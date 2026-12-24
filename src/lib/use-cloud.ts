@@ -21,11 +21,13 @@ export interface Cloud {
   link: Link | null; busy: boolean; problem: Reason | null;
   /** La copia de Drive, cuando no coincide con lo de aquí y hay que elegir. */
   clash: Copy | null;
+  /** Ya se ha comparado con Drive, o no hay cuenta: se puede cambiar algo sin que choque con otro móvil. */
+  settled: boolean;
   connect(): void; sync(): void; keep(which: "drive" | "phone"): void; disconnect(): void;
 }
 
 export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Promise<void>): Cloud {
-  const [link, setLink] = useState<Link | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<Reason | null>(null), [clash, setClash] = useState<Copy | null>(null);
+  const [link, setLink] = useState<Link | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<Reason | null>(null), [clash, setClash] = useState<Copy | null>(null), [known, setKnown] = useState(false), [done, setDone] = useState(false);
   const now = useRef({ subs, link, replace }), running = useRef(false), again = useRef(false);
   now.current.subs = subs; now.current.replace = replace;
 
@@ -38,12 +40,12 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Prom
   const run = useCallback(async (job: () => Promise<void>) => {
     if (running.current) { again.current = true; return; }
     running.current = true;
-    setBusy(true);
+    setBusy(true); setDone(false);
     try { await job(); setProblem(null); }
     catch (e) { setProblem(e instanceof CloudError ? e.reason : "other"); again.current = false; }
     running.current = false;
     setBusy(false);
-    if (again.current) { again.current = false; void run(check); }
+    if (again.current) { again.current = false; void run(check); } else setDone(true);
   }, []);
 
   // primero los datos: si la app se cierra a medias, nunca parecerá que lo viejo de aquí es un cambio nuevo
@@ -63,7 +65,7 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Prom
   const check = async () => { if (now.current.link) await settle(now.current.link); };
 
   useEffect(() => {
-    void Preferences.get({ key: KEY }).then(({ value }) => { const l = readLink(value); now.current.link = l; setLink(l); });
+    void Preferences.get({ key: KEY }).then(({ value }) => { const l = readLink(value); now.current.link = l; setLink(l); setKnown(true); });
     const go = () => { if (now.current.link) void run(check); }, off = onResume(go);
     addEventListener("online", go);
     return () => { off(); removeEventListener("online", go); };
@@ -78,7 +80,7 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Prom
   }, [subs, link, run]);
 
   return {
-    link, busy, problem, clash,
+    link, busy, problem, clash, settled: known && (!link || (done && !clash)),
     connect: () => void run(async () => {
       const t = await token(true)();
       const old = now.current.link, email = await drive(async (expired) => { if (expired) throw new CloudError("signin"); return t; }).email();
