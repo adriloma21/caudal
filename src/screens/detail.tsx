@@ -7,7 +7,7 @@ import { Tile } from "@/ui/tile";
 export const longDay = (day: string, today: string) => show(day, "es-ES", { day: "numeric", month: "long", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) });
 const STATUS = { paid: "Pagado", due: "Pendiente", failed: "Falló", ends: "Caduca" };
 
-export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onDelete }: { sub: Sub; day?: string; today: string; onEdit: () => void; onRenew: () => void; onState: (s: State) => void; onMark: (day: string, mark: "paid" | "failed") => void; onDelete: () => void }) {
+export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUnmark, onDelete }: { sub: Sub; day?: string; today: string; onEdit: () => void; onRenew: () => void; onState: (s: State) => void; onMark: (day: string, mark: "paid" | "failed") => void; onUnmark: (day: string) => void; onDelete: () => void }) {
   const [sure, setSure] = useState(false);
   const term = termOf(sub), state = stateOf(sub), next = nextCharge(sub, today), end = expiryOf(sub), trial = inTrial(sub, today);
   const past = chargesIn(sub, sub.terms[0]!.from, today, today).reverse();
@@ -17,6 +17,7 @@ export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onDe
       <span className="grow"><b>{longDay(c.day, today)}</b><small data-status={c.status}>{STATUS[c.status]} · {money(c.cents)}</small></span>
       {c.day <= today && c.status !== "failed" && <button type="button" className="small" onClick={() => onMark(c.day, "failed")}>Marcar fallido</button>}
       {c.day <= today && c.status !== "paid" && <button type="button" className="small" onClick={() => onMark(c.day, "paid")}>Marcar pagado</button>}
+      {c.day > today && c.status === "paid" && <button type="button" className="small" onClick={() => onUnmark(c.day)}>Deshacer</button>}
     </li>
   );
   return (
