@@ -13,11 +13,11 @@ android {
     compileSdk = 37
     defaultConfig {
         // otro identificador: se instala junto a la app de verdad y no ve sus datos
-        applicationId = "com.suscripciones.calendario.prueba"
+        applicationId = "com.suscripciones.calendario" + (providers.gradleProperty("sufijo").orNull ?: ".prueba")
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "2.0-prueba1"
+        versionCode = (providers.gradleProperty("numero").orNull ?: "2").toInt()
+        versionName = "2.0-prueba2"
     }
     signingConfigs {
         create("release") {
@@ -45,6 +45,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
 }
