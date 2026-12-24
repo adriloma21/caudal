@@ -196,3 +196,10 @@ textarea::placeholder { color: var(--text-secondary); opacity: 1; }
 [data-shut] :is(main, .dock, .sheet, .sheet *) { visibility: hidden !important; }
 section > .chips + p { margin-top: var(--space-3); }
 section > .chips ~ .error + p { margin-top: var(--space-2); }
+
+/* moneda */
+.coin { position: relative; display: inline-flex; align-items: center; padding-inline-start: .15em; }
+.coin svg { width: 20px; height: 20px; margin-inline-start: 2px; color: var(--text-secondary); }
+.coin select { position: absolute; inset: -8px -12px; opacity: 0; font-size: 1rem; }
+.coin select option { background: var(--surface); color: var(--foreground); }
+.coin:focus-within { outline: 2px solid var(--border-strong); outline-offset: 4px; border-radius: 6px; }
