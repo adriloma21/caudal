@@ -15,8 +15,8 @@ export function Detail({ sub, day, today, onEdit, onState, onMark, onDelete }: {
   const row = (c: Charge) => (
     <li key={c.key}>
       <span className="grow"><b>{longDay(c.day, today)}</b><small data-status={c.status}>{STATUS[c.status]} · {money(c.cents)}</small></span>
-      {c.day <= today && c.status !== "failed" && <button type="button" className="small" onClick={() => onMark(c.day, "failed")}>Falló</button>}
-      {c.day <= today && c.status !== "paid" && <button type="button" className="small" onClick={() => onMark(c.day, "paid")}>Pagado</button>}
+      {c.day <= today && c.status !== "failed" && <button type="button" className="small" onClick={() => onMark(c.day, "failed")}>Marcar fallido</button>}
+      {c.day <= today && c.status !== "paid" && <button type="button" className="small" onClick={() => onMark(c.day, "paid")}>Marcar pagado</button>}
     </li>
   );
   return (
