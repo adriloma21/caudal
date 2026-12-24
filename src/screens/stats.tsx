@@ -32,7 +32,7 @@ export function Stats({ subs, today, onOpen }: { subs: Sub[]; today: string; onO
             </button>
           ))}
         </div>}
-        {most > 0 && month !== null && <button type="button" className="unlink" onClick={() => setMonth(null)}>Ver todo el año</button>}
+        {most > 0 && <button type="button" className="unlink" style={{ visibility: month === null ? "hidden" : undefined }} onClick={() => setMonth(null)}>Ver todo el año</button>}
       </section>
       {spent.total === 0 ? <p className="empty">{month === null ? "Este año no hay nada pagado." : "Ese mes no pagaste nada."}</p> : <>
         <section className="split"><h3>Por categoría</h3>
