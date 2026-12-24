@@ -18,11 +18,12 @@ import { List } from "@/screens/list";
 import { Lock } from "@/screens/lock";
 import { Settings } from "@/screens/settings";
 import { Stats } from "@/screens/stats";
+import { Notes } from "@/screens/notes";
 import { Versions } from "@/screens/versions";
 import { Sheet } from "@/ui/sheet";
 
 type Tab = "calendar" | "list" | "settings";
-type Open = { kind: "pick" } | { kind: "stats" } | { kind: "budget" } | { kind: "versions" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "renew"; id: string } | { kind: "detail"; id: string; day?: string };
+type Open = { kind: "pick" } | { kind: "stats" } | { kind: "budget" } | { kind: "versions" } | { kind: "notes" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "renew"; id: string } | { kind: "detail"; id: string; day?: string };
 const TABS = [["calendar", "Calendario", CalendarDays], ["list", "Suscripciones", ListIcon], ["settings", "Ajustes", SlidersHorizontal]] as const;
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
@@ -99,7 +100,7 @@ export function App() {
   const ask = () => void askAllowed().then(setAllowed);
   const add = (draft: Draft) => { change((all) => [...all, createSub(crypto.randomUUID(), draft)]); close(); if (draft.remind !== null && allowed === "ask") ask(); };
 
-  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "stats" ? "Estadísticas" : open.kind === "budget" ? "Tope al mes" : open.kind === "versions" ? "Versiones anteriores" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : open.kind === "renew" ? "Renovar" : current?.name ?? "";
+  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "stats" ? "Estadísticas" : open.kind === "budget" ? "Tope al mes" : open.kind === "versions" ? "Versiones anteriores" : open.kind === "notes" ? "Notas de versión" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : open.kind === "renew" ? "Renovar" : current?.name ?? "";
   return (
     <>
       <main key={tab} data-tab={tab}>
@@ -110,7 +111,7 @@ export function App() {
           {data.subs.length === 0 && <button type="button" className="main first" onClick={() => show({ kind: "pick" })}>Añade tu primera suscripción</button>}
         </>}
         {data && tab === "list" && <List subs={data.subs} today={today} budget={data.budget} onBudget={() => show({ kind: "budget" })} onStats={() => show({ kind: "stats" })} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
-        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} lock={data.lock} onLock={(on) => { if (on) lock.open(); setData((d) => d && { ...d, lock: on }); }} cloud={cloud} subs={data.subs} onVersions={() => show({ kind: "versions" })} />}
+        {data && tab === "settings" && <Settings theme={theme} onTheme={(t: Theme) => setData({ ...data, theme: t })} time={data.time} onTime={(t) => setData({ ...data, time: t })} allowed={allowed} onAsk={ask} lock={data.lock} onLock={(on) => { if (on) lock.open(); setData((d) => d && { ...d, lock: on }); }} cloud={cloud} subs={data.subs} onVersions={() => show({ kind: "versions" })} onNotes={() => show({ kind: "notes" })} />}
       </main>
       <div className="dock">
         <nav aria-label="Secciones">{TABS.map(([k, label, Icon]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); scrollTo(0, 0); }}><Icon aria-hidden="true" /><span>{label}</span></button>)}</nav>
@@ -120,6 +121,7 @@ export function App() {
         <Sheet title={title} closing={closing} onClose={close} onGone={() => { setOpen(null); setClosing(false); }}>
           {open.kind === "budget" && data && <Budget budget={data.budget} spent={monthlyOf(data.subs, today)} onSave={(budget) => { setData((d) => d && { ...d, budget }); close(); }} />}
           {open.kind === "versions" && subs && <Versions cloud={cloud} subs={subs} onDone={close} />}
+          {open.kind === "notes" && <Notes />}
           {open.kind === "stats" && subs && <Stats subs={subs} today={today} onOpen={(s) => show({ kind: "detail", id: s.id })} />}
           {open.kind === "pick" && <Picker onPick={(start) => show({ kind: "new", start })} />}
           {open.kind === "new" && <Form start={open.start} today={today} subs={subs ?? []} budget={data?.budget ?? null} exchange={exchange} onSave={add} />}

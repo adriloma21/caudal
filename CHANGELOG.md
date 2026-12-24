@@ -1,0 +1,163 @@
+# Notas de versión
+
+<!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
+
+## 1.16: Notas de versión
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Apartado «Notas de versión» en Ajustes, con lo añadido, mejorado y eliminado en cada versión.
+
+## 1.15: Versiones anteriores de la copia
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Historial de la copia en Google Drive: puedes volver a una versión anterior y ver antes qué cambiará.
+
+### Mejorado
+
+- Si la copia de Drive y la del móvil no coinciden, la que descartes queda guardada en el historial.
+
+## 1.14: Otras monedas
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Precios en dólares, libras y otras 10 monedas, sumados en euros.
+- Cambio oficial del Banco Central Europeo, que se actualiza solo.
+- El precio en su moneda aparece en la lista, la ficha, los avisos y el Excel.
+
+## 1.13: Exportar a Excel
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Exportación de tus suscripciones y cobros a un archivo de Excel, para guardarlo o compartirlo.
+
+## 1.12: Bloqueo de la app
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Bloqueo con huella, cara o PIN al abrir la app y al volver tras más de un minuto.
+
+## 1.11: Notas y web para cancelar
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Cuenta, notas y web de cancelación en cada suscripción.
+- Búsqueda de cómo cancelarla si no has puesto su web.
+
+## 1.10: Tope mensual
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Tope de gasto al mes, con aviso cuando te pasas.
+
+## 1.9: Estadísticas
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Pantalla de estadísticas con lo pagado cada mes y los cambios de precio.
+
+## 1.8: Gastos compartidos
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Suscripciones compartidas: en los totales solo cuenta tu parte.
+
+## 1.7: Widget
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Widget con los próximos cobros para la pantalla de inicio.
+
+## 1.6: Hora de los avisos
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Puedes elegir la hora de los avisos.
+- Botón «Pagado» en el propio aviso, que se puede deshacer.
+
+## 1.5: Pagos únicos y pruebas gratis
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Pagos únicos, para lo que compras por un tiempo y no se renueva.
+- Pruebas gratis, con la fecha en que empiezan a cobrarte.
+
+## 1.4.1: Botones de los cobros
+
+23 de diciembre de 2026
+
+### Mejorado
+
+- Los botones «Marcar fallido» y «Marcar pagado» ya no tapan el texto del cobro.
+
+## 1.4: Periodo personalizado
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Opción «Personalizado» en «Se cobra cada», por ejemplo cada 3 años.
+
+## 1.3: Animaciones más fluidas
+
+23 de diciembre de 2026
+
+### Mejorado
+
+- Pasar de mes en el calendario va mucho más fluido.
+
+### Eliminado
+
+- Desenfoque de los números al cambiar, porque ralentizaba la app.
+
+## 1.2: Copia en Google Drive
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Copia de seguridad en tu Google Drive, para recuperar tus datos en otro móvil.
+
+## 1.1: Synergym
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Synergym en la lista de servicios, con su logo.
+
+## 1.0: Primera versión
+
+23 de diciembre de 2026
+
+### Añadido
+
+- Calendario con los cobros de cada mes.
+- Alta, edición, pausa y baja de suscripciones, con los logos de los servicios más conocidos.
+- Avisos antes de cada cobro.
+- Tema claro y oscuro.
