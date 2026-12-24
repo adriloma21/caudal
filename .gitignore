@@ -10,3 +10,8 @@ android/signing/
 *.p12
 *.jks
 *.keystore
+
+# Compose
+compose/.gradle/
+compose/**/build/
+compose/.kotlin/

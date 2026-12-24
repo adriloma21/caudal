@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prueba Compose</string>
+    <color name="icon_back">#F5DF83</color>
+    <color name="fondo">#F6F4F0</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/fondo</item></style>
+</resources>
