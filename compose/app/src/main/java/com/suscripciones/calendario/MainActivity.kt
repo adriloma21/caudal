@@ -22,5 +22,5 @@ class MainActivity : ComponentActivity() {
         // sin la franja que Android pone detrás de sus botones
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
     }
-    override fun onResume() { super.onResume(); modelo.mirarFecha() }
+    override fun onResume() { super.onResume(); modelo.alVolver() }
 }
