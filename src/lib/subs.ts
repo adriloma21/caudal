@@ -38,7 +38,10 @@ export interface Term {
   from: string; anchor: string; every: Every; cents: number;
   /** "once": un solo pago en `anchor` que dura `every` y caduca. "trial": gratis hasta `anchor`, que es el primer cobro. Sin nada: se renueva. */
   kind?: "once" | "trial";
+  /** Si se comparte: `cents` es tu parte y esto, el precio completo. Sin `people`, el reparto no es a partes iguales. */
+  split?: Split;
 }
+export interface Split { total: number; people?: number }
 export type Kind = "renew" | "once" | "trial";
 /** Tiempo sin cobros. `to` es el primer día en que vuelve a cobrarse. */
 export interface Gap { kind: "paused" | "cancelled"; from: string; to: string | null }
@@ -124,30 +127,33 @@ export function nextDay(sub: Sub, today: string): string {
 export const yearlyCents = (term: Term) => { const { weeks, months } = lengthOf(term.every); return term.cents * (weeks ? 52 / weeks : 12 / months); };
 export const monthlyCents = (term: Term) => yearlyCents(term) / 12;
 
-export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind }
-const termFrom = (from: string, anchor: string, { every, cents, kind }: Pick<Draft, "every" | "cents" | "kind">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }) });
-export const createSub = (id: string, { cents, every, day, kind, ...rest }: Draft): Sub =>
-  ({ id, ...rest, terms: [termFrom(day, day, { every, cents, kind })], gaps: [], marks: {} });
+export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string; kind?: Kind; split?: Split }
+const termFrom = (from: string, anchor: string, { every, cents, kind, split }: Pick<Draft, "every" | "cents" | "kind" | "split">): Term => ({ from, anchor, every, cents, ...(kind && kind !== "renew" && { kind }), ...(split && { split }) });
+/** Tu parte a partes iguales, redondeada al céntimo. */
+export const shareOf = (total: number, people: number) => Math.max(1, Math.round(total / people));
+export const splitText = ({ total, people }: Split) => `tu parte de ${money(total)}${people ? `, entre ${people}` : ""}`;
+export const createSub = (id: string, { cents, every, day, kind, split, ...rest }: Draft): Sub =>
+  ({ id, ...rest, terms: [termFrom(day, day, { every, cents, kind, split })], gaps: [], marks: {} });
 
 /** Los cambios de precio, frecuencia o fecha valen desde hoy: lo ya cobrado no se toca. */
-export function editSub(sub: Sub, { cents, every, day, kind = "renew", ...rest }: Draft, today: string): Sub {
+export function editSub(sub: Sub, { cents, every, day, kind = "renew", split, ...rest }: Draft, today: string): Sub {
   const old = termOf(sub), moved = day !== nextDay(sub, today);
-  const same = old.cents === cents && old.every === every && !moved && kindOf(sub) === kind;
+  const same = old.cents === cents && old.every === every && !moved && kindOf(sub) === kind && old.split?.total === split?.total && old.split?.people === split?.people;
   if (same) return { ...sub, ...rest };
   if (kind === "once") {
     // de un pago único se corrige el propio pago; si antes se renovaba, se conserva lo cobrado antes de ese día
     const from = day < today ? day : today, before = (old.kind === "once" ? sub.terms.slice(0, -1) : sub.terms).filter((t) => t.from < from);
-    return { ...sub, ...rest, terms: [...before, termFrom(before.length ? from : day, day, { every, cents, kind })] };
+    return { ...sub, ...rest, terms: [...before, termFrom(before.length ? from : day, day, { every, cents, kind, split })] };
   }
   const anchor = moved ? day : every === old.every ? old.anchor : day;
   const kept = sub.terms.filter((t) => t.from < today);
   // si todavía no se ha cobrado nada, no hay pasado que conservar
   const from = kept.length ? today : anchor;
-  return { ...sub, ...rest, terms: [...kept, termFrom(from, anchor, { every, cents, kind })] };
+  return { ...sub, ...rest, terms: [...kept, termFrom(from, anchor, { every, cents, kind, split })] };
 }
 /** Otro pago único después del anterior, que se queda en el historial. */
-export const renewSub = (sub: Sub, { cents, every, day, kind, ...rest }: Draft): Sub =>
-  ({ ...sub, ...rest, terms: [...sub.terms.filter((t) => t.from < day), termFrom(day, day, { every, cents, kind })] });
+export const renewSub = (sub: Sub, { cents, every, day, kind, split, ...rest }: Draft): Sub =>
+  ({ ...sub, ...rest, terms: [...sub.terms.filter((t) => t.from < day), termFrom(day, day, { every, cents, kind, split })] });
 
 export function setState(sub: Sub, state: State, today: string): Sub {
   const gaps = sub.gaps.map((g) => (g.to === null ? { ...g, to: today } : g)).filter((g) => g.to === null || g.from < g.to);

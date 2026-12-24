@@ -1,5 +1,5 @@
 import { addDays } from "../components/curve/payment-calendar/dates";
-import { chargesIn, expiryOf, inTrial, money, nextCharge, rateText, spanText, stateOf, termOf, type Charge, type Sub } from "./subs";
+import { chargesIn, expiryOf, inTrial, money, nextCharge, rateText, spanText, splitText, stateOf, termOf, type Charge, type Sub } from "./subs";
 
 /** `pay`: avisa de un cobro normal, que se puede dar por pagado desde el propio aviso. */
 export interface Reminder { id: number; at: Date; title: string; body: string; sub: string; day: string; pay: boolean }
@@ -28,7 +28,7 @@ function notes(sub: Sub, today: string): Note[] {
   const term = termOf(sub), end = expiryOf(sub), soon = when(sub.remind!), trial = inTrial(sub, today);
   const list = upcoming(sub, today).map((c) => trial && c.day === term.anchor
     ? { day: c.day, title: `${soon} acaba la prueba de ${sub.name}`, body: `Si no la cancelas, pagarás ${money(c.cents)} ${rateText(term.every)}.` }
-    : { day: c.day, title: `${soon} se cobra ${sub.name}`, body: money(c.cents), pay: true });
+    : { day: c.day, title: `${soon} se cobra ${sub.name}`, body: term.split && c.cents === term.cents ? `${money(c.cents)}, ${splitText(term.split)}` : money(c.cents), pay: true });
   if (end && end >= today && stateOf(sub) === "active") list.push({ day: end, title: `${soon} caduca ${sub.name}`, body: `Pagaste ${money(term.cents)} ${spanText(term.every)}.` });
   return list;
 }

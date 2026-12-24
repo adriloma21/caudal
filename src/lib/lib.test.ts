@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, settleCharge, unmarkCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
+import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, settleCharge, shareOf, splitText, unmarkCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
@@ -112,6 +112,30 @@ describe("prueba gratis", () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
     await save(b, { subs: [p], theme: "auto", time: "10:00" }); expect((await load(b)).subs).toEqual([p]);
     v = v!.replace('"trial"', '"raro"'); expect((await load(b)).damaged).toBe(true);
+  });
+});
+
+describe("compartida", () => {
+  const half = { cents: 650, split: { total: 1299, people: 2 } }, s = createSub("a", draft({ name: "Netflix", day: "2026-12-28", ...half }));
+  it("reparte al céntimo", () => expect([shareOf(1299, 2), shareOf(1000, 3), shareOf(1, 6)]).toEqual([650, 333, 1]));
+  it("solo cuenta tu parte", () => {
+    expect(monthCharges([s], "2026-12", T).map((c) => c.cents)).toEqual([650]); expect(monthlyCents(termOf(s))).toBe(650); expect(widgetItems([s], T)[0]!.cents).toBe(650);
+  });
+  it("el aviso dice tu parte y el total", () => expect(planReminders([s], T, new Date(2026, 11, 23, 12))[0]!.body).toMatch(/^6,50\s€, tu parte de 12,99\s€, entre 2$/));
+  it("a partes desiguales no dice entre cuántos", () => expect(splitText({ total: 1299 })).toMatch(/^tu parte de 12,99\s€$/));
+  it("empezar o dejar de compartir no toca lo ya cobrado", () => {
+    const a = createSub("a", draft({ cents: 1299 })), b = editSub(a, draft({ ...half, day: nextDay(a, T) }), T), c = editSub(b, draft({ cents: 1299, day: nextDay(b, "2027-02-10") }), "2027-02-10");
+    expect(chargesIn(c, "2026-12-01", "2027-03-31", T).map((x) => x.cents)).toEqual([1299, 650, 650, 1299]); expect(termOf(c).split).toBeUndefined();
+  });
+  it("ser uno más con la misma parte también se guarda", () => expect(termOf(editSub(s, draft({ name: "Netflix", day: "2026-12-28", cents: 650, split: { total: 1950, people: 3 } }), T)).split).toEqual({ total: 1950, people: 3 }));
+  it("se conserva en pagos únicos y renovaciones", () => {
+    const o = createSub("a", draft({ day: "2026-01-10", every: "year", kind: "once", ...half })), r = renewSub(o, draft({ day: "2027-01-10", every: "year", kind: "once", ...half }));
+    expect(r.terms.map((t) => t.split?.people)).toEqual([2, 2]);
+  });
+  it("se guarda y se lee; un reparto imposible no", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
+    await save(b, { subs: [s], theme: "auto", time: "10:00" }); expect((await load(b)).subs).toEqual([s]);
+    v = v!.replace('"people":2', '"people":0'); expect((await load(b)).damaged).toBe(true);
   });
 });
 

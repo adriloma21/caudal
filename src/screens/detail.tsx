@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CirclePause, CirclePlay, CircleX, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { addDays, show } from "@/components/curve/payment-calendar/dates";
-import { chargesIn, expiryOf, inTrial, money, nextCharge, perText, spanText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
+import { chargesIn, expiryOf, inTrial, money, nextCharge, perText, spanText, splitText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 
 export const longDay = (day: string, today: string) => show(day, "es-ES", { day: "numeric", month: "long", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) });
@@ -25,6 +25,7 @@ export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUn
       <div className="hero">
         <span className="tile huge"><Tile look={sub.look} name={sub.name} /></span>
         <p className="price">{money(term.cents)} <span>{end ? spanText(term.every) : `/ ${perText(term.every)}`}</span></p>
+        {term.split && <p className="soft">{splitText(term.split).replace(/^t/, "T")}</p>}
         <p className="soft">{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : trial ? `Prueba gratis hasta el ${longDay(term.anchor, today)}` : end && !next ? end < today ? `Caducó el ${longDay(end, today)}` : end === today ? "Caduca hoy" : `Caduca el ${longDay(end, today)}` : next ? next.day === today ? "Se cobra hoy" : next.day === addDays(today, 1) ? "Se cobra mañana" : `Próximo cobro: ${longDay(next.day, today)}` : ""}</p>
       </div>
       {chosen && <section><h3>Este cobro</h3><ul className="history">{row(chosen)}</ul></section>}
