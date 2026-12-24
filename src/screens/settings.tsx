@@ -8,7 +8,7 @@ export function Settings({ theme, onTheme, allowed, onAsk }: { theme: Theme; onT
       <h1>Ajustes</h1>
       <section><h2>Aspecto</h2><div className="chips">{THEMES.map(([k, t]) => <label key={k} className="chip"><input type="radio" name="theme" checked={theme === k} onChange={() => onTheme(k)} />{t}</label>)}</div></section>
       <section><h2>Avisos</h2>
-        {allowed === "yes" ? <p>Activados. Llegan sobre las 10:00, con la antelación que elijas en cada suscripción.</p>
+        {allowed === "yes" ? <p>Activados. Llegan entre las 10:00 y las 11:00, con la antelación que elijas en cada suscripción.</p>
           : allowed === "no" ? <p>Android los tiene bloqueados. Actívalos en Ajustes del móvil, Aplicaciones, Suscripciones, Notificaciones.</p>
           : <><p>Recibe un aviso antes de cada cobro.</p><button type="button" className="small" onClick={onAsk}>Activar avisos</button></>}
       </section>
