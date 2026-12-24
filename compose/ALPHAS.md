@@ -2,6 +2,17 @@
 
 Las versiones de prueba de la app pasada a Jetpack Compose. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos.
 
+## 2.0-alpha.7: Bloqueo y Excel
+
+### Añadido
+
+- Bloqueo con la huella, la cara o el PIN del móvil, al abrir la app y al volver tras más de un minuto.
+- Exportar a Excel las suscripciones y todos los pagos, para guardar el archivo o compartirlo.
+
+### Mejorado
+
+- El archivo de Excel ocupa menos: va comprimido, con el mismo contenido.
+
 ## 2.0-alpha.6: Avisos y widget
 
 ### Añadido
