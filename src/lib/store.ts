@@ -1,0 +1,29 @@
+import { CATEGORIES, EVERY, type Sub } from "./subs";
+
+export type Theme = "auto" | "light" | "dark";
+export interface Data { subs: Sub[]; theme: Theme }
+/** Lo mínimo que hace falta de Preferences, para poder probarlo. */
+export interface Box { get(o: { key: string }): Promise<{ value: string | null }>; set(o: { key: string; value: string }): Promise<void> }
+const KEY = "data";
+const empty = (): Data => ({ subs: [], theme: "auto" });
+
+const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+export function isSub(v: any): v is Sub {
+  return !!v && typeof v.id === "string" && typeof v.name === "string" && v.category in CATEGORIES && typeof v.look?.color === "string"
+    && (v.remind === null || Number.isInteger(v.remind))
+    && Array.isArray(v.terms) && v.terms.length > 0 && v.terms.every((t: any) => isDay(t?.from) && isDay(t?.anchor) && t.every in EVERY && Number.isInteger(t.cents))
+    && Array.isArray(v.gaps) && v.gaps.every((g: any) => isDay(g?.from) && (g.to === null || isDay(g.to))) && !!v.marks && typeof v.marks === "object";
+}
+
+/** Si algo guardado no se entiende, lo deja aparte antes de seguir, para no perderlo al guardar. */
+export async function load(box: Box): Promise<Data & { damaged: boolean }> {
+  const { value } = await box.get({ key: KEY });
+  if (!value) return { ...empty(), damaged: false };
+  let raw: any = null;
+  try { raw = JSON.parse(value); } catch { /* se trata abajo */ }
+  const list: unknown[] = Array.isArray(raw?.subs) ? raw.subs : [], subs = list.filter(isSub);
+  const damaged = !Array.isArray(raw?.subs) || subs.length !== list.length;
+  if (damaged) await box.set({ key: `${KEY}-damaged-${Date.now()}`, value });
+  return { subs, theme: ["light", "dark"].includes(raw?.theme) ? raw.theme : "auto", damaged };
+}
+export const save = (box: Box, { subs, theme }: Data) => box.set({ key: KEY, value: JSON.stringify({ subs, theme }) });

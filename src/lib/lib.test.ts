@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { chargesIn, createSub, editSub, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
+import { planReminders } from "./reminders";
+import { load, save, type Box } from "./store";
+
+const T = "2026-12-23";
+const draft = (o: Partial<Draft> = {}): Draft => ({ name: "Gimnasio", category: "sport", look: { color: "#111111" }, remind: 1, cents: 3000, every: "month", day: "2026-10-05", ...o });
+const days = (s: ReturnType<typeof createSub>, a: string, b: string) => chargesIn(s, a, b, T).map((c) => c.day);
+
+describe("fechas de cobro", () => {
+  it("el día 31 pasa al último día y luego vuelve al 31", () =>
+    expect(days(createSub("a", draft({ day: "2027-01-31" })), "2027-01-01", "2027-05-31")).toEqual(["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31"]));
+  it("29 de febrero anual", () =>
+    expect(days(createSub("a", draft({ day: "2028-02-29", every: "year" })), "2028-01-01", "2032-12-31")).toEqual(["2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29"]));
+  it("semanal, trimestral y semestral", () => {
+    expect(days(createSub("a", draft({ day: "2026-11-30", every: "week" })), "2026-12-01", "2026-12-31")).toEqual(["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+    expect(days(createSub("a", draft({ every: "quarter" })), "2026-01-01", "2027-05-01")).toEqual(["2026-10-05", "2027-01-05", "2027-04-05"]);
+    expect(days(createSub("a", draft({ every: "half" })), "2026-01-01", "2027-05-01")).toEqual(["2026-10-05", "2027-04-05"]);
+  });
+  it("nada antes del primer cobro", () => expect(days(createSub("a", draft()), "2026-01-01", "2026-10-04")).toEqual([]));
+  it("ayer pagado, hoy pendiente", () => {
+    expect(chargesIn(createSub("a", draft({ day: "2026-12-22" })), "2026-12-01", "2026-12-31", T)[0]!.status).toBe("paid");
+    expect(chargesIn(createSub("a", draft({ day: T })), "2026-12-01", "2026-12-31", T)[0]!.status).toBe("due");
+  });
+  it("el mes sale ordenado", () =>
+    expect(monthCharges([createSub("a", draft({ day: "2026-12-20" })), createSub("b", draft({ day: "2026-12-03" }))], "2026-12", T).map((c) => c.sub.id)).toEqual(["b", "a"]));
+  it("próximo cobro anual o lejano", () => {
+    expect(nextCharge(createSub("a", draft({ day: "2026-12-22", every: "year" })), T)!.day).toBe("2027-12-22");
+    expect(nextCharge(createSub("a", draft({ day: "2029-01-01" })), T)!.day).toBe("2029-01-01");
+  });
+});
+
+describe("cambios", () => {
+  const sub = createSub("a", draft());
+  it("subir el precio no reescribe el pasado", () => {
+    const s = editSub(sub, draft({ cents: 3500, day: nextDay(sub, T) }), T);
+    expect(chargesIn(s, "2026-11-01", "2027-01-31", T).map((c) => [c.day, c.cents])).toEqual([["2026-11-05", 3000], ["2026-12-05", 3000], ["2027-01-05", 3500]]);
+  });
+  it("cambiar solo el precio conserva el día 31", () => {
+    const a = createSub("a", draft({ day: "2027-01-31" })), s = editSub(a, draft({ cents: 1, day: nextDay(a, "2027-02-10") }), "2027-02-10");
+    expect(days(s, "2027-01-01", "2027-03-31")).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
+  });
+  it("dos ediciones el mismo día dejan una sola", () => {
+    const one = editSub(sub, draft({ cents: 1, day: nextDay(sub, T) }), T);
+    expect(editSub(one, draft({ cents: 2, day: nextDay(one, T) }), T).terms).toHaveLength(2);
+  });
+  it("corregir algo aún no cobrado lo sustituye", () => {
+    const a = createSub("a", draft({ day: "2027-01-10" })), s = editSub(a, draft({ day: "2026-12-28" }), T);
+    expect(days(s, "2026-01-01", "2027-01-31")).toEqual(["2026-12-28", "2027-01-28"]);
+  });
+  it("cambiar solo el nombre no toca los cobros", () => expect(editSub(sub, draft({ name: "Gym", day: nextDay(sub, T) }), T).terms).toEqual(sub.terms));
+  it("pausar y reanudar salta los cobros de en medio", () => {
+    const p = setState(sub, "paused", "2026-11-01"), r = setState(p, "active", "2026-12-20");
+    expect(stateOf(p)).toBe("paused"); expect(nextCharge(p, T)).toBeNull(); expect(stateOf(r)).toBe("active");
+    expect(days(r, "2026-10-01", "2027-01-31")).toEqual(["2026-10-05", "2027-01-05"]);
+  });
+  it("cancelar conserva el historial", () => expect(days(setState(sub, "cancelled", T), "2026-10-01", "2027-03-01")).toEqual(["2026-10-05", "2026-11-05", "2026-12-05"]));
+  it("de pausada a cancelada", () => expect(stateOf(setState(setState(sub, "paused", T), "cancelled", T))).toBe("cancelled"));
+  it("un cobro fallido se puede arreglar", () => {
+    const f = markCharge(sub, "2026-12-05", "failed");
+    expect(chargesIn(f, "2026-12-01", "2026-12-31", T)[0]!.status).toBe("failed");
+    expect(chargesIn(markCharge(f, "2026-12-05", "paid"), "2026-12-01", "2026-12-31", T)[0]!.status).toBe("paid");
+  });
+});
+
+describe("importes", () => {
+  it.each([["12,99", 1299], ["12.99", 1299], ["1.234,50", 123450], ["1.234", 123400], ["9,9 €", 990], ["30", 3000], ["0", null], ["", null], ["-5", null], ["abc", null], ["1,2,3", null]])("%s", (t, c) => expect(parseAmount(t)).toBe(c));
+  it("al mes", () => {
+    expect(monthlyCents(termOf(createSub("a", draft({ every: "quarter", cents: 9000 }))))).toBe(3000);
+    expect(monthlyCents(termOf(createSub("a", draft({ every: "week", cents: 1200 }))))).toBe(5200);
+  });
+});
+
+describe("avisos", () => {
+  const now = new Date(2026, 11, 23, 12);
+  it("a las 10:00 del día anterior", () => {
+    const [r] = planReminders([createSub("a", draft({ day: "2026-12-28" }))], T, now);
+    expect(r!.at).toEqual(new Date(2026, 11, 27, 10)); expect(r!.title).toBe("Mañana se cobra Gimnasio"); expect(r!.body).toMatch(/30,00\s€/);
+  });
+  it("no avisa del pasado, ni pausadas, ni sin aviso", () => {
+    expect(planReminders([createSub("a", draft({ day: "2026-12-24", every: "year" }))], T, now)).toEqual([]);
+    expect(planReminders([setState(createSub("a", draft()), "paused", T), createSub("b", draft({ remind: null }))], T, now)).toEqual([]);
+  });
+  it("como mucho 200, los más cercanos, con id propio", () => {
+    const r = planReminders(Array.from({ length: 10 }, (_, i) => createSub(`${i}`, draft({ every: "week" }))), T, now);
+    expect(r).toHaveLength(200); expect(new Set(r.map((x) => x.id)).size).toBe(200);
+  });
+});
+
+describe("guardado", () => {
+  const box = (start?: string) => { const m = new Map<string, string>(start === undefined ? [] : [["data", start]]); const b: Box = { get: async ({ key }) => ({ value: m.get(key) ?? null }), set: async ({ key, value }) => void m.set(key, value) }; return { m, b }; };
+  it("ida y vuelta", async () => { const { b } = box(), s = createSub("a", draft()); await save(b, { subs: [s], theme: "dark" }); expect(await load(b)).toEqual({ subs: [s], theme: "dark", damaged: false }); });
+  it("vacío", async () => expect(await load(box().b)).toEqual({ subs: [], theme: "auto", damaged: false }));
+  it.each(["{roto", "null", '{"subs":[{"id":1}]}'])("dañado se aparta: %s", async (t) => { const { m, b } = box(t); expect((await load(b)).damaged).toBe(true); expect([...m.keys()].some((k) => k.startsWith("data-damaged"))).toBe(true); });
+});
