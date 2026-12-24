@@ -78,10 +78,10 @@ private fun Capa(cobro: Cobro, hoy: LocalDate, modifier: Modifier, alAbrir: () -
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(20.dp)) {
             Column(Modifier.fillMaxWidth().tocable("Ver ${cobro.sub.nombre}", alTocar = alAbrir)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Logo(cobro.sub, 30.dp, tinta, salida.parte("logo")); Texto(cobro.sub.nombre, salida.parte("nombre"), 22.sp, tinta, peso = 700, familia = Ancha, lineas = 1, alto = 1.15f, juntar = -.02f)
+                    Logo(cobro.sub, 30.dp, tinta, salida.parte("logo")); Texto(cobro.sub.nombre, salida.parte("nombre"), 22.sp, tinta, peso = 700, familia = Ancha, lineas = 1, alto = 1.15f, juntar = -.02f, alMedir = salida.nombre.alMedir)
                 }
                 BasicText(
-                    dinero(cobro.centimos), Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp).then(salida.parte("precio")), estiloDe(68.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+                    dinero(cobro.centimos), Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp).then(salida.parte("precio")), estiloDe(68.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), salida.precio.alMedir,
                     maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(28.sp, 68.sp, 2.sp),
                 )
             }

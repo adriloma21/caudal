@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.5",
+  "day": "2026-12-24",
+  "title": "El nombre ya no da un salto",
+  "improved": [
+   "Al volver de una suscripción, el nombre y el importe llegan con su tamaño exacto. Antes el nombre se veía doble un instante y cambiaba de tamaño de golpe."
+  ]
+ },
+ {
   "version": "2.4",
   "day": "2026-12-24",
   "title": "La ficha, sin parpadeo",

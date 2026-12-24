@@ -2,6 +2,14 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.5: El nombre ya no da un salto
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- Al volver de una suscripción, el nombre y el importe llegan con su tamaño exacto. Antes el nombre se veía doble un instante y cambiaba de tamaño de golpe.
+
 ## 2.4: La ficha, sin parpadeo
 
 24 de diciembre de 2026

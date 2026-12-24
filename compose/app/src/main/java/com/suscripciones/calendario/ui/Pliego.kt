@@ -53,13 +53,20 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 
 /** De dónde sale la ficha y, dentro, dónde estaban el logo, el nombre… que ella también enseña. */
-class Sitio(val hueco: Rect, val partes: Map<String, Rect> = emptyMap())
+class Sitio(val hueco: Rect, val partes: Map<String, Parte> = emptyMap())
+class Parte(val sitio: Rect, val letras: Letras?)
+/** Lo que miden de verdad las letras de un texto: su caja puede ser más ancha, y su altura depende de cuántas líneas tenga. */
+class Letras(val texto: String, val ancho: Float, val base: Float, val entero: Boolean)
+class Medida { var letras: Letras? = null; private set
+    val alMedir: (TextLayoutResult) -> Unit = { r -> letras = Letras(r.layoutInput.text.text, r.getLineRight(0) - r.getLineLeft(0), r.getLineBaseline(0), r.lineCount == 1 && !r.hasVisualOverflow) }
+}
 /** Lo último que se ha tocado: de ahí sale la ficha y ahí vuelve. */
 class Origen {
     private var sitio: Sitio? = null
@@ -75,23 +82,24 @@ fun Modifier.recordarDedo(o: Origen) = pointerInput(o) { awaitEachGesture { o.po
 private fun LayoutCoordinates.sitio() = Rect(positionInRoot(), size.toSize())
 
 /** Un hueco del que puede salir la ficha: `toque` va en lo que se pulsa, `hueco` en lo que crece y `parte` en lo que viaja hasta la ficha. */
-class Salida(val toque: Modifier, val hueco: Modifier, val parte: (String) -> Modifier)
+class Salida(val toque: Modifier, val hueco: Modifier, val parte: (String) -> Modifier, val nombre: Medida, val precio: Medida)
 @Composable
 fun salida(): Salida {
     val o = LocalOrigen.current
     return remember(o) {
-        var donde: LayoutCoordinates? = null; val partes = HashMap<String, LayoutCoordinates>()
-        Salida(Modifier.pointerInput(o) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); donde?.takeIf { it.isAttached }?.let { d -> o.poner(Sitio(d.boundsInRoot(), partes.filterValues { it.isAttached }.mapValues { it.value.sitio() })) } } }, Modifier.onPlaced { donde = it }) { clave -> Modifier.onPlaced { partes[clave] = it } }
+        var donde: LayoutCoordinates? = null; val partes = HashMap<String, LayoutCoordinates>(); val nombre = Medida(); val precio = Medida()
+        fun letras(clave: String) = when (clave) { "nombre" -> nombre.letras; "precio" -> precio.letras; else -> null }
+        Salida(Modifier.pointerInput(o) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); donde?.takeIf { it.isAttached }?.let { d -> o.poner(Sitio(d.boundsInRoot(), partes.filterValues { it.isAttached }.mapValues { Parte(it.value.sitio(), letras(it.key)) })) } } }, Modifier.onPlaced { donde = it }, { clave -> Modifier.onPlaced { partes[clave] = it } }, nombre, precio)
     }
 }
 
 /** La ficha mientras crece: `avance` va de 0, en el hueco, a 1, la pantalla entera. */
-class Vuelo(val avance: () -> Float, val partes: Map<String, Rect>) {
+class Vuelo(val avance: () -> Float, val partes: Map<String, Parte>) {
     internal var logo: LayoutCoordinates? = null
     /** Si del hueco solo viene el logo, lo escrito va con él: así no lo pisa al cruzar la pantalla. */
     internal val juntos = "logo" in partes && "nombre" !in partes
     /** Lo que le falta al logo para llegar a su sitio. */
-    internal fun falta(): Offset { val l = logo?.takeIf { it.isAttached } ?: return Offset.Zero; return ((partes["logo"] ?: return Offset.Zero).topLeft - l.positionInRoot()) * (1 - avance()) }
+    internal fun falta(): Offset { val l = logo?.takeIf { it.isAttached } ?: return Offset.Zero; return ((partes["logo"] ?: return Offset.Zero).sitio.topLeft - l.positionInRoot()) * (1 - avance()) }
 }
 val LocalVuelo = staticCompositionLocalOf { Vuelo({ 1f }, emptyMap()) }
 
@@ -99,21 +107,24 @@ val LocalVuelo = staticCompositionLocalOf { Vuelo({ 1f }, emptyMap()) }
 @Composable
 fun Modifier.asomar(tarde: Boolean = false): Modifier { val v = LocalVuelo.current; val desde = if (tarde) .72f else .4f; val dura = if (tarde) .26f else .45f; return graphicsLayer { alpha = ((v.avance() - desde) / dura).coerceIn(0f, 1f) } }
 
-/** Lo que también estaba en el hueco no se borra: va desde allí hasta su sitio, creciendo. `alto`: lo que mide una línea, si puede tener varias. */
+/** Lo que también estaba en el hueco no se borra: va desde allí hasta su sitio, creciendo. Con `medida`, sus letras empiezan y acaban midiendo lo mismo que las de cada lado: si no, al fundirse se verían dobles. */
 @Composable
-fun Modifier.viajar(clave: String, alto: Float? = null): Modifier {
-    val v = LocalVuelo.current; val desde = v.partes[clave] ?: return if (v.juntos && clave == "nombre") asomar().drawWithContent { translate(v.falta().x) { this@drawWithContent.drawContent() } } else asomar()
-    val aqui = remember { arrayOfNulls<LayoutCoordinates>(1) }
+fun Modifier.viajar(clave: String, medida: Medida? = null): Modifier {
+    val v = LocalVuelo.current; val parte = v.partes[clave] ?: return if (v.juntos && clave == "nombre") asomar().drawWithContent { translate(v.falta().x) { this@drawWithContent.drawContent() } } else asomar()
+    val aqui = remember { arrayOfNulls<LayoutCoordinates>(1) }; val desde = parte.sitio
     return onPlaced { aqui[0] = it; if (clave == "logo") v.logo = it }.drawWithContent {
         val t = v.avance(); val suyo = aqui[0]?.takeIf { t < 1f && it.isAttached }?.sitio() ?: return@drawWithContent drawContent()
-        val escala = lerp(desde.height / (alto ?: suyo.height), 1f, t); val ido = lerp(desde.topLeft, suyo.topLeft, t) - suyo.topLeft
-        withTransform({ translate(ido.x, if (v.juntos) 0f else ido.y); scale(escala, escala, Offset.Zero) }) { this@drawWithContent.drawContent() }
+        val de = parte.letras; val a = medida?.letras
+        val alto = if (de != null && a != null) de.base / a.base else desde.height / suyo.height
+        val ancho = if (de != null && a != null && de.entero && a.entero && de.texto == a.texto) de.ancho / a.ancho else alto
+        val ido = lerp(desde.topLeft, suyo.topLeft, t) - suyo.topLeft
+        withTransform({ translate(ido.x, if (v.juntos) 0f else ido.y); scale(lerp(ancho, 1f, t), lerp(alto, 1f, t), Offset.Zero) }) { this@drawWithContent.drawContent() }
     }
 }
 /** Lo mismo para un botón: su fondo cambia de medida y sus letras no se deforman. */
 @Composable
 fun Modifier.viajarBoton(clave: String, fondo: Color, esquina: Dp): Modifier {
-    val v = LocalVuelo.current; val desde = v.partes[clave] ?: return asomar(tarde = true).background(fondo, RoundedCornerShape(esquina))
+    val v = LocalVuelo.current; val desde = v.partes[clave]?.sitio ?: return asomar(tarde = true).background(fondo, RoundedCornerShape(esquina))
     val aqui = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onPlaced { aqui[0] = it }.drawWithContent {
         val t = v.avance(); val suyo = aqui[0]?.takeIf { it.isAttached }?.sitio() ?: Rect(Offset.Zero, size)
