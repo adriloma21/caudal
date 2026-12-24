@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform, useVelocity } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import styles from "./slot-text.module.css";
 
 /**
@@ -104,10 +104,6 @@ function Reel({ char, order, entering, rising, duration, stagger, spins, reduced
     });
   }
 
-  const blur = useTransform(useVelocity(pos), velocity => {
-    const amount = Math.min(Math.abs(velocity) * .05, 2.4);
-    return amount < .15 ? "none" : `blur(${amount.toFixed(2)}px)`;
-  });
   // Cells are taller than the line, so the neighbours of a landed glyph sit fully outside the window.
   const y = useTransform(pos, value => `translate3d(0, ${(-value * CELL).toFixed(4)}em, 0)`);
 
@@ -137,7 +133,7 @@ function Reel({ char, order, entering, rising, duration, stagger, spins, reduced
   return <motion.span className={styles.slot} style={{ width }} data-exiting={isPresent ? undefined : ""}>
     <span ref={sizer} className={styles.sizer}>{char === " " ? "\u00a0" : char}</span>
     <span className={styles.window}>
-      <motion.span className={styles.strip} style={{ transform: y, filter: blur }}>
+      <motion.span className={styles.strip} style={{ transform: y }}>
         {reel.strip.map((cell, i) => <span key={i} className={styles.cell}>{cell === " " ? "\u00a0" : cell}</span>)}
       </motion.span>
     </span>
