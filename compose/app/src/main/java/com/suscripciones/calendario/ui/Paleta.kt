@@ -18,7 +18,10 @@ class Paleta(
     /** La hoja del mes, que se dobla al pasarla. */
     val canto: Color, val reverso: Color, val relieve: Color, val sombra: Color, val fuerzaSombra: Float, val fuerzaBrillo: Float,
     val sombraHoja: Color = Color(0x80000000),
-)
+) {
+    /** La misma, para lo que se escribe sobre un color vivo. */
+    fun sobre(tinta: Color) = Paleta(oscura, fondo, tinta, tinta.copy(alpha = .72f), superficie, tinta.copy(alpha = .4f), linea, tarjeta, marcador, sobreMarcador, tinta, sobreMal, canto, reverso, relieve, sombra, fuerzaSombra, fuerzaBrillo, sombraHoja)
+}
 
 val CLARA = Paleta(
     false, Color.White, Color(0xFF101214), Color(0xFF5A6168), Color(0xFFEFF1F3), Color(0xFFC9CED3), Color(0xFFE4E7EA), Color.White,

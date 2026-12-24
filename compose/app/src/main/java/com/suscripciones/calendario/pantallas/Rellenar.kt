@@ -16,25 +16,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.AVISOS
@@ -51,6 +48,10 @@ import com.suscripciones.calendario.cobros.Tipo
 import com.suscripciones.calendario.cobros.Unidad
 import com.suscripciones.calendario.cobros.VistaFormulario
 import com.suscripciones.calendario.ui.*
+import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.Logo
+import com.suscripciones.calendario.ui.tintaSobre
+import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
 private val FRECUENCIAS: List<Pair<Habitual?, String>> = Habitual.entries.map { it to it.nombre.replaceFirstChar(Char::uppercase) } + (null to "Personalizado")
@@ -69,19 +70,26 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
     fun Modifier.sitio(que: Fallo) = bringIntoViewRequester(sitios.getValue(que))
     LaunchedEffect(f.intentos) { if (probado && v.borrador == null) sitios.getValue(v.fallos.keys.minOrNull() ?: Fallo.IMPORTE).bringIntoView() }
 
-    Column(Modifier.fillMaxWidth().sitio(Fallo.IMPORTE).padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-        Mosaico(f.aspecto, f.nombre, 68.dp, Modifier.rotate(-3f).dropShadow(ESQUINA_ICONO, Shadow(16.dp, Color.Black.copy(.3f), (-6).dp, DpOffset(0.dp, 8.dp))).border(.5.dp, color.borde, ESQUINA_ICONO))
-        ImporteGrande(f.importe, if (f.comparte == Comparte.NO) "Importe" else "Precio completo", error(Fallo.IMPORTE) != null, { alCambiar(f.copy(importe = it)) }) {
-            val monedas = remember(f.moneda) { listOf(EURO to "Euros (€)") + MONEDAS.map { (k, m) -> k to "${m.first} (${m.second})" } + if (f.moneda == EURO || f.moneda in MONEDAS) emptyList() else listOf(f.moneda to f.moneda) }
-            Desplegable("Moneda", monedas, f.moneda, { alCambiar(f.copy(moneda = it)) }) {
-                Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Signo(v.signo); Icono("desplegar", color.textoSuave) }
+    // la cabecera va cambiando con la marca, el color y el nombre que se eligen
+    Column(Modifier.fillMaxWidth().sitio(Fallo.IMPORTE)) {
+        val fondo = color.vivo(f.aspecto); val tinta = tintaSobre(fondo)
+        CompositionLocalProvider(LocalPaleta provides color.sobre(tinta)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp), Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Logo(f.aspecto, f.nombre, 30.dp, tinta); Texto(f.nombre.ifBlank { "Sin nombre" }, tamano = 20.sp, color = tinta, peso = 700, familia = Ancha, lineas = 1, alto = 1.2f)
+                }
+                ImporteGrande(f.importe, if (f.comparte == Comparte.NO) "Importe" else "Precio completo", error(Fallo.IMPORTE) != null, { alCambiar(f.copy(importe = it)) }) {
+                    val monedas = remember(f.moneda) { listOf(EURO to "Euros (€)") + MONEDAS.map { (k, m) -> k to "${m.first} (${m.second})" } + if (f.moneda == EURO || f.moneda in MONEDAS) emptyList() else listOf(f.moneda to f.moneda) }
+                    Desplegable("Moneda", monedas, f.moneda, { alCambiar(f.copy(moneda = it)) }, color = color) {
+                        Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Signo(v.signo); Icono("desplegar", tinta) }
+                    }
+                }
+                if (f.comparte != Comparte.NO) Texto("Precio completo", color = tinta)
+                v.cambio?.let { Texto(it, color = tinta) }
+                if (v.faltaCambio && !sinCambio) Texto("Buscando el cambio…", color = tinta)
             }
         }
-        if (f.comparte != Comparte.NO) Suave("Precio completo", tamano = 16.sp)
-        v.cambio?.let { Suave(it, tamano = 16.sp, alinear = TextAlign.Center) }
-        if (v.faltaCambio) {
-            if (sinCambio) { Fallo("No se ha podido consultar el cambio. Revisa la conexión."); Boton("Reintentar", alTocar = alReintentar) } else Suave("Buscando el cambio…", tamano = 16.sp)
-        }
+        if (v.faltaCambio && sinCambio) { Fallo("No se ha podido consultar el cambio. Revisa la conexión."); Boton("Reintentar", alTocar = alReintentar) }
         Fallo(error(Fallo.IMPORTE))
     }
 
@@ -135,7 +143,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 COLORES.forEachIndexed { i, c ->
                     val si = f.aspecto.color == c
-                    Box(Modifier.tocable(rol = Role.RadioButton) { alCambiar(f.copy(aspecto = f.aspecto.copy(color = c))) }.semantics { contentDescription = "Color ${i + 1}"; selected = si }.size(46.dp).then(if (si) Modifier.border(2.dp, color.texto, CircleShape) else Modifier), Alignment.Center) { Box(Modifier.size(34.dp).clip(CircleShape).background(colorDe(c))) }
+                    Box(Modifier.tocable(rol = Role.RadioButton) { alCambiar(f.copy(aspecto = f.aspecto.copy(color = c))) }.semantics { contentDescription = "Color ${i + 1}"; selected = si }.size(46.dp).then(if (si) Modifier.border(2.dp, color.texto, CONTROL) else Modifier), Alignment.Center) { Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(colorDe(c))) }
                 }
             }
         }

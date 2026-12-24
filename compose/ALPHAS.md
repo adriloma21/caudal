@@ -2,6 +2,16 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
 
+## 2.1-alpha.4: Todo a color
+
+### Mejorado
+
+- Añadir una suscripción: los servicios son baldosas de su color.
+- El formulario tiene una cabecera que cambia con la marca, el nombre y el color que eliges.
+- Estadísticas: el total en grande y, en cada suscripción, una barra de su color con lo que pesa.
+- El widget enseña el próximo cobro a todo color y, debajo, lo que queda por pagar y los siguientes.
+- La pantalla de bloqueo, los botones y las opciones, con el mismo estilo que el resto.
+
 ## 2.1-alpha.3: La ficha a color
 
 ### Añadido
