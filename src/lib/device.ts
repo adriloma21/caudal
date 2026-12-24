@@ -12,20 +12,34 @@ const read = (s: string): Allowed => (s === "granted" ? "yes" : s === "denied" ?
 export const allowed = async (): Promise<Allowed> => (native ? read((await LocalNotifications.checkPermissions()).display) : "ask");
 export const askAllowed = async (): Promise<Allowed> => (native ? read((await LocalNotifications.requestPermissions()).display) : "ask");
 
-async function reschedule(subs: Sub[]) {
+const PAY = "charge", LATE = 2 * 3_600_000;
+async function reschedule(subs: Sub[], time: string) {
   if ((await allowed()) !== "yes") return;
   const { notifications: old } = await LocalNotifications.getPending();
-  if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
+  const now = new Date(), all = planReminders(subs, localToday(), new Date(now.getTime() - LATE), time), next = all.filter((r) => r.at > now);
+  // Android puede entregarlos con retraso: los que ya tocaban y aún no han salido se dejan estar
+  const late = new Set(all.filter((r) => r.at <= now).map((r) => r.id)), drop = old.filter(({ id }) => !late.has(id));
+  if (drop.length) await LocalNotifications.cancel({ notifications: drop.map(({ id }) => ({ id })) });
+  await LocalNotifications.registerActionTypes({ types: [{ id: PAY, actions: [{ id: "paid", title: "Pagado" }] }] });
   await LocalNotifications.createChannel({ id: "charges", name: "Próximos cobros", importance: 4 });
-  const next = planReminders(subs, localToday(), new Date());
-  if (next.length) await LocalNotifications.schedule({ notifications: next.map(({ id, at, title, body }) => ({ id, title, body, channelId: "charges", isExactNotification: false, schedule: { at, allowWhileIdle: true } })) });
+  if (next.length) await LocalNotifications.schedule({ notifications: next.map(({ id, at, title, body, sub, day, pay }) => ({ id, title, body, extra: { sub, day }, ...(pay && { actionTypeId: PAY }), channelId: "charges", isExactNotification: false, schedule: { at, allowWhileIdle: true } })) });
 }
 // de uno en uno: dos a la vez podrían borrar lo que acaba de programar el otro
 let queue: Promise<unknown> = Promise.resolve();
-export const syncReminders = (subs: Sub[]): Promise<void> => {
-  const run = queue.then(() => reschedule(subs));
+export const syncReminders = (subs: Sub[], time: string): Promise<void> => {
+  const run = queue.then(() => reschedule(subs, time));
   queue = run.catch(() => {});
   return run;
+};
+
+/** Al tocar un aviso o su botón «Pagado». Si la app estaba cerrada, llega en cuanto se escucha. */
+export const onReminder = (fn: (r: { sub: string; day: string; paid: boolean }) => void) => {
+  if (!native) return () => {};
+  const h = LocalNotifications.addListener("localNotificationActionPerformed", ({ actionId, notification }) => {
+    const { sub, day } = notification?.extra ?? {};
+    if (typeof sub === "string" && typeof day === "string") fn({ sub, day, paid: actionId === "paid" });
+  });
+  return () => void h.then((x) => x.remove());
 };
 
 const Backdrop = registerPlugin<{ paint(o: { color: string }): Promise<void> }>("Backdrop");
