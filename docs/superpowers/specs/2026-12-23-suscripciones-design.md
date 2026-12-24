@@ -20,4 +20,4 @@
 
 **Decisiones mías**
 - Importes en céntimos. Cambiar precio, frecuencia o fecha solo afecta desde hoy; lo pasado no se reescribe.
-- Avisos a las 10:00, sin alarmas exactas. Copia automática de Android desactivada, para que los datos no salgan del móvil.
+- Avisos desde las 10:00, sin alarmas exactas: Android puede retrasarlos hasta una hora. Copia automática de Android desactivada, para que los datos no salgan del móvil.
