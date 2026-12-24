@@ -65,15 +65,18 @@ import com.suscripciones.calendario.cobros.desmarcar
 import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.situar
+import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.cobros.vistaDe
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.Detalle
+import com.suscripciones.calendario.pantallas.Notas
 import com.suscripciones.calendario.pantallas.Pagado
 import com.suscripciones.calendario.pantallas.Rellenar
 import com.suscripciones.calendario.pantallas.Topar
+import com.suscripciones.calendario.pantallas.Versiones
 import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.pantallas.Lista
@@ -112,6 +115,10 @@ fun App(m: Modelo, movil: Movil) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(borde, 32.dp, borde, 112.dp), Arrangement.spacedBy(32.dp), Alignment.CenterHorizontally) {
                         Column(Modifier.widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(32.dp)) {
                             if (m.problema.isNotEmpty()) Problema(m.problema)
+                            if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
+                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este móvil. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
+                                else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.pestana = Pestana.AJUSTES }
+                            }
                             when (m.pestana) {
                                 Pestana.CALENDARIO -> {
                                     Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
@@ -138,7 +145,7 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
     Hoja(titulo, que, m.cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
         if (que is Abierta.Detalle && sub != null) Detalle(
             sub, que.dia, m.hoy,
@@ -159,6 +166,8 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
             Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
         } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.abrir(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
+        else if (que == Abierta.Versiones) m.historial?.let { Versiones(it, subs, m.nube.ocupada, m::cerrar) }
+        else if (que == Abierta.Notas) Notas(m.notas, m.version)
     }
 }
 

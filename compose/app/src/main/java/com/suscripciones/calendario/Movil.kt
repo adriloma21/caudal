@@ -12,5 +12,7 @@ interface Movil {
     fun ocultar(si: Boolean)
     fun guardarExcel()
     fun compartirExcel()
+    /** Deja elegir la cuenta de Google; la respuesta llega a `Modelo.alConectar`. */
+    fun pedirGoogle()
     fun irse()
 }

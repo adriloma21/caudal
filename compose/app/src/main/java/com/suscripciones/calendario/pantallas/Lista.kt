@@ -45,7 +45,7 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
     if (l.activas.isNotEmpty()) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { Cifra("Al mes, de media", l.alMes, Modifier.weight(1f)); Cifra("Al año", l.alAno, Modifier.weight(1f)) }
         if (l.tope != null) Limite(l.tope, alTope)
-        else Enlace("Poner un tope al mes", Modifier.acercar(24.dp, 16.dp), alTope)
+        else Enlace("Poner un tope al mes", Modifier.acercar(24.dp, 16.dp), alTocar = alTope)
         Estadisticas(alEstadisticas)
         if (l.categorias.isNotEmpty()) Column {
             Titulo("En qué se va cada mes", Modifier.padding(bottom = 8.dp))
