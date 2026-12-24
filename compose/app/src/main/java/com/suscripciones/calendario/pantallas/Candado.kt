@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Principal
@@ -36,7 +36,7 @@ fun Candado(cerrada: Boolean, alDesbloquear: () -> Unit, alIrse: () -> Unit) {
     ) {
         if (cerrada) {
             Icono("candado", color.textoSuave, Modifier.padding(bottom = 12.dp), 36.dp)
-            Texto("Suscripciones", Modifier.semantics { heading() }, 28.sp, peso = 500, familia = Geist, alto = 1.2f, juntar = -.02f)
+            Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
             Suave("La app está bloqueada", tamano = 16.sp)
             Principal("Desbloquear", Modifier.padding(top = 24.dp), alTocar = alDesbloquear)
         }

@@ -29,7 +29,7 @@ import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Executors
 
-enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Calendario", "calendario"), LISTA("Suscripciones", "lista"), AJUSTES("Ajustes", "ajustes") }
+enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Suscripciones", "lista"), AJUSTES("Ajustes", "ajustes") }
 /** Lo que hay en la hoja de abajo. */
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta

@@ -24,6 +24,8 @@ android {
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
         versionName = "2.0"
+        // «-Palpha=2.1-alpha.1», para las versiones de prueba
+        providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }
     signingConfigs {
         create("release") {

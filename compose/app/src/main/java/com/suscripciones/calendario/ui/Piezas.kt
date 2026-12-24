@@ -43,12 +43,12 @@ import androidx.compose.ui.unit.sp
 val CONTROL = RoundedCornerShape(18.dp)
 
 @Composable
-fun estiloDe(tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Inter, alinear: TextAlign = TextAlign.Unspecified, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f) =
+fun estiloDe(tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Archivo, alinear: TextAlign = TextAlign.Unspecified, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f) =
     TextStyle(color, tamano, FontWeight(peso), fontFamily = familia, letterSpacing = juntar.em, textAlign = alinear, lineHeight = alto.em, fontFeatureSettings = if (cifras) "tnum" else null)
 
 @Composable
 fun Texto(
-    texto: String, modifier: Modifier = Modifier, tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Inter,
+    texto: String, modifier: Modifier = Modifier, tamano: TextUnit = 16.sp, color: Color = LocalPaleta.current.texto, peso: Int = 400, familia: FontFamily = Archivo,
     alinear: TextAlign = TextAlign.Unspecified, lineas: Int = Int.MAX_VALUE, cifras: Boolean = false, alto: Float = 1.4f, juntar: Float = 0f,
 ) = BasicText(texto, modifier, estiloDe(tamano, color, peso, familia, alinear, cifras, alto, juntar), overflow = TextOverflow.Ellipsis, maxLines = lineas)
 
@@ -56,7 +56,7 @@ fun Texto(
 fun Suave(texto: String, modifier: Modifier = Modifier, tamano: TextUnit = 13.sp, alinear: TextAlign = TextAlign.Unspecified, cifras: Boolean = false) = Texto(texto, modifier, tamano, LocalPaleta.current.textoSuave, alinear = alinear, cifras = cifras)
 
 @Composable
-fun Titulo(texto: String, modifier: Modifier = Modifier) = Texto(texto, modifier.semantics { heading() }, peso = 500)
+fun Titulo(texto: String, modifier: Modifier = Modifier) = Texto(texto, modifier.semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
 
 /** Se puede tocar, y mientras se toca se atenúa. */
 @Composable

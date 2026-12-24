@@ -39,7 +39,7 @@ import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.estadisticasDe
 import com.suscripciones.calendario.cobros.lineasDeCambios
 import com.suscripciones.calendario.ui.Enlace
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Raya
@@ -61,7 +61,7 @@ fun Pagado(subs: List<Suscripcion>, hoy: LocalDate, alAbrir: (Suscripcion) -> Un
             Flecha("seguir", "Año siguiente", e.hayDespues) { ano++; mes = null }
         }
         Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-            Texto(e.total, tamano = 40.sp, peso = 500, familia = Geist, cifras = true, alto = 1.1f, juntar = -.03f); Suave(e.rotulo, tamano = 14.sp)
+            Texto(e.total, tamano = 40.sp, peso = 500, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.03f); Suave(e.rotulo, tamano = 14.sp)
         }
         if (e.barras.isNotEmpty()) {
             Suave(e.maximo, Modifier.clearAndSetSemantics { }, 12.sp, cifras = true); Raya()

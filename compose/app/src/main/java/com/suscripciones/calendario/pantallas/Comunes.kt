@@ -1,7 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +27,10 @@ import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.ui.DECIMAL
-import com.suscripciones.calendario.ui.ESQUINA_ICONO
 import com.suscripciones.calendario.ui.Escribir
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Mosaico
+import com.suscripciones.calendario.ui.Ficha
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.anchoDe
@@ -43,7 +41,7 @@ import com.suscripciones.calendario.ui.tocable
 @Composable
 fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: String = "", apagada: Boolean = false, alTocar: () -> Unit) =
     Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Mosaico(sub, 40.dp, Modifier.border(.5.dp, LocalPaleta.current.borde, ESQUINA_ICONO))
+        Ficha(sub, 44.dp)
         Column(Modifier.weight(1f)) { Texto(sub.nombre, peso = 500, lineas = 1); for (t in debajo) if (t.isNotEmpty()) Suave(t) }
         Column(horizontalAlignment = Alignment.End) { Texto(derecha, peso = 500, cifras = true); if (detalle.isNotEmpty()) Suave(detalle, cifras = true) }
     }
@@ -61,7 +59,7 @@ fun Desglose(partes: List<Triple<Categoria, String, Float>>) = Column(Modifier.f
 @Composable
 fun ImporteGrande(valor: String, etiqueta: String, mal: Boolean, alCambiar: (String) -> Unit, moneda: @Composable RowScope.() -> Unit) {
     val color = LocalPaleta.current; val raya = if (mal) color.mal else color.borde
-    val cifra = estiloDe(40.sp, color.texto, 500, Geist, cifras = true, alto = 1.1f, juntar = -.03f); val ancho = anchoDe(valor.ifEmpty { "0,00" }, cifra).coerceIn(20.dp, 220.dp)
+    val cifra = estiloDe(40.sp, color.texto, 500, Ancha, cifras = true, alto = 1.1f, juntar = -.03f); val ancho = anchoDe(valor.ifEmpty { "0,00" }, cifra).coerceIn(20.dp, 220.dp)
     Row(Modifier.drawBehind { drawRect(raya, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }.padding(bottom = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Escribir(valor, etiqueta, Modifier.width(ancho), "0,00", cifra, DECIMAL, 16, alCambiar = alCambiar)
         moneda()
@@ -69,4 +67,4 @@ fun ImporteGrande(valor: String, etiqueta: String, mal: Boolean, alCambiar: (Str
 }
 /** El símbolo que acompaña al importe. */
 @Composable
-fun Signo(texto: String) = Texto(texto, tamano = 40.sp, peso = 500, familia = Geist, alto = 1.1f, juntar = -.03f)
+fun Signo(texto: String) = Texto(texto, tamano = 40.sp, peso = 500, familia = Ancha, alto = 1.1f, juntar = -.03f)
