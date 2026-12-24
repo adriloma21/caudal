@@ -33,4 +33,10 @@ val ICONOS: Map<String, String> = mapOf(
     "borrar" to "M10 11v6|M14 11v6|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M3 6h18|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
     "barras" to "M3 3v16a2 2 0 0 0 2 2h16|M18 17V9|M13 17V5|M8 17v-3",
     "seguir" to "m9 18 6-6-6-6",
+    "buscar" to "m21 21-4.34-4.34|M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z",
+    "desplegar" to "m6 9 6 6 6-6",
+    "volver" to "m15 18-6-6 6-6",
+    "antes" to "m11 17-5-5 5-5|m18 17-5-5 5-5",
+    "despues" to "m6 17 5-5-5-5|m13 17 5-5-5-5",
+    "elegido" to "M20 6 9 17l-5-5",
 )
