@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import org.junit.Assert.assertFalse
 import com.suscripciones.calendario.patrimonio.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -64,8 +65,8 @@ class PatrimonioFormularioTest {
 
     @Test fun conElTotalYElPrecio() {
         fun de(total: String, precio: String, clase: Clase = Clase.FONDO) = FormularioInversion(hallazgo = mundo, clase = clase, dia = hoy, modo = Modo.CALCULADA, importe = total, otro = precio)
-        val v = vista(de("236,41", "71,176")); igual("3.32", v.operacion!!.cantidad); assertEquals("Participaciones: 3,32", v.calculo)
-        assertEquals("lo puesto, exacto", 23641L, posicionDe(activo(v.operacion!!), Mercado(), null, hoy).puesto)
+        val v = vista(de("236,41", "71,176")); igual("3.32", v.operacion!!.cantidad); assertEquals("Participaciones: 3,32, por 236,30\u00a0€", v.calculo)
+        assertEquals("lo que da para 3,32", 23630L, posicionDe(activo(v.operacion!!), Mercado(), null, hoy).puesto)
         igual("3.3215", vista(de("236,41", "71,176").copy(decimales = 4)).operacion!!.cantidad); igual("0.00163385", vista(de("100", "61205", Clase.CRIPTO)).operacion!!.cantidad)
         assertNotNull(vista(de("0,10", "71,176")).falloCantidad); assertNotNull(vista(de("100", "")).falloPrecio); assertNotNull(vista(de("", "10")).falloImporte); assertNull(vista(de("100", "")).operacion)
         assertNull(vista(de("999999999", "0,000000000000000000000000000001").copy(decimales = 8)).operacion)
@@ -104,20 +105,33 @@ class PatrimonioFormularioTest {
         igual("258.84", precioQueNoCuadra(o("0.02", "20", dia.plusDays(1)), s)); assertNull(precioQueNoCuadra(o("0.02", "20", dia.minusDays(5)), s)); assertNull(precioQueNoCuadra(o("0.02", "20", dia.plusDays(30)), s)); assertNull(precioQueNoCuadra(o("0.02", "20"), s.copy(divisa = "USD"))); assertNull(precioQueNoCuadra(o("0.02", "20"), null))
         // con un toque sale la cantidad
         val f = FormularioInversion(hallazgo = mundo, clase = Clase.FONDO, dia = dia, cantidad = "0,02", modo = Modo.TOTAL, importe = "20").conPrecio(n("258.8400")); assertEquals(Modo.CALCULADA, f.modo); assertEquals("258,84", f.otro)
-        igual("0.08", vista(f.copy(decimales = 2)).operacion!!.cantidad); igual("0.0773", vista(f.copy(decimales = 4)).operacion!!.cantidad); assertNull(precioQueNoCuadra(vista(f.copy(decimales = 2)).operacion!!, s))
+        igual("0.07", vista(f.copy(decimales = 2)).operacion!!.cantidad); igual("0.0772", vista(f.copy(decimales = 4)).operacion!!.cantidad); assertNull(precioQueNoCuadra(vista(f.copy(decimales = 2)).operacion!!, s))
     }
-    @Test fun elPrecioEscritoSeQueda() {
-        // 20 € a 260,44 son 0,08: se guardaba 250, que es dividir 20 entre 0,08
-        val vieja = op("x", 100, Movimiento.COMPRA, "0.08", "250"); val fondo = { o: Operacion -> Activo("f", "Fondo", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(o)) }
-        val f = formularioDe(fondo(vieja), Movimiento.COMPRA, hoy, vieja).con(Modo.CALCULADA).copy(otro = "260,44", decimales = 2); val p = apuntar(Patrimonio(listOf(fondo(vieja))), f, hoy) { "n" }; val o = p.activos[0].operaciones[0]
-        igual("0.08", o.cantidad); igual("260.44", o.visto); igual("250", o.precio); igual("260.44", leerPatrimonio(escribirPatrimonio(p))!!.activos[0].operaciones[0].visto); assertEquals(p, leerPatrimonio(escribirPatrimonio(p)))
-        // se abre como se escribió, y sin tocar nada queda igual, también si solo se mira por el otro lado
-        val g = formularioDe(fondo(o), Movimiento.COMPRA, hoy, o); assertEquals(Modo.CALCULADA, g.modo); assertEquals("20", g.importe); assertEquals("260,44", g.otro); assertEquals(2, g.decimales); assertEquals(o, vista(g).operacion)
-        val t = g.con(Modo.TOTAL); assertEquals("0,08", t.cantidad); assertEquals(o, vista(t).operacion); assertNull(vista(t.copy(importe = "25")).operacion!!.cotizado)
-        // con otros decimales, los suyos
-        val q = vista(g.copy(decimales = 4)).operacion!!; igual("0.0768", q.cantidad); assertEquals(4, formularioDe(fondo(q), Movimiento.COMPRA, hoy, q).decimales)
-        // la cantidad calculada pasa al dejar de calcularla
-        assertEquals("0,0768", g.copy(decimales = 4).con(Modo.PRECIO).cantidad); assertEquals("260,44", g.con(Modo.PRECIO).importe)
+    @Test fun comoLaOrdenDelBanco() {
+        // se piden 20 €; el banco da 0,07 a 260,44 y cobra 18,23
+        val fondo = { o: Operacion -> Activo("f", "Fondo", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(o)) }
+        fun igualQueElBanco(o: Operacion) { igual("0.07", o.cantidad); igual("260.44", o.visto); assertEquals(1823L, posicionDe(fondo(o), Mercado(), null, hoy).puesto) }
+        val f = FormularioInversion(hallazgo = mundo, clase = Clase.FONDO, dia = hoy, modo = Modo.CALCULADA, importe = "20", otro = "260,44", decimales = 2); val o = vista(f).operacion!!
+        igualQueElBanco(o); assertEquals("Participaciones: 0,07, por 18,23\u00a0€", vista(f).calculo)
+        igualQueElBanco(vista(f.copy(modo = Modo.PRECIO, cantidad = "0,07", importe = "260,44", otro = "")).operacion!!)
+        // por cualquier lado sale lo mismo, también dando la vuelta con el neto
+        val t = f.con(Modo.TOTAL); assertEquals("0,07", t.cantidad); assertEquals("18,23", t.importe); igualQueElBanco(vista(t).operacion!!); igualQueElBanco(vista(t.con(Modo.CALCULADA)).operacion!!); igualQueElBanco(vista(f.con(Modo.PRECIO)).operacion!!)
+        val g = formularioDe(fondo(o), Movimiento.COMPRA, hoy, o); assertEquals(Modo.TOTAL, g.modo); assertEquals("18,23", g.importe); assertEquals(o, vista(g).operacion)
+        // solo con las participaciones y el neto
+        val neta = vista(f.copy(modo = Modo.TOTAL, cantidad = "0,07", importe = "18,23", otro = "")).operacion!!; assertEquals(1823L, posicionDe(fondo(neta), Mercado(), null, hoy).puesto)
+        // la que guardó la 3.6 se lee, se abre como se escribió y al guardarla queda bien
+        val v = op("x", 100, Movimiento.COMPRA, "0.08", "250").copy(cotizado = n("260.44")); val p = Patrimonio(listOf(fondo(v))); assertEquals(p, leerPatrimonio(escribirPatrimonio(p)))
+        val h = formularioDe(fondo(v), Movimiento.COMPRA, hoy, v); assertEquals(Modo.CALCULADA, h.modo); assertEquals("20", h.importe); assertEquals("260,44", h.otro); assertEquals(2, h.decimales)
+        val c = apuntar(p, h, hoy) { "n" }.activos[0].operaciones[0]; igualQueElBanco(c); assertNull(c.cotizado)
+    }
+    @Test fun avisaSiElImporteEsElPedido() {
+        val dia = LocalDate.of(2026, 1, 9); val s = Serie("EUR", listOf(Punto(dia, n("258.8399963")), Punto(dia.plusDays(3), n("260.4400024")), Punto(dia.plusDays(4), n("262.17"))))
+        fun o(cantidad: String, precio: String) = Operacion("x", dia, Movimiento.COMPRA, n(cantidad), n(precio))
+        val cortada = o("0.07", "285.7142857142857"); assertNull("la cantidad está bien", precioQueNoCuadra(cortada, s)); assertTrue(esElImportePedido(cortada, Clase.FONDO, s))
+        val pedida = o("0.08", "250"); assertTrue(esElImportePedido(pedida, Clase.FONDO, s))
+        // el neto, unos euros justos que sí salen, más decimales, otra clase, una venta o sin precios: nada
+        assertFalse(esElImportePedido(o("0.07", "260.44"), Clase.FONDO, s)); assertFalse(esElImportePedido(o("0.5", "260"), Clase.FONDO, Serie("EUR", listOf(Punto(dia, n("260")))))); assertFalse(esElImportePedido(o("0.0768", "260.4166666666667"), Clase.FONDO, s))
+        assertFalse(esElImportePedido(pedida, Clase.ETF, s)); assertFalse(esElImportePedido(pedida.copy(tipo = Movimiento.VENTA), Clase.FONDO, s)); assertFalse(esElImportePedido(pedida, Clase.FONDO, null)); assertFalse(esElImportePedido(pedida, Clase.FONDO, Serie("EUR", emptyList())))
     }
     @Test fun losNombresEnteros() {
         for ((de, a) in listOf(

@@ -18,12 +18,12 @@ android {
         manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Caudal (prueba)"
         minSdk = 26
         targetSdk = 37
-        versionCode = 31
+        versionCode = 32
         // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
         val drive = providers.gradleProperty("drive").getOrElse("")
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
-        versionName = "3.6"
+        versionName = "3.7"
         // «-Palpha=2.1-alpha.1», para las versiones de prueba
         providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }

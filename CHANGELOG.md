@@ -2,6 +2,19 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.7: Los fondos, como en la orden del banco
+
+25 de diciembre de 2026
+
+### Añadido
+
+- Avisa si en la compra de un fondo pusiste lo que pediste invertir en vez del importe neto.
+
+### Mejorado
+
+- Con lo que pediste y el valor liquidativo, calcula las participaciones que da el banco y lo que se invierte de verdad.
+- Al apuntar un fondo, los datos se llaman igual que en la orden: importe neto y valor liquidativo.
+
 ## 3.6: El precio que escribes se queda
 
 25 de diciembre de 2026
