@@ -194,3 +194,4 @@ textarea::placeholder { color: var(--text-secondary); opacity: 1; }
 .lock > svg { width: 36px; height: 36px; margin-bottom: var(--space-3); color: var(--text-secondary); }
 .lock > .main { margin-top: var(--space-6); }
 [data-shut] :is(main, .dock, .sheet, .sheet *) { visibility: hidden !important; }
+section > .chips + p { margin-top: var(--space-3); }
