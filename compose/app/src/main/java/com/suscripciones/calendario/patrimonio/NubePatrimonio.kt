@@ -33,6 +33,18 @@ interface AquiPatrimonio {
 
 /** NO_ES: la contraseña no abre la copia que hay en Drive. */
 enum class Contrasena { BIEN, CORTA, NO_ES }
+/** Una copia de Drive que se cifra con contraseña, como la ve la hoja donde se escribe. */
+interface ConContrasena {
+    /** Este móvil tiene la contraseña. */
+    val puesta: Boolean
+    /** En Drive hay una copia que este móvil no sabe abrir. null: no se ha mirado. */
+    val hayEnDrive: Boolean?
+    val ocupada: Boolean; val problema: Motivo?
+    fun mirar()
+    suspend fun poner(contrasena: String): Contrasena
+    suspend fun cambiar(nueva: String): Contrasena
+    suspend fun borrarDeDrive(): Boolean
+}
 
 private const val PRINCIPAL = "patrimonio.json"; private const val ANTERIOR = "patrimonio-version-"
 private val NOMBRE = Regex("${Regex.escape(ANTERIOR)}(.+)_\\d+\\.json")
@@ -61,17 +73,17 @@ private fun decidir(remota: Contenido?, p: Patrimonio, e: EnlacePatrimonio): Dec
  * La copia del patrimonio en Drive, en su propio archivo y cifrada con una contraseña que solo sabe la persona.
  * Sin contraseña puesta no se sube nada. `iteraciones`: menos en los tests, para que no tarden.
  */
-class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000) {
+class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000) : ConContrasena {
     private var enlace by mutableStateOf(leerEnlace(inicial))
     /** Hay contraseña puesta en este móvil. */
-    val puesta: Boolean get() = enlace?.llave != null
-    var ocupada by mutableStateOf(false); private set
-    var problema by mutableStateOf<Motivo?>(null); private set
+    override val puesta: Boolean get() = enlace?.llave != null
+    override var ocupada by mutableStateOf(false); private set
+    override var problema by mutableStateOf<Motivo?>(null); private set
     private var enChoque by mutableStateOf<Contenido?>(null)
     /** Los dos lados han cambiado y hay que elegir. Es lo que hay en Drive. */
     val choque: Patrimonio? get() = enChoque?.patrimonio
     /** En Drive hay una copia que este móvil aún no sabe abrir: hay que pedir la contraseña que se puso. null: no se ha mirado. */
-    var hayEnDrive by mutableStateOf<Boolean?>(null); private set
+    override var hayEnDrive by mutableStateOf<Boolean?>(null); private set
     /** Cuándo se guardó la última copia (ISO). */
     val guardada: String? get() = enlace?.guardada
 
@@ -177,9 +189,9 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
     private suspend fun traer(c: Contenido) { siSigue { aqui.poner(c.patrimonio) }; recordar(c) }
 
     /** Mira si hay algo en Drive, sin contraseña. */
-    fun mirar() { ambito.launch { hacer(::comprobar) } }
+    override fun mirar() { ambito.launch { hacer(::comprobar) } }
     /** Pone la contraseña: abre la copia que haya o crea la primera. FalloNube si no se ha podido saber. */
-    suspend fun poner(contrasena: String): Contrasena {
+    override suspend fun poner(contrasena: String): Contrasena {
         if (esCorta(contrasena)) return Contrasena.CORTA
         var r: Contrasena? = null
         pedir {
@@ -198,7 +210,7 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
         return r ?: throw FalloNube(problema ?: Motivo.OTRO)
     }
     /** NO_ES: se cambió antes en otro móvil, y primero hay que poner aquella. FalloNube si no se ha podido saber. */
-    suspend fun cambiar(nueva: String): Contrasena {
+    override suspend fun cambiar(nueva: String): Contrasena {
         if (esCorta(nueva)) return Contrasena.CORTA
         if (!puesta) return poner(nueva)
         var r: Contrasena? = null
@@ -247,7 +259,7 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
     /** Este móvil deja de copiar. Lo que hay en Drive se queda. */
     fun quitar() { olvidar(); problema = null; hayEnDrive = null }
     /** Borra también lo de Drive, por si se ha olvidado la contraseña y se quiere empezar otra vez. */
-    suspend fun borrarDeDrive(): Boolean {
+    override suspend fun borrarDeDrive(): Boolean {
         var bien = false
         pedir {
             val drive = driveOFalla()

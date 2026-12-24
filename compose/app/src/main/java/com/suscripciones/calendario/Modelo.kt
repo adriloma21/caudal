@@ -41,6 +41,8 @@ sealed interface Abierta {
     data object Estadisticas : Abierta
     data object Tope : Abierta
     data object Versiones : Abierta
+    /** La contraseña de las copias de las suscripciones. */
+    data object Contrasena : Abierta
     data object Notas : Abierta
     data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
@@ -54,7 +56,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Instalada como «Prueba Compose», aparte de la app de verdad: tiene su propio almacén y empieza con datos inventados. */
     val prueba = app.packageName.endsWith(".prueba")
     private val caja = CajaDelMovil(app)
-    private val almacen = Almacen(caja)
+    private val almacen = Almacen(caja, CifradorDelMovil("suscripciones"))
     private val pantalla = Handler(Looper.getMainLooper())
     // de uno en uno y fuera de la pantalla: guardar espera al disco
     private val hilo = Executors.newSingleThreadExecutor()

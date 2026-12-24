@@ -60,7 +60,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
         }
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
-    Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) }
+    Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) { m.abrir(Abierta.Contrasena) } }
     val patrimonio = m.patrimonio
     if (patrimonio != null) CopiaPatrimonio(patrimonio)
     else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
