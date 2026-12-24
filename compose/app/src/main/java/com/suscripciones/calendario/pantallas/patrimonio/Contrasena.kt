@@ -88,7 +88,7 @@ internal fun PonerContrasena(m: Mesa) {
         hacer {
             when (if (paso == Paso.CAMBIAR) n.cambiar(clave) else n.poner(clave)) {
                 Contrasena.BIEN -> { hecho = true; una.clearText(); otra.clearText(); m.cerrar(); null }
-                Contrasena.CORTA -> "Es demasiado corta. Usa una más larga."
+                Contrasena.CORTA -> "Es demasiado corta. Usa al menos 10 caracteres."
                 Contrasena.NO_ES -> "Esa contraseña no abre la copia de tu Drive."
             }
         }

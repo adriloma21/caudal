@@ -121,7 +121,7 @@ internal fun VersionesPatrimonio(m: Mesa) {
         Suave("Se conservan las $VERSIONES más recientes.", tamano = 14.sp)
         for (v in todas) {
             Row(Modifier.fillMaxWidth().tocable(puede = trabajando == null) { hacer(v.archivo) { elegida = v to n.abrir(v); null } }.heightIn(min = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Texto(cuando(v.guardada), peso = 500); Suave(if (trabajando == v.archivo) "Abriendo…" else inversiones(v.cuantas)) }
+                Column(Modifier.weight(1f)) { Texto(cuando(v.guardada), peso = 500); Suave(if (trabajando == v.archivo) "Abriendo…" else "Ver qué cambiaría") }
                 Icono("seguir", LocalPaleta.current.textoSuave)
             }
             Raya()
