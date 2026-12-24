@@ -2,6 +2,18 @@
 
 Las versiones de prueba de la app pasada a Jetpack Compose. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos.
 
+## 2.0-alpha.8: Copia en Drive y notas de versión
+
+### Añadido
+
+- Copia en Google Drive, que se actualiza sola con cada cambio, y elección de cuál conservar si no coincide con el móvil.
+- Versiones anteriores de la copia, para ver qué cambiaría y volver a una de ellas.
+- Notas de versión en Ajustes.
+
+### Mejorado
+
+- Si la copia falla por falta de conexión, se termina sola en cuanto vuelve.
+
 ## 2.0-alpha.7: Bloqueo y Excel
 
 ### Añadido

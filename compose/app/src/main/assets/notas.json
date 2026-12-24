@@ -1,0 +1,234 @@
+[
+ {
+  "version": "2.0-alpha.8",
+  "title": "Copia en Drive y notas de versión",
+  "added": [
+   "Copia en Google Drive, que se actualiza sola con cada cambio, y elección de cuál conservar si no coincide con el móvil.",
+   "Versiones anteriores de la copia, para ver qué cambiaría y volver a una de ellas.",
+   "Notas de versión en Ajustes."
+  ],
+  "improved": [
+   "Si la copia falla por falta de conexión, se termina sola en cuanto vuelve."
+  ]
+ },
+ {
+  "version": "2.0-alpha.7",
+  "title": "Bloqueo y Excel",
+  "added": [
+   "Bloqueo con la huella, la cara o el PIN del móvil, al abrir la app y al volver tras más de un minuto.",
+   "Exportar a Excel las suscripciones y todos los pagos, para guardar el archivo o compartirlo."
+  ],
+  "improved": [
+   "El archivo de Excel ocupa menos: va comprimido, con el mismo contenido."
+  ]
+ },
+ {
+  "version": "2.0-alpha.6",
+  "title": "Avisos y widget",
+  "added": [
+   "Avisos antes de cada cobro, con su botón «Pagado», y la hora a la que llegan.",
+   "Widget de próximos cobros."
+  ],
+  "improved": [
+   "Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app, sin tener que abrirla.",
+   "Si el móvil estaba apagado a la hora del aviso, al encenderlo dice los días que faltan de verdad.",
+   "Si Android tiene bloqueados los avisos, un botón lleva a sus ajustes."
+  ]
+ },
+ {
+  "version": "2.0-alpha.5",
+  "title": "Tope mensual y estadísticas",
+  "added": [
+   "Poner, cambiar o quitar el tope al mes.",
+   "Estadísticas: lo pagado cada mes, por categoría y por suscripción, y los cambios de precio."
+  ]
+ },
+ {
+  "version": "2.0-alpha.4",
+  "title": "Añadir, editar y renovar",
+  "added": [
+   "Buscador de servicios y formulario completo: periodo personalizado, gastos compartidos, otras monedas y notas.",
+   "Consulta del cambio de moneda por internet."
+  ]
+ },
+ {
+  "version": "2.0-alpha.3",
+  "title": "Lista y detalle",
+  "added": [
+   "Barra de navegación, lista de suscripciones y detalle de cada una: marcar cobros, pausar, dar de baja y eliminar.",
+   "Tema claro, oscuro o automático."
+  ]
+ },
+ {
+  "version": "2.0-alpha.2",
+  "title": "Cálculos y datos",
+  "added": [
+   "Todos los cálculos y los datos guardados, pasados a Kotlin y comparados con la app actual. A la vista no cambia nada."
+  ]
+ },
+ {
+  "version": "2.0-alpha.1",
+  "title": "Calendario",
+  "added": [
+   "Primer prototipo: el calendario con su hoja que se dobla y el total del mes."
+  ]
+ },
+ {
+  "version": "1.16",
+  "day": "2026-12-24",
+  "title": "Notas de versión",
+  "added": [
+   "Apartado «Notas de versión» en Ajustes, con lo añadido, mejorado y eliminado en cada versión."
+  ]
+ },
+ {
+  "version": "1.15",
+  "day": "2026-12-23",
+  "title": "Versiones anteriores de la copia",
+  "added": [
+   "Historial de la copia en Google Drive: puedes volver a una versión anterior y ver antes qué cambiará."
+  ],
+  "improved": [
+   "Si la copia de Drive y la del móvil no coinciden, la que descartes queda guardada en el historial."
+  ]
+ },
+ {
+  "version": "1.14",
+  "day": "2026-12-23",
+  "title": "Otras monedas",
+  "added": [
+   "Precios en dólares, libras y otras 10 monedas, sumados en euros.",
+   "Cambio oficial del Banco Central Europeo, que se actualiza solo.",
+   "El precio en su moneda aparece en la lista, la ficha, los avisos y el Excel."
+  ]
+ },
+ {
+  "version": "1.13",
+  "day": "2026-12-23",
+  "title": "Exportar a Excel",
+  "added": [
+   "Exportación de tus suscripciones y cobros a un archivo de Excel, para guardarlo o compartirlo."
+  ]
+ },
+ {
+  "version": "1.12",
+  "day": "2026-12-23",
+  "title": "Bloqueo de la app",
+  "added": [
+   "Bloqueo con huella, cara o PIN al abrir la app y al volver tras más de un minuto."
+  ]
+ },
+ {
+  "version": "1.11",
+  "day": "2026-12-23",
+  "title": "Notas y web para cancelar",
+  "added": [
+   "Cuenta, notas y web de cancelación en cada suscripción.",
+   "Búsqueda de cómo cancelarla si no has puesto su web."
+  ]
+ },
+ {
+  "version": "1.10",
+  "day": "2026-12-23",
+  "title": "Tope mensual",
+  "added": [
+   "Tope de gasto al mes, con aviso cuando te pasas."
+  ]
+ },
+ {
+  "version": "1.9",
+  "day": "2026-12-23",
+  "title": "Estadísticas",
+  "added": [
+   "Pantalla de estadísticas con lo pagado cada mes y los cambios de precio."
+  ]
+ },
+ {
+  "version": "1.8",
+  "day": "2026-12-23",
+  "title": "Gastos compartidos",
+  "added": [
+   "Suscripciones compartidas: en los totales solo cuenta tu parte."
+  ]
+ },
+ {
+  "version": "1.7",
+  "day": "2026-12-23",
+  "title": "Widget",
+  "added": [
+   "Widget con los próximos cobros para la pantalla de inicio."
+  ]
+ },
+ {
+  "version": "1.6",
+  "day": "2026-12-23",
+  "title": "Hora de los avisos",
+  "added": [
+   "Puedes elegir la hora de los avisos.",
+   "Botón «Pagado» en el propio aviso, que se puede deshacer."
+  ]
+ },
+ {
+  "version": "1.5",
+  "day": "2026-12-23",
+  "title": "Pagos únicos y pruebas gratis",
+  "added": [
+   "Pagos únicos, para lo que compras por un tiempo y no se renueva.",
+   "Pruebas gratis, con la fecha en que empiezan a cobrarte."
+  ]
+ },
+ {
+  "version": "1.4.1",
+  "day": "2026-12-23",
+  "title": "Botones de los cobros",
+  "improved": [
+   "Los botones «Marcar fallido» y «Marcar pagado» ya no tapan el texto del cobro."
+  ]
+ },
+ {
+  "version": "1.4",
+  "day": "2026-12-23",
+  "title": "Periodo personalizado",
+  "added": [
+   "Opción «Personalizado» en «Se cobra cada», por ejemplo cada 3 años."
+  ]
+ },
+ {
+  "version": "1.3",
+  "day": "2026-12-23",
+  "title": "Animaciones más fluidas",
+  "improved": [
+   "Pasar de mes en el calendario va mucho más fluido."
+  ],
+  "removed": [
+   "Desenfoque de los números al cambiar, porque ralentizaba la app."
+  ]
+ },
+ {
+  "version": "1.2",
+  "day": "2026-12-23",
+  "title": "Copia en Google Drive",
+  "added": [
+   "Copia de seguridad en tu Google Drive, para recuperar tus datos en otro móvil."
+  ]
+ },
+ {
+  "version": "1.1",
+  "day": "2026-12-23",
+  "title": "Synergym",
+  "added": [
+   "Synergym en la lista de servicios, con su logo."
+  ]
+ },
+ {
+  "version": "1.0",
+  "day": "2026-12-23",
+  "title": "Primera versión",
+  "added": [
+   "Calendario con los cobros de cada mes.",
+   "Alta, edición, pausa y baja de suscripciones, con los logos de los servicios más conocidos.",
+   "Avisos antes de cada cobro.",
+   "Tema claro y oscuro."
+  ]
+ }
+]
