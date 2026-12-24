@@ -106,6 +106,19 @@ class PatrimonioFormularioTest {
         val f = FormularioInversion(hallazgo = mundo, clase = Clase.FONDO, dia = dia, cantidad = "0,02", modo = Modo.TOTAL, importe = "20").conPrecio(n("258.8400")); assertEquals(Modo.CALCULADA, f.modo); assertEquals("258,84", f.otro)
         igual("0.08", vista(f.copy(decimales = 2)).operacion!!.cantidad); igual("0.0773", vista(f.copy(decimales = 4)).operacion!!.cantidad); assertNull(precioQueNoCuadra(vista(f.copy(decimales = 2)).operacion!!, s))
     }
+    @Test fun elPrecioEscritoSeQueda() {
+        // 20 € a 260,44 son 0,08: se guardaba 250, que es dividir 20 entre 0,08
+        val vieja = op("x", 100, Movimiento.COMPRA, "0.08", "250"); val fondo = { o: Operacion -> Activo("f", "Fondo", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(o)) }
+        val f = formularioDe(fondo(vieja), Movimiento.COMPRA, hoy, vieja).con(Modo.CALCULADA).copy(otro = "260,44", decimales = 2); val p = apuntar(Patrimonio(listOf(fondo(vieja))), f, hoy) { "n" }; val o = p.activos[0].operaciones[0]
+        igual("0.08", o.cantidad); igual("260.44", o.visto); igual("250", o.precio); igual("260.44", leerPatrimonio(escribirPatrimonio(p))!!.activos[0].operaciones[0].visto); assertEquals(p, leerPatrimonio(escribirPatrimonio(p)))
+        // se abre como se escribió, y sin tocar nada queda igual, también si solo se mira por el otro lado
+        val g = formularioDe(fondo(o), Movimiento.COMPRA, hoy, o); assertEquals(Modo.CALCULADA, g.modo); assertEquals("20", g.importe); assertEquals("260,44", g.otro); assertEquals(2, g.decimales); assertEquals(o, vista(g).operacion)
+        val t = g.con(Modo.TOTAL); assertEquals("0,08", t.cantidad); assertEquals(o, vista(t).operacion); assertNull(vista(t.copy(importe = "25")).operacion!!.cotizado)
+        // con otros decimales, los suyos
+        val q = vista(g.copy(decimales = 4)).operacion!!; igual("0.0768", q.cantidad); assertEquals(4, formularioDe(fondo(q), Movimiento.COMPRA, hoy, q).decimales)
+        // la cantidad calculada pasa al dejar de calcularla
+        assertEquals("0,0768", g.copy(decimales = 4).con(Modo.PRECIO).cantidad); assertEquals("260,44", g.con(Modo.PRECIO).importe)
+    }
     @Test fun losNombresEnteros() {
         for ((de, a) in listOf(
             "Vanguard Em Mkts Stk Idx € Acc" to "Vanguard Emerging Markets Stock Index EUR Acc", "Vanguard U.S. 500 Stk Idx € Acc" to "Vanguard U.S. 500 Stock Index EUR Acc", "Vanguard €pean Stk Idx € Acc" to "Vanguard European Stock Index EUR Acc",

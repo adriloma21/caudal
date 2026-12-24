@@ -17,7 +17,14 @@ enum class Fuente(val clave: String) { YAHOO("yahoo"), COINGECKO("coingecko"), A
 enum class Movimiento(val clave: String) { COMPRA("buy"), VENTA("sell") }
 
 /** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
-data class Operacion(val id: String, val dia: LocalDate, val tipo: Movimiento, val cantidad: BigDecimal, val precio: BigDecimal, val comision: Long = 0)
+data class Operacion(
+    val id: String, val dia: LocalDate, val tipo: Movimiento, val cantidad: BigDecimal, val precio: BigDecimal, val comision: Long = 0,
+    /** El precio que dio el banco, si se escribió junto al total. Con la cantidad redondeada no da justo lo pagado: para las cuentas vale `precio`. */
+    val cotizado: BigDecimal? = null,
+) {
+    /** El que se enseña. */
+    val visto get() = cotizado ?: precio
+}
 /** Un precio que ha escrito la persona, en euros por unidad. */
 data class PrecioAMano(val dia: LocalDate, val precio: BigDecimal)
 

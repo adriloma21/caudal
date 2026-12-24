@@ -54,7 +54,7 @@ private fun objetoDe(p: Patrimonio) = buildJsonObject {
             a.codigo?.let { put("code", it) }; a.isin?.let { put("isin", it) }; a.sigla?.let { put("ticker", it) }; a.nota?.let { put("note", it) }
             a.aMano?.let { m -> put("manual", buildJsonObject { put("day", "${m.dia}"); put("price", m.precio.plano()) }) }
             put("moves", JsonArray(a.operaciones.map { o ->
-                buildJsonObject { put("id", o.id); put("day", "${o.dia}"); put("kind", o.tipo.clave); put("amount", o.cantidad.plano()); put("price", o.precio.plano()); put("fee", o.comision) }
+                buildJsonObject { put("id", o.id); put("day", "${o.dia}"); put("kind", o.tipo.clave); put("amount", o.cantidad.plano()); put("price", o.precio.plano()); put("fee", o.comision); o.cotizado?.let { put("quoted", it.plano()) } }
             }))
         }
     }))
@@ -72,7 +72,7 @@ private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e 
             val o = m.objeto() ?: falla()
             Operacion(
                 o.exige("id") { it.texto() }, o.exige("day") { it.dia() }, o.exige("kind") { k -> Movimiento.entries.find { it.clave == k.texto() } },
-                o.exige("amount") { it.decimal() }, o.exige("price") { it.decimal() }, o.exige("fee") { f -> f.entero()?.takeIf { it >= 0 } },
+                o.exige("amount") { it.decimal() }, o.exige("price") { it.decimal() }, o.exige("fee") { f -> f.entero()?.takeIf { it >= 0 } }, o.opcional("quoted") { q -> q.decimal()?.takeIf { it.signum() > 0 } },
             )
         },
         a.opcional("manual") { it.objeto() }?.let { m -> PrecioAMano(m.exige("day") { it.dia() }, m.exige("price") { it.decimal() }) }, a.opcional("note") { it.texto() },
