@@ -5,15 +5,17 @@ import { CloudError, decide, drive, linked, pack, readLink, type Copy, type Link
 import { onResume } from "./device";
 import type { Sub } from "./subs";
 
-interface Google { authorize(o: { ask: boolean; expired?: string }): Promise<{ token: string }> }
+interface Google { authorize(o: { ask: boolean; account?: string; expired?: string }): Promise<{ token: string }> }
 // en el navegador solo sirve para probar la pantalla durante el desarrollo
 const Google = registerPlugin<Google>("Google", import.meta.env.DEV ? { web: { authorize: async () => ({ token: "dev" }) } } : {});
 const REASONS: Reason[] = ["signin", "setup", "noservices", "cancelled", "offline"];
-const token = (ask: boolean) => async (expired?: string) => {
-  try { return (await Google.authorize({ ask, expired })).token; }
+const token = (ask: boolean, account?: string) => async (expired?: string) => {
+  try { return (await Google.authorize({ ask, account, expired })).token; }
   catch (e: any) { throw new CloudError(REASONS.find((r) => r === e?.code) ?? "other", e?.message); }
 };
-const KEY = "cloud", quiet = drive(token(false));
+const KEY = "cloud";
+/** Sin preguntar nada, y siempre con la cuenta que se eligió. */
+const quiet = (email: string) => drive(token(false, email));
 
 export interface Cloud {
   link: Link | null; busy: boolean; problem: Reason | null;
@@ -22,7 +24,7 @@ export interface Cloud {
   connect(): void; sync(): void; keep(which: "drive" | "phone"): void; disconnect(): void;
 }
 
-export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => void): Cloud {
+export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => Promise<void>): Cloud {
   const [link, setLink] = useState<Link | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState<Reason | null>(null), [clash, setClash] = useState<Copy | null>(null);
   const now = useRef({ subs, link, replace }), running = useRef(false), again = useRef(false);
   now.current.subs = subs; now.current.replace = replace;
@@ -44,16 +46,17 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => void
     if (again.current) { again.current = false; void run(check); }
   }, []);
 
-  const pull = async (email: string, copy: Copy) => { await remember(linked(email, copy)); now.current.replace(copy.subs); };
+  // primero los datos: si la app se cierra a medias, nunca parecerá que lo viejo de aquí es un cambio nuevo
+  const pull = async (email: string, copy: Copy) => { await now.current.replace(copy.subs); await remember(linked(email, copy)); };
   const settle = async (start: Link) => {
     const here = now.current.subs;
     if (!here) return;
-    const remote = await quiet.read();
+    const cloud = quiet(start.email), remote = await cloud.read();
     // si ha cambiado algo mientras se leía, se vuelve a mirar con lo nuevo
     if (now.current.subs !== here) { again.current = true; return; }
     const what = decide(remote, here, start);
     setClash(what === "ask" ? remote : null);
-    if (what === "push") await remember(linked(start.email, await quiet.write(remote?.file ?? null, here)));
+    if (what === "push") await remember(linked(start.email, await cloud.write(remote?.file ?? null, here)));
     else if (what === "pull") await pull(start.email, remote!);
     else if (what === "same" && start.stamp !== remote!.stamp) await remember(linked(start.email, remote!));
   };
@@ -77,8 +80,8 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => void
   return {
     link, busy, problem, clash,
     connect: () => void run(async () => {
-      await token(true)();
-      const old = now.current.link, email = await quiet.email();
+      const t = await token(true)();
+      const old = now.current.link, email = await drive(async (expired) => { if (expired) throw new CloudError("signin"); return t; }).email();
       // otra cuenta es otra copia: lo recordado de la anterior no vale
       const start = old?.email === email ? old : { email, stamp: null, base: null, savedAt: null };
       await remember(start);
@@ -88,11 +91,11 @@ export function useCloud(subs: Sub[] | undefined, replace: (subs: Sub[]) => void
     keep: (which) => void run(async () => {
       const { link: l, subs: here } = now.current;
       if (!l || !here || !clash) return;
-      const remote = await quiet.read();
+      const cloud = quiet(l.email), remote = await cloud.read();
       // la copia ha vuelto a cambiar mientras se decidía: se pregunta otra vez con la nueva
       if (remote && remote.stamp !== clash.stamp) { setClash(remote); return; }
       if (which === "drive" && remote) await pull(l.email, remote);
-      else await remember(linked(l.email, await quiet.write(remote?.file ?? null, here)));
+      else await remember(linked(l.email, await cloud.write(remote?.file ?? null, here)));
       setClash(null);
     }),
     disconnect: () => { setClash(null); setProblem(null); void remember(null); },
