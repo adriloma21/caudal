@@ -18,7 +18,7 @@ import java.time.YearMonth
 fun ejemplo(hoy: LocalDate): List<Suscripcion> {
     val inicio = YearMonth.from(hoy).minusMonths(14)
     fun sub(marca: String, dia: Int, centimos: Long, cada: String = "month", tipo: Tipo = Tipo.RENUEVA, desde: LocalDate = mismoDia(inicio.atDay(1).withDayOfMonth(dia), inicio), marcas: Map<LocalDate, Estado> = emptyMap(), categoria: Categoria = Categoria.VIDEO, reparto: Reparto? = null, divisa: Divisa? = null) =
-        Suscripcion(marca, MARCAS.getValue(marca).nombre, Aspecto(marca), listOf(Tramo(desde, desde, Periodo.de(cada), centimos, tipo, reparto, divisa)), marcas = marcas, categoria = categoria)
+        Suscripcion(marca, MARCAS.getValue(marca).nombre, Aspecto(marca), listOf(Tramo(desde, desde, Periodo.de(cada), centimos, tipo, reparto, divisa)), marcas = marcas, categoria = categoria, aviso = when (tipo) { Tipo.UNICO -> 7; Tipo.PRUEBA -> 2; Tipo.RENUEVA -> 1 })
     val fallo = YearMonth.from(hoy).atDay(20).let { if (it < hoy) it else it.minusMonths(1) }
     return listOf(
         sub("synergym", 1, 2490, categoria = Categoria.DEPORTE), sub("movistar", 1, 3800, categoria = Categoria.CASA), sub("spotify", 5, 1299, categoria = Categoria.MUSICA), sub("icloud", 15, 299, categoria = Categoria.APPS),

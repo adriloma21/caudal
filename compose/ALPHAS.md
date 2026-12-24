@@ -2,6 +2,19 @@
 
 Las versiones de prueba de la app pasada a Jetpack Compose. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos.
 
+## 2.0-alpha.6: Avisos y widget
+
+### Añadido
+
+- Avisos antes de cada cobro, con su botón «Pagado», y la hora a la que llegan.
+- Widget de próximos cobros.
+
+### Mejorado
+
+- Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app, sin tener que abrirla.
+- Si el móvil estaba apagado a la hora del aviso, al encenderlo dice los días que faltan de verdad.
+- Si Android tiene bloqueados los avisos, un botón lleva a sus ajustes.
+
 ## 2.0-alpha.5: Tope mensual y estadísticas
 
 ### Añadido
