@@ -39,7 +39,12 @@ data class FormularioInversion(
         if (modo == m || modo == Modo.TOTAL && m == Modo.CALCULADA) return copy(modo = m)
         val n = leerDecimal(cantidad); val i = leerDecimal(importe)
         // la cantidad calculada sigue a la vista al dejar de calcularla
-        if (modo == Modo.CALCULADA) return copy(modo = m, cantidad = calculada(i, leerDecimal(otro), decimales)?.let(::escrito) ?: cantidad, importe = if (m == Modo.PRECIO) otro else importe, otro = if (m == Modo.PRECIO) importe else otro)
+        if (modo == Modo.CALCULADA) {
+            val unitario = leerDecimal(otro); val sale = calculada(i, unitario, decimales)
+            // del total queda lo que se invierte de verdad
+            val total = if (sale == null) importe else escrito((sale * unitario!!).setScale(2, RoundingMode.HALF_UP))
+            return copy(modo = m, cantidad = sale?.let(::escrito) ?: cantidad, importe = if (m == Modo.PRECIO) otro else total, otro = if (m == Modo.PRECIO) total else otro)
+        }
         if (n == null || i == null || m == Modo.CALCULADA) return copy(modo = m, importe = otro, otro = importe)
         val antes = leerDecimal(otro)
         // el que ya estaba vale mientras siga cuadrando con lo escrito; si no, sería de antes de cambiarlo
@@ -67,16 +72,19 @@ fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion
     val total = totalEscrito(corrige)
     // el de un fondo, siempre por el total, que es lo que da el banco; de lo demás, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija
     val porTotal = total != null && (a.clase == Clase.FONDO || corrige.precio.stripTrailingZeros().precision() >= 12)
-    // con el precio del banco se abre como se escribió: el total, el precio y los decimales con los que sale esa cantidad
-    if (total != null && corrige.cotizado != null) DECIMALES.firstOrNull { calculada(leerDecimal(total), corrige.cotizado, it)?.compareTo(corrige.cantidad) == 0 }?.let { d ->
+    // las de la 3.6, con el total pedido y el precio del banco: así, al guardarla, queda lo que se invirtió
+    if (total != null && corrige.cotizado != null) DECIMALES.firstOrNull { it >= corrige.cantidad.stripTrailingZeros().scale() }?.let { d ->
         return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = total, otro = escrito(corrige.cotizado), decimales = d, comision = escrita(corrige.comision), modo = Modo.CALCULADA)
     }
     val precio = if (porTotal) escrito(precioQueCuadra(corrige.cantidad * corrige.precio, corrige.cantidad)) else escrito(corrige.precio)
     return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = if (porTotal) total!! else precio, otro = if (porTotal) precio else total.orEmpty(), comision = escrita(corrige.comision), modo = if (porTotal) Modo.TOTAL else Modo.PRECIO)
 }
-/** Cuántas salen, redondeadas como las da el banco: con más decimales, lo que vale no cuadraría con lo que enseña. */
-private fun calculada(total: BigDecimal?, precio: BigDecimal?, decimales: Int): BigDecimal? =
-    if (total == null || precio == null) null else total.divide(precio, decimales, RoundingMode.HALF_UP).stripTrailingZeros().takeIf { it.signum() > 0 && it < MUCHISIMAS }
+/** Cuántas da el banco por ese total: con dos decimales, 20 € a 260,44 son 0,07, y lo que sobra no se invierte. Si el total ya es el de esas participaciones, las justas. */
+private fun calculada(total: BigDecimal?, precio: BigDecimal?, decimales: Int): BigDecimal? {
+    if (total == null || precio == null) return null
+    val cerca = total.divide(precio, decimales, RoundingMode.HALF_UP)
+    return (if (enCentimos(cerca * precio) == enCentimos(total)) cerca else total.divide(precio, decimales, RoundingMode.DOWN)).stripTrailingZeros().takeIf { it.signum() > 0 && it < MUCHISIMAS }
+}
 /** El precio con los menos decimales que, multiplicados, dan ese total al céntimo. */
 private fun precioQueCuadra(total: BigDecimal, cantidad: BigDecimal): BigDecimal {
     for (d in 4..12) total.divide(cantidad, d, RoundingMode.HALF_UP).let { if (it.signum() > 0 && enCentimos(it * cantidad) == enCentimos(total)) return it }
@@ -109,12 +117,14 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     val escrita = (if (c != null && f.cantidad == escrito(c.cantidad)) c.cantidad else leerDecimal(f.cantidad))?.takeIf { it.signum() > 0 }
     val cantidad = if (!calculada) escrita else calculada(importe, unitario, f.decimales)?.let { if (c != null && it.compareTo(c.cantidad) == 0) c.cantidad else it }
     val comision = if (c != null && f.comision == escrita(c.comision)) c.comision else if (f.comision.isBlank() || CERO.matches(f.comision.trim())) 0L else leerImporte(f.comision)
-    val total = if (importe == null) null else if (f.modo != Modo.PRECIO) importe else cantidad?.times(importe)
+    val total = if (importe == null) null else if (calculada && cantidad != null) cantidad * unitario!! else if (f.modo != Modo.PRECIO) importe else cantidad?.times(importe)
     val excesivo = total != null && total > DEMASIADO
-    val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.PRECIO) importe
-        else if (c != null && cantidad == c.cantidad && f.importe == totalEscrito(c)) c.precio else importe.divide(cantidad, AL_DIVIDIR)
-    // al corregir otra cosa por el total, el precio del banco sigue siendo el que era
-    val cotizado = if (calculada) unitario?.let { if (c?.cotizado?.compareTo(it) == 0) c.cotizado else it } else c?.cotizado?.takeIf { f.modo == Modo.TOTAL && cantidad == c.cantidad && f.importe == totalEscrito(c) }
+    val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.PRECIO) importe else if (calculada) unitario
+        else if (c != null && cantidad == c.cantidad && f.importe == totalEscrito(c)) c.precio
+        // el que se sabía de antes, si da ese total: es el del banco, sin dividir
+        else leerDecimal(f.otro)?.takeIf { enCentimos(it * cantidad) == enCentimos(importe) } ?: importe.divide(cantidad, AL_DIVIDIR)
+    // solo lo tienen las de la 3.6: se queda mientras no se toque el importe
+    val cotizado = c?.cotizado?.takeIf { f.modo == Modo.TOTAL && cantidad == c.cantidad && f.importe == totalEscrito(c) }
     val neto = if (total == null || comision == null || excesivo) null else enCentimos(total) + if (venta) -comision else comision
 
     val saldos = saldos(f.activo?.operaciones.orEmpty().filter { it.id != c?.id })
@@ -154,7 +164,7 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
         if (vale) Operacion(c?.id ?: nuevoId, f.dia, f.tipo, cantidad!!, precio!!, comision!!, cotizado) else null, falloNombre, falloCantidad, falloImporte, falloComision, falloDia,
         calculo = when {
             precio == null || excesivo -> null
-            calculada -> "${if (f.clase == Clase.FONDO) "Participaciones" else "Cantidad"}: ${textoCantidad(cantidad!!)}"
+            calculada -> "${if (f.clase == Clase.FONDO) "Participaciones" else "Cantidad"}: ${textoCantidad(cantidad!!)}, por ${dinero(enCentimos(total!!))}"
             f.modo == Modo.TOTAL -> "Sale a ${textoPrecio(precio)} cada una"
             neto == null || neto < 0 -> null
             else -> "Total: ${dinero(neto)}${if (comision == 0L) "" else if (venta) " sin la comisión" else " con comisión"}"
@@ -171,7 +181,16 @@ fun precioQueNoCuadra(o: Operacion, s: Serie?): BigDecimal? {
     val real = precioDelDia(s, o.dia) ?: return null
     if ((o.visto - real).abs() <= real.movePointLeft(1)) return null
     val justa = (o.cantidad * o.precio).divide(real, AL_DIVIDIR); val decimales = o.cantidad.stripTrailingZeros().scale()
-    return real.takeUnless { decimales >= 2 && (o.cantidad - justa).abs() <= BigDecimal("0.5").movePointLeft(decimales) }
+    // hasta uno entero del último decimal: hay bancos que no redondean, cortan
+    return real.takeUnless { decimales >= 2 && (o.cantidad - justa).abs() < BigDecimal.ONE.movePointLeft(decimales) }
+}
+/** Una compra de un fondo con lo que se pidió invertir en vez de lo que se invirtió: euros justos que no dan esas participaciones a ningún precio de esos días. */
+fun esElImportePedido(o: Operacion, clase: Clase, s: Serie?): Boolean {
+    if (clase != Clase.FONDO || o.tipo != Movimiento.COMPRA || s?.divisa != "EUR" || o.cantidad.stripTrailingZeros().scale() !in 1..2) return false
+    val total = enCentimos(o.cantidad * o.precio); if (total % 100 != 0L) return false
+    // el banco tarda unos días en ejecutar la orden
+    val dias = s.puntos.filter { it.dia in o.dia..o.dia.plusDays(7) }
+    return dias.isNotEmpty() && dias.none { enCentimos(o.cantidad * it.precio) == total }
 }
 /** El producto del formulario, para saber lo que valía. */
 val FormularioInversion.clave: Clave? get() = if (activo != null) activo.clave else hallazgo?.clave
