@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -55,13 +56,14 @@ private val ENTRA = ritmo(.16f, 1f, .3f, 1f)
 private val SALE = ritmo(.7f, 0f, .84f, 0f)
 private val FORMA = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 
-/** Hoja que sube desde abajo. `cerrando` la baja, y al terminar llama a `alIrse`. Otra `llave` es otro contenido: empieza desde arriba. */
+/** Hoja que sube desde abajo. `cerrando` la baja, y al terminar llama a `alIrse`. Con `desplaza` a false, el contenido se desplaza él mismo. Otra `llave` es otro contenido: empieza desde arriba. */
 @Composable
-fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, alIrse: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
+fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, alIrse: () -> Unit, desplaza: Boolean = true, contenido: @Composable ColumnScope.() -> Unit) {
     val color = LocalPaleta.current; val scope = rememberCoroutineScope(); val ido by rememberUpdatedState(alIrse); val cerrar by rememberUpdatedState(alCerrar)
     // cuánto falta por subir: 0 arriba del todo, 1 fuera de la pantalla
     val baja = remember { Animatable(1f) }
-    LaunchedEffect(cerrando) { if (cerrando) { baja.animateTo(1f, tween(200, easing = SALE)); ido() } else baja.animateTo(0f, tween(360, easing = ENTRA)) }
+    val foco = LocalFocusManager.current
+    LaunchedEffect(cerrando) { if (cerrando) { foco.clearFocus(); baja.animateTo(1f, tween(200, easing = SALE)); ido() } else baja.animateTo(0f, tween(360, easing = ENTRA)) }
     BackHandler { if (!cerrando) cerrar() }
     Box(Modifier.fillMaxSize().drawBehind { drawRect(color.sombraHoja, alpha = 1 - baja.value.coerceIn(0f, 1f)) }.pointerInput(Unit) { detectTapGestures { cerrar() } }, Alignment.BottomCenter) {
         var alto = remember { 1 }
@@ -80,9 +82,9 @@ fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, al
                 Box(Modifier.tocable { cerrar() }.size(44.dp).clip(CircleShape).background(color.superficie).semantics { contentDescription = "Cerrar" }, Alignment.Center) { Icono("cerrar", color.texto) }
             }
             key(llave) {
-                Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 24.dp), Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f, false).then(if (desplaza) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 20.dp).padding(top = 24.dp), Arrangement.spacedBy(24.dp)) {
                     contenido()
-                    Spacer(Modifier.height(0.dp))
+                    if (desplaza) Spacer(Modifier.height(0.dp))
                 }
             }
             // fuera de lo que se desplaza: así nada se pisa con los botones de Android
