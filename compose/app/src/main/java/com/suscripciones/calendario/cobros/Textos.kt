@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.cobros
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -12,10 +14,14 @@ val ES: Locale = Locale.forLanguageTag("es-ES")
 
 /** "12,99 €". Como en España, el punto de los miles sale a partir de cinco cifras. */
 fun dinero(centimos: Long): String = "${cifra(centimos)}\u00a0€"
+private fun miles(enteros: String) = if (enteros.length < 5) enteros else enteros.reversed().chunked(3).joinToString(".").reversed()
+/** "+15 %", "-10 %", "0 %" */
+fun porcentaje(parte: Double): String {
+    val n = BigDecimal(parte).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toBigInteger()
+    return "${when (n.signum()) { 1 -> "+"; -1 -> "-"; else -> "" }}${miles(n.abs().toString())}\u00a0%"
+}
 private fun cifra(centimos: Long): String {
-    val enteros = (centimos / 100).toString()
-    val miles = if (enteros.length < 5) enteros else enteros.reversed().chunked(3).joinToString(".").reversed()
-    return "$miles,${(centimos % 100).toString().padStart(2, '0')}"
+    return "${miles((centimos / 100).toString())},${(centimos % 100).toString().padStart(2, '0')}"
 }
 
 private fun formato(patron: String) = DateTimeFormatter.ofPattern(patron, ES)

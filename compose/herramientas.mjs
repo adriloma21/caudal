@@ -18,11 +18,20 @@ const opened = { name: "formulario-abierto", enforce: "pre", transform(code, id)
 } };
 globalThis.__memory = (k, start) => [k in form.preset ? form.preset[k] : start, (v) => { form.sets[k] = v; }];
 
-const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error", plugins: [opened] });
+// las estadísticas y el tope, igual: en cualquier año, mes o importe
+const remembered = { name: "pantallas-abiertas", enforce: "pre", transform(code, id) {
+  if (!/\/screens\/(stats|budget)\.tsx$/.test(id.replace(/\?.*/, ""))) return;
+  const out = code.replace(/\[(\w+), set\w+\] = useState(<[^(]*>)?\(/g, (m, k) => m.replace(/useState.*$/, `(globalThis as any).__memory("${k}", `));
+  if ((out.match(/__memory/g) ?? []).length !== 2) throw new Error("las estadísticas o el tope de la web han cambiado: revisa esta prueba");
+  return out;
+} };
+
+const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error", plugins: [opened, remembered] });
 const { BRANDS, COMMON, COLORS, plain: simple } = await vite.ssrLoadModule("/src/lib/services.ts");
 const lib = (name) => vite.ssrLoadModule(`/src/lib/${name}.ts`);
 const S = await lib("subs"), { monthCharges, money } = S, B = await lib("budget"), E = await lib("stats"), A = await lib("reminders"), W = await lib("widget"), R = await lib("rates"), L = await lib("link"), N = await lib("cloud");
 const { addDays, addMonths, weeksOf } = await vite.ssrLoadModule("/src/components/curve/payment-calendar/dates.ts");
+const { Stats } = await vite.ssrLoadModule("/src/screens/stats.tsx"), { Budget } = await vite.ssrLoadModule("/src/screens/budget.tsx");
 const { List } = await vite.ssrLoadModule("/src/screens/list.tsx"), { Detail } = await vite.ssrLoadModule("/src/screens/detail.tsx"), { GLYPHS } = await vite.ssrLoadModule("/src/ui/tile.tsx"), { Form } = await vite.ssrLoadModule("/src/screens/form.tsx");
 await vite.close();
 const here = new URL("./app/src/", import.meta.url), argb = (hex) => { const h = hex.slice(1); return `0xFF${(h.length === 3 ? [...h].map((c) => c + c).join("") : h).toUpperCase()}`; };
@@ -157,6 +166,24 @@ const forms = Array.from({ length: 1500 }, (_, i) => {
 });
 const finds = ["", "a", "MOVIL", "móvil", " net", "zzz", "+"].map((q) => [q, [...COMMON, ...Object.entries(BRANDS).map(([brand, b]) => ({ name: b.name, category: b.category, look: { brand, color: b.bg } }))].filter((s) => simple(s.name).includes(simple(q)))]);
 writeFileSync(new URL("test/resources/formularios.json", here), JSON.stringify({ today, forms, finds, remind: A.REMIND, categories: Object.entries(S.CATEGORIES), currencies: Object.entries(S.CURRENCIES) }));
+const stats = groups.flatMap(({ subs }, group) => Array.from({ length: 6 }, (_, i) => {
+  const first = E.firstYear(subs, today), year = i ? first + rnd(Number(today.slice(0, 4)) - first + 1) : Number(today.slice(0, 4)), month = i % 2 ? rnd(12) : null;
+  form.preset = { year, month };
+  const html = renderToStaticMarkup(createElement(Stats, { subs, today, onOpen() {} })), section = /<div class="bars"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
+  const bars = [...section.matchAll(/<button([^>]*)>[\s\S]*?height:([\d.e-]+)%"([^>]*)>/g)].map(([, a, h, n]) => [/aria-label="([^"]*)"/.exec(a)[1], Number(h), !a.includes("disabled"), a.includes('aria-pressed="true"'), a.includes("data-dim"), n.includes("data-none")]);
+  const arrows = ["anterior", "siguiente"].map((w) => !new RegExp(`<button[^>]*Año ${w}"[^>]*disabled`).test(html));
+  form.preset = { year, month };
+  return { group, year, month: month === null ? null : month + 1, bars, arrows, hidden: html.includes("visibility:hidden"), text: words(Stats, { subs, onOpen() {} }) };
+}));
+const budgets = Array.from({ length: 200 }, () => {
+  const budget = rnd(3) ? 1 + rnd(30000) : null, spent = rnd(40000);
+  form.preset = {}; const start = /<input[^>]* value="([^"]*)"/.exec(renderToStaticMarkup(createElement(Budget, { budget, spent, onSave() {} })))[1];
+  form.preset = { tried: !rnd(2), ...(rnd(2) && { amount: AMOUNT() }) };
+  return { budget, spent, start, ...form.preset, text: words(Budget, { budget, spent, onSave() {} }) };
+});
+form.preset = {};
+writeFileSync(new URL("test/resources/estadisticas.json", here), JSON.stringify({ stats, budgets }));
+console.log(stats.length, "estadísticas,", stats.filter((s) => s.bars.length).length, "con barras");
 console.log(forms.length, "formularios,", forms.filter((f) => f.saved).length, "se guardan");
 console.log(groups.flatMap((g) => g.subs).length, "suscripciones completas,", groups.flatMap((g) => g.reminders).length, "avisos");
 console.log(Object.keys(BRANDS).length, "marcas,", cases.reduce((n, c) => n + Object.values(c.months).flat().length, 0), "cobros");
