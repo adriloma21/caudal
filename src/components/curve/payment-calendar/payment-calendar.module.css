@@ -51,8 +51,7 @@
   --ink-soft: oklch(73% .003 82);
   --ink-faint: oklch(52% .003 80);
   --marker: oklch(49% .075 92);
-  --lift: #000; /* los WebView antiguos aclaran las sombras con oklch muy oscuro */
-  --edge: #000;
+  --lift: oklch(8% .008 75);
 }
 
 .sum { display: grid; justify-items: center; gap: var(--space-1); text-align: center; }
@@ -146,3 +145,7 @@
 @media (max-width: 480px) { .root { overflow-x: clip; } } /* a lifted page never makes a phone scroll sideways */
 @media (prefers-reduced-motion: reduce) { .list ul { animation: none; } .sticker, .corner::before, .corner::after { transition: none; } }
 @media (forced-colors: active) { .day[aria-current] .number, .cell[data-on] { outline: 2px solid Highlight; } }
+/* Los WebView antiguos aclaran color-mix(..., transparent) con colores casi negros */
+:global([data-theme="dark"]) .sticker { box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 1px rgb(0 0 0 / .3), 0 3px 6px -1px rgb(0 0 0 / .38); }
+:global([data-theme="dark"]) .tag { box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 1px 3px rgb(0 0 0 / .3); }
+:global([data-theme="dark"]) .corner::after { filter: drop-shadow(-1px -1px 1.5px rgb(0 0 0 / .28)); }
