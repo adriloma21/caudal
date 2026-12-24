@@ -34,12 +34,14 @@ private fun viveza(c: Long): Int { val p = listOf(16, 8, 0).map { (c shr it and 
 /** El más vivo de los colores, o null si todos son casi grises. */
 fun masVivo(vararg colores: Long): Long? = colores.maxBy(::viveza).takeIf { viveza(it) >= 45 }
 
-/** El color que llena lo que es de una suscripción. A las marcas en blanco y negro les toca el del texto, que se ve en claro y en oscuro. */
-fun Paleta.vivo(a: Aspecto): Color {
+/** El color que llena lo que es de una suscripción, o null si su marca es en blanco y negro. */
+fun vivoDe(a: Aspecto): Color? {
     val marca = MARCAS[a.marca]
     val c = if (a.marca == "synergym") 0xFF1FB5A8 else if (marca != null) masVivo(marca.fondo, marca.tinta) else masVivo(colorDe(a.color).toArgb().toLong() and 0xFFFFFFFF)
-    return c?.let { Color(it) } ?: texto
+    return c?.let { Color(it) }
 }
+/** A las marcas en blanco y negro les toca el color del texto, que se ve en claro y en oscuro. */
+fun Paleta.vivo(a: Aspecto): Color = vivoDe(a) ?: texto
 private val NEGRO = Color(0xFF050505)
 /** Lo que se lee encima: blanco si contrasta bastante; si no, casi negro. */
 fun tintaSobre(fondo: Color): Color = if (contraste(Color.White, fondo) >= 4.5f) Color.White else NEGRO
@@ -47,8 +49,10 @@ fun contraste(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y =
 
 /** El logo suelto, de un solo color: el de la marca, un dibujo o la inicial. */
 @Composable
-fun Logo(sub: Suscripcion, lado: Dp, tinta: Color, modifier: Modifier = Modifier) {
-    val a = sub.aspecto; val marca = MARCAS[a.marca]
+fun Logo(sub: Suscripcion, lado: Dp, tinta: Color, modifier: Modifier = Modifier) = Logo(sub.aspecto, sub.nombre, lado, tinta, modifier)
+@Composable
+fun Logo(a: Aspecto, nombre: String, lado: Dp, tinta: Color, modifier: Modifier = Modifier) {
+    val marca = MARCAS[a.marca]
     val trazo = remember(marca) { trazoDe(marca) }; val dibujo = remember(marca, a.dibujo) { if (marca == null) trazoDe(a.dibujo) else null }
     Box(modifier.size(lado), Alignment.Center) {
         when {
@@ -56,7 +60,7 @@ fun Logo(sub: Suscripcion, lado: Dp, tinta: Color, modifier: Modifier = Modifier
             a.marca == "synergym" && lado >= 20.dp -> Image(painterResource(R.drawable.synergym), null, Modifier.fillMaxSize().clip(ESQUINA_ICONO))
             trazo != null -> Box(Modifier.fillMaxSize().drawBehind { scale(size.width / 24, Offset.Zero) { drawPath(trazo, tinta) } })
             dibujo != null -> Box(Modifier.fillMaxSize().drawBehind { trazar(dibujo, 0f, 0f, size.width, tinta) })
-            else -> BasicText(inicial(sub.nombre), Modifier.wrapContentSize(unbounded = true), TextStyle(tinta, with(LocalDensity.current) { (lado * .95f).toSp() }, FontWeight(700), fontFamily = Ancha, lineHeight = 1.em))
+            else -> BasicText(inicial(nombre), Modifier.wrapContentSize(unbounded = true), TextStyle(tinta, with(LocalDensity.current) { (lado * .95f).toSp() }, FontWeight(700), fontFamily = Ancha, lineHeight = 1.em))
         }
     }
 }
