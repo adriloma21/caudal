@@ -1,6 +1,7 @@
 package com.suscripciones.calendario.cobros
 
 import java.time.LocalDate
+import java.time.Month
 
 /*
  * Lo que dicen la lista y el detalle. Aparte de las pantallas, para comparar cada palabra con la app web.
@@ -83,3 +84,30 @@ fun fichaDe(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate): Ficha {
         if (elegido != null) "Otros cobros" else "Últimos cobros", pasados.map { movimiento(it, hoy) },
     )
 }
+
+/** `lleno`: su altura respecto a la barra más alta, de 0 a 1. `llego`: ese mes ya ha empezado. */
+data class Barra(val mes: Int, val letra: String, val texto: String, val lleno: Float, val llego: Boolean)
+data class LineaCambio(val sub: Suscripcion, val dia: LocalDate, val precios: String, val desde: String, val sentido: String, val porcentaje: String)
+/** `barras` y `maximo` faltan si ese año no se pagó nada. `vacio`: por qué no hay desglose. */
+data class Estadisticas(
+    val total: String, val rotulo: String, val maximo: String, val barras: List<Barra>, val vacio: String?, val categorias: List<Triple<Categoria, String, Float>>,
+    val subs: List<Pair<Suscripcion, String>>, val hayAntes: Boolean, val hayDespues: Boolean,
+)
+/** `mes` va de 1 a 12; sin él, el año entero. */
+fun estadisticasDe(subs: List<Suscripcion>, ano: Int, mes: Int?, hoy: LocalDate): Estadisticas {
+    val p = pagadoEn(subs, ano, mes, hoy); val mayor = p.meses.max(); val ultimo = if (ano == hoy.year) hoy.monthValue else 12
+    return Estadisticas(
+        dinero(p.total), "Pagado en ${if (mes == null) "$ano" else nombreMes(Month.of(mes))}" + if (ano == hoy.year && (mes == null || mes == ultimo)) ", hasta hoy" else "",
+        dinero(mayor), if (mayor == 0L) emptyList() else p.meses.mapIndexed { i, n -> val nombre = nombreMes(Month.of(i + 1)); Barra(i + 1, nombre.take(1).uppercase(), "$nombre: ${dinero(n)}", n.toFloat() / mayor, i < ultimo) },
+        if (p.total > 0) null else if (mes == null) "Este año no hay nada pagado." else "Ese mes no pagaste nada.",
+        p.categorias.map { (c, n) -> Triple(c, dinero(n), n.toFloat() / p.categorias[0].second) }, p.subs.map { (s, n) -> s to dinero(n) }, ano > primerAno(subs, hoy), ano < hoy.year,
+    )
+}
+fun lineasDeCambios(subs: List<Suscripcion>, hoy: LocalDate) = cambiosDePrecio(subs).map { c ->
+    fun precio(n: Long) = if (c.moneda != null) enDivisa(n, c.moneda) else dinero(n)
+    LineaCambio(c.sub, c.dia, "De ${precio(c.antes)} a ${precio(c.ahora)} ${textoFrecuencia(c.cada)}", "Desde el ${largo(c.dia, hoy)}", if (c.ahora > c.antes) "Sube" else "Baja", porcentaje(c.ahora.toDouble() / c.antes - 1))
+}
+
+/** El tope tal como se escribe: "50,00". */
+fun topeEscrito(tope: Long?) = tope?.let { "${it / 100},${(it % 100).toString().padStart(2, '0')}" } ?: ""
+fun notaDelTope(gastado: Long) = "Ahora gastas ${dinero(gastado)} al mes de media. Los pagos anuales o más largos se reparten entre sus meses."
