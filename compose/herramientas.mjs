@@ -7,28 +7,52 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
-const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
-const { BRANDS } = await vite.ssrLoadModule("/src/lib/services.ts");
+// el formulario se prueba en cualquier estado, no solo recién abierto: aquí su memoria se puede escribir y sus cambios se apuntan
+const form = { preset: {}, sets: {}, submit: null, choose: null };
+globalThis.__form = form;
+const opened = { name: "formulario-abierto", enforce: "pre", transform(code, id) {
+  if (!id.replace(/\?.*/, "").endsWith("/screens/form.tsx")) return;
+  const [picker, rest] = code.split("export function Form("), out = rest.replace(/\[(\w+), set\w+\] = useState(<[^(]*>)?\(/g, (_, k) => `[${k}, ${"set" + k[0].toUpperCase() + k.slice(1)}] = (globalThis as any).__memory("${k}", `).replace("  return (\n    <form", "  Object.assign((globalThis as any).__form, { submit, choose });\n  return (\n    <form");
+  if ((out.match(/__memory/g) ?? []).length !== 19 || !out.includes("{ submit, choose }")) throw new Error("el formulario web ha cambiado: revisa esta prueba");
+  return picker + "export function Form(" + out;
+} };
+globalThis.__memory = (k, start) => [k in form.preset ? form.preset[k] : start, (v) => { form.sets[k] = v; }];
+
+const vite = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error", plugins: [opened] });
+const { BRANDS, COMMON, COLORS, plain: simple } = await vite.ssrLoadModule("/src/lib/services.ts");
 const lib = (name) => vite.ssrLoadModule(`/src/lib/${name}.ts`);
 const S = await lib("subs"), { monthCharges, money } = S, B = await lib("budget"), E = await lib("stats"), A = await lib("reminders"), W = await lib("widget"), R = await lib("rates"), L = await lib("link"), N = await lib("cloud");
 const { addDays, addMonths, weeksOf } = await vite.ssrLoadModule("/src/components/curve/payment-calendar/dates.ts");
-const { List } = await vite.ssrLoadModule("/src/screens/list.tsx"), { Detail } = await vite.ssrLoadModule("/src/screens/detail.tsx"), { GLYPHS } = await vite.ssrLoadModule("/src/ui/tile.tsx");
+const { List } = await vite.ssrLoadModule("/src/screens/list.tsx"), { Detail } = await vite.ssrLoadModule("/src/screens/detail.tsx"), { GLYPHS } = await vite.ssrLoadModule("/src/ui/tile.tsx"), { Form } = await vite.ssrLoadModule("/src/screens/form.tsx");
 await vite.close();
 const here = new URL("./app/src/", import.meta.url), argb = (hex) => { const h = hex.slice(1); return `0xFF${(h.length === 3 ? [...h].map((c) => c + c).join("") : h).toUpperCase()}`; };
 
+const kind = (c) => `Categoria.${{ video: "VIDEO", music: "MUSICA", sport: "DEPORTE", software: "APPS", games: "JUEGOS", home: "CASA", other: "OTROS" }[c]}`;
 writeFileSync(new URL("main/java/com/suscripciones/calendario/ui/Marcas.kt", here), `package com.suscripciones.calendario.ui
 
+import com.suscripciones.calendario.cobros.Aspecto
+import com.suscripciones.calendario.cobros.Categoria
+import com.suscripciones.calendario.cobros.Inicio
+
 // Generado por herramientas.mjs a partir de src/lib/services.ts. Los logos pertenecen a sus marcas.
-class Marca(val nombre: String, val fondo: Long, val tinta: Long, val trazo: String? = null)
+class Marca(val nombre: String, val categoria: Categoria, val fondo: Long, val tinta: Long, val trazo: String? = null)
 
 val MARCAS: Map<String, Marca> = mapOf(
-${Object.entries(BRANDS).map(([id, b]) => `    ${JSON.stringify(id)} to Marca(${JSON.stringify(b.name)}, ${argb(b.bg)}, ${argb(b.fg)}${b.path ? `, ${JSON.stringify(b.path)}` : ""}),`).join("\n")}
+${Object.entries(BRANDS).map(([id, b]) => `    ${JSON.stringify(id)} to Marca(${JSON.stringify(b.name)}, ${kind(b.category)}, ${argb(b.bg)}, ${argb(b.fg)}${b.path ? `, ${JSON.stringify(b.path)}` : ""}),`).join("\n")}
 )
+/** Lo que no es una marca: aparece al principio del buscador. */
+val COMUNES = listOf(
+${COMMON.map((c) => `    Inicio(${JSON.stringify(c.name)}, ${kind(c.category)}, Aspecto(dibujo = ${JSON.stringify(c.look.glyph)}, color = ${JSON.stringify(c.look.color)})),`).join("\n")}
+)
+val COLORES = listOf(${COLORS.map((c) => JSON.stringify(c)).join(", ")})
+/** Los dibujos que se pueden elegir y cómo se llaman. */
+val DIBUJOS = listOf(${Object.entries(GLYPHS).map(([k, g]) => `${JSON.stringify(k)} to ${JSON.stringify(g[1])}`).join(", ")})
 `);
 
 // los dibujos de las suscripciones llevan el nombre con el que se guardan; los de las pantallas, el suyo en español
 const FILES = { dumbbell: "dumbbell", tv: "tv", music: "music", cloud: "cloud", game: "gamepad-2", wifi: "wifi", phone: "smartphone", bolt: "zap", home: "house", shield: "shield-check", car: "car", book: "book-open", health: "heart-pulse", news: "newspaper", study: "graduation-cap", pet: "paw-print", card: "credit-card",
-  calendario: "calendar-days", lista: "list", ajustes: "sliders-horizontal", mas: "plus", cerrar: "x", editar: "pencil", renovar: "rotate-cw", pausar: "circle-pause", reactivar: "circle-play", baja: "circle-x", fuera: "external-link", borrar: "trash-2", barras: "chart-column", seguir: "chevron-right" };
+  calendario: "calendar-days", lista: "list", ajustes: "sliders-horizontal", mas: "plus", cerrar: "x", editar: "pencil", renovar: "rotate-cw", pausar: "circle-pause", reactivar: "circle-play", baja: "circle-x", fuera: "external-link", borrar: "trash-2", barras: "chart-column", seguir: "chevron-right",
+  buscar: "search", desplegar: "chevron-down", volver: "chevron-left", antes: "chevrons-left", despues: "chevrons-right", elegido: "check" };
 const missing = Object.keys(GLYPHS).filter((k) => !FILES[k]);
 if (missing.length) throw new Error(`faltan dibujos: ${missing}`);
 const arc = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
@@ -106,5 +130,33 @@ const xml = `<Cube time='2026-12-23'><Cube currency='USD' rate='1.1398'/><Cube c
 const answers = [xml, json, "{}", "", "<html>", json.replace("EUR", "USD"), xml.replaceAll("USD", "JPY")];
 const versions = Array.from({ length: 80 }, (_, i) => ({ file: `f${i}`, savedAt: new Date(Date.UTC(2026, 11, 24) - i * i * 9e5 - (i % 7 ? 0 : 1)).toISOString(), count: i })); versions.splice(5, 0, { ...versions[4], file: "doble" });
 writeFileSync(new URL("test/resources/completo.json", here), JSON.stringify({ today, rates, groups, amounts: amounts.map((a) => [a, S.parseAmount(a)]), links: links.map((l) => [l, L.parseLink(l)]), searches: ["Netflix", "HBO Max & más", "Ñ/ü"].map((n) => [n, L.searchLink(n)]), answers: answers.map((a) => [a, R.parseRates(a, 5)]), customs: [["3", "y"], ["12", "m"], ["1", "w"], ["6", "m"], ["0", "m"], ["100", "w"], [" 2 ", "w"], ["1.5", "y"]].map(([n, u]) => [n, u, S.customEvery(n, u)]), versions, surplus: N.surplus(versions).map((v) => v.file) }));
+
+// El formulario, relleno de cualquier manera: lo que se lee, lo que se elige y lo que se guarda.
+const look = (html) => html.replace(/<svg[\s\S]*?<\/svg>/g, "")
+  .replace(/<select[^>]*>([\s\S]*?)<\/select>/g, (_, o) => `<i>[${/<option[^>]*selected=""[^>]*>([^<]*)/.exec(o)?.[1] ?? "?"}]</i>`)
+  .replace(/<textarea[^>]*>([\s\S]*?)<\/textarea>/g, (_, t) => `<i>=${t.replace(/^\n/, "")}</i>`)
+  .replace(/<input([^>]*)>/g, (_, a) => (a.includes('type="radio"') ? (/ checked=""/.test(a) ? `<i>*${/aria-label="([^"]*)"/.exec(a)?.[1] ?? ""}</i>` : "") : `<i>=${/ value="([^"]*)"/.exec(a)?.[1] ?? ""}</i>`))
+  .split(/<[^>]*>/).map(plain).filter((t) => t.trim());
+const some = (n, k, f) => (rnd(n) ? {} : { [k]: f() }), AMOUNT = () => pick(["12,99", "9.5", "1.234,50", "30", "", "abc", "0", "0,01", "100"]);
+const forms = Array.from({ length: 1500 }, (_, i) => {
+  const group = rnd(groups.length), { subs, budget } = groups[group], sub = rnd(3) ? pick(subs) : undefined, again = !!sub && S.kindOf(sub) === "once" && !rnd(2);
+  const start = sub ?? pick([...COMMON, { name: "", category: "other", look: { glyph: "card", color: COLORS[0] } }, { name: "Netflix", category: "video", look: { brand: "netflix", color: "#0d0d0d" } }]);
+  const known = rnd(4) ? { ...rates, day: pick(["2026-12-23", "2025-12-30"]) } : null, failed = !known && !rnd(2);
+  const preset = i % 5 === 0 ? {} : { ...some(2, "name", () => pick(["", "  ", " Mi gimnasio ", "Ñu & <Co>"])), ...some(2, "category", () => pick(Object.keys(S.CATEGORIES))), ...some(2, "amount", AMOUNT), ...some(2, "share", () => pick([null, 2, 3, 4, 5, 6, "own", "own"])), ...some(2, "mine", AMOUNT),
+    ...some(3, "code", () => pick(["EUR", ...CODES])), ...some(2, "choice", () => pick(["week", "month", "quarter", "half", "year", "own", "own"])), ...some(2, "count", () => pick(["1", "3", "12", "0", "", "99", "04"])), ...some(2, "unit", () => pick(["w", "m", "y"])),
+    ...some(2, "kind", () => pick(["renew", "once", "trial"])), ...some(2, "day", () => pick([addDays("2026-12-01", rnd(60)), addDays("2024-01-01", rnd(1500)), today])), ...some(2, "touched", () => !rnd(2)), ...some(2, "warned", () => !rnd(2)), ...some(2, "remind", () => pick([null, 0, 7, 30])),
+    ...some(2, "account", () => pick(["", " yo@a.es "])), ...some(2, "web", () => pick(["", " ", "hola", "ejemplo.es/baja", "javascript:alert(1)"])), ...some(2, "note", () => pick(["", " línea 1\nlínea 2 "])), tried: !rnd(2) };
+  if (preset.amount === undefined && !sub && rnd(3)) preset.amount = "7,50";
+  let saved = null;
+  Object.assign(form, { preset, sets: {} });
+  const props = { sub, again, start, today, subs, budget: rnd(3) ? budget : null, exchange: { rates: known, busy: false, failed, load() {} }, onSave: (d) => { saved = d; } };
+  const text = look(renderToStaticMarkup(createElement(Form, props)));
+  form.submit({ preventDefault() {} });
+  form.sets = {}; const to = pick(["renew", "once", "trial"]); form.choose(to);
+  return { group, sub: sub ? subs.indexOf(sub) : null, again, start: { name: start.name, category: start.category, look: start.look }, budget: props.budget, rates: known, failed, preset, text, saved, choose: { to, ...form.sets } };
+});
+const finds = ["", "a", "MOVIL", "móvil", " net", "zzz", "+"].map((q) => [q, [...COMMON, ...Object.entries(BRANDS).map(([brand, b]) => ({ name: b.name, category: b.category, look: { brand, color: b.bg } }))].filter((s) => simple(s.name).includes(simple(q)))]);
+writeFileSync(new URL("test/resources/formularios.json", here), JSON.stringify({ today, forms, finds, remind: A.REMIND, categories: Object.entries(S.CATEGORIES), currencies: Object.entries(S.CURRENCIES) }));
+console.log(forms.length, "formularios,", forms.filter((f) => f.saved).length, "se guardan");
 console.log(groups.flatMap((g) => g.subs).length, "suscripciones completas,", groups.flatMap((g) => g.reminders).length, "avisos");
 console.log(Object.keys(BRANDS).length, "marcas,", cases.reduce((n, c) => n + Object.values(c.months).flat().length, 0), "cobros");
