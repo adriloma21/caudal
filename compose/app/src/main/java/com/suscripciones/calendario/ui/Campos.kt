@@ -18,13 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -144,8 +144,8 @@ fun <T> Opciones(opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> U
     val color = LocalPaleta.current
     for ((valor, nombre) in opciones) {
         val si = valor == elegida
-        Box(Modifier.tocable(rol = Role.RadioButton) { alElegir(valor) }.semantics { selected = si }.clip(CircleShape).background(if (si) color.marcador else color.superficie).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center) {
-            Texto(nombre, tamano = 14.sp, color = if (si) color.sobreMarcador else color.texto, peso = if (si) 500 else 400)
+        Box(Modifier.tocable(rol = Role.RadioButton) { alElegir(valor) }.semantics { selected = si }.clip(CONTROL).background(if (si) color.marcador else color.superficie).heightIn(min = 46.dp).padding(horizontal = 16.dp), Alignment.Center) {
+            Texto(nombre, tamano = 14.sp, color = if (si) color.sobreMarcador else color.texto, peso = 600)
         }
     }
 }
@@ -159,13 +159,13 @@ private class Pegado(val hueco: Int) : PopupPositionProvider {
     }
 }
 
-/** Una lista que se despliega al tocar `visible`. */
+/** Una lista que se despliega al tocar `visible`. `color` es el de la lista, por si `visible` va sobre un color vivo. */
 @Composable
-fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit, modifier: Modifier = Modifier, visible: @Composable () -> Unit) {
-    var abierto by remember { mutableStateOf(false) }; val color = LocalPaleta.current; val densidad = LocalDensity.current
+fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit, modifier: Modifier = Modifier, color: Paleta = LocalPaleta.current, visible: @Composable () -> Unit) {
+    var abierto by remember { mutableStateOf(false) }; val densidad = LocalDensity.current
     Box(modifier.tocable("Cambiar", Role.DropdownList) { abierto = true }.semantics { contentDescription = etiqueta; stateDescription = opciones.find { it.first == elegida }?.second ?: "" }) {
         visible()
-        if (abierto && !LocalTapada.current) Popup(remember(densidad) { Pegado(with(densidad) { 8.dp.roundToPx() }) }, { abierto = false }, PopupProperties(focusable = true)) {
+        if (abierto && !LocalTapada.current) Popup(remember(densidad) { Pegado(with(densidad) { 8.dp.roundToPx() }) }, { abierto = false }, PopupProperties(focusable = true)) { CompositionLocalProvider(LocalPaleta provides color) {
             // empieza por la que está elegida
             val fila = 48.dp; val desplazado = rememberScrollState(with(densidad) { (fila * maxOf(0, opciones.indexOfFirst { it.first == elegida } - 2)).roundToPx() })
             Column(Modifier.dropShadow(CONTROL, Shadow(24.dp, Color.Black.copy(.3f), offset = DpOffset(0.dp, 8.dp))).clip(CONTROL).background(color.tarjeta).border(1.dp, color.borde, CONTROL).widthIn(200.dp, 300.dp).heightIn(max = 336.dp).verticalScroll(desplazado).padding(vertical = 6.dp)) {
@@ -176,7 +176,7 @@ fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: 
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -233,8 +233,8 @@ private fun ElegirDia(titulo: String, dia: LocalDate, hoy: LocalDate, posibles: 
                 if (YearMonth.from(d) == mes) {
                     val si = d == dia
                     Box(
-                        Modifier.tocable { alElegir(d) }.semantics { contentDescription = "${diaYMes(d)} de ${d.year}"; selected = si }.size(42.dp).clip(CircleShape).background(if (si) color.marcador else Color.Transparent)
-                            .then(if (d == hoy) Modifier.border(1.dp, color.textoSuave, CircleShape) else Modifier), Alignment.Center,
+                        Modifier.tocable { alElegir(d) }.semantics { contentDescription = "${diaYMes(d)} de ${d.year}"; selected = si }.size(42.dp).clip(CONTROL).background(if (si) color.marcador else Color.Transparent)
+                            .then(if (d == hoy) Modifier.border(2.dp, color.texto, CONTROL) else Modifier), Alignment.Center,
                     ) { Texto("${d.dayOfMonth}", tamano = 15.sp, color = if (si) color.sobreMarcador else color.texto, peso = if (si) 500 else 400, cifras = true) }
                 }
             }
