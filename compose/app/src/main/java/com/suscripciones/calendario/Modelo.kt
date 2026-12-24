@@ -21,10 +21,10 @@ enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Calendar
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
     data object Buscar : Abierta
+    data object Estadisticas : Abierta
+    data object Tope : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
     data class Rellenar(val titulo: String) : Abierta
-    /** Una pantalla que todavía no se ha pasado a esta versión. */
-    data class Pendiente(val titulo: String) : Abierta
 }
 
 /** Los datos y por dónde se va. Sobrevive a girar el móvil. */
@@ -94,6 +94,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         else cambiarSub(f.sub.id) { if (f.renueva) renovar(it, b) else editar(it, b, hoy) }
         cerrar()
     }
+
+    fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }
 
     fun abrir(que: Abierta) { cerrando = false; abierta = que }
     fun cerrar() { cerrando = true }

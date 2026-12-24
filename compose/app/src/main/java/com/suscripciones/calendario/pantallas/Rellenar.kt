@@ -23,13 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
@@ -74,14 +71,10 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
 
     Column(Modifier.fillMaxWidth().sitio(Fallo.IMPORTE).padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         Mosaico(f.aspecto, f.nombre, 68.dp, Modifier.rotate(-3f).dropShadow(ESQUINA_ICONO, Shadow(16.dp, Color.Black.copy(.3f), (-6).dp, DpOffset(0.dp, 8.dp))).border(.5.dp, color.borde, ESQUINA_ICONO))
-        val raya = if (error(Fallo.IMPORTE) != null) color.mal else color.borde; val cifra = estiloDe(40.sp, color.texto, 500, Geist, cifras = true, alto = 1.1f, juntar = -.03f)
-        // tan ancho como lo escrito, con sitio para el cursor
-        val ancho = anchoDe(f.importe.ifEmpty { "0,00" }, cifra).coerceIn(20.dp, 220.dp)
-        Row(Modifier.drawBehind { drawRect(raya, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }.padding(bottom = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Escribir(f.importe, if (f.comparte == Comparte.NO) "Importe" else "Precio completo", Modifier.width(ancho), "0,00", cifra, DECIMAL, 16) { alCambiar(f.copy(importe = it)) }
+        ImporteGrande(f.importe, if (f.comparte == Comparte.NO) "Importe" else "Precio completo", error(Fallo.IMPORTE) != null, { alCambiar(f.copy(importe = it)) }) {
             val monedas = remember(f.moneda) { listOf(EURO to "Euros (€)") + MONEDAS.map { (k, m) -> k to "${m.first} (${m.second})" } + if (f.moneda == EURO || f.moneda in MONEDAS) emptyList() else listOf(f.moneda to f.moneda) }
             Desplegable("Moneda", monedas, f.moneda, { alCambiar(f.copy(moneda = it)) }) {
-                Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Texto(v.signo, tamano = 40.sp, peso = 500, familia = Geist, alto = 1.1f, juntar = -.03f); Icono("desplegar", color.textoSuave) }
+                Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Signo(v.signo); Icono("desplegar", color.textoSuave) }
             }
         }
         if (f.comparte != Comparte.NO) Suave("Precio completo", tamano = 16.sp)

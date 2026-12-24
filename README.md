@@ -9,3 +9,5 @@ App Android para llevar al día las suscripciones: plataformas, gimnasio, seguro
 ## Ramas y versiones
 
 Cada función se hace en su rama (`feature/...` o `fix/...`). Cuando se genera su APK, se fusiona en `main` y se etiqueta con la versión.
+
+La 2.0, pasada a Jetpack Compose, se prepara en la rama `compose`. Cada etapa tiene su alpha (`v2.0-alpha.N`), marcada como «Pre-release»: [compose/ALPHAS.md](compose/ALPHAS.md).
