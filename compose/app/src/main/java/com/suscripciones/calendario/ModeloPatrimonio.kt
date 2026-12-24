@@ -70,8 +70,12 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override val nube = NubePatrimonio(object : AquiPatrimonio {
         override val patrimonio get() = this@ModeloPatrimonio.patrimonio
         override suspend fun poner(p: Patrimonio) {
-            this@ModeloPatrimonio.patrimonio = p
-            if (!withContext(disco.asCoroutineDispatcher()) { boveda.guardar(p) }) throw IOException("no se ha podido guardar")
+            val antes = this@ModeloPatrimonio.patrimonio; this@ModeloPatrimonio.patrimonio = p
+            if (!withContext(disco.asCoroutineDispatcher()) { boveda.guardar(p) }) {
+                // si se quedara aquí pero no en el móvil, al volver a abrir lo viejo parecería un cambio y se subiría encima
+                if (this@ModeloPatrimonio.patrimonio === p) this@ModeloPatrimonio.patrimonio = antes
+                throw IOException("no se ha podido guardar")
+            }
             actualizar()
         }
         override fun recordar(enlace: String?) { disco.execute { boveda.guardarEnlace(enlace) } }
@@ -82,8 +86,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         if (p == patrimonio) return
         patrimonio = p
         // directo al hilo que guarda: una corrutina se cancelaría al cerrar la app
-        disco.execute { if (!boveda.guardar(p)) casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
-        nube.alCambiar()
+        disco.execute { if (boveda.guardar(p)) ambito.launch { nube.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
     }
     private fun cambiar(a: Activo) = cambiar(patrimonio.copy(activos = patrimonio.activos.map { if (it.id == a.id) a else it }))
     private fun nuevoId() = UUID.randomUUID().toString()
