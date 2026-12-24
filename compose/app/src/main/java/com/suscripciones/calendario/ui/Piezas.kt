@@ -72,19 +72,19 @@ fun Boton(texto: String, modifier: Modifier = Modifier, fondo: Color = LocalPale
 
 /** El botón grande que cierra una pantalla. */
 @Composable
-fun Principal(texto: String, modifier: Modifier = Modifier, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
-    Box(modifier.tocable(alTocar = alTocar).clip(CircleShape).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 500) }
+fun Principal(texto: String, modifier: Modifier = Modifier, puede: Boolean = true, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
+    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CircleShape).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 500) }
 }
 @Composable
-fun Problema(texto: String) = LocalPaleta.current.let { color -> Texto(texto, Modifier.fillMaxWidth().clip(CONTROL).background(lerp(color.tarjeta, color.mal, .14f)).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, 14.sp) }
+fun Problema(texto: String, alTocar: (() -> Unit)? = null) = LocalPaleta.current.let { color -> Texto(texto, Modifier.fillMaxWidth().then(if (alTocar != null) Modifier.tocable(alTocar = alTocar) else Modifier).clip(CONTROL).background(lerp(color.tarjeta, color.mal, .14f)).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, 14.sp) }
 
 @Composable
 fun Raya() = Box(Modifier.fillMaxWidth().height(1.dp).background(LocalPaleta.current.linea))
 
 /** Un texto subrayado que se toca. */
 @Composable
-fun Enlace(texto: String, modifier: Modifier = Modifier, alTocar: () -> Unit) =
-    BasicText(texto, modifier.tocable(alTocar = alTocar).padding(vertical = 12.dp), estiloDe(14.sp, LocalPaleta.current.textoSuave).copy(textDecoration = TextDecoration.Underline))
+fun Enlace(texto: String, modifier: Modifier = Modifier, puede: Boolean = true, alTocar: () -> Unit) =
+    BasicText(texto, modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).padding(vertical = 12.dp), estiloDe(14.sp, LocalPaleta.current.textoSuave).copy(textDecoration = TextDecoration.Underline))
 
 /** Se acerca a lo de arriba y a lo de abajo, como un margen negativo. */
 fun Modifier.acercar(arriba: Dp = 0.dp, abajo: Dp = 0.dp) = layout { medible, limites ->

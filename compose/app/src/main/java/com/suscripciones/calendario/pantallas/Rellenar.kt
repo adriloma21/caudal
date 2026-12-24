@@ -142,7 +142,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
     }
     v.nota?.let { Suave(it) }
     v.exceso?.let { Problema(it) }
-    Principal(v.boton, Modifier.fillMaxWidth(), alGuardar)
+    Principal(v.boton, Modifier.fillMaxWidth(), alTocar = alGuardar)
 }
 
 @Composable

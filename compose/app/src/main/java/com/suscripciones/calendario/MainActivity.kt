@@ -16,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
@@ -23,6 +24,7 @@ import androidx.core.content.FileProvider
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.cobros.TIPO_EXCEL
 import com.suscripciones.calendario.fuera.Avisador
+import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.toqueDe
 
 class MainActivity : ComponentActivity(), Movil {
@@ -85,6 +87,9 @@ class MainActivity : ComponentActivity(), Movil {
         })
     /** Hasta Android 10: la pantalla de desbloqueo del propio móvil. */
     private val pin = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { responder(if (it.resultCode == RESULT_OK) Respuesta.SI else Respuesta.NO) }
+
+    private val cuenta = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { modelo.alConectar(Google.respuestaDe(this, it.resultCode, it.data)) }
+    override fun pedirGoogle() = Google.pedir(this, { cuenta.launch(IntentSenderRequest.Builder(it).build()) }, modelo::alConectar)
 
     private val elegirSitio = registerForActivityResult(ActivityResultContracts.CreateDocument(TIPO_EXCEL)) { if (it != null) modelo.guardarExcel(it) }
     override fun guardarExcel() { try { elegirSitio.launch(modelo.nombreExcel) } catch (e: ActivityNotFoundException) { compartirExcel() } }
