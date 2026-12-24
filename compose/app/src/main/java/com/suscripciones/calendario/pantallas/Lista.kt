@@ -48,6 +48,7 @@ import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
@@ -86,8 +87,9 @@ private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion)
         for (p in parcelas) {
             val (sub, centimos) = gastos[p.i]; val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo); val importe = dinero(Math.round(centimos))
             val w = p.ancho - HUECO; val h = p.alto - HUECO; val escrito = w >= 84 * letra && h >= 24 + 46 * letra
+            val salida = salida()
             Box(
-                Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).tocable { alAbrir(sub) }.clip(RoundedCornerShape(12.dp)).background(fondo)
+                Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable { alAbrir(sub) }.clip(RoundedCornerShape(12.dp)).background(fondo)
                     .clearAndSetSemantics { contentDescription = "${sub.nombre}, $importe al mes"; role = Role.Button; onClick { alAbrir(sub); true } }.padding(if (escrito) 10.dp else 0.dp),
                 if (escrito) Alignment.TopStart else Alignment.Center,
             ) {
