@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CirclePause, CirclePlay, CircleX, Pencil, Trash2 } from "lucide-react";
 import { addDays, show } from "@/components/curve/payment-calendar/dates";
-import { chargesIn, EVERY, money, nextCharge, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
+import { chargesIn, money, nextCharge, perText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 
 export const longDay = (day: string, today: string) => show(day, "es-ES", { day: "numeric", month: "long", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) });
@@ -23,7 +23,7 @@ export function Detail({ sub, day, today, onEdit, onState, onMark, onDelete }: {
     <>
       <div className="hero">
         <span className="tile huge"><Tile look={sub.look} name={sub.name} /></span>
-        <p className="price">{money(term.cents)} <span>/ {EVERY[term.every].per}</span></p>
+        <p className="price">{money(term.cents)} <span>/ {perText(term.every)}</span></p>
         <p className="soft">{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : next ? next.day === today ? "Se cobra hoy" : next.day === addDays(today, 1) ? "Se cobra mañana" : `Próximo cobro: ${longDay(next.day, today)}` : ""}</p>
       </div>
       {chosen && <section><h3>Este cobro</h3><ul className="history">{row(chosen)}</ul></section>}
