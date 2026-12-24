@@ -51,10 +51,10 @@ val ESQUINA_ICONO = RoundedCornerShape(27)
 
 internal fun colorDe(texto: String) = runCatching { Color(android.graphics.Color.parseColor(texto)) }.getOrDefault(Color(0xFF2A2826))
 
-private fun trazoDe(marca: Marca?): Path? = marca?.trazo?.let { PathParser().parsePathString(it).toPath() }
+internal fun trazoDe(marca: Marca?): Path? = marca?.trazo?.let { PathParser().parsePathString(it).toPath() }
 private fun DrawScope.logo(trazo: Path, tinta: Color) { val u = size.width / 48; withTransform({ translate(11 * u, 11 * u); scale(1.0833f * u, 1.0833f * u, Offset.Zero) }) { drawPath(trazo, tinta) } }
 private fun DrawScope.dibujo(trazo: Path, tinta: Color) { val u = size.width / 48; trazar(trazo, 11 * u, 11 * u, 26 * u, tinta) }
-private fun inicial(nombre: String) = nombre.trim().take(1).uppercase().ifEmpty { "?" }
+internal fun inicial(nombre: String) = nombre.trim().take(1).uppercase().ifEmpty { "?" }
 
 @Composable
 fun Mosaico(sub: Suscripcion, lado: Dp, modifier: Modifier = Modifier) = Mosaico(sub.aspecto, sub.nombre, lado, modifier)
@@ -71,7 +71,7 @@ fun Mosaico(aspecto: Aspecto, nombre: String, lado: Dp, modifier: Modifier = Mod
             aspecto.marca == "synergym" -> Image(painterResource(R.drawable.synergym), null, Modifier.fillMaxSize())
             trazo != null -> Box(Modifier.fillMaxSize().drawBehind { logo(trazo, tinta) })
             dibujo != null -> Box(Modifier.fillMaxSize().drawBehind { dibujo(dibujo, tinta) })
-            else -> BasicText(inicial(nombre), style = TextStyle(tinta, with(LocalDensity.current) { (lado * .52f).toSp() }, FontWeight(600), fontFamily = Geist))
+            else -> BasicText(inicial(nombre), style = TextStyle(tinta, with(LocalDensity.current) { (lado * .52f).toSp() }, FontWeight(600), fontFamily = Ancha))
         }
     }
 }
@@ -86,7 +86,7 @@ fun pintarMosaico(contexto: Context, aspecto: Aspecto, nombre: String, lado: Int
         else if (trazo != null) logo(trazo, tinta)
         else if (dibujo != null) dibujo(dibujo, tinta)
         else {
-            val letra = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tinta.toArgb(); textSize = lado * .52f; textAlign = Paint.Align.CENTER; typeface = contexto.resources.getFont(R.font.geist); fontVariationSettings = "'wght' 600" }
+            val letra = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tinta.toArgb(); textSize = lado * .52f; textAlign = Paint.Align.CENTER; typeface = contexto.resources.getFont(R.font.archivo); fontVariationSettings = "'wght' 700, 'wdth' 112" }
             drawContext.canvas.nativeCanvas.drawText(inicial(nombre), lado / 2f, (lado - letra.ascent() - letra.descent()) / 2, letra)
         }
         // que se distinga sobre el widget oscuro

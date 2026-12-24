@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.datos.Nota
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Raya
@@ -30,7 +30,7 @@ fun Notas(notas: List<Nota>, instalada: String) = Column(verticalArrangement = A
         if (i > 0) Raya()
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Texto(n.version, Modifier.semantics { heading() }, 20.sp, peso = 500, familia = Geist)
+                Texto(n.version, Modifier.semantics { heading() }, 20.sp, peso = 500, familia = Ancha)
                 if (n.version == instalada) Texto("Tu versión", Modifier.clip(CircleShape).background(color.superficie).padding(12.dp, 2.dp), 14.sp)
             }
             Suave(listOfNotNull(n.titulo, n.dia?.let(::fechaCompleta)).joinToString(" · "), Modifier.padding(top = 4.dp), 14.sp)

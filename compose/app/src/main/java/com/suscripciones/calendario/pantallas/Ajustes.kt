@@ -29,7 +29,7 @@ import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
 import com.suscripciones.calendario.ui.Fallo
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Opciones
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
@@ -43,7 +43,7 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(
 @Composable
 fun Ajustes(m: Modelo, movil: Movil) {
     val contexto = LocalContext.current; val datos = m.datos; val alCambiar = m::cambiar
-    Texto("Ajustes", Modifier.semantics { heading() }, 28.sp, peso = 500, familia = Geist, alto = 1.2f, juntar = -.02f)
+    Texto("Ajustes", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
     Seccion("Avisos") {
         when (m.permiso) {

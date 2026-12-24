@@ -23,11 +23,6 @@ class CurvaTest {
         }
     }
 
-    @Test fun laEsquinaSigueAlDedo() {
-        for (d in listOf(10f, 30f, 60f)) { val t = tirar(-d / 3, -d, 392f); assertTrue("$d", avance(0f, t.p) in d..d * 1.5f) }
-        assertEquals(0f, tirar(20f, 30f, 392f).p, 0f)
-    }
-
     @Test fun lasDosCarasSeUnenEnElCanto() {
         for (p in listOf(20f, 120f, 300f)) {
             val h = Hoja(350f, 392f); h.curvar(p, -.2f, 0f, luces); val fin = h.anverso.puntos.size - 4

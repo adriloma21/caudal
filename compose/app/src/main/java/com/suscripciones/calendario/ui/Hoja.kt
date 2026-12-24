@@ -78,7 +78,7 @@ fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, al
                     onDragStopped = { v -> if (baja.value > .25f || v > 1500) cerrar() else baja.animateTo(0f, tween(240, easing = ENTRA)) },
                 ).padding(20.dp, 16.dp, 20.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
-                Texto(titulo, Modifier.weight(1f).semantics { heading() }, 22.sp, peso = 500, familia = Geist, lineas = 1, alto = 1.2f, juntar = -.02f)
+                Texto(titulo, Modifier.weight(1f).semantics { heading() }, 22.sp, peso = 700, familia = Ancha, lineas = 1, alto = 1.2f, juntar = -.02f)
                 Box(Modifier.tocable { cerrar() }.size(44.dp).clip(CircleShape).background(color.superficie).semantics { contentDescription = "Cerrar" }, Alignment.Center) { Icono("cerrar", color.texto) }
             }
             key(llave) {
