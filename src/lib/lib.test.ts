@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
+import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
 import { load, save, type Box } from "./store";
 
@@ -52,6 +52,7 @@ describe("frecuencia personalizada", () => {
   });
   it("textos y validación", () => {
     expect([perText("3y"), perText("month"), rateText("18m"), rateText("week"), rateText("year")]).toEqual(["3 años", "mes", "cada 18 meses", "a la semana", "al año"]);
+    expect([spanText("year"), spanText("3y")]).toEqual(["por 1 año", "por 3 años"]);
     expect(["3y", "99w", "year"].every(isEvery)).toBe(true); expect(["0y", "100y", "3d", "toString", "", 3, null].some(isEvery)).toBe(false);
   });
   it("avisa aunque falten años", () => expect(planReminders([vpn], T, new Date(2026, 11, 23, 12)).map((r) => r.at)).toEqual([new Date(2028, 2, 9, 10)]));

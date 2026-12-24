@@ -25,6 +25,8 @@ export function customEvery(text: string, unit: Unit): Every | null {
 export const perText = (every: Every) => { if (isPreset(every)) return EVERY[every].per; const [n, unit] = split(every); return n === 1 ? EVERY[unit === "w" ? "week" : unit === "m" ? "month" : "year"].per : `${n} ${UNITS[unit]}`; };
 /** "al mes", "a la semana", "cada 3 años" */
 export const rateText = (every: Every) => (every === "week" ? "a la semana" : isPreset(every) ? `al ${perText(every)}` : `cada ${perText(every)}`);
+/** "por 1 año", "por 3 años": lo que dura un pago único */
+export const spanText = (every: Every) => `por ${isPreset(every) ? "1 " : ""}${perText(every)}`;
 export const partsOf = split;
 export type Category = "video" | "music" | "sport" | "software" | "games" | "home" | "other";
 export const CATEGORIES: Record<Category, string> = {
