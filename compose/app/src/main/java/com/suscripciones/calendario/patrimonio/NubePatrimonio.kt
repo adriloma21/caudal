@@ -51,7 +51,7 @@ private fun Sobre.contenido(llave: Llave) = try { leerContenido(abrir(llave)) } 
 private fun decidir(remota: Contenido?, p: Patrimonio, e: EnlacePatrimonio): Decision = when {
     remota == null -> Decision.SUBIR
     igual(remota.patrimonio, p) -> Decision.IGUAL
-    e.sello == null || e.base == null -> if (p.activos.isEmpty()) Decision.BAJAR else if (remota.patrimonio.activos.isEmpty()) Decision.SUBIR else Decision.PREGUNTAR
+    e.sello == null || e.base == null -> if (p.vacio) Decision.BAJAR else if (remota.patrimonio.vacio) Decision.SUBIR else Decision.PREGUNTAR
     remota.sello == e.sello -> Decision.SUBIR
     igual(e.base, p) -> Decision.BAJAR
     else -> Decision.PREGUNTAR
@@ -130,7 +130,7 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
     }.sortedByDescending { it.guardada }
     /** Aparta como versión anterior y quita las que sobran. El nombre no dice cuántas inversiones hay: siempre 0. */
     private fun apartar(drive: Drive, p: Patrimonio, llave: Llave, guardada: String = drive.momento()) {
-        if (p.activos.isEmpty()) return
+        if (p.vacio) return
         drive.crearTexto("$ANTERIOR${guardada}_0.json", cerrar(escribirContenido(Contenido("${UUID.randomUUID()}", guardada, p)), llave))
         // si la limpieza falla no pasa nada: se repite la próxima vez
         try { for (v in sobrantes(listar(drive))) drive.borrarTexto(v.archivo) } catch (_: FalloNube) { }

@@ -23,11 +23,13 @@ import java.util.Base64
  */
 
 private const val FORMATO = 1L
+/** El del patrimonio cuando lleva cuentas: una app anterior las perdería al guardar, así que mejor que no lo lea. */
+private const val CON_CUENTAS = 2L
 /** Sin decir qué ni con qué valor: esto podría acabar en un registro. */
 private class Ilegible : Exception()
 private fun falla(): Nothing = throw Ilegible()
-private fun <T> leyendo(texto: String?, f: (JsonObject) -> T): T? = try {
-    analizar(texto).objeto()?.takeIf { it["format"].entero() == FORMATO }?.let(f)
+private fun <T> leyendo(texto: String?, hasta: Long = FORMATO, f: (JsonObject) -> T): T? = try {
+    analizar(texto).objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..hasta } }?.let(f)
 } catch (_: Ilegible) { null }
 
 /** Puede faltar, pero si está tiene que valer. */
@@ -44,7 +46,8 @@ private fun JsonElement?.fuente() = texto().let { t -> Fuente.entries.find { it.
 
 fun escribirPatrimonio(p: Patrimonio): String = objetoDe(p).toString()
 private fun objetoDe(p: Patrimonio) = buildJsonObject {
-    put("format", FORMATO)
+    put("format", if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
+    if (p.cuentas.isNotEmpty()) put("accounts", JsonArray(p.cuentas.map { c -> buildJsonObject { put("id", c.id); c.banco?.let { put("bank", it) }; c.nombre?.let { put("name", it) }; put("balance", c.saldo); put("day", "${c.dia}") } }))
     put("assets", JsonArray(p.activos.map { a ->
         buildJsonObject {
             put("id", a.id); put("name", a.nombre); put("class", a.clase.clave); put("source", a.fuente.clave)
@@ -57,7 +60,7 @@ private fun objetoDe(p: Patrimonio) = buildJsonObject {
     }))
 }
 /** null si no se entiende entero o es de una versión más nueva. */
-fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, ::patrimonioDe)
+fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_CUENTAS, ::patrimonioDe)
 private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e ->
     val a = e.objeto() ?: falla()
     Activo(
@@ -72,6 +75,9 @@ private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e 
         },
         a.opcional("manual") { it.objeto() }?.let { m -> PrecioAMano(m.exige("day") { it.dia() }, m.exige("price") { it.decimal() }) }, a.opcional("note") { it.texto() },
     )
+}, if ("accounts" !in raiz) emptyList() else raiz.cada("accounts") { e ->
+    val c = e.objeto() ?: falla()
+    Cuenta(c.exige("id") { it.texto() }, c.opcional("bank") { it.texto() }, c.opcional("name") { it.texto() }, c.exige("balance") { s -> s.entero()?.takeIf { it >= 0 } }, c.exige("day") { it.dia() })
 })
 /** Por lo que se guardaría: para BigDecimal «1E+2» y «100» no son iguales, y tras guardarlo parecería un cambio. */
 internal fun igual(a: Patrimonio, b: Patrimonio) = a == b || escribirPatrimonio(a) == escribirPatrimonio(b)
@@ -97,7 +103,7 @@ fun leerMercado(texto: String?): Mercado? = leyendo(texto) { raiz ->
 internal class Contenido(val sello: String, val guardada: String, val patrimonio: Patrimonio)
 internal fun escribirContenido(c: Contenido): String = buildJsonObject { put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada); put("wealth", objetoDe(c.patrimonio)) }.toString()
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero() == FORMATO } }))
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_CUENTAS } } }))
 }
 
 /**

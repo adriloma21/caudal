@@ -11,6 +11,10 @@ sealed interface HojaPatrimonio {
     data class Apuntar(val titulo: String) : HojaPatrimonio
     data class Precio(val id: String) : HojaPatrimonio
     data object Ventas : HojaPatrimonio
+    /** Elegir el banco. */
+    data object Bancos : HojaPatrimonio
+    /** El saldo en un banco: nuevo si `id` es null. */
+    data class Saldo(val banco: String?, val id: String? = null) : HojaPatrimonio
     data object Contrasena : HojaPatrimonio
     data object Versiones : HojaPatrimonio
 }
@@ -43,4 +47,7 @@ interface Mesa {
     fun borrar(a: Activo, o: Operacion): Boolean
     fun borrar(a: Activo)
     fun ponerPrecio(a: Activo, precio: BigDecimal)
+    /** Guarda el saldo con la fecha de hoy. `id`: la cuenta que ya hay, o null si es nueva. */
+    fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long)
+    fun borrar(c: Cuenta)
 }
