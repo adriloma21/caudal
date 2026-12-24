@@ -40,11 +40,11 @@ import com.suscripciones.calendario.cobros.Cobro
 import com.suscripciones.calendario.cobros.cuandoSeCobra
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.CRECE
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Logo
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.estiloDe
-import com.suscripciones.calendario.ui.ritmo
 import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
@@ -59,7 +59,7 @@ fun Proximo(cobro: Cobro, hoy: LocalDate, modifier: Modifier = Modifier, alAbrir
     var anterior by remember { mutableStateOf<Cobro?>(null) }
     if (visto != cobro) { if (visto.clave != cobro.clave) anterior = visto; visto = cobro }
     val llena = remember(cobro.clave) { Animatable(if (anterior == null) 1f else 0f) }
-    LaunchedEffect(llena) { llena.animateTo(1f, tween(380, easing = ritmo(.23f, 1f, .32f, 1f))); anterior = null }
+    LaunchedEffect(llena) { llena.animateTo(1f, tween(600, easing = CRECE)); anterior = null }
     Box(modifier.fillMaxWidth()) {
         anterior?.let { Capa(it, hoy, Modifier.matchParentSize().clearAndSetSemantics { }, {}, {}) }
         Capa(cobro, hoy, Modifier.drawWithContent {
