@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.4",
+    "day": "2026-12-24",
+    "title": "Compras por el total y nombres enteros",
+    "improved": [
+      "Los fondos salen con su nombre entero, sin abreviaturas ni símbolos. También los que ya tenías.",
+      "Al corregir una compra de un fondo se abre con su cantidad y su total. Si cambias a cantidad y precio, el otro importe ya sale calculado."
+    ]
+  },
+  {
     "version": "3.3",
     "day": "2026-12-24",
     "title": "Tus bancos, en el patrimonio",

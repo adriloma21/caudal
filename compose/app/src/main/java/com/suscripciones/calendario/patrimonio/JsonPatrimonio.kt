@@ -63,8 +63,10 @@ private fun objetoDe(p: Patrimonio) = buildJsonObject {
 fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_CUENTAS, ::patrimonioDe)
 private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e ->
     val a = e.objeto() ?: falla()
+    // hasta la 3.3 se guardaban como los abrevia Yahoo
+    fun nombre(n: String): String { val clase = Clase.entries.find { it.clave == a["class"].texto() }; return if (clase != null && a["source"].fuente() == Fuente.YAHOO) nombreEntero(n, clase) else n }
     Activo(
-        a.exige("id") { it.texto() }, a.exige("name") { it.texto() }, a.exige("class") { c -> Clase.entries.find { it.clave == c.texto() } }, a.exige("source") { it.fuente() },
+        a.exige("id") { it.texto() }, nombre(a.exige("name") { it.texto() }), a.exige("class") { c -> Clase.entries.find { it.clave == c.texto() } }, a.exige("source") { it.fuente() },
         a.opcional("code") { it.texto() }, a.opcional("isin") { it.texto() }, a.opcional("ticker") { it.texto() },
         a.cada("moves") { m ->
             val o = m.objeto() ?: falla()

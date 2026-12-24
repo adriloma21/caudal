@@ -112,7 +112,7 @@ private fun Quien(f: FormularioInversion) {
     val fondo = if (a != null) colorDe(a) else if (h != null) colorDe(h) else LocalPaleta.current.texto; val tinta = tintaSobre(fondo)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Sello(if (a != null) logoDe(a) else h?.let(::logoDe), selloDe(a?.sigla ?: h?.sigla, nombre), 42.dp, tinta)
-        Column(Modifier.weight(1f)) { Texto(nombre, tamano = 20.sp, color = tinta, peso = 700, familia = Ancha, lineas = 3, alto = 1.2f); Texto((a?.clase ?: h?.clase ?: f.clase).nombre, tamano = 14.sp, color = tinta) }
+        Column(Modifier.weight(1f)) { Texto(nombre, tamano = 20.sp, color = tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.2f); Texto((a?.clase ?: h?.clase ?: f.clase).nombre, tamano = 14.sp, color = tinta) }
     }
 }
 

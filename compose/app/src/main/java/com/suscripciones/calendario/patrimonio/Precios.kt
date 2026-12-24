@@ -267,7 +267,7 @@ private fun leerValor(o: JsonObject?): Valor? {
     val simbolo = o?.get("symbol").texto()?.takeIf { it.isNotBlank() } ?: return null; val clase = CLASES[o?.get("quoteType").texto()?.uppercase()] ?: return null
     if (simbolo.substringAfterLast('.', "") in REPETIDAS) return null
     fun nombre(clave: String) = o?.get(clave).texto()?.trim()?.replace(Regex("\\s+"), " ")?.takeIf { it.isNotEmpty() }
-    return Valor(simbolo, clase, nombre("longname"), nombre("shortname"), nombre("exchDisp"))
+    return Valor(simbolo, clase, nombre("longname")?.let { nombreEntero(it, clase) }, nombre("shortname")?.let { nombreEntero(it, clase) }, nombre("exchDisp"))
 }
 /** El orden de Yahoo, pero de lo que se llama igual, primero lo que cotiza en euros. Las acciones no: Apple es antes la de Nueva York. */
 private fun ordenar(valores: List<Valor>) = valores.groupBy { it.largo ?: it.simbolo }.values.flatMap { g -> if (g[0].clase == Clase.ACCION) g else g.sortedBy { !it.enEuros } }

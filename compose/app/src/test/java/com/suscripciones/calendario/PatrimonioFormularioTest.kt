@@ -77,10 +77,33 @@ class PatrimonioFormularioTest {
     }
     @Test fun alCambiarLoQueSeSabeCadaImporteSigueEnSuSitio() {
         val f = formularioDe(activo(compra), Movimiento.COMPRA, hoy, compra); assertEquals("10", f.importe)
-        val t = f.con(Modo.TOTAL); assertEquals("", t.importe); assertEquals("10", t.otro); assertEquals(t.copy(modo = Modo.CALCULADA), t.con(Modo.CALCULADA)); assertEquals(f, t.con(Modo.CALCULADA).con(Modo.PRECIO))
+        val t = f.copy(cantidad = "", otro = "").con(Modo.TOTAL); assertEquals("", t.importe); assertEquals("10", t.otro); assertEquals(t.copy(modo = Modo.CALCULADA), t.con(Modo.CALCULADA)); assertEquals(f.copy(cantidad = "", otro = ""), t.con(Modo.CALCULADA).con(Modo.PRECIO))
         // lo apuntado con el total se corrige con el total, y sin tocarlo queda igual
         val o = vista(nuevo("3.32", "236,41").copy(modo = Modo.TOTAL)).operacion!!; val g = formularioDe(activo(o), Movimiento.COMPRA, hoy, o)
         assertEquals(Modo.TOTAL, g.modo); assertEquals("236,41", g.importe); assertEquals(o, vista(g).operacion)
+    }
+    @Test fun unaCompraDeUnFondoSeCorrigePorElTotal() {
+        // 7 € entre 0,02 dan 350 justos: antes se abría por el precio y el total salía vacío
+        val fondo = { o: Operacion -> Activo("f", "Fondo", Clase.FONDO, Fuente.A_MANO, operaciones = listOf(o)) }
+        val o = op("x", 100, Movimiento.COMPRA, "0.02", "350"); val f = formularioDe(fondo(o), Movimiento.COMPRA, hoy, o)
+        assertEquals(Modo.TOTAL, f.modo); assertEquals("7", f.importe); assertEquals("350", f.otro); assertEquals(o, vista(f).operacion)
+        val p = f.con(Modo.PRECIO); assertEquals("350", p.importe); assertEquals(f, p.con(Modo.TOTAL)); assertEquals(o, vista(p).operacion)
+        // lo que se cambia por un lado se nota en el otro
+        assertEquals("250", f.copy(importe = "5").con(Modo.PRECIO).importe); assertEquals("10,5", p.copy(cantidad = "0,03").con(Modo.TOTAL).importe)
+        igual("262.5", vista(f.copy(importe = "5,25")).operacion!!.precio)
+        // apuntada por el precio, sin tocar nada se queda igual aunque el total se redondee
+        val q = op("y", 50, Movimiento.COMPRA, "3.32", "71.176"); val g = formularioDe(fondo(q), Movimiento.COMPRA, hoy, q); assertEquals("236,3", g.importe); assertEquals(q, vista(g).operacion)
+    }
+    @Test fun losNombresEnteros() {
+        for ((de, a) in listOf(
+            "Vanguard Em Mkts Stk Idx € Acc" to "Vanguard Emerging Markets Stock Index EUR Acc", "Vanguard U.S. 500 Stk Idx € Acc" to "Vanguard U.S. 500 Stock Index EUR Acc", "Vanguard €pean Stk Idx € Acc" to "Vanguard European Stock Index EUR Acc",
+            "Vanguard € Govt Bd Idx € Acc" to "Vanguard Euro Government Bond Index EUR Acc", "Vanguard Glb Small-Cp Idx € Acc" to "Vanguard Global Small-Cap Index EUR Acc", "Vanguard Global Bd Idx EUR H Acc" to "Vanguard Global Bond Index EUR Hedged Acc",
+            "iShares Dev Wld Idx (IE) S Acc EUR" to "iShares Developed World Index (IE) S Acc EUR", "iShares Core MSCI World UCITS ETF USD (Acc)" to "iShares Core MSCI World UCITS ETF USD (Acc)",
+        )) { assertEquals(a, nombreEntero(de, Clase.FONDO)); assertEquals(a, nombreEntero(a, Clase.FONDO)) }
+        assertEquals("Inv AB", nombreEntero("Inv AB", Clase.ACCION))
+        // los ya guardados, también; los que puso la persona, no
+        fun leido(fuente: Fuente) = Activo("a", "Mi Stk", Clase.FONDO, fuente, if (fuente == Fuente.YAHOO) "X" else null, operaciones = listOf(compra)).let { leerPatrimonio(escribirPatrimonio(Patrimonio(listOf(it))))!!.activos[0].nombre }
+        assertEquals("Mi Stock", leido(Fuente.YAHOO)); assertEquals("Mi Stk", leido(Fuente.A_MANO))
     }
     @Test fun losDecimalesDeCadaClase() {
         assertEquals(2, decimalesDe(Clase.FONDO)); assertEquals(8, decimalesDe(Clase.CRIPTO)); assertEquals(3, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "1.234")))); assertEquals(8, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "0.123456789"))))

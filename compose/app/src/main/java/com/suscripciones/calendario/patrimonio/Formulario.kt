@@ -34,8 +34,16 @@ data class FormularioInversion(
     /** Cuántas veces se ha intentado guardar: los fallos se enseñan a partir de la primera. */
     val intentos: Int = 0,
 ) {
-    /** Cada importe se queda en su sitio: un precio no pasa a ser un total. */
-    fun con(m: Modo) = if ((modo == Modo.PRECIO) == (m == Modo.PRECIO)) copy(modo = m) else copy(modo = m, importe = otro, otro = importe)
+    /** Cada importe se queda en su sitio: un precio no pasa a ser un total. Si ya se sabe la cantidad, el que falta se calcula. */
+    fun con(m: Modo): FormularioInversion {
+        if ((modo == Modo.PRECIO) == (m == Modo.PRECIO)) return copy(modo = m)
+        val n = leerDecimal(cantidad); val i = leerDecimal(importe)
+        if (n == null || i == null || modo == Modo.CALCULADA || m == Modo.CALCULADA) return copy(modo = m, importe = otro, otro = importe)
+        val antes = leerDecimal(otro)
+        // el que ya estaba vale mientras siga cuadrando con lo escrito; si no, sería de antes de cambiarlo
+        val cuadra = antes != null && if (m == Modo.TOTAL) precioQueCuadra(antes, n).compareTo(i) == 0 || enCentimos(antes) == enCentimos(n * i) else enCentimos(n * antes) == enCentimos(i)
+        return copy(modo = m, importe = if (cuadra) otro else if (m == Modo.PRECIO) escrito(precioQueCuadra(i, n)) else escrito((n * i).setScale(2, RoundingMode.HALF_UP)).takeIf { it != "0" }.orEmpty(), otro = importe)
+    }
 }
 /** `operacion` es null mientras algo no valga; entonces los fallos dicen qué, en una frase para la persona. */
 data class VistaInversion(
@@ -55,10 +63,18 @@ fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion
     val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy, modo = modoDe(a.clase))
     if (corrige == null) return f
     val total = totalEscrito(corrige)
-    return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = total ?: escrito(corrige.precio), comision = escrita(corrige.comision), modo = if (total == null) Modo.PRECIO else Modo.TOTAL)
+    // el de un fondo, siempre por el total, que es lo que da el banco; de lo demás, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija
+    val porTotal = total != null && (a.clase == Clase.FONDO || corrige.precio.stripTrailingZeros().precision() >= 12)
+    val precio = if (porTotal) escrito(precioQueCuadra(corrige.cantidad * corrige.precio, corrige.cantidad)) else escrito(corrige.precio)
+    return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = if (porTotal) total!! else precio, otro = if (porTotal) precio else total.orEmpty(), comision = escrita(corrige.comision), modo = if (porTotal) Modo.TOTAL else Modo.PRECIO)
 }
-/** El total, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija. */
-private fun totalEscrito(o: Operacion) = if (o.precio.stripTrailingZeros().precision() < 12) null else escrito((o.cantidad * o.precio).setScale(2, RoundingMode.HALF_UP)).takeIf { it != "0" }
+/** El precio con los menos decimales que, multiplicados, dan ese total al céntimo. */
+private fun precioQueCuadra(total: BigDecimal, cantidad: BigDecimal): BigDecimal {
+    for (d in 4..12) total.divide(cantidad, d, RoundingMode.HALF_UP).let { if (it.signum() > 0 && enCentimos(it * cantidad) == enCentimos(total)) return it }
+    return total.divide(cantidad, AL_DIVIDIR)
+}
+/** El total al céntimo; null si no llega a uno. */
+private fun totalEscrito(o: Operacion) = escrito((o.cantidad * o.precio).setScale(2, RoundingMode.HALF_UP)).takeIf { it != "0" }
 
 /** Al dividir un total: de sobra para que multiplicando vuelva a salir al céntimo. */
 private val AL_DIVIDIR = MathContext(16, RoundingMode.HALF_UP)
