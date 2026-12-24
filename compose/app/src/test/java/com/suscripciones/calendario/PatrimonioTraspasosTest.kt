@@ -161,7 +161,7 @@ class PatrimonioTraspasosTest {
         val con = p.copy(cuentas = listOf(Cuenta("x", "bbva", null, 100, hoy))); assertEquals(con, leerPatrimonio(escribirPatrimonio(con)))
         assertEquals(p, leerContenido(escribirContenido(Contenido("s", "2026-12-24T10:00:00Z", p)))!!.patrimonio); assertEquals(p, leerEnlace(escribirEnlace(EnlacePatrimonio(base = p)))!!.base)
         fun mal(de: String, a: String) { assertTrue(de, de in t); assertNull(de, leerPatrimonio(t.replaceFirst(de, a))) }
-        mal("\"origin\"", "\"otra\""); mal("\"cost\":\"1001.00\"", "\"cost\":-1"); mal("\"format\":3", "\"format\":4"); mal("\"kind\":\"in\"", "\"kind\":\"buy\""); assertNull(leerPatrimonio(Regex("\"origin\":\\[.*?]").replace(t, "\"origin\":[]")))
+        mal("\"origin\"", "\"otra\""); mal("\"cost\":\"1001.00\"", "\"cost\":-1"); mal("\"format\":3", "\"format\":5"); mal("\"kind\":\"in\"", "\"kind\":\"buy\""); assertNull(leerPatrimonio(Regex("\"origin\":\\[.*?]").replace(t, "\"origin\":[]")))
     }
 
     @Test fun loGuardadoPorLa37SeAbreYNoCambia() {

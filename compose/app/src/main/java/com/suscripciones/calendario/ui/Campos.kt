@@ -181,8 +181,8 @@ fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: 
 }
 
 @Composable
-fun <T> CampoElegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit) = Column {
-    Desplegable(nombre, opciones, elegida, alElegir, Modifier.fillMaxWidth()) { Linea(nombre) { Elegido(opciones.find { it.first == elegida }?.second ?: "") } }
+fun <T> CampoElegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, modifier: Modifier = Modifier, sinElegir: String = "", alElegir: (T) -> Unit) = Column(modifier) {
+    Desplegable(nombre, opciones, elegida, alElegir, Modifier.fillMaxWidth()) { Linea(nombre) { Elegido(opciones.find { it.first == elegida }?.second ?: sinElegir) } }
     Raya()
 }
 @Composable

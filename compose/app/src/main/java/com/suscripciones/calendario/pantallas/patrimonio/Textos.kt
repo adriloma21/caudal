@@ -73,13 +73,19 @@ fun falloTapado(fallo: String?, tapado: Boolean): String? = if (tapado && fallo 
 fun soloTraspasada(a: Activo) = a.operaciones.any { it.tipo == Movimiento.SALIDA } && a.operaciones.none { it.tipo == Movimiento.VENTA }
 /** «Compra», «Venta», «Traspaso desde Fondo A». `otro`: el nombre del otro fondo, si está en la app. */
 fun queEs(o: Operacion, otro: String?): String = when (o.tipo) {
-    Movimiento.COMPRA -> "Compra"; Movimiento.VENTA -> "Venta"
+    Movimiento.COMPRA -> "Compra"; Movimiento.VENTA -> "Venta"; Movimiento.REGALO -> "Regalo"
     Movimiento.ENTRADA -> "Traspaso desde ${otro ?: "otro fondo"}"; Movimiento.SALIDA -> "Traspaso a ${otro ?: "otro fondo"}"
 }
 
-/** Los años de los que se puede mirar qué se vendió: desde la primera venta hasta este. */
+/** «Compras y ventas», «Compras, ventas y regalos»… según lo que haya. */
+fun tituloDelHistorial(ops: List<Operacion>): String {
+    val partes = listOfNotNull("Compras", "ventas", "traspasos".takeIf { ops.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }, "regalos".takeIf { ops.any { it.tipo == Movimiento.REGALO } })
+    return partes.dropLast(1).joinToString(", ") + " y " + partes.last()
+}
+
+/** Los años de los que se puede mirar qué se vendió o se regaló: desde lo primero hasta este. */
 fun anosDeVentas(p: Patrimonio, hoy: LocalDate): IntRange {
-    val primero = p.activos.flatMap { it.operaciones }.filter { it.tipo == Movimiento.VENTA }.minOfOrNull { it.dia.year } ?: hoy.year
+    val primero = p.activos.flatMap { it.operaciones }.filter { it.tipo == Movimiento.VENTA || it.tipo == Movimiento.REGALO }.minOfOrNull { it.dia.year } ?: hoy.year
     return minOf(primero, hoy.year)..hoy.year
 }
 

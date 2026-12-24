@@ -42,7 +42,11 @@ data class FormularioInversion(
     val desde: Activo? = null, val compras: List<CompraDeOrigen> = listOf(CompraDeOrigen()),
     /** Las participaciones que salieron de `desde`. */
     val salen: String = "",
+    /** De una cripto: dónde está. */
+    val sitio: SitioEscrito = SitioEscrito(),
 ) {
+    /** Al pasar a un regalo se suele saber cuánto dieron en total; lo ya escrito se queda como está. */
+    fun conTipo(t: Movimiento) = copy(tipo = t).let { if (t == Movimiento.REGALO && corrige == null && importe.isBlank() && otro.isBlank()) it.con(Modo.TOTAL) else it }
     /** Cada importe se queda en su sitio: un precio no pasa a ser un total. Si ya se sabe la cantidad, el que falta se calcula. */
     fun con(m: Modo): FormularioInversion {
         if (modo == m || modo == Modo.TOTAL && m == Modo.CALCULADA) return copy(modo = m)
@@ -71,6 +75,7 @@ data class VistaInversion(
     val falloPrecio: String? = null,
     /** De un traspaso: lo que sale de `desde`, lo que había allí ese día y qué falla. */
     val salida: Operacion? = null, val enOrigen: BigDecimal? = null, val falloSalen: String? = null, val fallosDeOrigen: List<FallosDeOrigen> = emptyList(),
+    val falloSitio: String? = null,
 )
 
 /** Con todos sus decimales y sin puntos de miles, para que corregir una cifra no la descoloque. */
@@ -82,8 +87,9 @@ private fun escrita(comision: Long) = if (comision == 0L) "" else enEuros(comisi
 fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion? = null, p: Patrimonio = Patrimonio()): FormularioInversion {
     val salida = corrige?.takeIf { it.tipo == Movimiento.ENTRADA }?.let { o -> p.activos.firstNotNullOfOrNull { b -> b.operaciones.find { it.id == o.id && it.tipo == Movimiento.SALIDA }?.let { b to it } } }
     val compras = if (salida != null || corrige == null || corrige.origen.isEmpty()) listOf(CompraDeOrigen()) else corrige.origen.map { CompraDeOrigen(it.dia, escritoEnCentimos(it.coste), escrito(it.cantidad), it) }
-    val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy, modo = modoDe(a.clase), desde = salida?.first, salen = salida?.let { escrito(it.second.cantidad) }.orEmpty(), compras = compras)
-    if (corrige == null) return f
+    val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy, modo = modoDe(a.clase), desde = salida?.first, salen = salida?.let { escrito(it.second.cantidad) }.orEmpty(), compras = compras,
+        sitio = escritoDe(if (a.clase != Clase.CRIPTO) null else if (corrige != null) corrige.lugar else lugarProbable(p, a, tipo)))
+    if (corrige == null) return f.conTipo(tipo)
     val total = totalEscrito(corrige)
     // el de un fondo, siempre por el total, que es lo que da el banco; de lo demás, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija
     val porTotal = total != null && (a.clase == Clase.FONDO || corrige.precio.stripTrailingZeros().precision() >= 12)
@@ -132,13 +138,13 @@ private fun loQueHay(a: Activo?, dia: LocalDate, sin: String?): Pair<BigDecimal,
 }
 
 fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInversion {
-    val c = f.corrige; val venta = f.tipo == Movimiento.VENTA; val traspaso = f.tipo == Movimiento.ENTRADA
+    val c = f.corrige; val venta = f.tipo == Movimiento.VENTA; val traspaso = f.tipo == Movimiento.ENTRADA; val regalo = f.tipo == Movimiento.REGALO
     // lo que no se ha tocado se queda como estaba, hasta el último decimal
     val calculada = f.modo == Modo.CALCULADA; val unitario = if (calculada) leerDecimal(f.otro) else null
     val importe = if (c != null && f.modo == Modo.PRECIO && f.importe == escrito(c.precio)) c.precio else leerDecimal(f.importe)
     val escrita = (if (c != null && f.cantidad == escrito(c.cantidad)) c.cantidad else leerDecimal(f.cantidad))?.takeIf { it.signum() > 0 }
     val cantidad = if (!calculada) escrita else calculada(importe, unitario, f.decimales)?.let { if (c != null && it.compareTo(c.cantidad) == 0) c.cantidad else it }
-    val comision = if (traspaso) 0L else if (c != null && f.comision == escrita(c.comision)) c.comision else if (f.comision.isBlank() || CERO.matches(f.comision.trim())) 0L else leerImporte(f.comision)
+    val comision = if (traspaso || regalo) 0L else if (c != null && f.comision == escrita(c.comision)) c.comision else if (f.comision.isBlank() || CERO.matches(f.comision.trim())) 0L else leerImporte(f.comision)
     val total = if (importe == null) null else if (calculada && cantidad != null) cantidad * unitario!! else if (f.modo != Modo.PRECIO) importe else cantidad?.times(importe)
     val excesivo = total != null && total > DEMASIADO
     val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.PRECIO) importe else if (calculada) unitario
@@ -169,7 +175,7 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     }
     val falloNombre = if (f.activo == null && f.hallazgo == null && f.nombre.isBlank()) "Ponle un nombre" else null
     val falloImporte = when {
-        importe == null -> if (f.modo != Modo.PRECIO) "Escribe el total, por ejemplo 150" else "Escribe el precio de cada una, por ejemplo 12,99"
+        importe == null -> if (f.modo != Modo.PRECIO) (if (regalo) "Escribe lo que valía el regalo, por ejemplo 50" else "Escribe el total, por ejemplo 150") else "Escribe el precio de cada una, por ejemplo 12,99"
         excesivo -> "Sale un total enorme: revisa la cantidad y el importe"
         else -> null
     }
@@ -205,7 +211,8 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
             if (varias && cuantasDe(o) == null) "Escribe cuántas participaciones compraste" else null,
         )
     }
-    val vale = listOf(falloNombre, falloCantidad, falloImporte, falloPrecio, falloComision, falloDia, falloSalen).all { it == null } && fallosDeOrigen.all { it.ninguno }
+    val falloSitio = if (f.clase == Clase.CRIPTO) f.sitio.fallo else null
+    val vale = listOf(falloNombre, falloCantidad, falloImporte, falloPrecio, falloComision, falloDia, falloSalen, falloSitio).all { it == null } && fallosDeOrigen.all { it.ninguno }
     // lo que salió vale lo que llegó: el importe neto de la orden
     val salida = if (vale && desde != null) Operacion(id, f.dia, Movimiento.SALIDA, salen!!, total!!.divide(salen, AL_DIVIDIR)) else null
     val origen = if (!vale || !traspaso) emptyList() else if (salida != null) origenDe(desde!!, salida)
@@ -213,17 +220,18 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
         else f.compras.map { Origen(it.dia!!, if (varias) cuantasDe(it)!! else it.era?.cantidad ?: cantidad!!, costeDe(it)!!) }.sortedBy { it.dia }
     val conserva = origen.takeIf { it.isNotEmpty() }?.let { l -> "Conserva su coste, ${dinero(enCentimos(l.fold(BigDecimal.ZERO) { s, o -> s + o.coste }))}, y su fecha, ${fechaCompleta(l.minOf { it.dia })}" }
     return VistaInversion(
-        if (vale) Operacion(id, f.dia, f.tipo, cantidad!!, precio!!, comision!!, cotizado, origen) else null, falloNombre, falloCantidad, falloImporte, falloComision, falloDia,
+        if (vale) Operacion(id, f.dia, f.tipo, cantidad!!, precio!!, comision!!, cotizado, origen, if (f.clase == Clase.CRIPTO) f.sitio.lugar else null) else null, falloNombre, falloCantidad, falloImporte, falloComision, falloDia,
         calculo = when {
             precio == null || excesivo -> null
             conserva != null -> "$conserva${if (calculada) ". Llegan ${textoCantidad(cantidad!!)} participaciones, por ${dinero(enCentimos(total!!))}" else ""}"
+            regalo -> "${if (calculada) "Son ${textoCantidad(cantidad!!)}. " else ""}Te regalaron ${dinero(enCentimos(total!!))}"
             calculada -> "${if (f.clase == Clase.FONDO) "Participaciones" else "Cantidad"}: ${textoCantidad(cantidad!!)}, por ${dinero(enCentimos(total!!))}"
             f.modo == Modo.TOTAL -> "Sale a ${textoPrecio(precio)} cada una"
             neto == null || neto < 0 -> null
             else -> "Total: ${dinero(neto)}${if (comision == 0L) "" else if (venta) " sin la comisión" else " con comisión"}"
         },
         disponible = if (venta) eseDia.max(BigDecimal.ZERO) else null, falloPrecio = falloPrecio,
-        salida = salida, enOrigen = hayAlli?.first?.max(BigDecimal.ZERO), falloSalen = falloSalen, fallosDeOrigen = fallosDeOrigen,
+        salida = salida, enOrigen = hayAlli?.first?.max(BigDecimal.ZERO), falloSalen = falloSalen, fallosDeOrigen = fallosDeOrigen, falloSitio = falloSitio,
     )
 }
 
