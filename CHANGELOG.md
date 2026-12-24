@@ -2,6 +2,19 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.3: Tus bancos, en el patrimonio
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Apunta el dinero que tienes en cada banco y se suma a tu patrimonio. El saldo lo escribes tú: la app no se conecta con tu banco.
+- 23 bancos para elegir, como BBVA, Santander, CaixaBank, ING, ABANCA, Revolut o Trade Republic. Si falta el tuyo, ponle tú el nombre.
+
+### Mejorado
+
+- El reparto dice cuánto está en bancos y cuánto invertido.
+
 ## 3.2: Compras que cuadran con tu banco
 
 24 de diciembre de 2026

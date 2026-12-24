@@ -27,7 +27,13 @@ data class Activo(
     /** En el orden en que se apuntaron; para los cálculos se ordenan por día. */
     val operaciones: List<Operacion> = emptyList(), val aMano: PrecioAMano? = null, val nota: String? = null,
 )
-data class Patrimonio(val activos: List<Activo> = emptyList())
+/** Dinero en un banco. `banco`: su clave en la lista de bancos, o null si es otro. `saldo`: en céntimos, el que escribió la persona `dia`. */
+data class Cuenta(val id: String, val banco: String?, val nombre: String?, val saldo: Long, val dia: LocalDate)
+data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList()) {
+    val vacio get() = activos.isEmpty() && cuentas.isEmpty()
+    /** Lo que hay en los bancos, en céntimos. */
+    val enBancos get() = cuentas.sumOf { it.saldo }
+}
 
 /** Un producto en una fuente. */
 data class Clave(val fuente: Fuente, val codigo: String)

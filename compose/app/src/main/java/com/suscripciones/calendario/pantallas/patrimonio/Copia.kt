@@ -66,8 +66,8 @@ fun CopiaPatrimonio(m: Mesa) = Column(verticalArrangement = Arrangement.spacedBy
     val choque = n.choque; val problema = n.problema
     if (choque != null) {
         Suave("El patrimonio de Drive y el de este móvil son distintos. Elige cuál conservar. El otro quedará en las versiones anteriores.", tamano = 14.sp)
-        Lado("El de Drive", inversiones(choque.activos.size) + (n.guardada?.let { ", guardado el ${cuando(it)}" } ?: ""), libre) { n.conservar(true) }
-        Lado("El de este móvil", inversiones(m.patrimonio.activos.size), libre) { n.conservar(false) }
+        Lado("El de Drive", contenidoDe(choque) + (n.guardada?.let { ", guardado el ${cuando(it)}" } ?: ""), libre) { n.conservar(true) }
+        Lado("El de este móvil", contenidoDe(m.patrimonio), libre) { n.conservar(false) }
         return@Column Fallo(problema?.texto)
     }
     Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
@@ -101,7 +101,7 @@ internal fun VersionesPatrimonio(m: Mesa) {
     val e = elegida; val todas = lista
     if (e != null) {
         val d = remember(m.patrimonio, e) { comparar(m.patrimonio, e.second) }
-        Column { Texto(cuando(e.first.guardada), peso = 500); Suave(inversiones(e.second.activos.size)) }
+        Column { Texto(cuando(e.first.guardada), peso = 500); Suave(contenidoDe(e.second)) }
         if (d.ninguna) Suave("Es igual que lo que tienes ahora.", tamano = 14.sp)
         else {
             for ((titulo, cuales) in listOf("Volverán" to d.vuelven, "Desaparecerán" to d.seVan, "Volverán a como estaban" to d.cambian)) if (cuales.isNotEmpty())

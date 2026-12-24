@@ -67,7 +67,7 @@ internal fun letraGrande() = LocalDensity.current.fontScale > 1.3f
 
 /** El logo o, si no se conoce, la sigla, del tamaño que quepa: hace de dibujo, así que no crece con la letra del móvil ni se lee en voz alta. */
 @Composable
-internal fun Sello(logo: Logotipo?, texto: String, lado: Dp, tinta: Color, modifier: Modifier = Modifier) = Box(modifier.size(lado).clearAndSetSemantics { }, Alignment.Center) {
+internal fun Sello(logo: Dibujado?, texto: String, lado: Dp, tinta: Color, modifier: Modifier = Modifier) = Box(modifier.size(lado).clearAndSetSemantics { }, Alignment.Center) {
     if (logo != null) return@Box Box(Modifier.fillMaxSize().drawBehind {
         val b = logo.dibujo.getBounds(); val e = size.width * logo.ocupa / maxOf(b.width, b.height)
         withTransform({ translate(center.x, center.y); scale(e, e, Offset.Zero); translate(-b.center.x, -b.center.y) }) { drawPath(logo.dibujo, tinta) }
@@ -76,8 +76,8 @@ internal fun Sello(logo: Logotipo?, texto: String, lado: Dp, tinta: Color, modif
     BasicText(texto, Modifier.wrapContentSize(unbounded = true), TextStyle(tinta, with(LocalDensity.current) { letra.toSp() }, FontWeight(700), fontFamily = Ancha, lineHeight = 1.em), softWrap = false, maxLines = 1)
 }
 @Composable
-internal fun Insignia(logo: Logotipo?, texto: String, fondo: Color, lado: Dp = 44.dp, salida: Salida? = null) =
-    Box((salida?.hueco ?: Modifier).size(lado).clip(ESQUINA_ICONO).background(fondo), Alignment.Center) { Sello(logo, texto, lado * .84f, tintaSobre(fondo), salida?.parte?.invoke("logo") ?: Modifier) }
+internal fun Insignia(logo: Dibujado?, texto: String, fondo: Color, lado: Dp = 44.dp, salida: Salida? = null, tinta: Color = tintaSobre(fondo)) =
+    Box((salida?.hueco ?: Modifier).size(lado).clip(ESQUINA_ICONO).background(fondo), Alignment.Center) { Sello(logo, texto, lado * .84f, tinta, salida?.parte?.invoke("logo") ?: Modifier) }
 
 /** Lo que se gana o se pierde, con su flecha y su signo: el color solo no basta. `tinta`: sobre un color vivo, todo va con ella. */
 @Composable

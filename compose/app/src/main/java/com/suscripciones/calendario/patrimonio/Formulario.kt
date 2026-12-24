@@ -67,6 +67,9 @@ private val DEMASIADO = BigDecimal(1_000_000_000_000)
 private val MUCHISIMAS = BigDecimal(1_000_000_000_000_000)
 private val CERO = Regex("""0+([.,]0{1,2})?""")
 
+/** Un saldo en céntimos; puede ser cero. null si no se entiende. */
+fun leerSaldo(texto: String): Long? = if (CERO.matches(texto.trim())) 0L else leerImporte(texto)
+
 /** Lo que se va teniendo después de cada operación; por debajo de cero es que se ha vendido de más. */
 private fun saldos(ops: List<Operacion>): List<Pair<LocalDate, BigDecimal>> {
     var n = BigDecimal.ZERO
