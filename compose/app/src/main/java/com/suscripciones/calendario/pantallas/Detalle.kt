@@ -51,7 +51,7 @@ import com.suscripciones.calendario.cobros.fichaDe
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.ESQUINA_ICONO
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Mosaico
@@ -72,7 +72,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alHac
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         Mosaico(sub, 68.dp, Modifier.rotate(-3f).dropShadow(ESQUINA_ICONO, Shadow(16.dp, Color.Black.copy(.3f), (-6).dp, DpOffset(0.dp, 8.dp))).border(.5.dp, color.borde, ESQUINA_ICONO))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Texto(f.precio, Modifier.alignByBaseline(), 40.sp, peso = 500, familia = Geist, cifras = true, alto = 1.1f, juntar = -.03f)
+            Texto(f.precio, Modifier.alignByBaseline(), 40.sp, peso = 500, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.03f)
             Suave(f.cadencia, Modifier.alignByBaseline(), 18.sp)
         }
         for (linea in f.lineas) Suave(linea, tamano = 16.sp, alinear = TextAlign.Center)

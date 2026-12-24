@@ -25,7 +25,7 @@ import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.Tope
 import com.suscripciones.calendario.cobros.listadoDe
 import com.suscripciones.calendario.ui.CONTROL
-import com.suscripciones.calendario.ui.Geist
+import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Enlace
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
@@ -40,7 +40,7 @@ import java.time.LocalDate
 @Composable
 fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit) {
     val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }
-    Texto("Suscripciones", Modifier.semantics { heading() }, 28.sp, peso = 500, familia = Geist, alto = 1.2f, juntar = -.02f)
+    Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     if (subs.isEmpty()) return Suave("Todavía no hay ninguna. Pulsa + para añadir la primera.", tamano = 16.sp)
     if (l.activas.isNotEmpty()) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { Cifra("Al mes, de media", l.alMes, Modifier.weight(1f)); Cifra("Al año", l.alAno, Modifier.weight(1f)) }
@@ -60,7 +60,7 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
 @Composable
 private fun Cifra(que: String, cuanto: String, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {
     Suave(que, tamano = 14.sp)
-    Texto(cuanto, tamano = 28.sp, peso = 500, familia = Geist, cifras = true, alto = 1.2f, juntar = -.03f, lineas = 1)
+    Texto(cuanto, tamano = 28.sp, peso = 500, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f, lineas = 1)
 }
 
 @Composable
