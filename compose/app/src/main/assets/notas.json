@@ -1,76 +1,16 @@
 [
  {
-  "version": "2.0-alpha.8",
-  "title": "Copia en Drive y notas de versión",
+  "version": "2.0",
+  "day": "2026-12-24",
+  "title": "Rehecha para Android",
   "added": [
-   "Copia en Google Drive, que se actualiza sola con cada cambio, y elección de cuál conservar si no coincide con el móvil.",
-   "Versiones anteriores de la copia, para ver qué cambiaría y volver a una de ellas.",
-   "Notas de versión en Ajustes."
+   "Si Android tiene bloqueados los avisos, un botón te lleva a sus ajustes."
   ],
   "improved": [
-   "Si la copia falla por falta de conexión, se termina sola en cuanto vuelve."
-  ]
- },
- {
-  "version": "2.0-alpha.7",
-  "title": "Bloqueo y Excel",
-  "added": [
-   "Bloqueo con la huella, la cara o el PIN del móvil, al abrir la app y al volver tras más de un minuto.",
-   "Exportar a Excel las suscripciones y todos los pagos, para guardar el archivo o compartirlo."
-  ],
-  "improved": [
-   "El archivo de Excel ocupa menos: va comprimido, con el mismo contenido."
-  ]
- },
- {
-  "version": "2.0-alpha.6",
-  "title": "Avisos y widget",
-  "added": [
-   "Avisos antes de cada cobro, con su botón «Pagado», y la hora a la que llegan.",
-   "Widget de próximos cobros."
-  ],
-  "improved": [
-   "Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app, sin tener que abrirla.",
-   "Si el móvil estaba apagado a la hora del aviso, al encenderlo dice los días que faltan de verdad.",
-   "Si Android tiene bloqueados los avisos, un botón lleva a sus ajustes."
-  ]
- },
- {
-  "version": "2.0-alpha.5",
-  "title": "Tope mensual y estadísticas",
-  "added": [
-   "Poner, cambiar o quitar el tope al mes.",
-   "Estadísticas: lo pagado cada mes, por categoría y por suscripción, y los cambios de precio."
-  ]
- },
- {
-  "version": "2.0-alpha.4",
-  "title": "Añadir, editar y renovar",
-  "added": [
-   "Buscador de servicios y formulario completo: periodo personalizado, gastos compartidos, otras monedas y notas.",
-   "Consulta del cambio de moneda por internet."
-  ]
- },
- {
-  "version": "2.0-alpha.3",
-  "title": "Lista y detalle",
-  "added": [
-   "Barra de navegación, lista de suscripciones y detalle de cada una: marcar cobros, pausar, dar de baja y eliminar.",
-   "Tema claro, oscuro o automático."
-  ]
- },
- {
-  "version": "2.0-alpha.2",
-  "title": "Cálculos y datos",
-  "added": [
-   "Todos los cálculos y los datos guardados, pasados a Kotlin y comparados con la app actual. A la vista no cambia nada."
-  ]
- },
- {
-  "version": "2.0-alpha.1",
-  "title": "Calendario",
-  "added": [
-   "Primer prototipo: el calendario con su hoja que se dobla y el total del mes."
+   "App hecha de nuevo como app nativa, con las mismas funciones y tus datos de siempre. Ya no necesita «Android System WebView».",
+   "Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app.",
+   "Si el móvil estaba apagado a la hora de un aviso, al encenderlo dice los días que faltan de verdad.",
+   "Si la copia en Drive falla por falta de conexión, se termina sola en cuanto vuelve."
   ]
  },
  {

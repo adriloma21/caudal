@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Prueba Compose</string>
+    <string name="app_name">Suscripciones</string>
     <color name="icon_back">#F5DF83</color>
     <color name="fondo">#F6F4F0</color>
     <string name="widget_name">Próximos cobros</string>

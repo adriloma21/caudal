@@ -9,7 +9,7 @@ App Android para llevar al día tus suscripciones. El calendario es una adaptaci
 2. Ábrelo y permite instalar aplicaciones de esa fuente cuando Android lo pida.
 3. Al añadir la primera suscripción con aviso, acepta las notificaciones.
 
-Necesita Android 8 o posterior y un "Android System WebView" actualizado (versión 111 o más).
+Necesita Android 8 o posterior. Si ya tienes una versión anterior, instálala encima sin desinstalar: conserva tus datos.
 
 ## Activar la copia en Google Drive
 
@@ -43,16 +43,14 @@ Configuración > Gestionar aplicaciones.
 
 ## Cambiar la app
 
-- `src/lib`: cálculo de cobros, avisos y guardado, con sus tests.
-- `src/lib/cloud.ts` y `use-cloud.ts`: copia en Drive. `GooglePlugin.java`: permiso de Google.
-- `src/lib/services.ts`: lista de servicios con su logo y color.
-- `src/screens` y `src/app.css`: pantallas y estilo.
+La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada carpeta.
+`src/lib` guarda los cálculos de la app web, con los que se comprueban los nuevos.
 
-`sh build-apk.sh` (en Git Bash) vuelve a generar el APK. Usa las herramientas de `C:\AndroidDev`
+`sh build-apk.sh` (en Git Bash) pasa los tests y genera el APK. Usa las herramientas de `C:\AndroidDev`
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
-Para publicar una versión nueva, sube `versionCode` y `versionName` en `android/app/build.gradle`, apunta los cambios
+Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
-release (`node scripts/notas.mjs 1.16`). Un test falla si faltan.
+release (`node scripts/notas.mjs 2.0`). Un test falla si faltan.
 
 ## No pierdas la firma
 

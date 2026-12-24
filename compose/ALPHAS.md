@@ -1,6 +1,6 @@
 # Alphas de la 2.0
 
-Las versiones de prueba de la app pasada a Jetpack Compose. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos.
+Las versiones de prueba con las que se pasó la app a Jetpack Compose. Se instalaban como otra app («Prueba Compose»), con datos inventados, y no tocaban la de verdad ni sus datos.
 
 ## 2.0-alpha.8: Copia en Drive y notas de versión
 
