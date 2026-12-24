@@ -105,7 +105,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
             try {
                 val viejo = mercado; val nuevo = withContext(Dispatchers.IO) { mercados.poner(claves, viejo) }
                 mercado = nuevo; sinPrecios = false
-                disco.execute { boveda.guardarMercado(nuevo) }
+                disco.execute { boveda.guardarMercado(nuevo) }; limpiar()
                 if (nuevo.cotizaciones.values.any { it.divisa != "EUR" }) casa.pedirCambios()
             } catch (_: SinPrecios) { sinPrecios = true } finally { actualizando = false }
             if (otra) { otra = false; actualizar() }
@@ -151,6 +151,13 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         if (queda.operaciones.isEmpty()) borrar(a) else cambiar(queda)
         return true
     }
-    override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); casa.cerrar() }
+    override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); limpiar(); casa.cerrar() }
+    /** Los precios guardados de lo que ya no se tiene dirían que se tuvo. */
+    private fun limpiar() {
+        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet(); val m = mercado
+        if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return
+        val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
+        mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
+    }
     override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }
 }
