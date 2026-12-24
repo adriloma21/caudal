@@ -12,7 +12,8 @@ export function Tile({ look, name }: { look: Look; name: string }) {
   const brand = look.brand ? BRANDS[look.brand] : undefined, Glyph = look.glyph ? GLYPHS[look.glyph]?.[0] : undefined;
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" style={{ background: brand?.bg ?? look.color, color: brand?.fg ?? "#fff" }}>
-      {brand?.path ? <path d={brand.path} fill="currentColor" transform="translate(11 11) scale(1.0833)" />
+      {brand?.image ? <image href={brand.image} width="48" height="48" />
+        : brand?.path ? <path d={brand.path} fill="currentColor" transform="translate(11 11) scale(1.0833)" />
         : Glyph ? <Glyph x={11} y={11} width={26} height={26} strokeWidth={2} />
         : <text x="24" y="25" fill="currentColor" fontSize="25" fontWeight="600" textAnchor="middle" dominantBaseline="central" fontFamily="var(--font-display)">{(name.trim()[0] ?? "?").toUpperCase()}</text>}
     </svg>

@@ -1,11 +1,13 @@
 import { siApplemusic, siAppletv, siAudible, siClaude, siCrunchyroll, siDazn, siDiscord, siDropbox, siDuolingo, siFigma, siGithub, siGoogledrive, siHbomax, siHeadspace, siIcloud, siMovistar, siNetflix, siNordvpn, siNotion, siOrange, siParamountplus, siPlaystation, siSpotify, siSteam, siStrava, siTelegram, siTidal, siTwitch, siVodafone, siYoutube, siYoutubemusic } from "simple-icons";
+import synergym from "@/assets/synergym.png";
 import type { Category, Look } from "./subs";
 
-/** Sin `path`, el mosaico muestra la inicial: esas marcas no permiten usar su logo en la colección. */
-export interface Brand { name: string; category: Category; bg: string; fg: string; path?: string }
+/** `image` llena el mosaico entero. Sin `path` ni `image`, el mosaico muestra la inicial: esas marcas no permiten usar su logo en la colección. */
+export interface Brand { name: string; category: Category; bg: string; fg: string; path?: string; image?: string }
 const b = (name: string, category: Category, bg: string, fg = "#fff", icon?: { path: string }): Brand => ({ name, category, bg, fg, path: icon?.path });
 
 export const BRANDS: Record<string, Brand> = {
+  synergym: { ...b("Synergym", "sport", "#181818"), image: synergym },
   netflix: b("Netflix", "video", "#0d0d0d", "#e50914", siNetflix),
   spotify: b("Spotify", "music", "#121212", "#1ed760", siSpotify),
   prime: b("Amazon Prime", "video", "#0f79af"),
