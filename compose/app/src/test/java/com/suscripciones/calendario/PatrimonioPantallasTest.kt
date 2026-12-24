@@ -1,6 +1,8 @@
 package com.suscripciones.calendario
 
 import androidx.compose.ui.graphics.Color
+import com.suscripciones.calendario.pantallas.patrimonio.logoDe
+import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
 import com.suscripciones.calendario.pantallas.patrimonio.*
 import com.suscripciones.calendario.patrimonio.*
 import com.suscripciones.calendario.ui.CLARA
@@ -88,6 +90,14 @@ class PatrimonioPantallasTest {
         for (c in VARIADOS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$c ${contraste(c, f)}", contraste(c, f) >= 3f)
         for ((nombre, _, c) in CONOCIDAS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$nombre ${contraste(Color(c), f)}", contraste(Color(c), f) >= 2.2f)
         for (c in VARIADOS + CONOCIDAS.map { Color(it.third) }) assertTrue("$c", contraste(tintaSobre(c), c) >= 4.5f)
+    }
+    @Test fun losLogosQueSeConocen() {
+        assertEquals(Logotipo.ISHARES, logoDe(fondo("a").copy(nombre = "iShares Core MSCI World UCITS ETF"))); assertEquals(Logotipo.VANGUARD, logoDe(fondo("a").copy(nombre = "Vanguard FTSE All-World UCITS ETF")))
+        assertEquals(Logotipo.BITCOIN, logoDe(Activo("a", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin"))); assertEquals(Logotipo.SOLANA, logoDe(Activo("a", "Mis solanas", Clase.CRIPTO, Fuente.A_MANO, sigla = "sol")))
+        assertEquals(Logotipo.SOLANA, logoDe(Activo("a", " Solana", Clase.CRIPTO, Fuente.A_MANO))); assertNull(logoDe(Activo("a", "Wrapped Solana", Clase.CRIPTO, Fuente.COINGECKO, "wrapped-solana", sigla = "SOL")))
+        assertNull(logoDe(fondo("a"))); assertNull(logoDe(fondo("a").copy(nombre = "Vanguard Drilling", clase = Clase.ACCION)))
+        for (l in Logotipo.entries) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$l ${contraste(Color(l.color), f)}", contraste(Color(l.color), f) >= 2.2f)
+        for (l in Logotipo.entries) assertTrue("$l", contraste(tintaSobre(Color(l.color)), Color(l.color)) >= 4.5f)
     }
     @Test fun elSelloEsLaSiglaOLasIniciales() {
         assertEquals("IWDA", selloDe("IWDA.AS", "iShares Core MSCI World")); assertEquals("BTC", selloDe("btc", "Bitcoin"))

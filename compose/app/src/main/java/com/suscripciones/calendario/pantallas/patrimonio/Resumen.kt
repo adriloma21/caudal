@@ -144,9 +144,11 @@ private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
                     .clearAndSetSemantics { contentDescription = if (m.tapado) "${a.nombre}, $suPeso" else "${a.nombre}, $importe, $suPeso"; role = Role.Button; onClick { abrir(); true } }.padding(if (escrito) 10.dp else 0.dp),
                 if (escrito) Alignment.TopStart else Alignment.Center,
             ) {
-                // la sigla, si cabe encima de las letras
+                // en una parcela sin letras, dos de la misma gestora no se distinguirían por el logo: allí va la sigla
+                val suLogo = logoDe(a); val repetido = suLogo != null && posiciones.count { logoDe(it.activo) == suLogo } > 1
+                // el logo, si cabe encima de las letras
                 val logo = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
-                if (logo >= 15) Sello(remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
+                if (logo >= 15) Sello(if (escrito || !repetido) suLogo else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
                     Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
                     BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
