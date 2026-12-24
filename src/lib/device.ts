@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { localToday } from "../components/curve/payment-calendar/dates";
 import { planReminders } from "./reminders";
@@ -28,7 +28,12 @@ export const syncReminders = (subs: Sub[]): Promise<void> => {
   return run;
 };
 
-export const paintBars = (dark: boolean) => { if (native) void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }); };
+const Backdrop = registerPlugin<{ paint(o: { color: string }): Promise<void> }>("Backdrop");
+export const paintBars = (dark: boolean) => {
+  if (!native) return;
+  void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+  void Backdrop.paint({ color: dark ? "#151413" : "#F7F4EF" });
+};
 export const onResume = (fn: () => void) => { const h = App.addListener("resume", fn); return () => void h.then((x) => x.remove()); };
 /** `back` devuelve false cuando ya no queda nada que cerrar. */
 export const onBack = (back: () => boolean) => { if (!native) return () => {}; const h = App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); }); return () => void h.then((x) => x.remove()); };
