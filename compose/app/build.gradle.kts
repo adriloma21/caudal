@@ -16,8 +16,12 @@ android {
         applicationId = "com.suscripciones.calendario" + (providers.gradleProperty("sufijo").orNull ?: ".prueba")
         minSdk = 26
         targetSdk = 37
-        versionCode = (providers.gradleProperty("numero").orNull ?: "7").toInt()
-        versionName = "2.0-alpha.7"
+        versionCode = (providers.gradleProperty("numero").orNull ?: "8").toInt()
+        // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
+        val drive = providers.gradleProperty("drive").getOrElse("")
+        buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
+        manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
+        versionName = "2.0-alpha.8"
     }
     signingConfigs {
         create("release") {
@@ -37,7 +41,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {
@@ -46,5 +50,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+    // la cuenta de Google, para la copia en Drive
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     testImplementation("junit:junit:4.13.2")
 }

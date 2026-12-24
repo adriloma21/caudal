@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- solo para preguntar el cambio de moneda al Banco Central Europeo -->
+    <!-- para preguntar el cambio de moneda al Banco Central Europeo y para la copia en Drive -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- saber cuándo vuelve la conexión, para terminar la copia -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- los avisos, y volver a ponerlos al reiniciar el móvil -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- el bloqueo con huella o cara -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
-    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/Tema" android:allowBackup="false" android:supportsRtl="false">
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/Tema" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="${sinCifrar}" android:supportsRtl="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
