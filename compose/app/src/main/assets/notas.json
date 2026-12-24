@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.6",
+  "day": "2026-12-25",
+  "title": "El precio que escribes se queda",
+  "improved": [
+   "Si apuntas una compra por su total y su precio, se guarda y se enseña ese precio. Antes salía el resultado de dividir el total entre la cantidad redondeada.",
+   "Al corregirla se abre igual que la escribiste."
+  ]
+ },
+ {
   "version": "3.5",
   "day": "2026-12-24",
   "title": "Avisa si una compra no cuadra",
