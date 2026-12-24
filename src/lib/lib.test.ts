@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargesIn, createSub, editSub, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
+import { chargesIn, createSub, customEvery, editSub, isEvery, perText, rateText, markCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
 import { load, save, type Box } from "./store";
 
@@ -27,6 +27,37 @@ describe("fechas de cobro", () => {
   it("próximo cobro anual o lejano", () => {
     expect(nextCharge(createSub("a", draft({ day: "2026-12-22", every: "year" })), T)!.day).toBe("2027-12-22");
     expect(nextCharge(createSub("a", draft({ day: "2029-01-01" })), T)!.day).toBe("2029-01-01");
+  });
+});
+
+describe("frecuencia personalizada", () => {
+  const vpn = createSub("a", draft({ day: "2025-03-10", every: "3y", cents: 10800 }));
+  it("cada 3 años", () => {
+    expect(days(vpn, "2025-01-01", "2032-01-01")).toEqual(["2025-03-10", "2028-03-10", "2031-03-10"]);
+    expect(nextCharge(vpn, T)!.day).toBe("2028-03-10"); expect(nextDay(vpn, T)).toBe("2028-03-10");
+    expect(monthlyCents(termOf(vpn))).toBe(300);
+  });
+  it("pagado hoy: el siguiente es dentro de 3 años", () => {
+    const s = markCharge(createSub("a", draft({ day: T, every: "3y" })), T, "paid");
+    expect(nextCharge(s, T)!.day).toBe("2029-12-23");
+  });
+  it("cada 2 semanas y cada 18 meses", () => {
+    const w = createSub("a", draft({ day: "2026-11-30", every: "2w", cents: 1000 }));
+    expect(days(w, "2026-12-01", "2027-01-15")).toEqual(["2026-12-14", "2026-12-28", "2027-01-11"]); expect(monthlyCents(termOf(w)) * 12).toBe(26000);
+    expect(days(createSub("a", draft({ day: "2026-08-31", every: "18m" })), "2026-01-01", "2029-12-31")).toEqual(["2026-08-31", "2028-02-29", "2029-08-31"]);
+  });
+  it("lo equivalente a una habitual se guarda como esa", () => {
+    expect([customEvery("1", "y"), customEvery("12", "m"), customEvery("3", "m"), customEvery("1", "w"), customEvery("24", "m"), customEvery("3", "y")]).toEqual(["year", "year", "quarter", "week", "24m", "3y"]);
+    expect([customEvery("", "y"), customEvery("0", "y"), customEvery("100", "m"), customEvery("1.5", "y")]).toEqual([null, null, null, null]);
+  });
+  it("textos y validación", () => {
+    expect([perText("3y"), perText("month"), rateText("18m"), rateText("week"), rateText("year")]).toEqual(["3 años", "mes", "cada 18 meses", "a la semana", "al año"]);
+    expect(["3y", "99w", "year"].every(isEvery)).toBe(true); expect(["0y", "100y", "3d", "toString", "", 3, null].some(isEvery)).toBe(false);
+  });
+  it("avisa aunque falten años", () => expect(planReminders([vpn], T, new Date(2026, 11, 23, 12)).map((r) => r.at)).toEqual([new Date(2028, 2, 9, 10)]));
+  it("se guarda y se lee", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
+    await save(b, { subs: [vpn], theme: "auto" }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", damaged: false });
   });
 });
 
