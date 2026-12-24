@@ -62,7 +62,7 @@ export function mountSheet(stage: HTMLElement, page: HTMLElement): Sheet {
   const photo = picture(page, scale, grain), shape = new Path2D();
   shape.roundRect(-w / 2, -h / 2, w, h, [0, 0, corner, corner]);
   // room for the paper to rise and lean outside the page
-  const left = w * 0.2, above = h * 0.75, wide = w + left * 2, high = h * 1.05 + above;
+  const left = Math.round(w * 0.2), above = Math.round(h * 0.75), wide = w + left * 2, high = h * 1.05 + above;
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d")!;
   canvas.width = Math.ceil(wide * scale); canvas.height = Math.ceil(high * scale);
   canvas.style.cssText = `position:absolute;left:${-left}px;top:${-above}px;width:${wide}px;height:${high}px;will-change:opacity;`;

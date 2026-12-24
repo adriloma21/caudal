@@ -3,7 +3,7 @@
  * element a page has. Bending one picture is far cheaper for a phone than bending copies of the page.
  */
 const px = (v: string) => parseFloat(v) || 0;
-const clear = (c: string) => c === "transparent" || c === "none" || /[,/] ?0\)$/.test(c);
+const clear = (c: string) => c === "transparent" || c === "none" || /^rgba\(.*, 0\)$|\/ 0\)$/.test(c);
 
 function corners(cs: CSSStyleDeclaration, w: number, h: number) {
   const one = (v: string) => Math.min(v.endsWith("%") ? (px(v) / 100) * w : px(v), w / 2, h / 2);
@@ -79,10 +79,10 @@ export function picture(page: HTMLElement, scale: number, fibre: HTMLImageElemen
       g.save(); g.shadowColor = "rgb(0 0 0 / .22)"; g.shadowBlur = 5 * scale; g.shadowOffsetY = 2 * scale;
       g.beginPath(); g.roundRect(x + .5, y + .5, w - 1, h - 1, corners(cs, w, h)); g.fillStyle = clear(cs.backgroundColor) ? "#888" : cs.backgroundColor; g.fill(); g.restore();
     }
-    if (!clear(cs.backgroundColor)) fill(cs, x, y, w, h);
+    if (!svg && !clear(cs.backgroundColor)) fill(cs, x, y, w, h);
     if (el === page) { const p = g.createPattern(fibre, "repeat"); if (p && fibre.naturalWidth) { p.setTransform(new DOMMatrix().scale(220 / fibre.naturalWidth)); g.beginPath(); g.roundRect(x, y, w, h, corners(cs, w, h)); g.translate(x, y); g.fillStyle = p; g.fill(); } }
     if (el.hasAttribute("data-on")) { const b = getComputedStyle(el, "::before"); fill(b, x + px(b.left), y + px(b.top), px(b.width), px(b.height)); }
-    if (svg) { if (cs.overflow !== "visible") { g.beginPath(); g.roundRect(x, y, w, h, corners(getComputedStyle(el.parentElement!), w, h)); g.clip(); fill(cs, x, y, w, h); } g.translate(x, y); drawIcon(g, el, w, h); }
+    if (svg) { if (!clear(cs.backgroundColor)) { g.beginPath(); g.roundRect(x, y, w, h, corners(getComputedStyle(el.parentElement!), w, h)); g.fillStyle = cs.backgroundColor; g.fill(); g.clip(); } g.translate(x, y); drawIcon(g, el, w, h); }
     g.restore();
     if (svg) return;
     for (const node of el.childNodes) {
