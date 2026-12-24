@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, settleCharge, shareOf, splitText, unmarkCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
 import { firstYear, priceChanges, spentIn } from "./stats";
+import { fitOf, monthlyOf, overWith } from "./budget";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -60,7 +61,7 @@ describe("frecuencia personalizada", () => {
   it("avisa aunque falten años", () => expect(planReminders([vpn], T, new Date(2026, 11, 23, 12)).map((r) => r.at)).toEqual([new Date(2028, 2, 9, 10)]));
   it("se guarda y se lee", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
-    await save(b, { subs: [vpn], theme: "auto", time: "10:00" }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", time: "10:00", damaged: false });
+    await save(b, { subs: [vpn], theme: "auto", time: "10:00", budget: null }); expect(await load(b)).toEqual({ subs: [vpn], theme: "auto", time: "10:00", budget: null, damaged: false });
   });
 });
 
@@ -111,7 +112,7 @@ describe("prueba gratis", () => {
   it("cancelada a tiempo no cobra ni avisa", () => { const c = setState(p, "cancelled", T); expect(days(c, "2026-12-01", "2027-12-31")).toEqual([]); expect(planReminders([c], T, new Date(2026, 11, 23))).toEqual([]); });
   it("se guarda y se lee; un tipo desconocido no", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
-    await save(b, { subs: [p], theme: "auto", time: "10:00" }); expect((await load(b)).subs).toEqual([p]);
+    await save(b, { subs: [p], theme: "auto", time: "10:00", budget: null }); expect((await load(b)).subs).toEqual([p]);
     v = v!.replace('"trial"', '"raro"'); expect((await load(b)).damaged).toBe(true);
   });
 });
@@ -135,7 +136,7 @@ describe("compartida", () => {
   });
   it("se guarda y se lee; un reparto imposible no", async () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
-    await save(b, { subs: [s], theme: "auto", time: "10:00" }); expect((await load(b)).subs).toEqual([s]);
+    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null }); expect((await load(b)).subs).toEqual([s]);
     v = v!.replace('"people":2', '"people":0'); expect((await load(b)).damaged).toBe(true);
   });
 });
@@ -160,6 +161,28 @@ describe("estadísticas", () => {
     expect(priceChanges([editSub(a, draft({ cents: 1500, split: { total: 3000, people: 2 }, day: nextDay(a, T) }), T), editSub(a, draft({ cents: 30000, every: "year", day: nextDay(a, T) }), T)])).toEqual([]);
     const typo = editSub(a, draft({ cents: 1, day: nextDay(a, "2026-11-10") }), "2026-11-10");
     expect(priceChanges([editSub(typo, draft({ cents: 3000, day: nextDay(typo, "2026-11-12") }), "2026-11-12")])).toEqual([]);
+  });
+});
+
+describe("tope", () => {
+  const gym = createSub("a", draft()), vpn = createSub("b", draft({ day: "2025-03-10", every: "3y", cents: 10800, kind: "once" })), trial = createSub("c", draft({ day: "2027-01-05", cents: 2000, kind: "trial" }));
+  it("reparte los pagos largos y no cuenta lo que no cuesta", () => {
+    expect(monthlyOf([gym, vpn], T)).toBe(3300); expect(monthlyOf([gym, vpn], "2028-03-10")).toBe(3000);
+    expect(monthlyOf([gym, trial], T)).toBe(3000); expect(monthlyOf([gym, trial], "2027-01-05")).toBe(5000); expect(monthlyOf([setState(gym, "paused", T)], T)).toBe(0);
+  });
+  it("cabe, justo, se pasa y se pasará", () => {
+    expect(fitOf([gym], 4000, T)).toEqual({ spent: 3000, left: 1000, over: 0, later: 0 }); expect(fitOf([gym], 3000, T)).toMatchObject({ left: 0, over: 0 });
+    expect(fitOf([gym], 2500, T)).toMatchObject({ left: 0, over: 500, later: 0 }); expect(fitOf([gym, trial], 4000, T)).toMatchObject({ left: 1000, over: 0, later: 1000 });
+  });
+  it("avisa al añadir o encarecer, no al abaratar ni sin tope", () => {
+    const add = createSub("", draft({ cents: 2000 }));
+    expect([overWith([gym], add, 4000, T), overWith([gym], add, 5000, T), overWith([gym], add, null, T)]).toEqual([1000, 0, 0]);
+    expect(overWith([gym], createSub("a", draft({ cents: 4500 })), 4000, T)).toBe(500); expect(overWith([gym], createSub("a", draft({ cents: 2900 })), 1000, T)).toBe(0);
+  });
+  it("se guarda; uno imposible se ignora", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
+    await save(b, { subs: [], theme: "auto", time: "10:00", budget: 5000 }); expect((await load(b)).budget).toBe(5000);
+    v = v!.replace("5000", "-1"); expect(await load(b)).toMatchObject({ budget: null, damaged: false });
   });
 });
 
@@ -264,8 +287,8 @@ describe("widget", () => {
 
 describe("guardado", () => {
   const box = (start?: string) => { const m = new Map<string, string>(start === undefined ? [] : [["data", start]]); const b: Box = { get: async ({ key }) => ({ value: m.get(key) ?? null }), set: async ({ key, value }) => void m.set(key, value) }; return { m, b }; };
-  it("ida y vuelta", async () => { const { b } = box(), s = createSub("a", draft()); await save(b, { subs: [s], theme: "dark", time: "20:30" }); expect(await load(b)).toEqual({ subs: [s], theme: "dark", time: "20:30", damaged: false }); });
-  it("sin hora o con una imposible, las 10:00", async () => { for (const t of ["", ',"time":"25:00"']) expect(await load(box(`{"subs":[],"theme":"dark"${t}}`).b)).toMatchObject({ time: "10:00", damaged: false }); });
-  it("vacío", async () => expect(await load(box().b)).toEqual({ subs: [], theme: "auto", time: "10:00", damaged: false }));
+  it("ida y vuelta", async () => { const { b } = box(), s = createSub("a", draft()); await save(b, { subs: [s], theme: "dark", time: "20:30", budget: null }); expect(await load(b)).toEqual({ subs: [s], theme: "dark", time: "20:30", budget: null, damaged: false }); });
+  it("sin hora o con una imposible, las 10:00", async () => { for (const t of ["", ',"time":"25:00"']) expect(await load(box(`{"subs":[],"theme":"dark"${t}}`).b)).toMatchObject({ time: "10:00", budget: null, damaged: false }); });
+  it("vacío", async () => expect(await load(box().b)).toEqual({ subs: [], theme: "auto", time: "10:00", budget: null, damaged: false }));
   it.each(["{roto", "null", '{"subs":[{"id":1}]}'])("dañado se aparta: %s", async (t) => { const { m, b } = box(t); expect((await load(b)).damaged).toBe(true); expect([...m.keys()].some((k) => k.startsWith("data-damaged"))).toBe(true); });
 });
