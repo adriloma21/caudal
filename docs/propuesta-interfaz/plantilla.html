@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Propuesta de interfaz para Suscripciones</title>
+<meta name="claude:search" content="Prototipo tocable de una interfaz nueva para una app Android de suscripciones. El color de cada servicio llena el próximo cobro, los días del calendario y un mapa del gasto. Se puede marcar pagado, cambiar de mes, abrir una suscripción y añadir otra. Datos inventados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 Archivo,Roboto,sans-serif;font-variant-numeric:tabular-nums;background:light-dark(#dfe3e6,#24272b);color:light-dark(#101214,#f3f4f5);overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;text-align:inherit}
+button:active{scale:.97}button{transition:scale .12s ease-out}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+#fuera{display:grid;grid-template-columns:390px minmax(0,400px);gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:28px 24px}
+#movil{--bg:light-dark(#fff,#0e0f11);--ink:light-dark(#101214,#f3f4f5);--soft:light-dark(#5a6168,#a3aab1);--line:light-dark(#e4e7ea,#25282c);--fill:light-dark(#eff1f3,#1b1d20);--mal:light-dark(#c01227,#ff7b86);
+ position:relative;height:min(844px,calc(100vh - 56px));min-height:600px;background:var(--bg);color:var(--ink);border-radius:40px;overflow:hidden;box-shadow:0 30px 70px -20px #0006;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+h1,h2,p{margin:0}h1{font-size:30px;line-height:1.1;font-weight:750;font-stretch:108%;letter-spacing:-.02em}h2{font-size:19px;font-weight:700;margin:28px 20px 4px}
+.soft{color:var(--soft)}.n{font-stretch:112%;font-weight:750;letter-spacing:-.03em;line-height:1}
+svg{display:block}
+/* próximo cobro */
+#prox{position:relative;overflow:hidden;color:var(--k)}
+#prox .capa{padding:44px 20px 20px;background:var(--c);color:var(--k)}
+#prox .capa.nueva{position:absolute;inset:0;animation:llena .42s cubic-bezier(.23,1,.32,1) both}
+@keyframes llena{from{clip-path:circle(0 at 78% 84%)}to{clip-path:circle(150% at 78% 84%)}}
+#prox .arriba{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700}
+#prox .n{font-size:68px;margin:18px 0 6px}
+#prox .pie{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px;min-height:48px;text-wrap:balance}
+.lleno{background:var(--k);color:var(--c);min-height:48px;padding:0 20px;border-radius:14px;font-weight:700;white-space:nowrap;flex:none}
+/* mes */
+.cab{display:flex;align-items:center;padding:20px 8px 8px 20px}.cab h1{flex:1;font-size:26px}.cab button{width:48px;height:48px;display:grid;place-items:center}
+#mes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px}
+#mes i{font-style:normal;font-size:13px;text-align:center;color:var(--soft);padding-bottom:4px}
+.dia{position:relative;aspect-ratio:1/1.12;border-radius:12px;display:grid;place-items:center;font-size:16px;overflow:hidden}
+.dia.vacio{color:var(--soft)}.dia.hoy:not(.con){box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-weight:700}
+.dia .m{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:16px;background:var(--c);color:var(--k)}
+.dia .m.p{background:color-mix(in oklab,var(--c) 17%,var(--bg));color:color-mix(in oklab,var(--c) 72%,var(--ink))}
+.dia .m.f{border-radius:12px;background:var(--bg);color:var(--mal);box-shadow:inset 0 0 0 2px var(--mal)}
+.dia.dos .m:first-child{right:50%}.dia.dos .m:nth-child(2){left:50%}.dia.dos b{color:var(--ink)}
+.dia b{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:13px;line-height:1;font-weight:700;color:var(--ink)}.dia.vivo b{color:var(--k)}.dia.dos b{text-shadow:none}
+.dia.hoy.con{outline:2px solid var(--ink);outline-offset:1px}
+.clave{display:flex;gap:18px;padding:12px 20px 0;font-size:14px;color:var(--soft)}.clave span{display:flex;align-items:center;gap:7px}.clave u{width:14px;height:14px;border-radius:4px}
+/* filas */
+.fila{display:flex;align-items:center;gap:14px;width:100%;padding:11px 20px;min-height:64px}
+.fila>span:nth-child(2){flex:1}.fila strong{display:block;font-weight:650;line-height:1.25}.fila small{font-size:14px;color:var(--soft)}.fila .der{text-align:right;font-weight:650}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:var(--k);overflow:hidden}.off{opacity:.55}
+.mal{color:var(--mal)!important}
+/* mapa */
+#mapa{position:relative;margin:16px 16px 0;height:372px}
+#mapa button{position:absolute;padding:2px}#mapa button>span{display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;border-radius:12px;background:var(--c);color:var(--k);padding:11px;overflow:hidden;font-size:15px;font-weight:650;line-height:1.15}
+#mapa .solo{align-items:center;justify-content:center;padding:0}
+#mapa .n{font-size:var(--t)}
+.tope{margin:18px 20px 0;font-size:15px}.tope div{height:8px;border-radius:4px;background:var(--fill);margin-top:8px;overflow:hidden}.tope div u{display:block;height:100%;background:var(--ink);border-radius:4px}
+/* barra */
+nav{display:flex;border-top:1px solid var(--line);padding:6px 8px 10px;background:var(--bg)}
+nav button{flex:1;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:var(--soft);border-radius:14px}
+nav button[aria-current]{color:var(--ink);font-weight:700}nav .mas{flex:0 0 56px;background:var(--ink);color:var(--bg);margin-left:6px}
+/* detalle */
+.hoja{position:absolute;inset:0;z-index:3;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;clip-path:inset(0 round 0)}
+#det .campo{background:var(--c);color:var(--k);padding:40px 20px 24px}
+#det .campo .n{font-size:64px;margin:26px 0 8px}.atras{width:48px;height:48px;display:grid;place-items:center;margin-left:-12px}
+.titulo{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:750;font-stretch:108%;margin-top:14px;letter-spacing:-.02em;line-height:1.1}
+.acc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 20px 0}.acc button,.op button{background:var(--fill);min-height:52px;border-radius:14px;text-align:center;font-weight:650;font-size:15px}
+.anio{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:10px 20px 0;font-size:13px;text-align:center;color:var(--soft)}.anio u{display:block;aspect-ratio:1/1.5;border-radius:6px;margin-bottom:5px;background:var(--fill)}
+.anio .s u{background:var(--c)}.anio .f u{background:none;box-shadow:inset 0 0 0 2px var(--mal)}
+/* añadir, ajustes, aviso */
+#nuevo{padding:36px 20px 24px}#rej{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}#rej button{aspect-ratio:1;border-radius:16px;background:var(--c);color:var(--k);padding:12px;display:flex;flex-direction:column;justify-content:space-between;font-weight:650;font-size:15px;line-height:1.15}
+#nuevo label{display:block;margin-top:18px;font-weight:650}#nuevo input{display:block;width:100%;min-height:54px;margin-top:6px;border:0;border-radius:14px;background:var(--fill);padding:0 16px;font-size:20px}
+.ancho{width:100%;min-height:54px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;text-align:center;margin-top:24px}
+.op{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 20px 0}.op [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#aviso{position:absolute;left:16px;right:16px;bottom:88px;z-index:2;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 6px 4px 18px;display:flex;align-items:center;justify-content:space-between;min-height:54px;transition:transform .24s cubic-bezier(.23,1,.32,1),opacity .2s}
+#aviso[hidden]{display:flex;transform:translateY(24px);opacity:0;pointer-events:none}#aviso button{min-height:46px;padding:0 14px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+#notas h1{font-size:36px;text-wrap:balance}#notas p{margin-top:16px;font-size:17px;max-width:40ch}#notas strong{font-weight:700}
+@media(max-width:860px){#fuera{display:block;padding:0}#notas{display:none}#movil{height:100dvh;min-height:0;border-radius:0;box-shadow:none}#prox .capa{padding-top:24px}#det .campo{padding-top:16px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body>
+<div id="fuera"><div id="movil"><main id="vista"></main><div id="aviso" role="status" hidden><span></span><button>Deshacer</button></div><nav id="nav"></nav></div>
+<section id="notas"><h1>El color lo ponen tus servicios</h1>
+<p><strong>Arriba, el próximo cobro.</strong> Pulsa «Ya está pagado» y la pantalla pasa al siguiente.</p>
+<p><strong>En el mes, el color vivo está por pagar.</strong> Al pagarse se apaga. Toca un día para abrir su suscripción.</p>
+<p><strong>En Suscripciones, el tamaño es lo que cuesta.</strong> La que más ocupa es la que más gasta.</p>
+<p>Prototipo con datos inventados. No es la app ni toca tus datos.</p></section></div>
+<script>{
+const M=/*MARCAS*/{};
+const HOY=new Date(2026,11,24),MESES='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' '),DIAS='domingo lunes martes miércoles jueves viernes sábado'.split(' ');
+const $=s=>document.querySelector(s),eur=n=>n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €',may=s=>s[0].toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let subs=[['synergym',1,24.9],['movistar',1,38],['spotify',5,12.99],['icloud',15,2.99],['chatgpt',20,21.51],['audible',24,9.99],['netflix',28,5],['disney',31,10.99],['playstation',12,71.99,9],['youtube',3,13.99,null,'2027-01-03'],['nordvpn',11,89,null,null,'Caduca el 11 de enero']].map(([id,dia,precio,mes,desde,nota])=>({id,dia,precio,mes,desde,nota}));
+let ver=[2026,11],tab='mes',modo='',pagos={},falla='chatgpt-2026-11';
+// tinta que más contrasta
+const lum=h=>{const f=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+const est=id=>{const c=M[id].c;return `--c:${c};--k:${1.05/(lum(c)+.05)>=4.2?'#fff':'#0b0c0d'}`};
+const logo=(id,t)=>{const m=M[id];return m.img&&t>18?`<img src="${m.img}" alt="" width="${t*1.25|0}" height="${t*1.25|0}" style="border-radius:24%">`:m.d?`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${m.d}"/></svg>`:`<span aria-hidden="true" style="font-size:${t}px;line-height:1;font-weight:800;font-stretch:112%">${m.n[0]}</span>`};
+const T=(d,t=24)=>`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={izq:'M15 5l-7 7 7 7',der:'M9 5l7 7-7 7',mes:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',mapa:'M4 4h9v16H4zM13 4h7v9h-7M13 13h7v7h-7',aj:'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',mas:'M12 5v14M5 12h14',x:'M6 6l12 12M18 6L6 18'};
+const unico=s=>s.nota,alMes=s=>unico(s)||s.desde?0:s.mes!=null?s.precio/12:s.precio;
+function cobros(y,m){const fin=new Date(y,m+1,0).getDate();return subs.filter(s=>!unico(s)&&(s.mes==null||s.mes===m)&&(!s.desde||new Date(y,m,s.dia)>=new Date(s.desde+'T00:00'))).map(s=>{const d=new Date(y,m,Math.min(s.dia,fin)),k=s.id+'-'+y+'-'+m;return{s,d,k,e:pagos[k]||(k===falla?'f':d<HOY?'p':'v')}}).sort((a,b)=>a.d-b.d)}
+const proximo=()=>{for(let i=0;i<14;i++){const d=new Date(2026,11+i,1),c=cobros(d.getFullYear(),d.getMonth()).find(c=>c.e==='v');if(c)return c}};
+const cuando=d=>{const n=Math.round((d-HOY)/864e5);return n===0?'Se cobra hoy':n===1?'Se cobra mañana':n<7?`Se cobra el ${DIAS[d.getDay()]}, en ${n} días`:`Se cobra el ${d.getDate()} de ${MESES[d.getMonth()]}`};
+const fila=(id,t,s,der,x='',cl='')=>`<button class="fila ${cl}" data-abre="${id}"><span class="ico" style="${est(id)}">${logo(id,24)}</span><span><strong>${esc(t)}</strong><small class="${x}">${s}</small></span><span class="der">${der}</span></button>`;
+const capa=c=>`<div class="capa" style="${est(c.s.id)}"><div class="arriba">${logo(c.s.id,30)}<span>${esc(M[c.s.id].n)}</span></div><div class="n">${eur(c.s.precio)}</div><div class="pie"><span>${cuando(c.d)}</span><button class="lleno" data-paga="${c.k}">Ya está pagado</button></div></div>`;
+function hoja(){const [y,m]=ver,cs=cobros(y,m),hueco=(new Date(y,m,1).getDay()+6)%7,fin=new Date(y,m+1,0).getDate();let h='LMXJVSD'.split('').map(d=>`<i>${d}</i>`).join('')+'<span></span>'.repeat(hueco);
+ for(let d=1;d<=fin;d++){const l=cs.filter(c=>c.d.getDate()===d),hoy=y===2026&&m===11&&d===24?' hoy':'';if(!l.length){h+=`<span class="dia vacio${hoy}">${d}</span>`;continue}
+  const u=l[l.length>1?1:0];h+=`<button class="dia con${hoy}${l.length>1?' dos':''}${u.e==='v'?' vivo':''}" style="${est(u.s.id)}" data-abre="${l[0].s.id}" aria-label="${d} de ${MESES[m]}: ${l.map(c=>esc(M[c.s.id].n)+' '+eur(c.s.precio)+({p:', pagado',f:', falló',v:', por pagar'})[c.e]).join('; ')}">${l.slice(0,2).map(c=>`<span class="m ${c.e}" style="${est(c.s.id)}">${logo(c.s.id,l.length>1?16:22)}</span>`).join('')}<b>${d}</b></button>`}
+ return h}
+function mes(){const [y,m]=ver,cs=cobros(y,m),q=cs.filter(c=>c.e==='v'),f=cs.filter(c=>c.e==='f'),p=cs.filter(c=>c.e==='p'),sum=l=>eur(l.reduce((a,c)=>a+c.s.precio,0)),dd=c=>`${may(DIAS[c.d.getDay()])} ${c.d.getDate()}`;
+ return `<div id="prox">${capa(proximo())}</div><div class="cab"><h1>${may(MESES[m])}${y!==2026?' '+y:''}</h1><button data-mes="-1" aria-label="Mes anterior">${T(I.izq)}</button><button data-mes="1" aria-label="Mes siguiente">${T(I.der)}</button></div><div id="mes">${hoja()}</div>
+ <div class="clave"><span><u style="background:#0070d1"></u>Por pagar</span><span><u style="background:color-mix(in oklab,#0070d1 22%,var(--bg))"></u>Pagado</span><span><u style="box-shadow:inset 0 0 0 2px var(--mal)"></u>Falló</span></div>
+ ${f.length?`<h2>Revisa este cobro</h2>${f.map(c=>fila(c.s.id,M[c.s.id].n,dd(c)+', falló',eur(c.s.precio),'mal')).join('')}`:''}
+ ${q.length?`<h2>Quedan ${sum(q)}</h2>${q.map(c=>fila(c.s.id,M[c.s.id].n,dd(c),eur(c.s.precio))).join('')}`:''}
+ ${p.length?`<h2>Pagado, ${sum(p)}</h2>${p.map(c=>fila(c.s.id,M[c.s.id].n,dd(c),eur(c.s.precio))).join('')}`:''}<div style="height:24px"></div>`}
+// reparte el rectángulo en trozos lo más cuadrados posible
+function trocea(l,x,y,w,h){const out=[];l=l.slice();let tot=l.reduce((a,i)=>a+i.v,0);while(l.length){const lado=Math.min(w,h),esc=w*h/tot;let f=[],mejor=1/0;while(l.length){const g=[...f,l[0]],s=g.reduce((a,i)=>a+i.v,0)*esc,an=s/lado,peor=Math.max(...g.map(i=>{const b=i.v*esc/an;return Math.max(an/b,b/an)}));if(peor>mejor)break;mejor=peor;f=g;l.shift()}
+ const s=f.reduce((a,i)=>a+i.v,0),an=s*esc/lado;let o=0;for(const i of f){const b=i.v*esc/an;out.push(w>=h?{...i,x,y:y+o,w:an,h:b}:{...i,x:x+o,y,w:b,h:an});o+=b}if(w>=h){x+=an;w-=an}else{y+=an;h-=an}tot-=s}return out}
+function lista(){const l=subs.map(s=>({s,v:alMes(s)})).filter(i=>i.v).sort((a,b)=>b.v-a.v),t=l.reduce((a,i)=>a+i.v,0),area=l.map(i=>({s:i.s,e:i.v,v:Math.max(i.v,t*.045)})).sort((a,b)=>b.v-a.v),W=$('#movil').clientWidth-32,sig=s=>{for(let i=0;i<13;i++){const d=new Date(2026,11+i,1),c=cobros(d.getFullYear(),d.getMonth()).find(c=>c.s===s&&c.e==='v');if(c)return c.d}};
+ const filas=subs.map(s=>({s,d:unico(s)?new Date(2027,0,11):sig(s)})).sort((a,b)=>a.d-b.d);
+ return `<div style="padding:44px 20px 0"><h1>${eur(t)} al mes</h1><p class="soft" style="margin-top:4px">${eur(t*12)} al año</p></div><div id="mapa">${trocea(area,0,0,W,372).map(r=>{const g=r.w>78&&r.h>78;return `<button data-abre="${r.s.id}" aria-label="${esc(M[r.s.id].n)}, ${eur(r.e)} al mes" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"><span class="${g?'':'solo'}" style="${est(r.s.id)};--t:${Math.max(16,Math.min(30,r.w/5.6))}px">${logo(r.s.id,g?Math.min(38,r.w/4):22)}${g?`<span><span>${esc(M[r.s.id].n)}</span><br><span class="n">${eur(r.e)}</span></span>`:''}</span></button>`}).join('')}</div>
+ <div class="tope">${t<=150?`Te quedan <b>${eur(150-t)}</b> hasta tu tope de 150 €`:`<b class="mal">Te pasas ${eur(t-150)}</b> de tu tope de 150 €`}<div><u style="width:${Math.min(100,t/1.5)}%"></u></div></div>
+ <h2>Por fecha de cobro</h2>${filas.map(({s,d})=>fila(s.id,M[s.id].n,s.nota||(s.desde?'Prueba gratis hasta el 3 de enero':cuando(d)),eur(s.precio)+`<br><small>${s.nota?'por 3 años':s.mes!=null?'al año':'al mes'}</small>`)).join('')}<div style="height:24px"></div>`}
+const ajustes=()=>`<div style="padding:44px 20px 0"><h1>Ajustes</h1></div><h2>Aspecto</h2><div class="op">${[['','Automático'],['light','Claro'],['dark','Oscuro']].map(([v,t])=>`<button data-modo="${v}" aria-pressed="${modo===v}">${t}</button>`).join('')}</div><h2>Lo demás</h2><p class="soft" style="padding:0 20px">Avisos, bloqueo, copia en Google Drive, Excel y notas de versión seguirían aquí, con el estilo nuevo. No están en este prototipo.</p>`;
+function pinta(){$('#vista').innerHTML={mes,lista,ajustes}[tab]();$('#nav').innerHTML=[['mes','Mes',I.mes],['lista','Suscripciones',I.mapa],['ajustes','Ajustes',I.aj]].map(([k,t,i])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${T(i)}${t}</button>`).join('')+`<button class="mas" data-nuevo aria-label="Añadir suscripción">${T(I.mas,26)}</button>`}
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;let origen;
+function abre(id,de){const s=subs.find(s=>s.id===id);if(!s)return;const a=$('#movil').getBoundingClientRect(),r=de.getBoundingClientRect();origen=`inset(${Math.max(0,r.top-a.top)}px ${Math.max(0,a.right-r.right)}px ${Math.max(0,a.bottom-r.bottom)}px ${Math.max(0,r.left-a.left)}px round 14px)`;
+ let anio='',tot=0;for(let i=11;i>=0;i--){const d=new Date(2026,11-i,1),c=cobros(d.getFullYear(),d.getMonth()).find(c=>c.s===s);if(c&&c.e==='p')tot+=s.precio;anio+=`<span class="${c&&c.e==='p'?'s':c&&c.e==='f'?'f':''}"><u></u>${MESES[d.getMonth()][0].toUpperCase()}</span>`}
+ const c=[0,1].map(i=>{const d=new Date(2026,11+i,1);return cobros(d.getFullYear(),d.getMonth()).find(c=>c.s===s&&c.e!=='p')}).find(Boolean);
+ const e=document.createElement('div');e.className='hoja';e.id='det';e.style.cssText=est(id);e.innerHTML=`<div class="campo"><button class="atras" data-cierra aria-label="Volver">${T(I.izq)}</button><div class="titulo">${logo(id,36)}${esc(M[id].n)}</div><div class="n">${eur(s.precio)}</div><div style="font-size:18px">${s.nota?'por 3 años. '+s.nota:(s.mes!=null?'al año. ':'al mes. ')+(c?c.e==='f'?`El cobro del ${c.d.getDate()} falló`:cuando(c.d):'Pagado este mes')}</div>${c?`<button class="lleno" style="margin-top:20px" data-paga="${c.k}">${c.e==='f'?'Al final se pagó':'Ya está pagado'}</button>`:''}</div>
+ <div class="acc"><button data-pronto>Editar</button><button data-pronto>Pausar</button><button data-quita="${id}">Eliminar</button></div>${s.nota||s.desde?'':`<h2>Este año, ${eur(tot)}</h2><div class="anio" style="${est(id)}">${anio}</div>`}<h2>Aviso</h2><p class="soft" style="padding:0 20px 28px">Un día antes de cada cobro</p>`;
+ $('#movil').append(e);if(!quieto)e.animate([{clipPath:origen},{clipPath:'inset(0 round 0px)'}],{duration:340,easing:'cubic-bezier(.23,1,.32,1)'});e.querySelector('.atras').focus({preventScroll:true})}
+function cierra(){const e=$('.hoja');if(!e)return;if(quieto||!origen)return e.remove();e.style.pointerEvents='none';e.animate([{clipPath:'inset(0 round 0px)'},{clipPath:origen}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'});setTimeout(()=>e.remove(),240)}
+let reloj,deshaz;function avisa(t,f){deshaz=f;$('#aviso span').textContent=t;$('#aviso button').style.display=f?'':'none';$('#aviso').hidden=false;clearTimeout(reloj);reloj=setTimeout(()=>$('#aviso').hidden=true,4500)}
+function repinta(){const v=$('#vista'),y=v.scrollTop;pinta();v.scrollTop=y}
+function paga(k){const id=k.split('-')[0];pagos[k]='p';if($('.hoja'))cierra();const p=$('#prox');if(p&&p.querySelector(`[data-paga="${k}"]`)){const alto=p.offsetHeight,viejo=p.innerHTML;repinta();const n=$('#prox'),nueva=n.innerHTML;n.style.minHeight=alto+'px';n.innerHTML=viejo+nueva.replace('class="capa"','class="capa nueva"');setTimeout(()=>{if($('#prox')===n)n.innerHTML=nueva},440)}else repinta();avisa(M[id].n+', pagado',()=>{delete pagos[k];repinta()})}
+function nuevo(){origen=null;const e=document.createElement('div');e.className='hoja';e.id='nuevo';const libres=Object.keys(M).filter(id=>!subs.some(s=>s.id===id));e.innerHTML=`<button class="atras" data-cierra aria-label="Cerrar">${T(I.x)}</button><h1>¿Qué añades?</h1><div id="rej">${libres.map(id=>`<button data-elige="${id}" style="${est(id)}">${logo(id,28)}<span>${esc(M[id].n)}</span></button>`).join('')||'<p class="soft">Ya has añadido todas las del prototipo.</p>'}</div>`;$('#movil').append(e);if(!quieto)e.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'})}
+function elige(id){const e=$('#nuevo');e.style.cssText=est(id);e.innerHTML=`<button class="atras" data-cierra aria-label="Cerrar">${T(I.x)}</button><div class="titulo"><span class="ico">${logo(id,24)}</span>${esc(M[id].n)}</div><form><label for="f-precio">Precio al mes, en euros</label><input id="f-precio" inputmode="decimal" required pattern="[0-9]+([.,][0-9]{1,2})?" value="9,99"><label for="f-dia">Día del cobro, del 1 al 31</label><input id="f-dia" inputmode="numeric" required pattern="[1-9]|[12][0-9]|3[01]" value="27"><button class="ancho">Añadir ${esc(M[id].n)}</button></form>`;e.querySelector('form').onsubmit=v=>{v.preventDefault();subs.push({id,dia:+$('#f-dia').value,precio:+$('#f-precio').value.replace(',','.')});e.remove();repinta();avisa(M[id].n+', añadida',()=>{subs=subs.filter(s=>s.id!==id);repinta()})}}
+$('#movil').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;pinta();$('#vista').scrollTop=0}else if(d.paga)paga(d.paga);else if(d.abre)abre(d.abre,b);else if('cierra'in d)cierra();else if('nuevo'in d)nuevo();else if(d.elige)elige(d.elige);
+ else if(d.mes){const n=new Date(ver[0],ver[1]+ +d.mes,1);ver=[n.getFullYear(),n.getMonth()];repinta();if(!quieto)$('#mes').animate([{transform:`translateX(${d.mes*28}px)`,opacity:0},{transform:'none',opacity:1}],{duration:200,easing:'cubic-bezier(.23,1,.32,1)'});$(`[data-mes="${d.mes}"]`).focus({preventScroll:true})}
+ else if('modo'in d){modo=d.modo;$('#movil').style.colorScheme=modo;repinta()}else if('pronto'in d)avisa('No está en este prototipo');
+ else if(d.quita){const i=subs.findIndex(s=>s.id===d.quita),s=subs[i];subs.splice(i,1);cierra();repinta();avisa(M[s.id].n+', eliminada',()=>{subs.splice(i,0,s);repinta()})}
+ else if(b.closest('#aviso')){$('#aviso').hidden=true;deshaz&&deshaz()}});
+addEventListener('keydown',e=>e.key==='Escape'&&cierra());let an=innerWidth;addEventListener('resize',()=>{if(innerWidth!==an){an=innerWidth;repinta()}});
+pinta()}
+</script></body></html>
