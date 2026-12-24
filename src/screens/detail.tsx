@@ -3,7 +3,7 @@ import { copyText } from "@/lib/device";
 import { parseLink, searchLink } from "@/lib/link";
 import { CirclePause, CirclePlay, CircleX, ExternalLink, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { addDays, show } from "@/components/curve/payment-calendar/dates";
-import { chargesIn, expiryOf, inTrial, money, nextCharge, perText, spanText, splitText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
+import { chargesIn, expiryOf, inTrial, costText, money, nextCharge, perText, priceText, spanText, splitText, stateOf, termOf, type Charge, type State, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 
 export const longDay = (day: string, today: string) => show(day, "es-ES", { day: "numeric", month: "long", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) });
@@ -28,8 +28,9 @@ export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUn
     <>
       <div className="hero">
         <span className="tile huge"><Tile look={sub.look} name={sub.name} /></span>
-        <p className="price">{money(term.cents)} <span>{end ? spanText(term.every) : `/ ${perText(term.every)}`}</span></p>
-        {term.split && <p className="soft">{splitText(term.split).replace(/^t/, "T")}</p>}
+        <p className="price">{priceText(term)} <span>{end ? spanText(term.every) : `/ ${perText(term.every)}`}</span></p>
+        {term.fx && <p className="soft">Unos {money(term.cents)}, al cambio del {longDay(term.fx.day, today)}</p>}
+        {term.split && <p className="soft">{splitText(term.split, term.fx).replace(/^t/, "T")}</p>}
         <p className="soft">{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : trial ? `Prueba gratis hasta el ${longDay(term.anchor, today)}` : end && !next ? end < today ? `Caducó el ${longDay(end, today)}` : end === today ? "Caduca hoy" : `Caduca el ${longDay(end, today)}` : next ? next.day === today ? "Se cobra hoy" : next.day === addDays(today, 1) ? "Se cobra mañana" : `Próximo cobro: ${longDay(next.day, today)}` : ""}</p>
       </div>
       {chosen && <section><h3>Este cobro</h3><ul className="history">{row(chosen)}</ul></section>}
@@ -38,7 +39,7 @@ export function Detail({ sub, day, today, onEdit, onRenew, onState, onMark, onUn
         {state === "active" && end ? <button type="button" onClick={onRenew}><RotateCw />Renovar</button> : state === "active" ? <button type="button" onClick={() => onState("paused")}><CirclePause />Pausar</button> : <button type="button" onClick={() => onState("active")}><CirclePlay />Reactivar</button>}
         {state !== "cancelled" && !end && <button type="button" onClick={() => onState("cancelled")}><CircleX />Dar de baja</button>}
       </div>
-      {!end && <p className="note">{trial && `Si no la cancelas antes, ese día se cobrarán ${money(term.cents)}. `}Aquí solo llevas la cuenta: para darte de baja de verdad, hazlo también en su web o con la empresa.</p>}
+      {!end && <p className="note">{trial && `Si no la cancelas antes, ese día se cobrarán ${costText(term)}. `}Aquí solo llevas la cuenta: para darte de baja de verdad, hazlo también en su web o con la empresa.</p>}
       {(link || (!end && state !== "cancelled")) && <a className="out" href={link ?? searchLink(sub.name)} target="_blank" rel="noreferrer"><span>{link ? "Abrir la web para cancelar" : "Buscar cómo cancelarla"}</span><ExternalLink aria-hidden="true" /></a>}
       {(sub.account || sub.note) && <section><h3>Tus datos</h3>
         {sub.account && <div className="about"><span className="grow"><small>Cuenta</small><b>{sub.account}</b></span><button type="button" className="small" onClick={copy} aria-live="polite">{copied || "Copiar"}</button></div>}

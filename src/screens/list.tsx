@@ -1,6 +1,6 @@
 import { show } from "@/components/curve/payment-calendar/dates";
 import { fitOf, monthlyOf } from "@/lib/budget";
-import { CATEGORIES, expiryOf, inTrial, isExpired, money, spanText, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
+import { CATEGORIES, expiryOf, inTrial, isExpired, money, priceText, spanText, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 import { ChartColumn, ChevronRight } from "lucide-react";
 
@@ -17,7 +17,7 @@ export function List({ subs, today, budget, onOpen, onStats, onBudget }: { subs:
       <li key={sub.id}><button type="button" className="row" data-rest={state !== "active" || isExpired(sub, today) || undefined} onClick={() => onOpen(sub)}>
         <span className="tile"><Tile look={sub.look} name={sub.name} /></span>
         <span className="grow"><b>{sub.name}</b><small>{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : inTrial(sub, today) ? `Prueba gratis hasta el ${short(termOf(sub).anchor)}` : next ? next.day === today ? "Hoy" : short(next.day) : end ? `${end > today ? "Caduca el" : "Caducó el"} ${short(end)}` : ""}</small></span>
-        <span className="cost"><b>{money(term.cents)}</b><small>{end ? spanText(term.every) : rateText(term.every)}</small></span>
+        <span className="cost"><b>{money(term.cents)}</b><small>{term.fx && `${priceText(term)} `}{end ? spanText(term.every) : rateText(term.every)}</small></span>
       </button></li>
     );
   };
