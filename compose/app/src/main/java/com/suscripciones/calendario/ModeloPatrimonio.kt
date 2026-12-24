@@ -25,6 +25,7 @@ import com.suscripciones.calendario.patrimonio.apuntar
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.formularioDe
+import com.suscripciones.calendario.patrimonio.modoDe
 import com.suscripciones.calendario.patrimonio.sinOperacion
 import com.suscripciones.calendario.patrimonio.vistaDe
 import kotlinx.coroutines.CoroutineScope
@@ -133,7 +134,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     private fun rellenar(titulo: String, f: FormularioInversion) { formulario = f; casa.abrir(HojaPatrimonio.Apuntar(titulo)) }
     override fun elegir(h: Hallazgo) {
         val ya = patrimonio.activos.find { it.clave == h.clave }
-        if (ya != null) apuntarEn(ya, Movimiento.COMPRA) else rellenar("Nueva compra", FormularioInversion(hallazgo = h, nombre = h.nombre, clase = h.clase, dia = hoy))
+        if (ya != null) apuntarEn(ya, Movimiento.COMPRA) else rellenar("Nueva compra", FormularioInversion(hallazgo = h, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy))
     }
     override fun elegirPropio(nombre: String) = rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
     override fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion?) =
