@@ -2,6 +2,30 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.1: Interfaz a color
+
+24 de diciembre de 2026
+
+### Añadido
+
+- Arriba del todo, el próximo cobro con el color de su marca. «Ya está pagado» lo marca, y se puede deshacer.
+- Un mapa del gasto en Suscripciones: cuanto más cuesta una al mes, más ocupa.
+- Lo pagado este año en la ficha de cada suscripción, mes a mes.
+- Los cobros del mes, debajo del calendario: por revisar, por pagar y pagados, con lo que suman.
+
+### Mejorado
+
+- Diseño nuevo en toda la app, el widget y el icono: blanco o negro, y el color lo ponen tus servicios.
+- En el mes, el color vivo está por pagar, el apagado ya está pagado y el borde rojo ha fallado.
+- La ficha ocupa toda la pantalla y crece desde lo que tocas. Al terminar de editar se vuelve a ella.
+- Tocar un día con un solo cobro abre su suscripción.
+- En Estadísticas, cada suscripción tiene una barra con lo que pesa.
+- Con un teclado físico, Intro ya no pulsa lo que hay detrás de una ventana.
+
+### Eliminado
+
+- El aspecto de papel y la esquina que se arrastraba. El mes se pasa con las flechas.
+
 ## 2.0: Rehecha para Android
 
 24 de diciembre de 2026
