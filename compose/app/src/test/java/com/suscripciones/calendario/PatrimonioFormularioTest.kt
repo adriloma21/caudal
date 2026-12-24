@@ -1,0 +1,133 @@
+package com.suscripciones.calendario
+
+import com.suscripciones.calendario.patrimonio.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Apuntar, corregir y borrar compras y ventas. */
+class PatrimonioFormularioTest {
+    private val hoy = LocalDate.of(2026, 12, 24)
+    private fun n(t: String) = BigDecimal(t)
+    private fun igual(esperado: String, real: BigDecimal?) = assertTrue("esperaba $esperado y es $real", real != null && n(esperado).compareTo(real) == 0)
+    private fun op(id: String, hace: Long, tipo: Movimiento, cantidad: String, precio: String = "10", comision: Long = 0) = Operacion(id, hoy.minusDays(hace), tipo, n(cantidad), n(precio), comision)
+    private fun activo(vararg ops: Operacion) = Activo("a", "Mundo", Clase.ETF, Fuente.YAHOO, "MUNDO.AS", operaciones = ops.toList())
+    private val compra = op("c", 20, Movimiento.COMPRA, "10"); private val venta = op("v", 10, Movimiento.VENTA, "6")
+    private val mundo = Hallazgo("Mundo", Clase.ETF, Clave(Fuente.YAHOO, "MUNDO.AS"), "MUNDO", "XX0000000001")
+    private fun nuevo(cantidad: String = "2", importe: String = "10") = FormularioInversion(hallazgo = mundo, dia = hoy, cantidad = cantidad, importe = importe)
+    private fun vista(f: FormularioInversion) = vistaDe(f, hoy, "nueva")
+    private fun ids(): () -> String { var i = 0; return { "id${i++}" } }
+    private fun f(a: Activo, tipo: Movimiento, cantidad: String, hace: Long = 0) = formularioDe(a, tipo, hoy).copy(cantidad = cantidad, importe = "10", dia = hoy.minusDays(hace))
+
+    @Test fun leer() {
+        for ((t, v) in listOf(
+            "1.234,56" to "1234.56", "1234,56" to "1234.56", "1234.56" to "1234.56", "0,00012" to "0.00012", "0.00012" to "0.00012", "1.234.567,8" to "1234567.8", " 12 € " to "12", "1\u00a0234,5\u00a0€" to "1234.5",
+            // con tres cifras detrás, el punto es de miles, como en leerImporte; salvo que delante haya un cero
+            "1.234" to "1234", "12.345" to "12345", "0.123" to "0.123", "1,234" to "1.234", "1.2345" to "1.2345", "0,123456789012345678" to "0.123456789012345678",
+        )) igual(v, leerDecimal(t))
+        for (t in listOf("", "0", "0,00", "-1", "abc", "1,2,3", "1.23.456", "1,234.56", "12,", "1e5", ".", "9".repeat(40))) assertNull(t, leerDecimal(t))
+    }
+
+    @Test fun escribir() {
+        assertEquals("12,3456", textoCantidad(n("12.345600"))); assertEquals("100", textoCantidad(n("1E+2"))); assertEquals("0", textoCantidad(n("0.000"))); assertEquals("0,00000001", textoCantidad(n("1E-8"))); assertEquals("1234,5", textoCantidad(n("1234.5"))); assertEquals("12.345,5", textoCantidad(n("12345.5")))
+        assertEquals("45.170,00\u00a0€", textoPrecio(n("45170"))); assertEquals("14,5568\u00a0€", textoPrecio(n("14.5568"))); assertEquals("0,00001234\u00a0€", textoPrecio(n("0.00001234"))); assertEquals("14,50\u00a0€", textoPrecio(n("14.5")))
+        assertEquals("33,3333\u00a0€", textoPrecio(n("33.3333333333333333"))); assertEquals("1234,57\u00a0€", textoPrecio(n("1234.5678"))); assertEquals("0,00\u00a0€", textoPrecio(n("0"))); assertEquals("0,50\u00a0€", textoPrecio(n("0.5"))); assertEquals("1,00\u00a0€", textoPrecio(n("0.99999")))
+    }
+
+    @Test fun compraNueva() {
+        val v = vista(nuevo("2,5", "100").copy(comision = "1,50"))
+        assertEquals(Operacion("nueva", hoy, Movimiento.COMPRA, n("2.5"), n("100"), 150), v.operacion); assertEquals("Total: 251,50\u00a0€ con comisión", v.calculo); assertNull(v.disponible)
+        assertEquals("Total: 20,00\u00a0€", vista(nuevo()).calculo)
+        for (c in listOf("", "0", "0,00")) assertEquals(0L, vista(nuevo().copy(comision = c)).operacion!!.comision)
+    }
+
+    @Test fun conElTotal() {
+        val v = vista(nuevo("3", "100").copy(modo = Modo.TOTAL)); val precio = v.operacion!!.precio
+        assertTrue(precio.precision() >= 12); assertTrue((precio * n("3") - n("100")).abs() < n("0.0000001")); assertEquals("Sale a 33,3333\u00a0€ cada una", v.calculo)
+        igual("12.5", vista(nuevo("8", "100").copy(modo = Modo.TOTAL)).operacion!!.precio)
+    }
+
+    @Test fun loQueFalta() {
+        val v = vista(FormularioInversion(dia = hoy.plusDays(1), comision = "x"))
+        assertNull(v.operacion); assertNull(v.calculo)
+        for (fallo in listOf(v.falloNombre, v.falloCantidad, v.falloImporte, v.falloComision, v.falloDia)) assertNotNull(fallo)
+        val bien = vista(nuevo()); for (fallo in listOf(bien.falloNombre, bien.falloCantidad, bien.falloImporte, bien.falloComision, bien.falloDia)) assertNull(fallo)
+        assertNotNull(vista(nuevo("999999999999999", "999999999999999")).falloImporte)
+    }
+
+    @Test fun ventas() {
+        val a = activo(compra)
+        val v = vista(f(a, Movimiento.VENTA, "4").copy(comision = "1")); assertNotNull(v.operacion); igual("10", v.disponible); assertEquals("Total: 39,00\u00a0€ sin la comisión", v.calculo)
+        assertNotNull(vista(f(a, Movimiento.VENTA, "10")).operacion)
+        val pasada = vista(f(a, Movimiento.VENTA, "10,0001")); assertNull(pasada.operacion); assertEquals("Ese día tenías 10: pon 10 o menos", pasada.falloCantidad)
+        val antes = vista(f(a, Movimiento.VENTA, "1", 21)); assertNull(antes.operacion); igual("0", antes.disponible); assertNotNull(antes.falloCantidad)
+        assertNotNull(vista(f(a, Movimiento.VENTA, "1", 20)).operacion)
+        assertNotNull(vista(f(a, Movimiento.VENTA, "1").copy(comision = "11")).falloComision)
+        assertNull(vista(nuevo().copy(tipo = Movimiento.VENTA)).operacion)
+    }
+
+    @Test fun unaVentaAntiguaNoDejaSinNadaALaDeDespues() {
+        val v = vista(f(activo(compra, venta), Movimiento.VENTA, "5", 15))
+        assertNull(v.operacion); igual("10", v.disponible); assertEquals("Después vendiste más: pon 4 o menos", v.falloCantidad)
+        assertNotNull(vista(f(activo(compra, venta), Movimiento.VENTA, "4", 15)).operacion)
+    }
+
+    @Test fun corregir() {
+        val a = activo(compra, venta); fun con(o: Operacion, f: (FormularioInversion) -> FormularioInversion) = vista(f(formularioDe(a, o.tipo, hoy, o)))
+        assertEquals("Después vendiste más: pon 6 o más", con(compra) { it.copy(cantidad = "5") }.falloCantidad)
+        assertNotNull(con(compra) { it.copy(cantidad = "6") }.operacion)
+        val tarde = con(compra) { it.copy(dia = hoy.minusDays(9)) }; assertNull(tarde.operacion); assertNotNull(tarde.falloDia); assertNull(tarde.falloCantidad)
+        assertNotNull(con(compra) { it.copy(dia = hoy.minusDays(10)) }.operacion)
+        // lo que se corrige no cuenta como ya vendido
+        val v = con(venta) { it.copy(cantidad = "10") }; igual("10", v.disponible); assertEquals("v", v.operacion!!.id)
+        assertNull(con(compra) { it.copy(tipo = Movimiento.VENTA) }.operacion)
+    }
+
+    @Test fun corregirSinTocarNadaLaDejaIgual() {
+        for (o in listOf(
+            compra, op("x", 3, Movimiento.COMPRA, "1234.500", "45170.10", 1234), op("x", 3, Movimiento.COMPRA, "1E+3", "0.000012340", 5), op("x", 3, Movimiento.COMPRA, "0.123456789", "33.33333333333333333333333333333333", 100_000_000_00),
+            vista(nuevo("3", "100").copy(modo = Modo.TOTAL)).operacion!!,
+        )) {
+            val a = activo(o); val f = formularioDe(a, Movimiento.COMPRA, hoy, o)
+            assertEquals(o, vista(f).operacion); assertEquals(Patrimonio(listOf(a)), apuntar(Patrimonio(listOf(a)), f, hoy, ids()))
+        }
+        val a = activo(compra, venta); assertEquals(venta, vista(formularioDe(a, Movimiento.COMPRA, hoy, venta)).operacion)
+    }
+
+    @Test fun apuntarUnoNuevoYLuegoOtraVez() {
+        val id = ids(); val p = apuntar(Patrimonio(), nuevo(), hoy, id); val a = p.activos.single()
+        assertEquals(mundo.clave, a.clave); assertEquals("XX0000000001", a.isin); assertEquals("MUNDO", a.sigla); assertEquals(1, a.operaciones.size); assertTrue(a.id != a.operaciones[0].id)
+        val q = apuntar(p, nuevo("3"), hoy, id); assertEquals(1, q.activos.size); assertEquals(a.id, q.activos[0].id); assertEquals(2, q.activos[0].operaciones.size); assertEquals(3, (q.activos[0].operaciones.map { it.id } + a.id).distinct().size)
+        // vender algo buscado que ya se tiene también vale
+        assertEquals(3, apuntar(q, nuevo("5").copy(tipo = Movimiento.VENTA), hoy, id).activos[0].operaciones.size)
+    }
+
+    @Test fun apuntarUnoPropio() {
+        val a = apuntar(Patrimonio(), nuevo().copy(hallazgo = null, nombre = " Plan ", clase = Clase.OTRO), hoy, ids()).activos.single()
+        assertEquals("Plan", a.nombre); assertEquals(Clase.OTRO, a.clase); assertEquals(Fuente.A_MANO, a.fuente); assertNull(a.clave); assertNull(a.aMano)
+    }
+
+    @Test fun apuntarCorrigeEnSuSitioYNoHaceNadaSiNoVale() {
+        val a = activo(compra, venta); val p = Patrimonio(listOf(a))
+        val q = apuntar(p, formularioDe(a, Movimiento.COMPRA, hoy, compra).copy(cantidad = "8"), hoy, ids())
+        assertEquals(listOf("c", "v"), q.activos[0].operaciones.map { it.id }); igual("8", q.activos[0].operaciones[0].cantidad)
+        assertSame(p, apuntar(p, formularioDe(a, Movimiento.COMPRA, hoy, compra).copy(cantidad = "5"), hoy, ids()))
+        // el formulario se abrió con una copia vieja: cuenta lo que hay ahora
+        assertSame(p, apuntar(p, f(activo(compra), Movimiento.VENTA, "5"), hoy, ids()))
+        assertEquals(Patrimonio(), apuntar(Patrimonio(), f(a, Movimiento.COMPRA, "1"), hoy, ids()))
+        val sin = Patrimonio(listOf(activo(compra))); assertSame(sin, apuntar(sin, formularioDe(a, Movimiento.VENTA, hoy, venta), hoy, ids()))
+    }
+
+    @Test fun borrar() {
+        val a = activo(compra, venta)
+        assertNull(sinOperacion(a, "c")); assertEquals(listOf(compra), sinOperacion(a, "v")!!.operaciones)
+        assertEquals(2, sinOperacion(activo(compra, venta, op("d", 11, Movimiento.COMPRA, "6")), "c")!!.operaciones.size)
+        // cuadra al final, pero el día de la venta aún no se tenía
+        assertNull(sinOperacion(activo(compra, venta, op("d", 9, Movimiento.COMPRA, "6")), "c"))
+    }
+}
