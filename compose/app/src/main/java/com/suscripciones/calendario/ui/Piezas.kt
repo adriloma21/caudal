@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,8 +67,8 @@ fun Modifier.tocable(etiqueta: String? = null, rol: Role = Role.Button, puede: B
 
 /** Botón pequeño y redondeado. */
 @Composable
-fun Boton(texto: String, modifier: Modifier = Modifier, fondo: Color = LocalPaleta.current.superficie, tinta: Color = LocalPaleta.current.texto, alTocar: () -> Unit) =
-    Box(modifier.tocable(alTocar = alTocar).clip(CircleShape).background(fondo).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center) { Texto(texto, tamano = 14.sp, color = tinta, lineas = 1) }
+fun Boton(texto: String, modifier: Modifier = Modifier, fondo: Color = LocalPaleta.current.superficie, tinta: Color = LocalPaleta.current.texto, puede: Boolean = true, alTocar: () -> Unit) =
+    Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CircleShape).background(fondo).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center) { Texto(texto, tamano = 14.sp, color = tinta, lineas = 1) }
 
 /** El botón grande que cierra una pantalla. */
 @Composable
