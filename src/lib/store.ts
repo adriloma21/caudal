@@ -12,6 +12,7 @@ const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.tes
 const isSplit = (v: any) => v === undefined || (Number.isInteger(v?.total) && (v.people === undefined || (Number.isInteger(v.people) && v.people > 1)));
 export function isSub(v: any): v is Sub {
   return !!v && typeof v.id === "string" && typeof v.name === "string" && v.category in CATEGORIES && typeof v.look?.color === "string"
+    && [v.account, v.link, v.note].every((t) => t === undefined || typeof t === "string")
     && (v.remind === null || Number.isInteger(v.remind))
     && Array.isArray(v.terms) && v.terms.length > 0 && v.terms.every((t: any) => isDay(t?.from) && isDay(t?.anchor) && isEvery(t.every) && Number.isInteger(t.cents) && [undefined, "once", "trial"].includes(t.kind) && isSplit(t.split))
     && Array.isArray(v.gaps) && v.gaps.every((g: any) => isDay(g?.from) && (g.to === null || isDay(g.to))) && !!v.marks && typeof v.marks === "object";

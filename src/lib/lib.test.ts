@@ -3,6 +3,7 @@ import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery,
 import { planReminders } from "./reminders";
 import { firstYear, priceChanges, spentIn } from "./stats";
 import { fitOf, monthlyOf, overWith } from "./budget";
+import { parseLink, searchLink } from "./link";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -183,6 +184,21 @@ describe("tope", () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } };
     await save(b, { subs: [], theme: "auto", time: "10:00", budget: 5000 }); expect((await load(b)).budget).toBe(5000);
     v = v!.replace("5000", "-1"); expect(await load(b)).toMatchObject({ budget: null, damaged: false });
+  });
+});
+
+describe("datos para cancelar", () => {
+  it.each([["netflix.com/cancelplan", "https://netflix.com/cancelplan"], [" https://www.spotify.com/es/account ", "https://www.spotify.com/es/account"], ["http://gym.es", "http://gym.es/"], ["gym.es:8080/baja", "https://gym.es:8080/baja"],
+    ["javascript:alert(1)", null], ["intent://x#Intent;end", null], ["file:///data", null], ["https://netflix.com@malo.es", null], ["llamar al gimnasio", null], ["netflix", null], ["", null]])("%s", (t, r) => expect(parseLink(t)).toBe(r));
+  it("busca por el nombre, bien codificado", () => expect(new URL(searchLink("Gym & Co")).searchParams.get("q")).toBe("cómo cancelar la suscripción a Gym & Co"));
+  const info = { account: "yo@correo.es", link: "https://netflix.com/cancelplan", note: "Socio 12\nSin permanencia" };
+  it("se añaden, se cambian y se quitan sin tocar los cobros", () => {
+    const s = createSub("a", draft(info)), day = nextDay(s, T), e = editSub(s, draft({ ...info, note: "Otra", day }), T), q = editSub(e, draft({ account: undefined, link: undefined, note: undefined, day }), T);
+    expect(s).toMatchObject(info); expect(e.note).toBe("Otra"); expect(e.terms).toEqual(s.terms); expect(JSON.parse(JSON.stringify(q))).toEqual(createSub("a", draft()));
+  });
+  it("se guardan y se leen", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } }, s = createSub("a", draft(info));
+    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null }); expect(await load(b)).toMatchObject({ subs: [s], damaged: false });
   });
 });
 
