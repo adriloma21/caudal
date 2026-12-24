@@ -75,7 +75,7 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
   /** Gets the strips made while the finger is still going down, so the page can follow at once. */
   const ready = () => { if (sheet.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return; lift(); sheet.current!.draw(0, -LEAN_START, 0); };
   const unready = () => { if (sheet.current && !run.current && !hold.current) clear(); };
-  const lift = () => { sheet.current = mountSheet(stage.current!, under.current!, page.current!, styles.sheet!, styles.behind!); };
+  const lift = () => { sheet.current = mountSheet(stage.current!, page.current!); };
 
   const turn = (by: 1 | -1) => {
     settle();

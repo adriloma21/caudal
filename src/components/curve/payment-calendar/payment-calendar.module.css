@@ -26,7 +26,7 @@
   --gloss: oklch(100% 0 0);
   --edge: oklch(0% 0 0);
   --app-corner: 27%; /* how phones round an app icon */
-  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32 .46' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .07 -.024'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E");
+  --fibre: url("@/assets/fibre.png") 0 0 / 220px; /* baked: as an SVG filter it was worked out again on every repaint */
   container-type: inline-size;
   position: relative;
   display: grid;
@@ -70,8 +70,7 @@
   0 14px 18px -8px color-mix(in oklab, var(--lift) 18%, transparent), 0 34px 44px -26px color-mix(in oklab, var(--lift) 30%, transparent); }
 .under { position: absolute; z-index: 1; inset: 18px 0 0; overflow: hidden; border-radius: 0 0 var(--corner) var(--corner); pointer-events: none; }
 .under .below { position: absolute; inset: 0; box-shadow: none; }
-.stage { position: absolute; z-index: 3; inset: 18px 0 0; perspective: 1900px; perspective-origin: 50% 30%; pointer-events: none; }
-.stage .page { box-shadow: none; }
+.stage { position: absolute; z-index: 3; inset: 18px 0 0; pointer-events: none; }
 
 .head { display: flex; align-items: center; gap: var(--space-1); padding-left: var(--space-2); }
 .head h3 { flex: 1; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-medium); letter-spacing: -.02em; line-height: var(--leading-tight); }
@@ -104,8 +103,6 @@
 .stickers[data-many] .sticker:nth-child(1) { translate: -5px -2px; }
 .stickers[data-many] .sticker:nth-child(2) { translate: 5px 2px; }
 .stickers[data-many] .tile { width: 28px; height: 28px; }
-/* the back of a lifted page */
-.sheet.behind { background: var(--fibre), var(--paper-back); }
 .tag { position: absolute; right: -9px; bottom: -6px; display: inline-flex; min-width: 18px; height: 17px; align-items: center; justify-content: center; gap: 2px; padding-inline: 4px; border-radius: var(--radius-pill); background: var(--tag); box-shadow: 0 0 0 .5px color-mix(in oklab, var(--edge) 8%, transparent), 0 1px 3px color-mix(in oklab, var(--lift) 30%, transparent); font-size: var(--text-2xs); font-weight: var(--weight-medium); line-height: 1; }
 .tag svg { width: 10px; height: 10px; stroke-width: 3; }
 .tag[data-status="paid"] svg { color: var(--success); }
