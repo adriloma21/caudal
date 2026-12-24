@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Suscripciones</string>
-    <color name="icon_back">#F5DF83</color>
+    <color name="icon_back">#101214</color>
     <color name="fondo">#FFFFFF</color>
     <string name="widget_name">Próximos cobros</string>
     <string name="widget_about">Lo que queda por pagar este mes y los siguientes cobros.</string>

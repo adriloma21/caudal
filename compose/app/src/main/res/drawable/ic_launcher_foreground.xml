@@ -1,8 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#33302B18" android:pathData="M36,35h36a6,6 0 0 1 6,6v24l-13,13h-29a6,6 0 0 1 -6,-6v-31a6,6 0 0 1 6,-6z"/>
-    <path android:fillColor="#FFFEFB" android:pathData="M36,31h36a6,6 0 0 1 6,6v25l-13,13h-29a6,6 0 0 1 -6,-6v-32a6,6 0 0 1 6,-6z"/>
-    <path android:fillColor="#D6D0C4" android:pathData="M78,62l-13,13v-9a4,4 0 0 1 4,-4z"/>
-    <path android:fillColor="#1D1B19" android:pathData="M36,31h36a6,6 0 0 1 6,6v5h-48v-5a6,6 0 0 1 6,-6z"/>
-    <path android:fillColor="#1D1B19" android:pathData="M38,48h7v7h-7zM50.5,48h7v7h-7zM38,60h7v7h-7z"/>
-    <path android:fillColor="#C8372D" android:pathData="M64.5,47h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M39,31h30a8,8 0 0 1 8,8v3h-46v-3a8,8 0 0 1 8,-8zM31,45h46v24a8,8 0 0 1 -8,8h-30a8,8 0 0 1 -8,-8z"/>
+    <!-- en gris, los días ya pagados -->
+    <path android:fillColor="#C9CED3" android:pathData="M39,50h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2zM51.5,50h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2z"/>
+    <path android:fillColor="#101214" android:pathData="M64,50h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2zM39,62.5h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2zM51.5,62.5h5a2,2 0 0 1 2,2v5a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-5a2,2 0 0 1 2,-2z"/>
 </vector>

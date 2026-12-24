@@ -12,4 +12,6 @@ Cada función se hace en su rama (`feature/...` o `fix/...`). Cuando se genera s
 
 Desde la 2.0 la app está hecha en Kotlin con Jetpack Compose, en [compose/](compose/LEEME.md). Se preparó por etapas en la rama `compose`, cada una con su alpha (`v2.0-alpha.N`): [compose/ALPHAS.md](compose/ALPHAS.md).
 
+La 2.1 estrenó la interfaz de color, preparada en la rama `interfaz-color` con sus alphas (`v2.1-alpha.N`). La anterior, con aspecto de papel, se conserva en la rama `interfaz-papel`, que es la 2.0.
+
 Hasta la 1.16 era una app web con Capacitor (`src/` y `android/`). Ya no se publica: se conserva para comprobar que la nueva da los mismos resultados.
