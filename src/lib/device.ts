@@ -63,6 +63,13 @@ export const onWidget = (fn: (r: { sub: string; day: string }) => void) => {
 const Copy = registerPlugin<{ text(o: { text: string }): Promise<void> }>("Copy");
 export const copyText = (text: string): Promise<void> => (native ? Copy.text({ text }) : navigator.clipboard.writeText(text));
 
+// en el navegador solo sirve para probar la pantalla durante el desarrollo
+const Lock = registerPlugin<{ ask(o: { title: string }): Promise<{ ok: boolean; secure: boolean }>; hide(o: { on: boolean }): Promise<void> }>("Lock", import.meta.env.DEV ? { web: { ask: async () => (globalThis as any).answer ?? { ok: true, secure: true }, hide: async () => {} } } : {});
+export const askLock = (title: string) => Lock.ask({ title });
+export const hideRecents = (on: boolean) => { if (native) void Lock.hide({ on }).catch((e) => console.error("lock", e)); };
+/** Al dejar de verse la app y al volver a verse. */
+export const onActive = (fn: (active: boolean) => void) => { const h = App.addListener("appStateChange", ({ isActive }) => fn(isActive)); return () => void h.then((x) => x.remove()); };
+
 const Backdrop = registerPlugin<{ paint(o: { color: string }): Promise<void> }>("Backdrop");
 export const paintBars = (dark: boolean) => {
   if (!native) return;
