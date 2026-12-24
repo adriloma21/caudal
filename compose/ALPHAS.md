@@ -1,6 +1,25 @@
-# Alphas de la 2.0
+# Alphas
 
-Las versiones de prueba con las que se pasó la app a Jetpack Compose. Se instalaban como otra app («Prueba Compose»), con datos inventados, y no tocaban la de verdad ni sus datos.
+Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
+
+## 2.1-alpha.1: El mes a todo color
+
+### Añadido
+
+- El próximo cobro, arriba y con el color de su marca. «Ya está pagado» lo marca y pasa al siguiente, y se puede deshacer.
+- El mes por estados: color vivo si está por pagar, apagado si ya está pagado y borde rojo si falló.
+- Debajo, todos los cobros del mes: los que hay que revisar, los que quedan y los pagados, con lo que suman.
+
+### Mejorado
+
+- Colores neutros, letra nueva (Archivo) y barra de abajo de lado a lado.
+- Tocar un día con un solo cobro abre su suscripción.
+
+### Eliminado
+
+- El aspecto de papel y la esquina doblada. La hoja del mes se sigue pasando con las flechas.
+
+Las demás pantallas solo cambian de colores y letra; su diseño llegará en las siguientes.
 
 ## 2.0-alpha.8: Copia en Drive y notas de versión
 
