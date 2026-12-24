@@ -7,7 +7,7 @@ import { Backup } from "./backup";
 import { Export } from "./export";
 
 const THEMES: [Theme, string][] = [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]];
-export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, onLock, cloud, subs }: { theme: Theme; onTheme: (t: Theme) => void; time: string; onTime: (t: string) => void; allowed: Allowed; onAsk: () => void; lock: boolean; onLock: (on: boolean) => void; cloud: Cloud; subs: Sub[] }) {
+export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, onLock, cloud, subs, onVersions }: { theme: Theme; onTheme: (t: Theme) => void; time: string; onTime: (t: string) => void; allowed: Allowed; onAsk: () => void; lock: boolean; onLock: (on: boolean) => void; cloud: Cloud; subs: Sub[]; onVersions: () => void }) {
   const [trouble, setTrouble] = useState("");
   // se comprueba antes de activarlo, para no cerrar con una llave que no funciona
   const turnOn = () => { setTrouble(""); askLock("Activar el bloqueo").then((a) => (a.ok ? onLock(true) : setTrouble(a.secure ? "No se ha activado, porque no se ha confirmado." : "Tu móvil no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del móvil.")), () => setTrouble("No se ha podido activar.")); };
@@ -26,7 +26,7 @@ export function Settings({ theme, onTheme, time, onTime, allowed, onAsk, lock, o
         {trouble && <p className="error" role="alert">{trouble}</p>}
         <p>{lock ? "Se pide al abrir la app y al volver tras más de un minuto. Los avisos y el widget se siguen viendo fuera de la app." : "Usa el mismo bloqueo que tu móvil para que nadie más abra la app."}</p>
       </section>
-      <Backup cloud={cloud} count={subs.length} />
+      <Backup cloud={cloud} count={subs.length} onVersions={onVersions} />
       <Export subs={subs} />
       <p className="note credit">Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.</p>
     </>

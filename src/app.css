@@ -203,3 +203,8 @@ section > .chips ~ .error + p { margin-top: var(--space-2); }
 .coin select { position: absolute; inset: -8px -12px; opacity: 0; font-size: 1rem; }
 .coin select option { background: var(--surface); color: var(--foreground); }
 .coin:focus-within { outline: 2px solid var(--border-strong); outline-offset: 4px; border-radius: 6px; }
+
+/* versiones anteriores */
+.diff { display: grid; gap: var(--space-4); }
+.diff dt { color: var(--text-secondary); font-size: var(--text-sm); }
+.diff dd { overflow-wrap: anywhere; font-weight: 500; }
