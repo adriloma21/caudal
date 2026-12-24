@@ -52,6 +52,30 @@ class PatrimonioFormularioTest {
         igual("12.5", vista(nuevo("8", "100").copy(modo = Modo.TOTAL)).operacion!!.precio)
     }
 
+    @Test fun conElTotalYElPrecio() {
+        fun de(total: String, precio: String, clase: Clase = Clase.FONDO) = FormularioInversion(hallazgo = mundo, clase = clase, dia = hoy, modo = Modo.CALCULADA, importe = total, otro = precio)
+        val v = vista(de("236,41", "71,176")); igual("3.32", v.operacion!!.cantidad); assertEquals("Participaciones: 3,32", v.calculo)
+        assertEquals("lo puesto, exacto", 23641L, posicionDe(activo(v.operacion!!), Mercado(), null, hoy).puesto)
+        igual("3.3215", vista(de("236,41", "71,176").copy(decimales = 4)).operacion!!.cantidad); igual("0.00163385", vista(de("100", "61205", Clase.CRIPTO)).operacion!!.cantidad)
+        assertNotNull(vista(de("0,10", "71,176")).falloCantidad); assertNotNull(vista(de("100", "")).falloPrecio); assertNotNull(vista(de("", "10")).falloImporte); assertNull(vista(de("100", "")).operacion)
+        assertNull(vista(de("999999999", "0,000000000000000000000000000001").copy(decimales = 8)).operacion)
+    }
+    @Test fun lasSieteComprasCuadranConElBanco() {
+        val ops = listOf("3.32" to "71.176", "1.67" to "71.687", "1.79" to "83.66", "1.82" to "82.383", "0.06" to "81.561", "1.24" to "81.221", "2.39" to "83.392").mapIndexed { i, (q, p) -> op("o$i", 100L - i, Movimiento.COMPRA, q, p) }
+        val a = activo(*ops.toTypedArray()); val p = posicionDe(a, Mercado(0, mapOf(a.clave!! to Cotizacion(n("84.6266"), "EUR", 0))), null, hoy)
+        igual("12.29", p.cantidad); assertEquals(104006L, p.valor)
+    }
+    @Test fun alCambiarLoQueSeSabeCadaImporteSigueEnSuSitio() {
+        val f = formularioDe(activo(compra), Movimiento.COMPRA, hoy, compra); assertEquals("10", f.importe)
+        val t = f.con(Modo.TOTAL); assertEquals("", t.importe); assertEquals("10", t.otro); assertEquals(t.copy(modo = Modo.CALCULADA), t.con(Modo.CALCULADA)); assertEquals(f, t.con(Modo.CALCULADA).con(Modo.PRECIO))
+        // lo apuntado con el total se corrige con el total, y sin tocarlo queda igual
+        val o = vista(nuevo("3.32", "236,41").copy(modo = Modo.TOTAL)).operacion!!; val g = formularioDe(activo(o), Movimiento.COMPRA, hoy, o)
+        assertEquals(Modo.TOTAL, g.modo); assertEquals("236,41", g.importe); assertEquals(o, vista(g).operacion)
+    }
+    @Test fun losDecimalesDeCadaClase() {
+        assertEquals(2, decimalesDe(Clase.FONDO)); assertEquals(8, decimalesDe(Clase.CRIPTO)); assertEquals(3, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "1.234")))); assertEquals(8, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "0.123456789"))))
+    }
+
     @Test fun loQueFalta() {
         val v = vista(FormularioInversion(dia = hoy.plusDays(1), comision = "x"))
         assertNull(v.operacion); assertNull(v.calculo)
