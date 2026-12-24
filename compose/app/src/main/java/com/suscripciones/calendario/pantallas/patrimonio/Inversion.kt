@@ -169,7 +169,7 @@ private fun Historial(a: Activo, m: Mesa) = Column {
             Column(Modifier.weight(1f).tocable("Corregir") { m.apuntarEn(a, o.tipo, o) }.heightIn(min = 64.dp).padding(vertical = 10.dp), Arrangement.Center) {
                 Texto("${if (compra) "Compra" else "Venta"} de ${euros(totalDe(o), m.tapado)}", peso = 600, cifras = true, alto = 1.3f)
                 Suave(fechaCompleta(o.dia), tamano = 14.sp)
-                Suave(if (m.tapado) TAPADO else "${textoCantidad(o.cantidad)} a ${textoPrecio(o.precio)}" + if (o.comision > 0) ", comisión ${euros(o.comision)}" else "", tamano = 14.sp, cifras = true)
+                Suave(if (m.tapado) TAPADO else "${textoCantidad(o.cantidad)} a ${textoPrecio(o.visto)}" + if (o.comision > 0) ", comisión ${euros(o.comision)}" else "", tamano = 14.sp, cifras = true)
                 if (o.id in raras) Texto("Revísala: no cuadra con lo que valía ese día", tamano = 14.sp, color = color.mal)
             }
             Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar la ${if (compra) "compra" else "venta"} del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }

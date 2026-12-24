@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.6: El precio que escribes se queda
+
+25 de diciembre de 2026
+
+### Mejorado
+
+- Si apuntas una compra por su total y su precio, se guarda y se enseña ese precio. Antes salía el resultado de dividir el total entre la cantidad redondeada.
+- Al corregirla se abre igual que la escribiste.
+
 ## 3.5: Avisa si una compra no cuadra
 
 24 de diciembre de 2026
