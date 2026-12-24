@@ -312,8 +312,8 @@ private fun pedirWeb(direccion: String): Consulta {
         c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
         // una redirección llevaría lo buscado a otro sitio
         c.instanceFollowRedirects = false
-        // el que pone Android dice el modelo del móvil, y Yahoo lo rechaza
-        c.setRequestProperty("User-Agent", "Mozilla/5.0"); c.setRequestProperty("Accept", "application/json")
+        // solo el nombre de la app: el que pone Android dice el modelo del móvil, y Yahoo lo rechaza
+        c.setRequestProperty("User-Agent", "Caudal/3.0"); c.setRequestProperty("Accept", "application/json")
         val codigo = c.responseCode
         return Consulta(codigo, if (codigo == 200) c.inputStream.bufferedReader().use { it.readText() } else "")
     } finally { c.disconnect() }
