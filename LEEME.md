@@ -35,6 +35,9 @@ el paquete y la huella por estar repetidos.
 
 No hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
+Al cambiar algo, la copia que había se guarda como versión anterior (las 10 últimas y una por día, hasta 30 días con cambios).
+Se recuperan en Ajustes > Copia en Google Drive > Versiones anteriores.
+
 La copia está en una carpeta oculta de tu Drive. Puedes borrarla desde la web de Drive, en
 Configuración > Gestionar aplicaciones.
 
