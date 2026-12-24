@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(BackdropPlugin.class);
         registerPlugin(CopyPlugin.class);
+        registerPlugin(ExportPlugin.class);
         registerPlugin(LockPlugin.class);
         registerPlugin(GooglePlugin.class);
         registerPlugin(WidgetPlugin.class);
