@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,9 @@ import com.suscripciones.calendario.cobros.semanasDe
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
+
+/** La app está bloqueada: lo que se abre en su propia ventana quedaría por encima del candado. */
+val LocalTapada = compositionLocalOf { false }
 
 val CORREO = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Email)
 val ENLACE = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Uri)
@@ -161,7 +165,7 @@ fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: 
     var abierto by remember { mutableStateOf(false) }; val color = LocalPaleta.current; val densidad = LocalDensity.current
     Box(modifier.tocable("Cambiar", Role.DropdownList) { abierto = true }.semantics { contentDescription = etiqueta; stateDescription = opciones.find { it.first == elegida }?.second ?: "" }) {
         visible()
-        if (abierto) Popup(remember(densidad) { Pegado(with(densidad) { 8.dp.roundToPx() }) }, { abierto = false }, PopupProperties(focusable = true)) {
+        if (abierto && !LocalTapada.current) Popup(remember(densidad) { Pegado(with(densidad) { 8.dp.roundToPx() }) }, { abierto = false }, PopupProperties(focusable = true)) {
             // empieza por la que está elegida
             val fila = 48.dp; val desplazado = rememberScrollState(with(densidad) { (fila * maxOf(0, opciones.indexOfFirst { it.first == elegida } - 2)).roundToPx() })
             Column(Modifier.dropShadow(CONTROL, Shadow(24.dp, Color.Black.copy(.3f), offset = DpOffset(0.dp, 8.dp))).clip(CONTROL).background(color.tarjeta).border(1.dp, color.borde, CONTROL).widthIn(200.dp, 300.dp).heightIn(max = 336.dp).verticalScroll(desplazado).padding(vertical = 6.dp)) {
@@ -191,7 +195,7 @@ fun CampoDia(nombre: String, dia: LocalDate, hoy: LocalDate, posibles: ClosedRan
     var abierto by remember { mutableStateOf(false) }; val texto = "${diaCorto(dia)} ${dia.year}"
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
     Raya()
-    if (abierto) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
+    if (abierto && !LocalTapada.current) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
 }
 
 /** La hora se elige con el reloj de Android. */
@@ -200,7 +204,7 @@ fun CampoHora(nombre: String, hora: LocalTime, alElegir: (LocalTime) -> Unit) = 
     var abierto by remember { mutableStateOf(false) }; val texto = hora.toString(); val contexto = LocalContext.current; val oscura = LocalPaleta.current.oscura
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
     Raya()
-    if (abierto) DisposableEffect(Unit) {
+    if (abierto && !LocalTapada.current) DisposableEffect(Unit) {
         val reloj = TimePickerDialog(contexto, if (oscura) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, { _, h, m -> alElegir(LocalTime.of(h, m)) }, hora.hour, hora.minute, true)
         reloj.setOnDismissListener { abierto = false }; reloj.show()
         onDispose { reloj.dismiss() }

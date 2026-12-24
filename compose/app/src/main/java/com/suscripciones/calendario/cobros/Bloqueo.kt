@@ -10,3 +10,7 @@ sealed interface Puerta {
 }
 fun salir(p: Puerta, ahora: Long): Puerta = if (p == Puerta.Abierta) Puerta.Fuera(ahora) else p
 fun entrar(p: Puerta, ahora: Long): Puerta = if (p !is Puerta.Fuera) p else if (ahora >= p.desde && ahora - p.desde < GRACIA) Puerta.Abierta else Puerta.Cerrada
+/** SIN_LLAVE: el móvil no tiene huella, PIN ni patrón. */
+enum class Respuesta { SI, NO, SIN_LLAVE }
+/** Sin PIN ni huella en el móvil no hay con qué cerrar: mejor abrir que dejar fuera a su dueño. */
+fun abre(r: Respuesta) = r != Respuesta.NO
