@@ -44,7 +44,7 @@ export function Form({ sub, start, today, onSave }: { sub?: Sub; start: Start; t
       <div className="hero">
         <span className="tile huge"><Tile look={look} name={name} /></span>
         <label className="amount" data-bad={(tried && cents === null) || undefined}>
-          <input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label="Importe en euros" aria-invalid={tried && cents === null} value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: `${Math.max(4, amount.length) + 0.3}ch` }} /><span>€</span>
+          <input inputMode="decimal" autoComplete="off" placeholder="0,00" aria-label="Importe en euros" aria-invalid={tried && cents === null} value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: `${Math.max(4, amount.length) - 0.35}ch` }} /><span>€</span>
         </label>
         {tried && cents === null && <p className="error" role="alert">Escribe un importe, por ejemplo 12,99</p>}
       </div>
