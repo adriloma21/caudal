@@ -95,6 +95,13 @@ class PatrimonioPreciosTest {
         val c = mercados("/chart/" to "grafica-fondo").poner(mapOf(fondo to dia("2026-12-01")), Mercado()).cotizaciones[fondo]!!
         assertEquals(Cotizacion(n("14.5568"), "EUR", Instant.parse("2026-12-22T21:00:00Z").toEpochMilli(), n("14.5789")), c)
     }
+    @Test fun `el valor de un fondo que ya esta en la serie manda sobre el resumen atrasado`() {
+        // Yahoo publica antes el del día 23 en la serie que en el resumen, que sigue en el 22
+        val r = leer("grafica-fondo").replace("14.55679988861084,null]", "14.55679988861084,14.70680046081543]")
+        val c = mercados("/chart/" to Consulta(200, r)).poner(mapOf(fondo to dia("2026-12-01")), Mercado()).cotizaciones[fondo]!!
+        assertEquals(n("14.7068"), c.precio); assertEquals(n("14.5568"), c.anterior)
+        assertEquals(dia("2026-12-23"), Instant.ofEpochMilli(c.momento).atZone(java.time.ZoneId.of("Europe/Madrid")).toLocalDate())
+    }
     @Test fun `los peniques pasan a libras y Nueva York lleva su dia`() {
         val vod = Clave(Fuente.YAHOO, "VOD.L"); val aapl = Clave(Fuente.YAHOO, "AAPL")
         val m = mercados("VOD.L" to "grafica-vod", "AAPL" to "grafica-aapl").poner(mapOf(vod to dia("2026-12-20"), aapl to dia("2026-12-20")), Mercado())

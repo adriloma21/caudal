@@ -150,9 +150,11 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
         val completa = llega(clave, desde, guardada); val quiere = minOf(desde, hoy).minusDays(MARGEN)
         val de = if (completa) minOf(guardada!!.puntos.last().dia, hoy.minusDays(MARGEN)) else quiere
         val g = grafica(clave.codigo, maxOf(de, corte), hoy.plusDays(1), "1d")
-        val dia = Instant.ofEpochMilli(g.momento).atZone(g.zona).toLocalDate()
+        val resumen = Instant.ofEpochMilli(g.momento).atZone(g.zona).toLocalDate()
+        // de los fondos, el último valor sale antes en la serie que en el resumen, que se queda un día atrás
+        val nuevo = g.puntos.lastOrNull()?.takeIf { it.dia > resumen }; val dia = nuevo?.dia ?: resumen
         val anterior = g.puntos.lastOrNull { it.dia < dia }?.takeIf { it.dia >= dia.minusDays(7) }?.precio
-        val cotizacion = Cotizacion(g.precio, g.divisa, g.momento, anterior)
+        val cotizacion = Cotizacion(nuevo?.precio ?: g.precio, g.divisa, nuevo?.dia?.atTime(12, 0)?.atZone(g.zona)?.toInstant()?.toEpochMilli() ?: g.momento, anterior)
         // si ahora cotiza en otra moneda, lo guardado no se puede seguir: en la próxima se pide entero
         if (guardada != null && guardada.divisa != g.divisa) synchronized(pedidas) { pedidas.remove(clave) }
         // el de hoy aún se mueve: guardado, se quedaría a medias para siempre
