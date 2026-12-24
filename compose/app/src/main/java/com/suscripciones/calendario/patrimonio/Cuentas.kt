@@ -170,7 +170,7 @@ fun resumenDe(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate
         // sin saber lo que vale hoy, lo que se pagó por ella parecería perdido
         alAno = tir(todas.filter { it.valor != null }.flatMap { flujosDe(it.activo, it.valor, hoy) }),
         reparto = if (valor <= 0) emptyList() else con.groupBy { it.activo.clase }.map { (clase, l) -> l.sumOf { it.valor!! }.let { Parte(clase, it, it.toDouble() / valor) } }.filter { it.valor > 0 }.sortedByDescending { it.valor },
-        sinPrecio = sin, precioMasViejo = con.minOfOrNull { it.precio!!.dia },
+        sinPrecio = sin, precioMasViejo = con.filter { !it.precio!!.aMano }.minOfOrNull { it.precio!!.dia },
     )
 }
 

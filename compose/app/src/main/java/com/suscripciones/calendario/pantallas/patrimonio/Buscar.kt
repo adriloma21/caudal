@@ -56,13 +56,6 @@ internal fun Buscar(m: Mesa) {
             Icono("buscar", color.textoSuave, lado = 19.dp); Escribir(texto, "Nombre, sigla o ISIN", Modifier.weight(1f).padding(vertical = 12.dp), "Nombre, sigla o ISIN", teclado = SIN_CORREGIR, maximo = 80) { texto = it; m.buscar(it) }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
-            item(contentType = "propia") {
-                Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(ESQUINA_ICONO).background(color.texto), Alignment.Center) { Icono("mas", color.fondo) }
-                    Column(Modifier.weight(1f)) { Texto(if (nombre.isEmpty()) "Crear una propia" else "Crear «$nombre»", peso = 600, lineas = 2, alto = 1.3f); Suave("Su precio lo pones tú", tamano = 14.sp) }
-                    Icono("seguir", color.textoSuave)
-                }
-            }
             if (nombre.isNotEmpty()) item(contentType = "estado") {
                 val estado = when { m.buscando -> "Buscando…"; m.sinBusqueda -> "No se ha podido buscar. Revisa la conexión."; hallazgos != null && hallazgos.isEmpty() -> "No se ha encontrado nada. Prueba con la sigla o el ISIN."; else -> null }
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { if (estado != null) Suave(estado, Modifier.padding(vertical = 12.dp), 15.sp); if (m.sinBusqueda && !m.buscando) Boton("Reintentar") { m.buscar(texto) } }
@@ -73,6 +66,14 @@ internal fun Buscar(m: Mesa) {
                 Row(Modifier.fillMaxWidth().tocable { if (suya != null) m.apuntarEn(suya, Movimiento.COMPRA) else m.elegir(h) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Insignia(selloDe(h.sigla, h.nombre), colorDe(h))
                     Column(Modifier.weight(1f)) { Texto(h.nombre, peso = 600, lineas = 2, alto = 1.3f); Suave(listOfNotNull(h.clase.nombre, h.sigla, h.mercado).joinToString(" · "), tamano = 14.sp); if (suya != null) Suave("Ya la tienes: apunta otra compra", tamano = 14.sp) }
+                    Icono("seguir", color.textoSuave)
+                }
+            }
+            // la última: con un ISIN escrito, arriba parecería el resultado
+            item(contentType = "propia") {
+                Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).clip(ESQUINA_ICONO).background(color.texto), Alignment.Center) { Icono("mas", color.fondo) }
+                    Column(Modifier.weight(1f)) { Texto(if (nombre.isEmpty()) "Crear una propia" else "Crear «$nombre»", peso = 600, lineas = 2, alto = 1.3f); Suave("Su precio lo pones tú", tamano = 14.sp) }
                     Icono("seguir", color.textoSuave)
                 }
             }

@@ -62,7 +62,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var hoy: LocalDate by mutableStateOf(LocalDate.now()); private set
     var problema by mutableStateOf(""); private set
     var datos by mutableStateOf(empezar()); private set
-    var pestana by mutableStateOf(Pestana.CALENDARIO)
+    private var vista by mutableStateOf(Pestana.CALENDARIO)
+    var pestana get() = vista; set(p) = moverse { vista = p }
     /** Lo abierto, de abajo arriba: el formulario se abre encima de la ficha y al cerrarlo se vuelve a ella. */
     var pila by mutableStateOf(emptyList<Abierta>()); private set
     val abierta get() = pila.lastOrNull()
@@ -169,7 +170,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (datos.subs.none { it.id == t.sub }) return
         mirarFecha()
         // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
-        if (enPatrimonio && !datos.bloqueo) salirDePatrimonio()
+        if (privado && !datos.bloqueo) salirDePatrimonio()
         if (t.pagado != null) cambiarSub(t.sub) { saldar(it, t.dia, hoy) }
         // con la app bloqueada, se abre al desbloquear
         Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
@@ -206,11 +207,18 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         override fun fallo(texto: String) { problema = texto }
     }
     val enPatrimonio get() = pestana == Pestana.PATRIMONIO
-    fun salirDePatrimonio() { pestana = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
+    /** Se ve algo del patrimonio: su pestaña o una de sus hojas, que también se abren desde Ajustes. */
+    val privado get() = enPatrimonio || pila.any { it is Abierta.DePatrimonio }
+    fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
+    /** Salir de Patrimonio cierra su puerta como salir de la app: si se vuelve enseguida no pregunta otra vez. */
+    private inline fun moverse(cambiar: () -> Unit) {
+        val antes = privado; cambiar()
+        if (!datos.bloqueo && privado != antes) puerta = if (antes) salir(puerta, ahora()) else entrar(puerta, ahora())
+    }
 
     /** Con el bloqueo puesto, y siempre en Patrimonio, solo se ve la app con la puerta abierta. */
     private var puerta by mutableStateOf<Puerta>(Puerta.Cerrada)
-    private val conLlave get() = datos.bloqueo || enPatrimonio
+    private val conLlave get() = datos.bloqueo || privado
     val tapada get() = conLlave && puerta != Puerta.Abierta
     val cerrada get() = conLlave && puerta == Puerta.Cerrada
     /** El móvil no tiene PIN ni huella: Patrimonio se abre sin preguntar, y conviene decirlo. */
@@ -221,14 +229,14 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     private fun ahora() = SystemClock.elapsedRealtime()
     private fun pasar(p: Puerta) { puerta = p; if (!tapada) espera?.let { espera = null; abrir(it) } }
     fun alSalir() { puerta = salir(puerta, ahora()) }
-    fun alEntrar() = pasar(entrar(puerta, ahora()))
+    fun alEntrar() { if (conLlave) pasar(entrar(puerta, ahora())) }
     /** Al volver se pregunta sola, salvo que la vuelta sea la de la propia pregunta al cancelarla. */
     fun preguntarSiHaceFalta(movil: Movil) { if (cerrada && !preguntando && ahora() - preguntado > 1000) desbloquear(movil) }
     fun desbloquear(movil: Movil) {
         preguntando = true
         movil.pedirLlave(if (datos.bloqueo) "Desbloquea Caudal" else "Abre tu patrimonio") { preguntando = false; preguntado = ahora(); sinLlave = it == Respuesta.SIN_LLAVE; if (abre(it)) pasar(Puerta.Abierta) }
     }
-    fun bloquear(si: Boolean) { if (si) puerta = Puerta.Abierta; cambiar { it.copy(bloqueo = si) } }
+    fun bloquear(si: Boolean) { puerta = if (si) Puerta.Abierta else salir(puerta, ahora()); cambiar { it.copy(bloqueo = si) } }
     /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */
     var alResponder: ((Respuesta) -> Unit)? = null
 
@@ -252,10 +260,10 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     }
 
     /** Abre esto y nada más. */
-    fun abrir(que: Abierta) { cerrando = false; pila = listOf(que) }
-    fun encima(que: Abierta) { cerrando = false; pila = pila + que }
+    fun abrir(que: Abierta) = moverse { cerrando = false; pila = listOf(que) }
+    fun encima(que: Abierta) = moverse { cerrando = false; pila = pila + que }
     fun cerrar() { cerrando = true }
-    fun cerrada() { pila = pila.dropLast(1); cerrando = false }
+    fun cerrada() = moverse { pila = pila.dropLast(1); cerrando = false }
 
     override fun onCleared() { ida = true; try { conexion.unregisterNetworkCallback(alHaberRed) } catch (_: RuntimeException) { }; red.shutdownNow(); hilo.shutdown() } // lo que falte por guardar se guarda
 }
