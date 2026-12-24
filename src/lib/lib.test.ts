@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chargesIn, createSub, customEvery, editSub, expiryOf, inTrial, isEvery, isExpired, lastPaid, renewSub, perText, rateText, spanText, markCharge, settleCharge, shareOf, splitText, unmarkCharge, monthCharges, monthlyCents, nextCharge, nextDay, parseAmount, setState, stateOf, termOf, type Draft } from "./subs";
 import { planReminders } from "./reminders";
+import { firstYear, priceChanges, spentIn } from "./stats";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -136,6 +137,29 @@ describe("compartida", () => {
     let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { if (o.key === "data") v = o.value; } };
     await save(b, { subs: [s], theme: "auto", time: "10:00" }); expect((await load(b)).subs).toEqual([s]);
     v = v!.replace('"people":2', '"people":0'); expect((await load(b)).damaged).toBe(true);
+  });
+});
+
+describe("estadísticas", () => {
+  const a = createSub("a", draft({ day: "2026-10-05" })), b = createSub("b", draft({ day: "2026-11-20", cents: 1000, category: "video" }));
+  it("suma lo pagado por mes, suscripción y categoría; ni lo pendiente ni lo fallido", () => {
+    const s = spentIn([markCharge(a, "2026-12-05", "failed"), b, createSub("c", draft({ day: "2026-12-28" }))], 2026, null, T);
+    expect(s.months.slice(9)).toEqual([3000, 4000, 1000]); expect(s.total).toBe(8000);
+    expect(s.subs.map((x) => [x.sub.id, x.cents])).toEqual([["a", 6000], ["b", 2000]]); expect(s.categories).toEqual([{ category: "sport", cents: 6000 }, { category: "video", cents: 2000 }]);
+  });
+  it("un mes solo cambia el desglose, no las barras", () => { const s = spentIn([a, b], 2026, 9, T); expect(s.total).toBe(3000); expect(s.months[10]).toBe(4000); expect(s.subs).toHaveLength(1); });
+  it("lo cancelado sigue en el historial y lo pausado no suma", () => {
+    expect(spentIn([setState(a, "cancelled", "2026-11-20")], 2026, null, T).total).toBe(6000);
+    expect(spentIn([setState(setState(a, "paused", "2026-10-20"), "active", "2026-12-01")], 2026, null, T).total).toBe(6000);
+  });
+  it("de cada compartida, tu parte de entonces", () => expect(spentIn([editSub(a, draft({ cents: 1500, split: { total: 3000, people: 2 }, day: nextDay(a, "2026-11-10") }), "2026-11-10")], 2026, null, T).months.slice(9)).toEqual([3000, 3000, 1500]));
+  it("primer año", () => expect([firstYear([a, createSub("n", draft({ day: "2025-03-10" }))], T), firstYear([], T)]).toEqual([2025, 2026]));
+  it("cambios de precio, sin confundir reparto, frecuencia ni correcciones", () => {
+    const up = editSub(a, draft({ cents: 3500, day: nextDay(a, "2026-11-10") }), "2026-11-10");
+    expect(priceChanges([up]).map((c) => [c.day, c.from, c.to])).toEqual([["2026-11-10", 3000, 3500]]);
+    expect(priceChanges([editSub(a, draft({ cents: 1500, split: { total: 3000, people: 2 }, day: nextDay(a, T) }), T), editSub(a, draft({ cents: 30000, every: "year", day: nextDay(a, T) }), T)])).toEqual([]);
+    const typo = editSub(a, draft({ cents: 1, day: nextDay(a, "2026-11-10") }), "2026-11-10");
+    expect(priceChanges([editSub(typo, draft({ cents: 3000, day: nextDay(typo, "2026-11-12") }), "2026-11-12")])).toEqual([]);
   });
 });
 
