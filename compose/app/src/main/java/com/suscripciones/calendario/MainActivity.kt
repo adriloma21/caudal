@@ -1,38 +1,96 @@
 package com.suscripciones.calendario
 
 import android.Manifest
+import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
+import android.hardware.biometrics.BiometricManager.Authenticators
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.util.Log
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
+import androidx.core.content.FileProvider
+import com.suscripciones.calendario.cobros.Respuesta
+import com.suscripciones.calendario.cobros.TIPO_EXCEL
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.toqueDe
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), Movil {
     private val modelo: Modelo by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ocultar(modelo.datos.bloqueo)
         if (savedInstanceState == null) atender(intent)
-        setContent { App(modelo, ::pedirPermiso) { oscura -> pintarBarras(oscura) } }
+        setContent { App(modelo, this) }
     }
-    private fun pintarBarras(oscura: Boolean) {
+    override fun onStart() { super.onStart(); modelo.alEntrar() }
+    override fun onResume() { super.onResume(); modelo.alVolver(permiso()) }
+    // con el foco y un respiro: si se pregunta mientras la app aún está entrando, Android cree que delante hay otra y cierra la pregunta
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) window.decorView.postDelayed({ if (hasWindowFocus()) modelo.preguntarSiHaceFalta(this) }, 250)
+    }
+    // girar el móvil no es salir
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) modelo.alSalir() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); atender(intent) }
+    private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender) }
+    override fun irse() { moveTaskToBack(true) }
+
+    override fun pintarBarras(oscura: Boolean) {
         val barra = SystemBarStyle.auto(0, 0) { oscura }
         enableEdgeToEdge(barra, barra)
         // sin la franja que Android pone detrás de sus botones
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
     }
-    override fun onResume() { super.onResume(); modelo.alVolver(permiso()) }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); atender(intent) }
-    private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender) }
 
     private fun permiso() = Avisador.permiso(this, Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
     private val preguntar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { Avisador.preguntado(this); modelo.permitir(permiso()) }
-    private fun pedirPermiso() { if (Build.VERSION.SDK_INT >= 33) preguntar.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    override fun pedirPermiso() { if (Build.VERSION.SDK_INT >= 33) preguntar.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
+    // antes de Android 13 esto impide también las capturas
+    override fun ocultar(si: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!si)
+        else if (si) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    private fun responder(r: Respuesta) { modelo.alResponder?.let { modelo.alResponder = null; it(r) } }
+    override fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit) {
+        modelo.alResponder = alResponder
+        val cerrojo = getSystemService(KeyguardManager::class.java)
+        if (!cerrojo.isDeviceSecure) return responder(Respuesta.SIN_LLAVE)
+        try {
+            @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT >= 30) pedirHuella(titulo) else pin.launch(cerrojo.createConfirmDeviceCredentialIntent(titulo, null))
+        } catch (e: RuntimeException) { Log.e("bloqueo", "", e); responder(Respuesta.NO) }
+    }
+    @RequiresApi(30)
+    private fun pedirHuella(titulo: String) = BiometricPrompt.Builder(this).setTitle(titulo).setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL).setConfirmationRequired(false).build()
+        .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            private val para = modelo.alResponder
+            // si entre tanto se ha vuelto a preguntar, esta respuesta ya no cuenta
+            private fun dar(r: Respuesta) { if (modelo.alResponder === para) responder(r) }
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = dar(Respuesta.SI)
+            override fun onAuthenticationError(code: Int, message: CharSequence) = dar(Respuesta.NO)
+        })
+    /** Hasta Android 10: la pantalla de desbloqueo del propio móvil. */
+    private val pin = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { responder(if (it.resultCode == RESULT_OK) Respuesta.SI else Respuesta.NO) }
+
+    private val elegirSitio = registerForActivityResult(ActivityResultContracts.CreateDocument(TIPO_EXCEL)) { if (it != null) modelo.guardarExcel(it) }
+    override fun guardarExcel() { try { elegirSitio.launch(modelo.nombreExcel) } catch (e: ActivityNotFoundException) { compartirExcel() } }
+    override fun compartirExcel() = modelo.compartirExcel { archivo ->
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
+        val enviar = Intent(Intent.ACTION_SEND).setType(TIPO_EXCEL).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
+        startActivity(Intent.createChooser(enviar, null))
+    }
 }
