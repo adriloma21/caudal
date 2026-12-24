@@ -69,6 +69,7 @@ import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.cobros.vistaDe
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.Buscador
+import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Pagado
 import com.suscripciones.calendario.pantallas.Rellenar
@@ -83,6 +84,7 @@ import com.suscripciones.calendario.ui.Geist
 import com.suscripciones.calendario.ui.Hoja
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
+import com.suscripciones.calendario.ui.LocalTapada
 import com.suscripciones.calendario.ui.OSCURA
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
@@ -92,16 +94,17 @@ import kotlinx.coroutines.delay
 import java.time.YearMonth
 
 @Composable
-fun App(m: Modelo, alPedir: () -> Unit, alPintar: (oscura: Boolean) -> Unit) {
+fun App(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    LaunchedEffect(oscura) { alPintar(oscura) }
-    LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; alPedir() } }
+    LaunchedEffect(oscura) { movil.pintarBarras(oscura) }
+    LaunchedEffect(m.datos.bloqueo) { movil.ocultar(m.datos.bloqueo) }
+    LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
     val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy
     val cobrosDe = remember(subs, hoy) { val hechos = HashMap<YearMonth, List<Cobro>>(); { mes: YearMonth -> hechos.getOrPut(mes) { cobrosDelMes(subs, mes, hoy) } } }
-    CompositionLocalProvider(LocalPaleta provides color) {
+    CompositionLocalProvider(LocalPaleta provides color, LocalTapada provides m.tapada) {
         BackHandler(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
-        Box(Modifier.fillMaxSize().background(color.fondo)) {
+        Box(Modifier.fillMaxSize().background(color.fondo).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
             // con la hoja abierta, lo de detrás no se lee
             Box(Modifier.fillMaxSize().then(if (m.abierta != null) Modifier.clearAndSetSemantics { } else Modifier), Alignment.TopCenter) {
                 key(m.pestana) {
@@ -115,7 +118,7 @@ fun App(m: Modelo, alPedir: () -> Unit, alPintar: (oscura: Boolean) -> Unit) {
                                     if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
-                                Pestana.AJUSTES -> Ajustes(m.datos, m.permiso, m.prueba, alPedir, m::cambiar)
+                                Pestana.AJUSTES -> Ajustes(m, movil)
                             }
                         }
                     }
@@ -126,6 +129,7 @@ fun App(m: Modelo, alPedir: () -> Unit, alPintar: (oscura: Boolean) -> Unit) {
             }
             m.abierta?.let { Abierto(it, m, subs) }
         }
+        if (m.tapada) Candado(m.cerrada, { m.desbloquear(movil) }, movil::irse)
     }
 }
 
