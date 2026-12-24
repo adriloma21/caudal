@@ -1,96 +1,133 @@
 package com.suscripciones.calendario.pantallas
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.Fila
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.Tope
+import com.suscripciones.calendario.cobros.altoDelMapa
+import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.cobros.gastosAlMes
 import com.suscripciones.calendario.cobros.listadoDe
-import com.suscripciones.calendario.ui.CONTROL
+import com.suscripciones.calendario.cobros.repartir
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Enlace
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Raya
+import com.suscripciones.calendario.ui.Logo
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
-import com.suscripciones.calendario.ui.acercar
+import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
 @Composable
 fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit) {
-    val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }
-    Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
+    val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }; val gastos = remember(subs, hoy) { gastosAlMes(subs, hoy) }
+    if (l.activas.isEmpty()) Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     if (subs.isEmpty()) return Suave("Todavía no hay ninguna. Pulsa + para añadir la primera.", tamano = 16.sp)
     if (l.activas.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { Cifra("Al mes, de media", l.alMes, Modifier.weight(1f)); Cifra("Al año", l.alAno, Modifier.weight(1f)) }
-        if (l.tope != null) Limite(l.tope, alTope)
-        else Enlace("Poner un tope al mes", Modifier.acercar(24.dp, 16.dp), alTocar = alTope)
-        Estadisticas(alEstadisticas)
-        if (l.categorias.isNotEmpty()) Column {
-            Titulo("En qué se va cada mes", Modifier.padding(bottom = 8.dp))
-            Desglose(l.categorias)
+        Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+            BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
+            Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
         }
-        Grupo("Activas", l.activas, alAbrir)
+        if (gastos.isNotEmpty()) Mapa(gastos, alAbrir)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
+            Estadisticas(alEstadisticas)
+        }
+        Grupo("Por fecha de cobro", l.activas, alAbrir)
     } else Estadisticas(alEstadisticas)
     if (l.caducadas.isNotEmpty()) Grupo("Caducadas", l.caducadas, alAbrir)
     if (l.paradas.isNotEmpty()) Grupo("En pausa o canceladas", l.paradas, alAbrir)
+    if (l.categorias.isNotEmpty()) Column { Titulo("Al mes, por categoría", Modifier.padding(bottom = 8.dp)); Desglose(l.categorias) }
 }
 
+private const val HUECO = 4f
+/** En qué se va el dinero cada mes: cada suscripción ocupa según lo que cuesta. */
 @Composable
-private fun Cifra(que: String, cuanto: String, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {
-    Suave(que, tamano = 14.sp)
-    Texto(cuanto, tamano = 28.sp, peso = 500, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f, lineas = 1)
+private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion) -> Unit) {
+    val color = LocalPaleta.current; val alto = altoDelMapa(gastos.size); val letra = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
+        val ancho = maxWidth.value
+        val parcelas = remember(gastos, ancho) { repartir(gastos.map { it.second }, ancho + HUECO, alto + HUECO) }
+        for (p in parcelas) {
+            val (sub, centimos) = gastos[p.i]; val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo); val importe = dinero(Math.round(centimos))
+            val w = p.ancho - HUECO; val h = p.alto - HUECO; val escrito = w >= 84 * letra && h >= 24 + 46 * letra
+            Box(
+                Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).tocable { alAbrir(sub) }.clip(RoundedCornerShape(12.dp)).background(fondo)
+                    .clearAndSetSemantics { contentDescription = "${sub.nombre}, $importe al mes"; role = Role.Button; onClick { alAbrir(sub); true } }.padding(if (escrito) 10.dp else 0.dp),
+                if (escrito) Alignment.TopStart else Alignment.Center,
+            ) {
+                // el logo, si cabe encima de las letras
+                val logo = if (escrito) minOf(38f, h - 28 - 46 * letra) else minOf(26f, w * .55f, h * .55f)
+                if (logo >= 15) Logo(sub, logo.dp, tinta)
+                if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
+                    Texto(sub.nombre, tamano = 14.sp, color = tinta, peso = 600, lineas = 1, alto = 1.2f)
+                    BasicText(importe, style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun Limite(t: Tope, alTocar: () -> Unit) {
     val color = LocalPaleta.current
-    Column(Modifier.fillMaxWidth().tocable("Cambiar el tope", alTocar = alTocar), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().tocable("Cambiar el tope", alTocar = alTocar).heightIn(min = 48.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Texto(t.titular, Modifier.weight(1f).alignByBaseline(), color = if (t.pasado) color.mal else color.texto, peso = 500, cifras = true)
-            Suave(t.detalle, Modifier.alignByBaseline(), cifras = true)
+            Texto(t.titular, Modifier.weight(1f).alignByBaseline(), color = if (t.pasado) color.mal else color.texto, peso = 600, cifras = true)
+            Suave(t.detalle, Modifier.alignByBaseline(), 14.sp, cifras = true)
         }
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(color.texto.copy(.12f))) { Box(Modifier.fillMaxWidth(t.lleno).height(10.dp).clip(CircleShape).background(if (t.pasado) color.mal else color.texto)) }
-        t.aviso?.let { Suave(it) }
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(color.superficie)) { Box(Modifier.fillMaxWidth(t.lleno).height(8.dp).clip(CircleShape).background(if (t.pasado) color.mal else color.texto)) }
+        t.aviso?.let { Suave(it, tamano = 14.sp) }
     }
 }
 
 @Composable
 private fun Estadisticas(alTocar: () -> Unit) {
     val color = LocalPaleta.current
-    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).clip(CONTROL).background(color.tarjeta).border(1.dp, color.linea, CONTROL).heightIn(min = 64.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Icono("barras", color.texto)
-        Column(Modifier.weight(1f)) { Texto("Estadísticas", peso = 500); Suave("Lo que has pagado cada mes") }
+    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Icono("barras", color.texto, lado = 24.dp)
+        Column(Modifier.weight(1f)) { Texto("Estadísticas", peso = 600, alto = 1.3f); Suave("Lo que has pagado cada mes", tamano = 14.sp) }
         Icono("seguir", color.textoSuave)
     }
 }
 
 @Composable
 private fun Grupo(titulo: String, filas: List<Fila>, alAbrir: (Suscripcion) -> Unit) = Column {
-    Titulo(titulo, Modifier.padding(bottom = 8.dp))
-    filas.forEachIndexed { i, f ->
-        if (i > 0) Raya()
-        FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, f.apagada) { alAbrir(f.sub) }
-    }
+    Titulo(titulo, Modifier.padding(bottom = 4.dp))
+    for (f in filas) FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, f.apagada) { alAbrir(f.sub) }
 }

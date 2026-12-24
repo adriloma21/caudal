@@ -40,10 +40,10 @@ import com.suscripciones.calendario.ui.tocable
 /** Una suscripción en una lista. */
 @Composable
 fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: String = "", apagada: Boolean = false, alTocar: () -> Unit) =
-    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).alpha(if (apagada) .72f else 1f).heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Ficha(sub, 44.dp)
-        Column(Modifier.weight(1f)) { Texto(sub.nombre, peso = 500, lineas = 1); for (t in debajo) if (t.isNotEmpty()) Suave(t) }
-        Column(horizontalAlignment = Alignment.End) { Texto(derecha, peso = 500, cifras = true); if (detalle.isNotEmpty()) Suave(detalle, cifras = true) }
+        Column(Modifier.weight(1f)) { Texto(sub.nombre, peso = 600, lineas = 1, alto = 1.3f); for (t in debajo) if (t.isNotEmpty()) Suave(t, tamano = 14.sp) }
+        Column(horizontalAlignment = Alignment.End) { Texto(derecha, peso = 600, cifras = true, alto = 1.3f); if (detalle.isNotEmpty()) Suave(detalle, tamano = 14.sp, cifras = true) }
     }
 
 /** Cuánto se va en cada categoría, con su barra. */
@@ -51,7 +51,7 @@ fun FilaDe(sub: Suscripcion, debajo: List<String>, derecha: String, detalle: Str
 fun Desglose(partes: List<Triple<Categoria, String, Float>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     for ((categoria, importe, parte) in partes) Column(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Texto(categoria.nombre, tamano = 14.sp); Texto(importe, tamano = 14.sp, peso = 500, cifras = true) }
-        Box(Modifier.fillMaxWidth(parte).widthIn(min = 6.dp).height(10.dp).clip(RoundedCornerShape(3.dp, 5.dp, 4.dp, 6.dp)).background(LocalPaleta.current.marcador))
+        Box(Modifier.fillMaxWidth(parte).widthIn(min = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(LocalPaleta.current.marcador))
     }
 }
 
