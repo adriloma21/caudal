@@ -4,6 +4,7 @@ import { longDay } from "./detail";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { BRANDS, COLORS, COMMON, plain } from "@/lib/services";
 import { overWith } from "@/lib/budget";
+import { parseLink } from "@/lib/link";
 import { REMIND } from "@/lib/reminders";
 import { CATEGORIES, createSub, customEvery, EVERY, expiryOf, inTrial, isPreset, kindOf, lastPaid, money, nextDay, parseAmount, partsOf, shareOf, termOf, UNITS, type Category, type Draft, type Kind, type Look, type Preset, type Sub, type Unit } from "@/lib/subs";
 import { GLYPHS, Tile } from "@/ui/tile";
@@ -51,6 +52,8 @@ export function Form({ sub, again: renewing, start, today, subs, budget, onSave 
   const own = term && !isPreset(term.every) ? partsOf(term.every) : null;
   const [count, setCount] = useState(own ? String(own[0]) : "2"), [unit, setUnit] = useState<Unit>(own?.[1] ?? "y");
   const every = choice === "own" ? customEvery(count, unit) : choice;
+  const [account, setAccount] = useState(sub?.account ?? ""), [web, setWeb] = useState(sub?.link ?? ""), [note, setNote] = useState(sub?.note ?? "");
+  const link = parseLink(web), badLink = web.trim() !== "" && link === null;
   const [tried, setTried] = useState(false);
   // el importe grande es siempre el precio completo; `cents`, lo que pagas tú
   const total = parseAmount(amount), part = parseAmount(mine), badPart = share === "own" && (part === null || (total !== null && part > total));
@@ -65,8 +68,8 @@ export function Form({ sub, again: renewing, start, today, subs, budget, onSave 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (noName || cents === null || noDay || !every || late) return;
-    onSave({ name: name.trim(), category, look, remind, cents, every, day, kind, split });
+    if (noName || cents === null || noDay || !every || late || badLink) return;
+    onSave({ name: name.trim(), category, look, remind, cents, every, day, kind, split, account: account.trim() || undefined, link: link ?? undefined, note: note.trim() || undefined });
   };
   return (
     <form onSubmit={submit} noValidate>
@@ -110,6 +113,14 @@ export function Form({ sub, again: renewing, start, today, subs, budget, onSave 
         : !sub && !noDay && <p className="hint">{again ? `El siguiente será el ${longDay(again, today)}.` : "Si ya lo pagaste, pon el día en que lo compraste."}</p>}
         <label className="field"><span>Aviso</span><select value={String(remind)} onChange={(e) => { setWarned(true); setRemind(e.target.value === "null" ? null : Number(e.target.value)); }}>{REMIND.map(([v, t]) => <option key={t} value={String(v)}>{t}</option>)}</select></label>
         <label className="field"><span>Categoría</span><select value={category} onChange={(e) => setCategory(e.target.value as Category)}>{Object.entries(CATEGORIES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+      </div>
+
+      <div className="fields">
+        <label className="field"><span>Cuenta</span><input value={account} maxLength={80} inputMode="email" autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="Correo o usuario" onChange={(e) => setAccount(e.target.value)} /></label>
+        <label className="field"><span>Web para cancelar</span><input value={web} maxLength={500} inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="Opcional" aria-invalid={tried && badLink} onChange={(e) => setWeb(e.target.value)} /></label>
+        {tried && badLink && <p className="error" role="alert">Escribe una web, por ejemplo netflix.com, o déjalo vacío</p>}
+        <label className="field notes"><span>Notas</span><textarea value={note} maxLength={500} rows={2} placeholder="Permanencia, número de socio…" onChange={(e) => setNote(e.target.value)} /></label>
+        <p className="hint">No guardes aquí contraseñas ni datos de tarjetas.</p>
       </div>
 
       {!look.brand && <>

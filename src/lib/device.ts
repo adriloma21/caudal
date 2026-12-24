@@ -60,6 +60,9 @@ export const onWidget = (fn: (r: { sub: string; day: string }) => void) => {
   return () => void h.then((x) => x.remove());
 };
 
+const Copy = registerPlugin<{ text(o: { text: string }): Promise<void> }>("Copy");
+export const copyText = (text: string): Promise<void> => (native ? Copy.text({ text }) : navigator.clipboard.writeText(text));
+
 const Backdrop = registerPlugin<{ paint(o: { color: string }): Promise<void> }>("Backdrop");
 export const paintBars = (dark: boolean) => {
   if (!native) return;
