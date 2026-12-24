@@ -15,19 +15,21 @@ android {
         // con «-Psufijo=.prueba» se instala junto a la app de verdad, con datos inventados y sin ver los suyos
         val sufijo = providers.gradleProperty("sufijo").getOrElse("")
         applicationId = "com.suscripciones.calendario$sufijo"
-        manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Prueba Compose"
+        manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Caudal (prueba)"
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
+        versionCode = 25
         // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
         val drive = providers.gradleProperty("drive").getOrElse("")
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
-        versionName = "2.5"
+        versionName = "3.0"
         // «-Palpha=2.1-alpha.1», para las versiones de prueba
         providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }
-    signingConfigs {
+    // sin la clave se puede compilar y probar, pero no hacer el APK
+    val hayClave = firma.resolve("signing.properties").exists()
+    if (hayClave) signingConfigs {
         create("release") {
             val clave = Properties().apply { firma.resolve("signing.properties").inputStream().use { load(it) } }.getProperty("password")
             storeFile = firma.resolve("release.p12")
@@ -39,7 +41,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hayClave) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

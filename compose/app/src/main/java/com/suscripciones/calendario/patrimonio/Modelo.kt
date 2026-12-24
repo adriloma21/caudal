@@ -1,0 +1,45 @@
+package com.suscripciones.calendario.patrimonio
+
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/*
+ * El patrimonio: lo que se tiene y cómo se compró. Es lo más privado de la app, así que nunca se escribe sin cifrar
+ * (ver Boveda) ni se envía a nadie; a las fuentes de precios solo se les pregunta por el código de un producto.
+ * Las cantidades y los precios son BigDecimal: una cripto puede llevar muchos decimales. Los totales van en céntimos de euro.
+ */
+
+enum class Clase(val clave: String, val nombre: String, val plural: String) {
+    FONDO("fund", "Fondo", "Fondos"), ETF("etf", "ETF", "ETF"), ACCION("stock", "Acción", "Acciones"), CRIPTO("crypto", "Cripto", "Criptos"), OTRO("other", "Otro", "Otros")
+}
+/** De dónde sale el precio. A MANO: no hay fuente, lo pone la persona. */
+enum class Fuente(val clave: String) { YAHOO("yahoo"), COINGECKO("coingecko"), A_MANO("manual") }
+enum class Movimiento(val clave: String) { COMPRA("buy"), VENTA("sell") }
+
+/** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
+data class Operacion(val id: String, val dia: LocalDate, val tipo: Movimiento, val cantidad: BigDecimal, val precio: BigDecimal, val comision: Long = 0)
+/** Un precio que ha escrito la persona, en euros por unidad. */
+data class PrecioAMano(val dia: LocalDate, val precio: BigDecimal)
+
+/** `codigo`: con el que se pregunta a la fuente, por ejemplo «IWDA.AS» o «bitcoin». `sigla`: la que se enseña, si la tiene. */
+data class Activo(
+    val id: String, val nombre: String, val clase: Clase, val fuente: Fuente, val codigo: String? = null, val isin: String? = null, val sigla: String? = null,
+    /** En el orden en que se apuntaron; para los cálculos se ordenan por día. */
+    val operaciones: List<Operacion> = emptyList(), val aMano: PrecioAMano? = null, val nota: String? = null,
+)
+data class Patrimonio(val activos: List<Activo> = emptyList())
+
+/** Un producto en una fuente. */
+data class Clave(val fuente: Fuente, val codigo: String)
+/** En la moneda en la que cotiza. `momento`: el del precio, no el de la consulta (ms). `anterior`: el cierre del día antes. */
+data class Cotizacion(val precio: BigDecimal, val divisa: String, val momento: Long, val anterior: BigDecimal? = null)
+data class Punto(val dia: LocalDate, val precio: BigDecimal)
+/** Precios pasados en su moneda, del más antiguo al más nuevo y uno por día como mucho. */
+data class Serie(val divisa: String, val puntos: List<Punto>)
+/** Lo último que se sabe de los precios. `consultado`: ms de la última consulta que fue bien. */
+data class Mercado(val consultado: Long = 0, val cotizaciones: Map<Clave, Cotizacion> = emptyMap(), val series: Map<Clave, Serie> = emptyMap())
+/** Lo que se encuentra al buscar un producto. `mercado`: dónde cotiza, para distinguir los que se llaman igual. */
+data class Hallazgo(val nombre: String, val clase: Clase, val clave: Clave, val sigla: String? = null, val isin: String? = null, val mercado: String? = null)
+
+/** null: no hay código o el precio va a mano. */
+val Activo.clave: Clave? get() = codigo?.takeIf { fuente != Fuente.A_MANO }?.let { Clave(fuente, it) }

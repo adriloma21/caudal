@@ -32,22 +32,23 @@ import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.tocable
 
-/** Tapa toda la app, también las hojas abiertas. Sin `cerrada`, se acaba de salir y aún no hay que pedir nada. */
+/** `toda`: el bloqueo de la app; si no, solo Patrimonio. Tapa toda la app, también las hojas abiertas. Sin `cerrada`, se acaba de salir y aún no hay que pedir nada. */
 @Composable
-fun Candado(cerrada: Boolean, alDesbloquear: () -> Unit, alIrse: () -> Unit) {
+fun Candado(cerrada: Boolean, toda: Boolean, alDesbloquear: () -> Unit, alIrse: () -> Unit) {
     val color = LocalPaleta.current; val foco = LocalFocusManager.current
     LaunchedEffect(Unit) { foco.clearFocus() }
     BackHandler(onBack = alIrse)
     Column(
-        Modifier.fillMaxSize().background(if (cerrada) color.texto else color.fondo).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }.semantics { paneTitle = "App bloqueada" }.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp, 32.dp),
+        Modifier.fillMaxSize().background(if (cerrada) color.texto else color.fondo).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }.semantics { paneTitle = if (toda) "App bloqueada" else "Patrimonio bloqueado" }.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp, 32.dp),
         Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally,
     ) {
         if (cerrada) {
             Column(Modifier.widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Icono("candado", color.fondo, Modifier.padding(bottom = 16.dp), 44.dp)
-                Texto("Suscripciones", Modifier.semantics { heading() }, 34.sp, color.fondo, peso = 700, familia = Ancha, alto = 1.15f, juntar = -.03f)
-                Texto("La app está bloqueada", tamano = 17.sp, color = color.fondo)
+                Texto(if (toda) "Caudal" else "Patrimonio", Modifier.semantics { heading() }, 34.sp, color.fondo, peso = 700, familia = Ancha, alto = 1.15f, juntar = -.03f)
+                Texto(if (toda) "La app está bloqueada" else "Solo tú deberías verlo", tamano = 17.sp, color = color.fondo)
                 Box(Modifier.padding(top = 24.dp).fillMaxWidth().tocable(alTocar = alDesbloquear).clip(CONTROL).background(color.fondo).heightIn(min = 56.dp), Alignment.Center) { Texto("Desbloquear", peso = 700) }
+                if (!toda) Box(Modifier.fillMaxWidth().tocable(alTocar = alIrse).heightIn(min = 52.dp), Alignment.Center) { Texto("Volver", color = color.fondo, peso = 600) }
             }
         }
     }

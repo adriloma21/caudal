@@ -1,0 +1,46 @@
+package com.suscripciones.calendario.patrimonio
+
+import com.suscripciones.calendario.cobros.Cambios
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Las hojas de Patrimonio. */
+sealed interface HojaPatrimonio {
+    data class Inversion(val id: String) : HojaPatrimonio
+    data object Buscar : HojaPatrimonio
+    data class Apuntar(val titulo: String) : HojaPatrimonio
+    data class Precio(val id: String) : HojaPatrimonio
+    data object Ventas : HojaPatrimonio
+    data object Contrasena : HojaPatrimonio
+    data object Versiones : HojaPatrimonio
+}
+
+/** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
+interface Mesa {
+    val patrimonio: Patrimonio; val mercado: Mercado; val cambios: Cambios?; val hoy: LocalDate
+    val actualizando: Boolean
+    /** El último intento de poner al día los precios falló. */
+    val sinPrecios: Boolean
+    /** Los importes se ven como «•••», por si alguien mira. Los porcentajes no se tapan. */
+    val tapado: Boolean
+    val nube: NubePatrimonio
+    /** Correo de la cuenta de Google conectada; null si no hay. */
+    val cuenta: String?
+    val formulario: FormularioInversion?
+    /** null: aún no se ha buscado. */
+    val hallazgos: List<Hallazgo>?
+    val buscando: Boolean; val sinBusqueda: Boolean
+
+    fun actualizar(); fun tapar(si: Boolean)
+    fun abrir(h: HojaPatrimonio); fun cerrar()
+    /** Se llama con cada letra; espera sola a que se deje de escribir. */
+    fun buscar(texto: String)
+    /** Elegir uno de los encontrados, o uno propio con ese nombre, abre el formulario. */
+    fun elegir(h: Hallazgo); fun elegirPropio(nombre: String)
+    fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion? = null)
+    fun escribir(f: FormularioInversion); fun guardarFormulario()
+    /** false: no se puede, porque se habría vendido más de lo que se tenía. */
+    fun borrar(a: Activo, o: Operacion): Boolean
+    fun borrar(a: Activo)
+    fun ponerPrecio(a: Activo, precio: BigDecimal)
+}

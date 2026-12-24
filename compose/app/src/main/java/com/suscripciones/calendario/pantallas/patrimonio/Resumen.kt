@@ -1,0 +1,183 @@
+package com.suscripciones.calendario.pantallas.patrimonio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suscripciones.calendario.cobros.altoDelMapa
+import com.suscripciones.calendario.cobros.cuando
+import com.suscripciones.calendario.cobros.repartir
+import com.suscripciones.calendario.patrimonio.Contrasena
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.Mesa
+import com.suscripciones.calendario.patrimonio.Parte
+import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.Posicion
+import com.suscripciones.calendario.patrimonio.Resumen
+import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.evolucion
+import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.CONTROL
+import com.suscripciones.calendario.ui.Enlace
+import com.suscripciones.calendario.ui.Fallo
+import com.suscripciones.calendario.ui.Icono
+import com.suscripciones.calendario.ui.LocalPaleta
+import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.Suave
+import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.salida
+import com.suscripciones.calendario.ui.tintaSobre
+import com.suscripciones.calendario.ui.tocable
+import java.time.Instant
+import kotlin.math.min
+
+/** La pestaña. Va dentro de la columna que ya se desplaza, con 32 dp entre lo que emita. */
+@Composable
+fun PestanaPatrimonio(m: Mesa) {
+    if (m.patrimonio.activos.isEmpty()) return Vacia(m)
+    val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
+    val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
+    Cabecera(r, m)
+    if (valoradas.isNotEmpty()) {
+        var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
+        val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
+        Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto) { plazo = it } }
+        Mapa(valoradas, r.valor, m)
+        if (r.reparto.size > 1) Column { Titulo("Por clase", Modifier.padding(bottom = 8.dp)); Reparto(r.reparto, m.tapado) }
+    }
+    if (r.abiertas.isNotEmpty()) Column { Titulo("Tus inversiones", Modifier.padding(bottom = 4.dp)); for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { r.valor > 0 }?.let { it.toDouble() / r.valor }, m) } }
+    if (r.cerradas.isNotEmpty()) Column {
+        Titulo("Ya vendidas"); Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp)
+        for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) }
+    }
+    Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
+    if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
+}
+
+@Composable
+private fun Vacia(m: Mesa) {
+    Texto("Patrimonio", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
+    Texto("Apunta tus fondos, ETF, acciones y criptos: cuándo compraste y a qué precio. Aquí verás cuánto valen ahora y cómo van.", tamano = 17.sp)
+    Principal("Apunta tu primera compra", Modifier.fillMaxWidth()) { m.abrir(HojaPatrimonio.Buscar) }
+    if (m.cuenta != null && !m.nube.puesta && m.nube.hayEnDrive == true) Enlace("Recuperar la copia de mi Drive") { m.abrir(HojaPatrimonio.Contrasena) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icono("candado", LocalPaleta.current.textoSuave, Modifier.padding(top = 1.dp), 18.dp)
+        Suave("Se guarda cifrado en este móvil. Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)
+    }
+}
+
+@Composable
+private fun Cabecera(r: Resumen, m: Mesa) = Column {
+    val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
+        Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
+    }
+    if (conPrecio) {
+        BasicText(
+            euros(r.valor, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(60.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+            // con la letra del móvil grande, el mínimo también tiene que caber
+            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
+        )
+        Variacion(r.ganancia, r.rentabilidad, m.tapado, Modifier.padding(top = 6.dp), "en total", 17.sp)
+        // un sábado, el último cambio es el del viernes
+        r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
+        Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), Modifier.padding(top = 6.dp), 15.sp, cifras = true)
+        if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
+    } else Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
+}
+
+private const val HUECO = 4f
+/** En qué está el dinero: cada inversión ocupa según lo que vale. */
+@Composable
+private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
+    val alto = altoDelMapa(posiciones.size); val letra = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
+        val ancho = maxWidth.value
+        val parcelas = remember(posiciones, ancho) { repartir(posiciones.map { (it.valor ?: 0).toDouble() }, ancho + HUECO, alto + HUECO) }
+        for (parcela in parcelas) key(posiciones[parcela.i].activo.id) {
+            val p = posiciones[parcela.i]; val a = p.activo; val fondo = colorDe(a); val tinta = tintaSobre(fondo); val suPeso = peso((p.valor ?: 0).toDouble() / total); val importe = euros(p.valor ?: 0)
+            val w = parcela.ancho - HUECO; val h = parcela.alto - HUECO; val escrito = w >= 84 * letra && h >= 24 + 46 * letra
+            val salida = salida(); val abrir = { m.abrir(HojaPatrimonio.Inversion(a.id)) }
+            Box(
+                Modifier.offset(parcela.x.dp, parcela.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable(alTocar = abrir).clip(RoundedCornerShape(12.dp)).background(fondo)
+                    .clearAndSetSemantics { contentDescription = if (m.tapado) "${a.nombre}, $suPeso" else "${a.nombre}, $importe, $suPeso"; role = Role.Button; onClick { abrir(); true } }.padding(if (escrito) 10.dp else 0.dp),
+                if (escrito) Alignment.TopStart else Alignment.Center,
+            ) {
+                // en una parcela sin letras, dos de la misma gestora no se distinguirían por el logo: allí va la sigla
+                val suLogo = logoDe(a); val repetido = suLogo != null && posiciones.count { logoDe(it.activo) == suLogo } > 1
+                // el logo, si cabe encima de las letras
+                val logo = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
+                if (logo >= 15) Sello(if (escrito || !repetido) suLogo else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
+                if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
+                    Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
+                    BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Reparto(partes: List<Parte>, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    for (p in partes) Column(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(5.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Texto(p.clase.plural, Modifier.padding(end = 12.dp), 14.sp); Texto(if (tapado) peso(p.peso) else "${euros(p.valor)} · ${peso(p.peso)}", tamano = 14.sp, peso = 500, cifras = true) }
+        Box(Modifier.fillMaxWidth(p.peso.toFloat().coerceIn(0f, 1f)).widthIn(min = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(LocalPaleta.current.marcador))
+    }
+}
+
+/** De cuándo son los precios, y ponerlos al día. */
+@Composable
+private fun Precios(r: Resumen, m: Mesa) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val consultado = m.mercado.consultado; val viejo = r.precioMasViejo
+    val cuando = remember(consultado) { if (consultado > 0) "Precios consultados el ${cuando(Instant.ofEpochMilli(consultado).toString())}." else "Los precios aún no se han consultado." }
+    Suave(cuando + if (viejo != null && atrasado(viejo, m.hoy)) " El más antiguo es ${cuandoEs(viejo, m.hoy)}: algunos fondos lo publican con días de retraso." else "", tamano = 14.sp)
+    if (m.sinPrecios && !m.actualizando) Fallo("No se han podido actualizar. Se usan los últimos que se saben.")
+    val color = LocalPaleta.current
+    Row(
+        Modifier.alpha(if (m.actualizando) .5f else 1f).tocable(puede = !m.actualizando, alTocar = m::actualizar).clip(CONTROL).background(color.superficie).heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) { Icono("actualizar", color.texto, lado = 18.dp); Texto(if (m.actualizando) "Actualizando…" else "Actualizar precios", tamano = 14.sp, peso = 600, lineas = 1) }
+    Suave("Son orientativos: vienen de Yahoo Finance y CoinGecko y pueden llegar con retraso.")
+}
