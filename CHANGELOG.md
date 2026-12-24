@@ -2,6 +2,18 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 2.2: Solo las 5 últimas copias
+
+24 de diciembre de 2026
+
+### Mejorado
+
+- En Drive quedan la copia actual y las 5 versiones anteriores más recientes. Antes podían juntarse unas 40.
+
+### Eliminado
+
+- La copia de cada día de los últimos 30. Las que sobren se borran la próxima vez que cambies algo.
+
 ## 2.1: Interfaz a color
 
 24 de diciembre de 2026

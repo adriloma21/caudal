@@ -35,7 +35,7 @@ el paquete y la huella por estar repetidos.
 
 No hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
-Al cambiar algo, la copia que había se guarda como versión anterior (las 10 últimas y una por día, hasta 30 días con cambios).
+Al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 5 más recientes.
 Se recuperan en Ajustes > Copia en Google Drive > Versiones anteriores.
 
 La copia está en una carpeta oculta de tu Drive. Puedes borrarla desde la web de Drive, en
@@ -50,7 +50,7 @@ La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada 
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
 Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
-release (`node scripts/notas.mjs 2.1`). Un test falla si faltan.
+release (`node scripts/notas.mjs 2.2`). Un test falla si faltan.
 
 ## No pierdas la firma
 
