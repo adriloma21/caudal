@@ -15,11 +15,14 @@ private fun sub(id: String, nombre: String = id) = LocalDate.of(2026, 12, 23).le
 private val a = sub("a"); private val b = sub("b"); private val c = sub("c")
 
 /** Un Drive de mentira, con su propio reloj para que cada copia tenga otra hora. */
-private class Estante(val prefijo: String = "") {
-    val archivos = LinkedHashMap<String, Pair<String, String>>(); val visto = ArrayList<String>()
+internal class Estante(val prefijo: String = "") {
+    val archivos = LinkedHashMap<String, Pair<String, String>>(); private val cambiado = HashMap<String, Int>(); private var turno = 0; val visto = ArrayList<String>()
     var atascado = ""; var caido = false; var codigo = 0; var texto = ""; var bueno = "nuevo"; var alPedir: () -> Unit = {}
+    /** El cambio llega a Drive, pero la respuesta se pierde. */
+    var sinRespuesta: (Peticion) -> Boolean = { false }
     private var n = 0; private var reloj = Instant.parse("2026-12-24T10:00:00Z")
-    fun red(p: Peticion): Contestacion {
+    fun red(p: Peticion): Contestacion = contestar(p).also { if (sinRespuesta(p)) throw IOException("red") }
+    private fun contestar(p: Peticion): Contestacion {
         if (caido) throw IOException("red")
         val ruta = p.url.substringBefore('?').substringAfter("googleapis.com"); val id = ruta.substringAfterLast('/'); visto += "${p.metodo} $ruta"; alPedir()
         if (p.permiso != bueno) return Contestacion(401, "")
@@ -30,14 +33,14 @@ private class Estante(val prefijo: String = "") {
             ruta.endsWith("/about") -> """{"user":{"emailAddress":"x@example.com"}}"""
             p.metodo == "POST" -> {
                 assertTrue(""""parents":["appDataFolder"]""" in p.cuerpo!!)
-                val (_, ficha, cuerpo) = p.cuerpo.split("\r\n\r\n"); archivos["f${++n}"] = analizar(ficha.substringBefore("\r\n--")).objeto()!!["name"].texto()!! to cuerpo.substringBefore("\r\n--"); """{"id":"f$n"}"""
+                val (_, ficha, cuerpo) = p.cuerpo.split("\r\n\r\n"); archivos["f${++n}"] = analizar(ficha.substringBefore("\r\n--")).objeto()!!["name"].texto()!! to cuerpo.substringBefore("\r\n--"); cambiado["f$n"] = ++turno; """{"id":"f$n"}"""
             }
-            p.metodo == "PATCH" -> { archivos[id] = archivos[id]!!.first to p.cuerpo!!; "{}" }
+            p.metodo == "PATCH" -> { archivos[id] = archivos[id]!!.first to p.cuerpo!!; cambiado[id] = ++turno; "{}" }
             p.metodo == "DELETE" -> { archivos.remove(id); "" }
             "alt=media" in q -> archivos[id]!!.second
             else -> {
                 assertTrue("spaces=appDataFolder" in q); val (no, nombre) = Regex("name (!?)= '(.+?)'").find(q)!!.destructured
-                archivos.filter { (it.value.first == nombre) != (no == "!") }.entries.joinToString(",", """{"files":[""", "]}") { """{"id":"${it.key}","name":"${it.value.first}"}""" }
+                archivos.filter { (it.value.first == nombre) != (no == "!") }.entries.sortedByDescending { if (no == "!") 0 else cambiado[it.key] ?: 0 }.joinToString(",", """{"files":[""", "]}") { """{"id":"${it.key}","name":"${it.value.first}"}""" }
             }
         })
     }

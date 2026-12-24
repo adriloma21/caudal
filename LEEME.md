@@ -50,7 +50,10 @@ Configuración > Gestionar aplicaciones.
 - Los precios salen de Yahoo Finance (un acceso no oficial, que podría fallar) y de CoinGecko, y el cambio de moneda, del
   Banco Central Europeo. Ven qué producto se consulta y tu IP, nunca cuánto tienes. Siempre puedes poner el precio a mano.
 - Las cuentas de ventas van primero con lo más antiguo (FIFO) y son orientativas. No se apuntan traspasos entre fondos ni dividendos.
-- Las suscripciones siguen guardándose sin cifrar, en el móvil y en Drive.
+- Las suscripciones se guardan sin cifrar en el móvil. En Drive también, salvo que pongas una contraseña en
+  Ajustes > Copia de las suscripciones en Google Drive > Cifrar con contraseña. Se cifran entonces la copia y sus versiones
+  anteriores, y se borran las que estaban en claro. **Si la olvidas, nadie puede recuperar esas copias.**
+  Tus otros móviles necesitan una versión de la app que sepa abrirlas; las anteriores avisan de que no pueden leerlas y no las tocan.
 
 ## Cambiar la app
 

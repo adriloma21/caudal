@@ -8,7 +8,7 @@ Es la app desde la versión 2.0. «La app web» es la de antes, hasta la 1.16.
 - `ui/`: las piezas comunes. `Vivo.kt` saca el color de cada marca, `Hoja.kt` es la ventana que sube desde abajo y `Pliego.kt` la pantalla que crece desde lo que se toca.
 - `fuera/` y `ChargesWidget.kt`: los avisos y el widget, que leen lo guardado sin abrir la app. Solo hay una alarma, la del siguiente aviso.
 - `MainActivity.kt`: lo que la pantalla le pide a Android (`Movil.kt`): permiso, huella o PIN, guardar y compartir.
-- `datos/`: lee y guarda en el mismo sitio y con el mismo formato que la app web, y entiende sus copias de Drive. `Drive.kt` habla con Google y `Nube.kt` decide qué lado manda. Lo que no se entiende se deja aparte, sin perderlo.
+- `datos/`: lee y guarda en el mismo sitio y con el mismo formato que la app web, y entiende sus copias de Drive. `Drive.kt` habla con Google y `Nube.kt` decide qué lado manda. Si se pone contraseña, las copias van en el mismo sobre que el patrimonio (`patrimonio/Sobre.kt`). Lo que no se entiende se deja aparte, sin perderlo.
 - `calendario/`: la hoja del mes (`Pagina.kt`), cómo se pasa (`Bloc.kt`) y cómo se dobla (`Curva.kt`).
 - `herramientas.mjs`: genera los logos (`Marcas.kt`), los dibujos (`Iconos.kt`) y `casos.json`, `completo.json`, `formularios.json`, `estadisticas.json`, `excel.json` y `notas.json`: miles de resultados calculados por la app web con los que se comprueba que Kotlin da lo mismo.
 - `vuelta.mjs`: después de los tests, comprueba que la app web entiende lo que escribe Kotlin.

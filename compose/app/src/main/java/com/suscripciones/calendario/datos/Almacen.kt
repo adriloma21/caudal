@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.cobros.HORA
 import com.suscripciones.calendario.cobros.Suscripcion
+import com.suscripciones.calendario.patrimonio.Cifrador
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -30,7 +31,8 @@ class CajaDelMovil(contexto: Context) : Caja {
     override fun escribir(clave: String, valor: String?): Boolean = prefs.edit().putString(clave, valor).commit()
 }
 
-class Almacen(private val caja: Caja) {
+/** `cifrador`: para las llaves de la copia de Drive, que no se guardan a la vista. */
+class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
     /** Todavía no se ha guardado nada en este móvil. */
     val sinEstrenar get() = caja.leer(DATOS) == null
     /** Si algo guardado no se entiende, lo deja aparte antes de seguir, para no perderlo al guardar. */
@@ -58,8 +60,8 @@ class Almacen(private val caja: Caja) {
         set(c) { caja.escribir("rates", c?.let(::escribirCambios)) }
     /** Lo que este móvil recuerda de la copia de Drive. */
     var enlace: Enlace?
-        get() = leerEnlaceDrive(caja.leer("cloud"))
-        set(e) { caja.escribir("cloud", e?.let(::escribirEnlaceDrive)) }
+        get() = leerEnlaceDrive(caja.leer("cloud"), cifrador)
+        set(e) { caja.escribir("cloud", e?.let { escribirEnlaceDrive(it, cifrador) }) }
 
     private companion object { const val DATOS = "data"; val HORA_VALIDA = Regex("([01]\\d|2[0-3]):[0-5]\\d") }
 }
