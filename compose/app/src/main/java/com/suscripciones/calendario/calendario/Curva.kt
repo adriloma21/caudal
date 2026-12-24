@@ -2,7 +2,6 @@ package com.suscripciones.calendario.calendario
 
 import kotlin.math.abs
 import kotlin.math.PI
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -15,8 +14,6 @@ import kotlin.math.sin
  * La versión web la dibuja en 36 tiras sueltas; aquí son franjas unidas que curva la tarjeta gráfica. Todo va en dp.
  */
 
-/** Lo más que se inclina el pliegue, en radianes. Negativo levanta la esquina derecha. */
-const val INCLINACION = .34f
 /** Lo que gira el papel antes de seguir recto: un poco menos que plegarse del todo. */
 const val GIRO = 2.7f
 private const val PERSPECTIVA = 1900f
@@ -41,19 +38,6 @@ fun altura(s: Float, p: Float): Float {
         a < r * GIRO -> r * (1 - cos(a / r))
         else -> r * (1 - cos(GIRO)) + (a - r * GIRO) * sin(GIRO)
     }
-}
-
-class Tiron(val p: Float, val inclinacion: Float)
-
-/** Cuánto papel hay que levantar para que la esquina siga al dedo. */
-fun tirar(dx: Float, dy: Float, alto: Float): Tiron {
-    val inclinacion = atan2(dx, max(1f, -dy)).coerceIn(-INCLINACION, -.05f)
-    val lejos = max(0f, dx * sin(inclinacion) - dy * cos(inclinacion))
-    if (lejos == 0f) return Tiron(0f, inclinacion)
-    val meta = lejos * 1.07f + min(16f, lejos * .3f) // la esquina redonda y la perspectiva la retrasan esto
-    var bajo = 0f; var arriba = alto
-    repeat(18) { val medio = (bajo + arriba) / 2; if (avance(0f, medio) < meta) bajo = medio else arriba = medio }
-    return Tiron(bajo, inclinacion)
 }
 
 /** Color plano para la malla, sin crear objetos en cada fotograma. */
