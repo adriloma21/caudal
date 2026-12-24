@@ -16,8 +16,8 @@ android {
         applicationId = "com.suscripciones.calendario" + (providers.gradleProperty("sufijo").orNull ?: ".prueba")
         minSdk = 26
         targetSdk = 37
-        versionCode = (providers.gradleProperty("numero").orNull ?: "6").toInt()
-        versionName = "2.0-alpha.6"
+        versionCode = (providers.gradleProperty("numero").orNull ?: "7").toInt()
+        versionName = "2.0-alpha.7"
     }
     signingConfigs {
         create("release") {

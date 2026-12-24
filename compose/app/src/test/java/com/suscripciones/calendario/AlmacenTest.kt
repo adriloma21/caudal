@@ -46,5 +46,6 @@ class AlmacenTest {
     @Test fun diferencias() { val b = subs[0].copy(id = "b"); val d = comparar(subs + b, listOf(subs[0].copy(nombre = "x"), b.copy(id = "c"))); assertEquals(listOf("c", "b", "a"), listOf(d.vuelven[0].id, d.seVan[0].id, d.cambian[0].id)) }
     @Test fun laPuerta() {
         assertEquals(Puerta.Abierta, entrar(salir(Puerta.Abierta, 1000), 60_999)); assertEquals(Puerta.Cerrada, entrar(Puerta.Fuera(1000), 61_000)); assertEquals(Puerta.Cerrada, entrar(Puerta.Fuera(1000), 999)); assertEquals(Puerta.Cerrada, salir(Puerta.Cerrada, 5))
+        assertEquals(listOf(true, false, true), Respuesta.entries.map(::abre))
     }
 }

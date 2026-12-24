@@ -1,8 +1,10 @@
 package com.suscripciones.calendario
 
 import android.app.Application
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,8 @@ import com.suscripciones.calendario.datos.Datos
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
+import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -30,6 +34,8 @@ sealed interface Abierta {
     /** El formulario: lo escrito está en `Modelo.formulario`. */
     data class Rellenar(val titulo: String) : Abierta
 }
+
+enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 
 /** Los datos y por dónde se va. Sobrevive a girar el móvil. */
 class Modelo(app: Application) : AndroidViewModel(app) {
@@ -117,10 +123,51 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (datos.subs.none { it.id == t.sub }) return
         mirarFecha()
         if (t.pagado != null) cambiarSub(t.sub) { saldar(it, t.dia, hoy) }
-        abrir(Abierta.Detalle(t.sub, t.dia))
+        // con la app bloqueada, se abre al desbloquear
+        Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
     }
 
     fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }
+
+    /** Con el bloqueo puesto, solo se ve la app con la puerta abierta. */
+    private var puerta by mutableStateOf<Puerta>(Puerta.Cerrada)
+    val tapada get() = datos.bloqueo && puerta != Puerta.Abierta
+    val cerrada get() = datos.bloqueo && puerta == Puerta.Cerrada
+    private var espera: Abierta? = null
+    private var preguntando = false; private var preguntado = -2000L
+    // el reloj que no se puede cambiar en los ajustes del móvil
+    private fun ahora() = SystemClock.elapsedRealtime()
+    private fun pasar(p: Puerta) { puerta = p; if (!tapada) espera?.let { espera = null; abrir(it) } }
+    fun alSalir() { puerta = salir(puerta, ahora()) }
+    fun alEntrar() = pasar(entrar(puerta, ahora()))
+    /** Al volver se pregunta sola, salvo que la vuelta sea la de la propia pregunta al cancelarla. */
+    fun preguntarSiHaceFalta(movil: Movil) { if (cerrada && !preguntando && ahora() - preguntado > 1000) desbloquear(movil) }
+    fun desbloquear(movil: Movil) {
+        preguntando = true
+        movil.pedirLlave("Desbloquea Suscripciones") { preguntando = false; preguntado = ahora(); if (abre(it)) pasar(Puerta.Abierta) }
+    }
+    fun bloquear(si: Boolean) { if (si) puerta = Puerta.Abierta; cambiar { it.copy(bloqueo = si) } }
+    /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */
+    var alResponder: ((Respuesta) -> Unit)? = null
+
+    var excel by mutableStateOf(Excel.NADA); private set
+    fun olvidarExcel() { if (excel != Excel.HACIENDO) excel = Excel.NADA }
+    /** `hacer` recibe el archivo fuera de la pantalla; `luego` se llama ya en ella. */
+    private fun exportar(alAcabar: Excel, hacer: (ByteArray) -> Unit, luego: () -> Unit = {}) {
+        val subs = datos.subs; val dia = hoy
+        excel = Excel.HACIENDO
+        hilo.execute {
+            val bien = try { hacer(libroDe(subs, dia)); true } catch (e: IOException) { Log.e("excel", "", e); false } catch (e: RuntimeException) { Log.e("excel", "", e); false }
+            pantalla.post { excel = if (bien) alAcabar else Excel.FALLO; if (bien) luego() }
+        }
+    }
+    val nombreExcel get() = "Suscripciones $hoy.xlsx"
+    fun guardarExcel(donde: Uri) = exportar(Excel.GUARDADO, { b -> (getApplication<Application>().contentResolver.openOutputStream(donde, "wt") ?: throw IOException("sin salida")).use { it.write(b) } })
+    fun compartirExcel(enviar: (File) -> Unit) {
+        // solo se conserva el último: la app que lo recibe puede tardar en leerlo
+        val carpeta = File(getApplication<Application>().cacheDir, "export"); val archivo = File(carpeta, nombreExcel)
+        exportar(Excel.NADA, { b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }) { enviar(archivo) }
+    }
 
     fun abrir(que: Abierta) { cerrando = false; abierta = que }
     fun cerrar() { cerrando = true }
