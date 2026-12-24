@@ -50,9 +50,8 @@ class MainActivity : ComponentActivity(), Movil {
     private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender) }
     override fun irse() { moveTaskToBack(true) }
 
-    override fun pintarBarras(oscura: Boolean) {
-        val barra = SystemBarStyle.auto(0, 0) { oscura }
-        enableEdgeToEdge(barra, barra)
+    override fun pintarBarras(arriba: Boolean, abajo: Boolean) {
+        enableEdgeToEdge(SystemBarStyle.auto(0, 0) { arriba }, SystemBarStyle.auto(0, 0) { abajo })
         // sin la franja que Android pone detrás de sus botones
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
     }

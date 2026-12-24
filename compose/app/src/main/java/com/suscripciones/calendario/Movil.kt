@@ -5,7 +5,8 @@ import com.suscripciones.calendario.cobros.Respuesta
 /** Lo que la pantalla le pide a Android. */
 interface Movil {
     fun pedirPermiso()
-    fun pintarBarras(oscura: Boolean)
+    /** Si lo que hay debajo de cada barra del sistema es oscuro. */
+    fun pintarBarras(arriba: Boolean, abajo: Boolean)
     /** Pide la huella, la cara o el PIN del móvil. */
     fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit)
     /** Que la vista de apps recientes no enseñe lo que había en pantalla. */

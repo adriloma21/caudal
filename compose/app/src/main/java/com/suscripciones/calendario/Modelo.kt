@@ -29,7 +29,7 @@ import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Executors
 
-enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Calendario", "calendario"), LISTA("Suscripciones", "lista"), AJUSTES("Ajustes", "ajustes") }
+enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Suscripciones", "lista"), AJUSTES("Ajustes", "ajustes") }
 /** Lo que hay en la hoja de abajo. */
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
@@ -57,7 +57,9 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var problema by mutableStateOf(""); private set
     var datos by mutableStateOf(empezar()); private set
     var pestana by mutableStateOf(Pestana.CALENDARIO)
-    var abierta by mutableStateOf<Abierta?>(null); private set
+    /** Lo abierto, de abajo arriba: el formulario se abre encima de la ficha y al cerrarlo se vuelve a ella. */
+    var pila by mutableStateOf(emptyList<Abierta>()); private set
+    val abierta get() = pila.lastOrNull()
     var formulario by mutableStateOf<Formulario?>(null)
     /** El último cambio de moneda que se sabe, y si el último intento de preguntarlo falló. */
     var cambios by mutableStateOf(almacen.cambios); private set
@@ -140,7 +142,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun nueva(i: Inicio) = rellenar(i.nombre.ifEmpty { "Nueva suscripción" }, formularioNuevo(i, hoy))
     fun corregir(sub: Suscripcion) = rellenar("Editar", formularioDe(sub, false, hoy))
     fun renovarla(sub: Suscripcion) = rellenar("Renovar", formularioDe(sub, true, hoy))
-    private fun rellenar(titulo: String, f: Formulario) { formulario = f; abrir(Abierta.Rellenar(titulo)); if (f.moneda != EURO) pedirCambios() }
+    private fun rellenar(titulo: String, f: Formulario) { formulario = f; Abierta.Rellenar(titulo).let { if (abierta is Abierta.Detalle) encima(it) else abrir(it) }; if (f.moneda != EURO) pedirCambios() }
     fun escribir(f: Formulario) { val otra = f.moneda != formulario?.moneda; formulario = f; if (otra && f.moneda != EURO) pedirCambios() }
     /** Si falta algo, el formulario lo señala; si no, guarda y cierra. */
     fun guardarFormulario() {
@@ -207,9 +209,11 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         exportar(Excel.NADA, { b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }) { enviar(archivo) }
     }
 
-    fun abrir(que: Abierta) { cerrando = false; abierta = que }
+    /** Abre esto y nada más. */
+    fun abrir(que: Abierta) { cerrando = false; pila = listOf(que) }
+    fun encima(que: Abierta) { cerrando = false; pila = pila + que }
     fun cerrar() { cerrando = true }
-    fun cerrada() { abierta = null; cerrando = false }
+    fun cerrada() { pila = pila.dropLast(1); cerrando = false }
 
     override fun onCleared() { ida = true; try { conexion.unregisterNetworkCallback(alHaberRed) } catch (_: RuntimeException) { }; red.shutdownNow(); hilo.shutdown() } // lo que falte por guardar se guarda
 }

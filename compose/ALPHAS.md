@@ -1,6 +1,62 @@
-# Alphas de la 2.0
+# Alphas
 
-Las versiones de prueba con las que se pasó la app a Jetpack Compose. Se instalaban como otra app («Prueba Compose»), con datos inventados, y no tocaban la de verdad ni sus datos.
+Las versiones de prueba. Se instalan como otra app («Prueba Compose»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color.
+
+## 2.1-alpha.4: Todo a color
+
+### Mejorado
+
+- Añadir una suscripción: los servicios son baldosas de su color.
+- El formulario tiene una cabecera que cambia con la marca, el nombre y el color que eliges.
+- Estadísticas: el total en grande y, en cada suscripción, una barra de su color con lo que pesa.
+- El widget enseña el próximo cobro a todo color y, debajo, lo que queda por pagar y los siguientes.
+- La pantalla de bloqueo, los botones y las opciones, con el mismo estilo que el resto.
+
+## 2.1-alpha.3: La ficha a color
+
+### Añadido
+
+- La ficha ocupa toda la pantalla, crece desde lo que tocas y al cerrarla vuelve allí. Arriba, el color de su marca y el importe en grande.
+- «Ya está pagado» también en la ficha, con «Deshacer».
+- Los doce meses del año de cada suscripción, con lo pagado.
+
+### Mejorado
+
+- Al guardar o cerrar «Editar» se vuelve a la ficha, y desde la ficha a las estadísticas si venías de ellas.
+
+### Corregido
+
+- Con un teclado físico, la tecla Intro podía pulsar lo que había detrás de una ventana abierta.
+
+## 2.1-alpha.2: El mapa del gasto
+
+### Añadido
+
+- Un mapa con tus suscripciones: cuanto más cuesta una al mes, más ocupa, y con el color de su marca. Al tocarla se abre.
+
+### Mejorado
+
+- El total al mes y al año encabeza la pantalla. Las más baratas salen algo más grandes en el mapa, para poder tocarlas.
+- La lista va por fecha de cobro y sin rayas. El gasto por categoría queda al final.
+
+## 2.1-alpha.1: El mes a todo color
+
+### Añadido
+
+- El próximo cobro, arriba y con el color de su marca. «Ya está pagado» lo marca y pasa al siguiente, y se puede deshacer.
+- El mes por estados: color vivo si está por pagar, apagado si ya está pagado y borde rojo si falló.
+- Debajo, todos los cobros del mes: los que hay que revisar, los que quedan y los pagados, con lo que suman.
+
+### Mejorado
+
+- Colores neutros, letra nueva (Archivo) y barra de abajo de lado a lado.
+- Tocar un día con un solo cobro abre su suscripción.
+
+### Eliminado
+
+- El aspecto de papel y la esquina doblada. La hoja del mes se sigue pasando con las flechas.
+
+Las demás pantallas solo cambian de colores y letra; su diseño llegará en las siguientes.
 
 ## 2.0-alpha.8: Copia en Drive y notas de versión
 
