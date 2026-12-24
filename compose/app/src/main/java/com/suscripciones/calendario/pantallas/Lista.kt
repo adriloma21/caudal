@@ -131,5 +131,5 @@ private fun Estadisticas(alTocar: () -> Unit) {
 @Composable
 private fun Grupo(titulo: String, filas: List<Fila>, alAbrir: (Suscripcion) -> Unit) = Column {
     Titulo(titulo, Modifier.padding(bottom = 4.dp))
-    for (f in filas) FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, f.apagada) { alAbrir(f.sub) }
+    for (f in filas) FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, apagada = f.apagada) { alAbrir(f.sub) }
 }

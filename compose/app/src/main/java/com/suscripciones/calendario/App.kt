@@ -121,7 +121,8 @@ fun App(m: Modelo, movil: Movil) {
         // la ficha también llega hasta la hora
         val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).lastOrNull { it is Abierta.Detalle }?.let { d -> subs.find { it.id == (d as Abierta.Detalle).id } }
         val arriba = if (ficha != null && !m.tapada) tintaSobre(color.vivo(ficha.aspecto)) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
-        LaunchedEffect(arriba, oscura) { movil.pintarBarras(arriba, oscura) }
+        // el candado invierte los colores
+        LaunchedEffect(arriba, oscura, m.cerrada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba, oscura) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
         BackHandler(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
         Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
