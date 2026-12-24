@@ -3,6 +3,7 @@ import { addDays } from "@/components/curve/payment-calendar/dates";
 import { longDay } from "./detail";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { BRANDS, COLORS, COMMON, plain } from "@/lib/services";
+import { overWith } from "@/lib/budget";
 import { REMIND } from "@/lib/reminders";
 import { CATEGORIES, createSub, customEvery, EVERY, expiryOf, inTrial, isPreset, kindOf, lastPaid, money, nextDay, parseAmount, partsOf, shareOf, termOf, UNITS, type Category, type Draft, type Kind, type Look, type Preset, type Sub, type Unit } from "@/lib/subs";
 import { GLYPHS, Tile } from "@/ui/tile";
@@ -32,7 +33,7 @@ const KINDS: [Kind, string][] = [["renew", "Se renueva"], ["once", "Pago único"
 const PERIOD: Record<Kind, string> = { renew: "Se cobra cada", once: "Dura", trial: "Después se cobra cada" };
 
 /** `again`: es la renovación de un pago único, no una corrección. */
-export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub; again?: boolean; start: Start; today: string; onSave: (draft: Draft) => void }) {
+export function Form({ sub, again: renewing, start, today, subs, budget, onSave }: { sub?: Sub; again?: boolean; subs: Sub[]; budget: number | null; start: Start; today: string; onSave: (draft: Draft) => void }) {
   const term = sub && termOf(sub);
   const [name, setName] = useState(start.name), [category, setCategory] = useState<Category>(start.category), [look, setLook] = useState<Look>(start.look);
   const [amount, setAmount] = useState(term ? plainAmount(term.split?.total ?? term.cents) : "");
@@ -58,6 +59,8 @@ export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub
   const noName = !name.trim(), noDay = !/^\d{4}-\d{2}-\d{2}$/.test(day);
   // al apuntar algo ya pagado, enseña cuándo toca otra vez
   const draft = !noDay && every && { name, category, look, remind, cents: cents ?? 0, every, day, kind, split }, preview = draft && createSub("", draft), again = !sub && kind === "renew" && draft && day < today ? nextDay(createSub("", draft), today) : null, end = preview && expiryOf(preview), late = kind === "trial" && !noDay && day < today;
+
+  const over = draft && cents !== null && !late ? overWith(subs, sub ? { ...createSub(sub.id, draft), gaps: sub.gaps } : createSub("", draft), budget, today) : 0;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -114,6 +117,7 @@ export function Form({ sub, again: renewing, start, today, onSave }: { sub?: Sub
         <fieldset><legend>Color</legend><div className="picks">{COLORS.map((c, i) => <label key={c} className="pick color" style={{ color: c }}><input type="radio" name="color" aria-label={`Color ${i + 1}`} checked={look.color === c} onChange={() => setLook({ ...look, color: c })} /><i /></label>)}</div></fieldset>
       </>}
       {sub && !renewing && kind === "renew" && <p className="note">Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban.</p>}
+      {over > 0 && <p className="problem" role="status">Con esto te pasarás {money(over)} al mes de tu tope de {money(budget!)}.</p>}
       <button className="main">{renewing ? "Guardar renovación" : sub ? "Guardar cambios" : "Añadir suscripción"}</button>
     </form>
   );
