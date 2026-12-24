@@ -2,11 +2,11 @@ import { isTime, TIME } from "./reminders";
 import { CATEGORIES, isEvery, type Sub } from "./subs";
 
 export type Theme = "auto" | "light" | "dark";
-export interface Data { subs: Sub[]; theme: Theme; /** hora de los avisos, "HH:MM" */ time: string }
+export interface Data { subs: Sub[]; theme: Theme; /** hora de los avisos, "HH:MM" */ time: string; /** tope al mes en céntimos */ budget: number | null }
 /** Lo mínimo que hace falta de Preferences, para poder probarlo. */
 export interface Box { get(o: { key: string }): Promise<{ value: string | null }>; set(o: { key: string; value: string }): Promise<void> }
 const KEY = "data";
-const empty = (): Data => ({ subs: [], theme: "auto", time: TIME });
+const empty = (): Data => ({ subs: [], theme: "auto", time: TIME, budget: null });
 
 const isDay = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const isSplit = (v: any) => v === undefined || (Number.isInteger(v?.total) && (v.people === undefined || (Number.isInteger(v.people) && v.people > 1)));
@@ -26,6 +26,6 @@ export async function load(box: Box): Promise<Data & { damaged: boolean }> {
   const list: unknown[] = Array.isArray(raw?.subs) ? raw.subs : [], subs = list.filter(isSub);
   const damaged = !Array.isArray(raw?.subs) || subs.length !== list.length;
   if (damaged) await box.set({ key: `${KEY}-damaged-${Date.now()}`, value });
-  return { subs, theme: ["light", "dark"].includes(raw?.theme) ? raw.theme : "auto", time: isTime(raw?.time) ? raw.time : TIME, damaged };
+  return { subs, theme: ["light", "dark"].includes(raw?.theme) ? raw.theme : "auto", time: isTime(raw?.time) ? raw.time : TIME, budget: Number.isInteger(raw?.budget) && raw.budget > 0 ? raw.budget : null, damaged };
 }
-export const save = (box: Box, { subs, theme, time }: Data) => box.set({ key: KEY, value: JSON.stringify({ subs, theme, time }) });
+export const save = (box: Box, { subs, theme, time, budget }: Data) => box.set({ key: KEY, value: JSON.stringify({ subs, theme, time, budget }) });
