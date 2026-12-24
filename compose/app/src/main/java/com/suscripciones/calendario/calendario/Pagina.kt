@@ -59,6 +59,7 @@ import com.suscripciones.calendario.ui.Logo
 import com.suscripciones.calendario.ui.Paleta
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
@@ -135,21 +136,21 @@ private fun logoDe(estado: Estado, vivo: Color, color: Paleta): Color = when (es
 @Composable
 private fun Dia(dia: LocalDate, cobros: List<Cobro>, esHoy: Boolean, elegidos: Tramito?, modifier: Modifier, onClick: () -> Unit) {
     val color = LocalPaleta.current; val forma = RoundedCornerShape(12.dp)
-    val elegido = elegidos != null && dia in elegidos
+    val elegido = elegidos != null && dia in elegidos; val salida = salida()
     val dicho = (listOf((if (esHoy) "Hoy, " else "") + diaLargo(dia)) + cobros.map { if (it.estado == Estado.CADUCA) "${it.sub.nombre} caduca" else "${it.sub.nombre} ${dinero(it.centimos)}, ${DICHO[it.estado]}" }).joinToString(". ")
     Box(
         // al elegir unos días, los demás se apagan
-        modifier.padding(2.dp).clearAndSetSemantics { contentDescription = dicho; selected = elegido; onClick { onClick(); true } }.alpha(if (elegidos == null || elegido) 1f else .3f)
+        modifier.then(salida.toque).padding(2.dp).clearAndSetSemantics { contentDescription = dicho; selected = elegido; onClick { onClick(); true } }.alpha(if (elegidos == null || elegido) 1f else .3f)
             .then(if (esHoy) Modifier.border(2.dp, color.texto, forma) else Modifier).then(if (esHoy && cobros.isNotEmpty()) Modifier.padding(3.5.dp) else Modifier),
         Alignment.Center,
     ) {
         val numero = @Composable { tinta: Color, fuerte: Boolean -> Texto("${dia.dayOfMonth}", tamano = if (fuerte) 13.sp else 16.sp, color = tinta, peso = if (fuerte || esHoy) 700 else 400, cifras = true, alto = 1.15f) }
         if (cobros.isEmpty()) return@Box numero(if (esHoy || elegido) color.texto else color.textoSuave, false)
-        Row(Modifier.fillMaxSize().clip(if (esHoy) RoundedCornerShape(8.dp) else forma)) {
+        Row(salida.hueco.fillMaxSize().clip(if (esHoy) RoundedCornerShape(8.dp) else forma)) {
             // si hay más de dos, el resto se ve al tocar
             for (c in cobros.take(2)) {
                 val vivo = color.vivo(c.sub.aspecto)
-                Box(Modifier.weight(1f).fillMaxHeight().background(rellenoDe(c.estado, vivo, color)).padding(bottom = 17.dp), Alignment.Center) { Logo(c.sub, if (cobros.size > 1) 15.dp else 23.dp, logoDe(c.estado, vivo, color)) }
+                Box(Modifier.weight(1f).fillMaxHeight().background(rellenoDe(c.estado, vivo, color)).padding(bottom = 17.dp), Alignment.Center) { Logo(c.sub, if (cobros.size > 1) 15.dp else 23.dp, logoDe(c.estado, vivo, color), if (cobros.size == 1) salida.parte("logo") else Modifier) }
             }
         }
         // con dos mitades, el número va sobre la línea que las separa: lleva su propio fondo

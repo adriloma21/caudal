@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.4",
+    "day": "2026-12-24",
+    "title": "La ficha, sin parpadeo",
+    "improved": [
+      "Al abrir una suscripción, su logo, su nombre, el importe y el botón ya no desaparecen: se mueven hasta su sitio en la ficha, y al volver hacen el camino contrario.",
+      "Desde un día o una fila, viaja el logo."
+    ]
+  },
+  {
     "version": "2.3",
     "day": "2026-12-24",
     "title": "Animaciones con más calma",
