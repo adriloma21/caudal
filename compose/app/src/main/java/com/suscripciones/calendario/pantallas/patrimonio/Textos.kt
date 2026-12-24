@@ -57,6 +57,7 @@ fun atrasado(dia: LocalDate, hoy: LocalDate) = ChronoUnit.DAYS.between(dia, hoy)
 fun cuandoEs(dia: LocalDate, hoy: LocalDate): String = when (ChronoUnit.DAYS.between(dia, hoy)) { in Long.MIN_VALUE..0L -> "de hoy"; 1L -> "de ayer"; else -> "del ${diaCorto(dia)}${if (dia.year != hoy.year) " ${dia.year}" else ""}" }
 fun textoDelPrecio(p: EnEuros, hoy: LocalDate): String = "Precio ${if (p.aMano) "que pusiste, " else ""}${cuandoEs(p.dia, hoy)}"
 fun inversiones(n: Int) = if (n == 1) "1 inversión" else "$n inversiones"
+fun contenidoDe(p: Patrimonio) = inversiones(p.activos.size) + when (val n = p.cuentas.size) { 0 -> ""; 1 -> " y 1 cuenta"; else -> " y $n cuentas" }
 
 /** Lo que se pagó o se cobró, ya con la comisión, en céntimos. */
 fun totalDe(o: Operacion): Long {
@@ -72,9 +73,12 @@ fun anosDeVentas(p: Patrimonio, hoy: LocalDate): IntRange {
     return minOf(primero, hoy.year)..hoy.year
 }
 
-class Diferencias(val vuelven: List<Activo>, val seVan: List<Activo>, val cambian: List<Activo>) { val ninguna get() = vuelven.isEmpty() && seVan.isEmpty() && cambian.isEmpty() }
+/** Una inversión o una cuenta, para decir cuál es. */
+data class Cosa(val id: String, val nombre: String)
+class Diferencias(val vuelven: List<Cosa>, val seVan: List<Cosa>, val cambian: List<Cosa>) { val ninguna get() = vuelven.isEmpty() && seVan.isEmpty() && cambian.isEmpty() }
 /** Qué pasaría al cambiar `ahora` por `luego`. */
 fun comparar(ahora: Patrimonio, luego: Patrimonio): Diferencias {
-    val aqui = ahora.activos.associateBy { it.id }; val alli = luego.activos.map { it.id }.toSet()
-    return Diferencias(luego.activos.filter { it.id !in aqui }, ahora.activos.filter { it.id !in alli }, luego.activos.filter { it.id in aqui && aqui[it.id] != it })
+    fun cosas(p: Patrimonio): Map<Cosa, Any> = p.activos.associateBy { Cosa(it.id, it.nombre) } + p.cuentas.associateBy { Cosa(it.id, nombreDe(it)) }
+    val antes = cosas(ahora).entries.associate { it.key.id to it }; val despues = cosas(luego).entries.associate { it.key.id to it }
+    return Diferencias(despues.filterKeys { it !in antes }.values.map { it.key }, antes.filterKeys { it !in despues }.values.map { it.key }, despues.filter { (id, e) -> antes[id]?.let { it.value != e.value } == true }.values.map { it.key })
 }

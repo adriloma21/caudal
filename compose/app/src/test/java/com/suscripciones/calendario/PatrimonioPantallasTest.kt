@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.ui.tintaSobre
 import androidx.compose.ui.graphics.Color
 import com.suscripciones.calendario.pantallas.patrimonio.logoDe
 import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
@@ -90,6 +91,17 @@ class PatrimonioPantallasTest {
         for (c in VARIADOS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$c ${contraste(c, f)}", contraste(c, f) >= 3f)
         for ((nombre, _, c) in CONOCIDAS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$nombre ${contraste(Color(c), f)}", contraste(Color(c), f) >= 2.2f)
         for (c in VARIADOS + CONOCIDAS.map { Color(it.third) }) assertTrue("$c", contraste(tintaSobre(c), c) >= 4.5f)
+    }
+    @Test fun losBancos() {
+        assertTrue(Banco.entries.size >= 20); assertEquals(Banco.entries.size, Banco.entries.map { it.clave }.toSet().size)
+        for (b in Banco.entries) { assertTrue(b.nombre, b.conLogo || b.iniciales.length == 2); for (p in listOf(CLARA, OSCURA)) { val c = colorDelBanco(b, p.fondo, p.texto); assertTrue(b.nombre, contraste(c, p.fondo) >= 1.3f); assertTrue(b.nombre, contraste(tintaDelBanco(b, c), c) >= if (b == Banco.ING) 3f else 4.5f) } }
+        assertEquals("BBVA", nombreDe(Cuenta("a", "bbva", "Nómina", 1, java.time.LocalDate.MIN))); assertEquals("Caja", nombreDe(Cuenta("a", null, "Caja", 1, java.time.LocalDate.MIN)))
+    }
+    @Test fun elRepartoCuentaLosBancos() {
+        val r = repartoCon(listOf(Parte(Clase.FONDO, 7_500, 1.0)), 2_500); assertEquals(listOf("Fondos" to .75, "Bancos" to .25), r.map { it.nombre to it.peso })
+        assertEquals(listOf("Fondos"), repartoCon(listOf(Parte(Clase.FONDO, 100, 1.0)), 0).map { it.nombre }); assertTrue(repartoCon(emptyList(), 0).isEmpty())
+        val c = Cuenta("c", "ing", null, 100, java.time.LocalDate.of(2026, 1, 1)); val d = comparar(Patrimonio(cuentas = listOf(c)), Patrimonio(cuentas = listOf(c.copy(saldo = 200)))); assertEquals(listOf("ING"), d.cambian.map { it.nombre })
+        assertEquals("0 inversiones y 1 cuenta", contenidoDe(Patrimonio(cuentas = listOf(c))))
     }
     @Test fun losLogosQueSeConocen() {
         assertEquals(Logotipo.ISHARES, logoDe(fondo("a").copy(nombre = "iShares Core MSCI World UCITS ETF"))); assertEquals(Logotipo.VANGUARD, logoDe(fondo("a").copy(nombre = "Vanguard FTSE All-World UCITS ETF")))
