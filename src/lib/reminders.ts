@@ -1,5 +1,5 @@
 import { addDays } from "../components/curve/payment-calendar/dates";
-import { chargesIn, expiryOf, inTrial, money, nextCharge, rateText, spanText, splitText, stateOf, termOf, type Charge, type Sub } from "./subs";
+import { chargesIn, costText, expiryOf, inTrial, money, nextCharge, rateText, spanText, splitText, stateOf, termOf, type Charge, type Sub } from "./subs";
 
 /** `pay`: avisa de un cobro normal, que se puede dar por pagado desde el propio aviso. */
 export interface Reminder { id: number; at: Date; title: string; body: string; sub: string; day: string; pay: boolean }
@@ -27,9 +27,9 @@ interface Note { day: string; title: string; body: string; pay?: boolean }
 function notes(sub: Sub, today: string): Note[] {
   const term = termOf(sub), end = expiryOf(sub), soon = when(sub.remind!), trial = inTrial(sub, today);
   const list = upcoming(sub, today).map((c) => trial && c.day === term.anchor
-    ? { day: c.day, title: `${soon} acaba la prueba de ${sub.name}`, body: `Si no la cancelas, pagarás ${money(c.cents)} ${rateText(term.every)}.` }
-    : { day: c.day, title: `${soon} se cobra ${sub.name}`, body: term.split && c.cents === term.cents ? `${money(c.cents)}, ${splitText(term.split)}` : money(c.cents), pay: true });
-  if (end && end >= today && stateOf(sub) === "active") list.push({ day: end, title: `${soon} caduca ${sub.name}`, body: `Pagaste ${money(term.cents)} ${spanText(term.every)}.` });
+    ? { day: c.day, title: `${soon} acaba la prueba de ${sub.name}`, body: `Si no la cancelas, pagarás ${costText({ ...term, cents: c.cents })} ${rateText(term.every)}.` }
+    : { day: c.day, title: `${soon} se cobra ${sub.name}`, body: c.cents !== term.cents ? money(c.cents) : term.split ? `${costText(term)}, ${splitText(term.split, term.fx)}` : costText(term), pay: true });
+  if (end && end >= today && stateOf(sub) === "active") list.push({ day: end, title: `${soon} caduca ${sub.name}`, body: `Pagaste ${costText(term)} ${spanText(term.every)}.` });
   return list;
 }
 /** Los próximos avisos, del más cercano al más lejano. */

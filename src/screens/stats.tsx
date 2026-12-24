@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { show } from "@/components/curve/payment-calendar/dates";
 import { firstYear, priceChanges, spentIn } from "@/lib/stats";
-import { CATEGORIES, money, rateText, type Sub } from "@/lib/subs";
+import { CATEGORIES, foreign, money, rateText, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 import { longDay } from "./detail";
 
@@ -46,7 +46,7 @@ export function Stats({ subs, today, onOpen }: { subs: Sub[]; today: string; onO
         {changes.length === 0 ? <p className="note">Ninguna ha cambiado de precio. Cuando una suba, edita su importe y quedará apuntado aquí.</p>
           : <ul className="rows">{changes.map((c) => <li key={`${c.sub.id}-${c.day}`}><button type="button" className="row" onClick={() => onOpen(c.sub)}>
             <span className="tile"><Tile look={c.sub.look} name={c.sub.name} /></span>
-            <span className="grow"><b>{c.sub.name}</b><small>De {money(c.from)} a {money(c.to)} {rateText(c.every)}</small><small>Desde el {longDay(c.day, today)}</small></span>
+            <span className="grow"><b>{c.sub.name}</b><small>De {c.code ? foreign(c.from, c.code) : money(c.from)} a {c.code ? foreign(c.to, c.code) : money(c.to)} {rateText(c.every)}</small><small>Desde el {longDay(c.day, today)}</small></span>
             <span className="cost"><b>{c.to > c.from ? "Sube" : "Baja"}</b><small>{percent.format(c.to / c.from - 1)}</small></span>
           </button></li>)}</ul>}
       </section>

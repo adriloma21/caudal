@@ -7,6 +7,7 @@ import { parseLink, searchLink } from "./link";
 import { enter, GRACE, leave, opens } from "./lock";
 import { sheetsOf } from "./export";
 import { serial, workbook, zip } from "./xlsx";
+import { convert, fetchRates, isOld, parseRates, readRates, refreshRates, type Rates } from "./rates";
 import { widgetItems } from "./widget";
 import { load, save, type Box } from "./store";
 
@@ -238,6 +239,45 @@ describe("exportar", () => {
   it("fechas de Excel", () => expect([serial("1900-03-01"), serial("2026-12-23")]).toEqual([61, 46379]));
   it("el texto nunca es fórmula ni rompe el XML", () => { const x = new TextDecoder().decode(workbook([list!, pays!])); expect(x).toContain(">=1+1 &lt;&amp;&gt;</t>"); expect(x).not.toContain("<f>"); expect(x).not.toContain("\u0001<"); });
   it("ZIP con la suma de control correcta", () => { const z = zip([["a", "123456789"]]), v = new DataView(z.buffer); expect(v.getUint32(0, true)).toBe(0x04034b50); expect(v.getUint32(14, true)).toBe(0xcbf43926); });
+});
+
+describe("otras monedas", () => {
+  const R = (day: string, USD: number): Rates => ({ day, at: 0, per: { USD } });
+  const usd = (o: Partial<Draft> = {}, rate = 1.25) => createSub("a", draft({ ...o, ...convert(1000, undefined, "USD", rate, "2026-12-01") }));
+  it("lee el archivo del BCE y rechaza lo demás", () => {
+    expect(parseRates("<Cube time='2026-12-23'><Cube currency='USD' rate='1.0678'/><Cube currency='GBP' rate='0.83670'/>", 5)).toEqual({ day: "2026-12-23", at: 5, per: { USD: 1.0678, GBP: 0.8367 } });
+    expect(parseRates("<html>Error</html>", 5)).toBeNull(); expect(readRates("{")).toBeNull(); expect(readRates(null)).toBeNull();
+    expect([isOld(null, 0), isOld(R("x", 1), 6 * 3_600_000), isOld(R("x", 1), 6 * 3_600_000 + 1)]).toEqual([true, false, true]);
+  });
+  it("si el BCE falla o da algo raro, pregunta a la otra", async () => {
+    const other = '{"amount":1.0,"base":"EUR","date":"2026-12-23","rates":{"USD":1.0678}}', asked: string[] = [], from = (first: () => Promise<string>) => (u: string) => { asked.push(u); return u.includes("ecb") ? first() : Promise.resolve(other); };
+    const good = { day: "2026-12-23", at: 7, per: { USD: 1.0678 } };
+    expect(await fetchRates(from(async () => { throw new Error("ssl"); }), () => 7)).toEqual(good); expect(await fetchRates(from(async () => "<html>"), () => 7)).toEqual(good); expect(asked).toHaveLength(4);
+    await expect(fetchRates(async () => { throw new Error("offline"); }, () => 7)).rejects.toThrow(); expect(parseRates('{"base":"USD","date":"2026-12-23","rates":{"USD":1}}', 1)).toBeNull();
+  });
+  it("convierte tu parte y el precio completo", () => expect(convert(500, { total: 1000, people: 2 }, "USD", 1.25, "d")).toEqual({ cents: 400, split: { total: 800, people: 2 }, fx: { code: "USD", cents: 500, total: 1000, rate: 1.25, day: "d" } }));
+  it("lo ya cobrado conserva su cambio y hoy usa el nuevo", () => {
+    const [s] = refreshRates([usd({ day: "2026-10-23" })], R("2026-12-22", 1), T);
+    expect(chargesIn(s!, "2026-10-01", "2027-01-31", T).map((c) => [c.day, c.cents])).toEqual([["2026-10-23", 800], ["2026-11-23", 800], [T, 1000], ["2027-01-23", 1000]]);
+    const [z] = refreshRates([s!], R(T, 2), T); expect(z!.terms).toHaveLength(2); expect(termOf(z!).cents).toBe(500);
+  });
+  it("sin nada nuevo devuelve la misma lista", () => { const l = [usd(), createSub("b", draft())]; expect(refreshRates(l, R("2026-12-01", 2), T)).toBe(l); expect(refreshRates(l, { ...R(T, 2), per: { GBP: 1 } }, T)).toBe(l); });
+  it("un pago único ya hecho o una cancelada no se tocan; uno futuro sí", () => {
+    const l = [usd({ day: "2026-10-05", every: "year", kind: "once" }), setState(usd(), "cancelled", T)]; expect(refreshRates(l, R(T, 2), T)).toBe(l);
+    const [f] = refreshRates([usd({ day: "2027-01-05", every: "year", kind: "once" })], R(T, 2), T); expect(f!.terms).toHaveLength(1); expect(termOf(f!).cents).toBe(500);
+  });
+  it("la prueba gratis sigue siéndolo tras actualizar", () => { const [s] = refreshRates([usd({ day: "2027-01-05", kind: "trial" })], R(T, 2), T); expect(inTrial(s!, T)).toBe(true); expect(s!.terms).toHaveLength(1); });
+  it("que se mueva el cambio no es una subida; que suba el recibo sí", () => {
+    const [s] = refreshRates([usd({ day: "2026-10-05" })], R("2026-12-22", 1), T); expect(s!.terms).toHaveLength(2); expect(priceChanges([s!])).toEqual([]);
+    const up = editSub(usd({ day: "2026-10-05" }), draft({ day: "2027-01-05", ...convert(1200, undefined, "USD", 1.25, T) }), T); expect(priceChanges([up])).toMatchObject([{ from: 1000, to: 1200, code: "USD" }]);
+  });
+  it("editar otra cosa con otro cambio no toca el precio", () => { const s = usd({ day: "2026-10-05" }); expect(editSub(s, draft({ name: "Z", day: "2027-01-05", ...convert(1000, undefined, "USD", 2, T) }), T).terms).toEqual(s.terms); });
+  it("de dólares a euros se quita la moneda", () => expect(termOf(editSub(usd(), draft({ day: "2027-01-05", cents: 800 }), T)).fx).toBeUndefined());
+  it("se guarda y se lee", async () => {
+    let v: string | null = null; const b: Box = { get: async () => ({ value: v }), set: async (o) => { v = o.value; } }, s = usd();
+    await save(b, { subs: [s], theme: "auto", time: "10:00", budget: null, lock: false }); expect(await load(b)).toMatchObject({ subs: [s], damaged: false });
+  });
+  it("el aviso dice las dos", () => expect(planReminders([usd({ day: "2027-01-05" })], T, new Date(2026, 11, 23))[0]!.body).toBe("10,00\u00a0$ (unos 8,00\u00a0€)"));
 });
 
 describe("cambios", () => {

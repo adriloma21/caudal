@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, type Plugin } from "@capacitor/core";
+import { Capacitor, CapacitorHttp, registerPlugin, SystemBars, SystemBarsStyle, type Plugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { localToday } from "../components/curve/payment-calendar/dates";
 import { planReminders } from "./reminders";
@@ -62,6 +62,14 @@ export const onWidget = (fn: (r: { sub: string; day: string }) => void) => {
 
 const Copy = registerPlugin<{ text(o: { text: string }): Promise<void> }>("Copy");
 export const copyText = (text: string): Promise<void> => (native ? Copy.text({ text }) : navigator.clipboard.writeText(text));
+
+/** Desde el lado nativo: el BCE no deja que lo lea una página. En el navegador, solo el texto de prueba. */
+export const getText = async (url: string): Promise<string> => {
+  if (!native) { const t = (globalThis as any).ecb; if (typeof t === "string") return t; throw new Error("offline"); }
+  const { status, data } = await CapacitorHttp.get({ url, responseType: "text", connectTimeout: 10_000, readTimeout: 10_000 });
+  if (status !== 200) throw new Error(`http ${status}`);
+  return typeof data === "string" ? data : JSON.stringify(data);
+};
 
 // en el navegador solo sirve para probar la pantalla durante el desarrollo
 const Lock = registerPlugin<{ ask(o: { title: string }): Promise<{ ok: boolean; secure: boolean }>; hide(o: { on: boolean }): Promise<void> }>("Lock", import.meta.env.DEV ? { web: { ask: async () => (globalThis as any).answer ?? { ok: true, secure: true }, hide: async () => {} } } : {});
