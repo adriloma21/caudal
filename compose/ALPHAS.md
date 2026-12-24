@@ -1,0 +1,72 @@
+# Alphas de la 2.0
+
+Las versiones de prueba con las que se pasó la app a Jetpack Compose. Se instalaban como otra app («Prueba Compose»), con datos inventados, y no tocaban la de verdad ni sus datos.
+
+## 2.0-alpha.8: Copia en Drive y notas de versión
+
+### Añadido
+
+- Copia en Google Drive, que se actualiza sola con cada cambio, y elección de cuál conservar si no coincide con el móvil.
+- Versiones anteriores de la copia, para ver qué cambiaría y volver a una de ellas.
+- Notas de versión en Ajustes.
+
+### Mejorado
+
+- Si la copia falla por falta de conexión, se termina sola en cuanto vuelve.
+
+## 2.0-alpha.7: Bloqueo y Excel
+
+### Añadido
+
+- Bloqueo con la huella, la cara o el PIN del móvil, al abrir la app y al volver tras más de un minuto.
+- Exportar a Excel las suscripciones y todos los pagos, para guardar el archivo o compartirlo.
+
+### Mejorado
+
+- El archivo de Excel ocupa menos: va comprimido, con el mismo contenido.
+
+## 2.0-alpha.6: Avisos y widget
+
+### Añadido
+
+- Avisos antes de cada cobro, con su botón «Pagado», y la hora a la que llegan.
+- Widget de próximos cobros.
+
+### Mejorado
+
+- Los avisos y el widget se ponen al día solos al reiniciar el móvil o actualizar la app, sin tener que abrirla.
+- Si el móvil estaba apagado a la hora del aviso, al encenderlo dice los días que faltan de verdad.
+- Si Android tiene bloqueados los avisos, un botón lleva a sus ajustes.
+
+## 2.0-alpha.5: Tope mensual y estadísticas
+
+### Añadido
+
+- Poner, cambiar o quitar el tope al mes.
+- Estadísticas: lo pagado cada mes, por categoría y por suscripción, y los cambios de precio.
+
+## 2.0-alpha.4: Añadir, editar y renovar
+
+### Añadido
+
+- Buscador de servicios y formulario completo: periodo personalizado, gastos compartidos, otras monedas y notas.
+- Consulta del cambio de moneda por internet.
+
+## 2.0-alpha.3: Lista y detalle
+
+### Añadido
+
+- Barra de navegación, lista de suscripciones y detalle de cada una: marcar cobros, pausar, dar de baja y eliminar.
+- Tema claro, oscuro o automático.
+
+## 2.0-alpha.2: Cálculos y datos
+
+### Añadido
+
+- Todos los cálculos y los datos guardados, pasados a Kotlin y comparados con la app actual. A la vista no cambia nada.
+
+## 2.0-alpha.1: Calendario
+
+### Añadido
+
+- Primer prototipo: el calendario con su hoja que se dobla y el total del mes.

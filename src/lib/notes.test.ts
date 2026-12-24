@@ -1,10 +1,12 @@
 import { expect, it } from "vitest";
-import gradle from "../../android/app/build.gradle?raw";
+import gradle from "../../compose/app/build.gradle.kts?raw";
+import asset from "../../compose/app/src/main/assets/notas.json";
 import file from "../../CHANGELOG.md?raw";
 import { changelog, KINDS, NOTES, release } from "./notes";
 
-it("la versión que se genera tiene sus notas, y son las primeras", () => expect(NOTES[0]!.version).toBe(/versionName "(.+?)"/.exec(gradle)![1]));
+it("la versión que se genera tiene sus notas, y son las primeras", () => expect(NOTES[0]!.version).toBe(/versionName = "(.+?)"/.exec(gradle)![1]));
 it("CHANGELOG.md está al día (npm run notas)", () => expect(file.replace(/\r\n/g, "\n")).toBe(changelog(NOTES)));
+it("la app lleva las mismas (npm run notas)", () => expect(asset).toEqual(NOTES));
 it("van de la más nueva a la más antigua, sin repetir y con algo que contar", () => {
   const parts = (v: string) => v.split(".").map(Number), rank = (v: string) => { const [a = 0, b = 0, c = 0] = parts(v); return a * 1e6 + b * 1e3 + c; };
   NOTES.forEach((n, i) => {
