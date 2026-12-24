@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +65,12 @@ import com.suscripciones.calendario.cobros.desmarcar
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.datos.Tema
+import com.suscripciones.calendario.cobros.vistaDe
+import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Detalle
+import com.suscripciones.calendario.pantallas.Rellenar
+import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.pantallas.Lista
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CLARA
@@ -95,11 +103,11 @@ fun App(m: Modelo, alPintar: (oscura: Boolean) -> Unit) {
                     val borde = if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(borde, 32.dp, borde, 112.dp), Arrangement.spacedBy(32.dp), Alignment.CenterHorizontally) {
                         Column(Modifier.widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(32.dp)) {
-                            if (m.problema.isNotEmpty()) Texto(m.problema, Modifier.fillMaxWidth().clip(CONTROL).background(lerp(color.tarjeta, color.mal, .14f)).padding(16.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, 14.sp)
+                            if (m.problema.isNotEmpty()) Problema(m.problema)
                             when (m.pestana) {
                                 Pestana.CALENDARIO -> {
                                     Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
-                                    if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(NUEVA) }
+                                    if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Pendiente("Tope al mes")) }, { m.abrir(Abierta.Pendiente("Estadísticas")) })
                                 Pestana.AJUSTES -> Ajustes(m)
@@ -116,19 +124,19 @@ fun App(m: Modelo, alPintar: (oscura: Boolean) -> Unit) {
     }
 }
 
-private val NUEVA = Abierta.Pendiente("Nueva suscripción")
-
 @Composable
 private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    Hoja(if (que is Abierta.Pendiente) que.titulo else sub?.nombre ?: "", que, m.cerrando, m::cerrar, m::cerrada) {
+    val titulo = when (que) { is Abierta.Pendiente -> que.titulo; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: "" }
+    Hoja(titulo, que, m.cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
         if (que is Abierta.Detalle && sub != null) Detalle(
             sub, que.dia, m.hoy,
             { a ->
                 when (a) {
-                    Accion.EDITAR, Accion.RENOVAR -> m.abrir(Abierta.Pendiente(a.texto))
+                    Accion.EDITAR -> m.corregir(sub)
+                    Accion.RENOVAR -> m.renovarla(sub)
                     Accion.PAUSAR -> m.cambiarSub(sub.id) { situar(it, Situacion.PAUSADA, m.hoy) }
                     Accion.REACTIVAR -> m.cambiarSub(sub.id) { situar(it, Situacion.ACTIVA, m.hoy) }
                     Accion.BAJA -> m.cambiarSub(sub.id) { situar(it, Situacion.CANCELADA, m.hoy) }
@@ -136,13 +144,12 @@ private fun Abierto(que: Abierta, m: Modelo, subs: List<Suscripcion>) {
             },
             { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
             { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
-        ) else Suave("Esta pantalla todavía no está en la versión de prueba. Llegará en las próximas.", tamano = 16.sp)
+        ) else if (que == Abierta.Buscar) Buscador(m::nueva)
+        else if (que is Abierta.Rellenar) m.formulario?.let { f ->
+            val v = remember(f, subs, m.datos.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.tope, m.cambios, m.hoy) }
+            Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
+        } else Suave("Esta pantalla todavía no está en la versión de prueba. Llegará en las próximas.", tamano = 16.sp)
     }
-}
-
-@Composable
-private fun Principal(texto: String, modifier: Modifier = Modifier, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
-    Box(modifier.tocable(alTocar = alTocar).clip(CircleShape).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 500) }
 }
 
 @Composable
@@ -168,7 +175,7 @@ private fun BoxScope.Barra(m: Modelo) {
     // con la letra del móvil muy grande, los tres nombres no cabrían
     val letra = 11.sp * minOf(1f, 1.1f / LocalDensity.current.fontScale)
     Row(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to color.fondo.copy(0f), .55f to color.fondo)).windowInsetsPadding(WindowInsets.safeDrawing.bottom()).padding(12.dp, 24.dp, 12.dp, 12.dp),
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to color.fondo.copy(0f), .55f to color.fondo)).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).bottom()).padding(12.dp, 24.dp, 12.dp, 12.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f, false).flota().clip(CircleShape).background(color.tarjeta).border(1.dp, color.linea, CircleShape).padding(5.dp)) {
@@ -179,7 +186,7 @@ private fun BoxScope.Barra(m: Modelo) {
                 }
             }
         }
-        Box(Modifier.tocable { m.abrir(NUEVA) }.flota().size(60.dp).clip(CircleShape).background(color.texto).semantics { contentDescription = "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
+        Box(Modifier.tocable { m.abrir(Abierta.Buscar) }.flota().size(60.dp).clip(CircleShape).background(color.texto).semantics { contentDescription = "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
     }
 }
 @Composable
