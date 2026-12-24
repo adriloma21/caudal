@@ -17,7 +17,7 @@ export async function iconsOf(subs: Sub[]): Promise<Record<string, string>> {
     document.body.append(host);
     try {
       flushSync(() => root.render(fresh.map((s) => <Tile key={s.id} look={s.look} name={s.name} />)));
-      await Promise.all([...host.querySelectorAll("image")].map((i) => i.decode().catch(() => {})));
+      await Promise.all([...host.querySelectorAll("image")].map((i) => new Promise<void>((ok) => { i.addEventListener("load", () => ok()); i.addEventListener("error", () => ok()); setTimeout(ok, 2000); })));
       [...host.children].forEach((svg, i) => done.set(keyOf(fresh[i]!), iconPicture(svg as SVGSVGElement, SIZE).toDataURL("image/png").split(",")[1]!));
     } finally { root.unmount(); host.remove(); }
   }
