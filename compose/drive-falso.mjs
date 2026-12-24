@@ -1,0 +1,28 @@
+// Un Google Drive de mentira para probar la copia en el móvil virtual, sin cuenta ni internet:
+//   node compose/drive-falso.mjs   y   gradlew assembleRelease -Pdrive=http://10.0.2.2:8799
+// /_ver enseña los archivos, /_falla?n=503 hace fallar todo (n=0 lo arregla) y /_otro cambia la copia como si fuera otro móvil.
+import { createServer } from "node:http";
+
+const files = new Map(); let n = 0, fail = 0;
+const add = (name, body) => { files.set(`f${++n}`, { name, body }); return `f${n}`; };
+createServer(async (q, r) => {
+  let sent = ""; for await (const part of q.setEncoding("utf8")) sent += part;
+  const { pathname, searchParams } = new URL(q.url, "http://x"), id = pathname.split("/").at(-1);
+  const json = (x) => r.setHeader("Content-Type", "application/json").end(JSON.stringify(x));
+  if (pathname === "/_ver") return json([...files].map(([k, f]) => ({ id: k, name: f.name, subs: JSON.parse(f.body).subs.map((s) => s.name) })));
+  if (pathname === "/_falla") { fail = Number(searchParams.get("n")); return json({ fail }); }
+  if (pathname === "/_otro") {
+    const f = [...files.values()].find((x) => x.name.endsWith("suscripciones.json")), c = JSON.parse(f.body);
+    c.subs = c.subs.slice(1); c.stamp = `otro${++n}`; c.savedAt = new Date().toISOString(); f.body = JSON.stringify(c); return json({ subs: c.subs.length });
+  }
+  console.log(q.method, decodeURIComponent(q.url).slice(0, 140));
+  if (fail) return r.writeHead(fail).end("{}");
+  if (!/^Bearer ./.test(q.headers.authorization ?? "")) return r.writeHead(401).end();
+  if (pathname.endsWith("/about")) return json({ user: { emailAddress: "ana@ejemplo.es" } });
+  if (q.method === "POST") { const [, meta, body] = sent.split("\r\n\r\n"); return json({ id: add(JSON.parse(meta.split("\r\n--")[0]).name, body.split("\r\n--")[0]) }); }
+  if (q.method === "PATCH") { files.get(id).body = sent; return json({}); }
+  if (q.method === "DELETE") { files.delete(id); return r.writeHead(204).end(); }
+  if (searchParams.get("alt")) return files.has(id) ? r.end(files.get(id).body) : r.writeHead(404).end();
+  const [, not, name] = /name (!?)= '(.+?)'/.exec(searchParams.get("q"));
+  json({ files: [...files].filter(([, f]) => (f.name === name) !== !!not).map(([k, f]) => ({ id: k, name: f.name })) });
+}).listen(8799, () => console.log("Drive de mentira en el 8799"));

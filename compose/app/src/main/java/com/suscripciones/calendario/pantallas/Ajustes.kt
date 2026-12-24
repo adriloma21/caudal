@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Excel
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
@@ -58,7 +59,10 @@ fun Ajustes(m: Modelo, movil: Movil) {
         }
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
+    Seccion("Copia en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
+    Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
+    Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
     if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)
 }
 

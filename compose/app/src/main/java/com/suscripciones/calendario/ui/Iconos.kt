@@ -40,4 +40,7 @@ val ICONOS: Map<String, String> = mapOf(
     "despues" to "m6 17 5-5-5-5|m13 17 5-5-5-5",
     "elegido" to "M20 6 9 17l-5-5",
     "candado" to "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z|M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z|M7 10V7a5 5 0 0 1 10 0v3",
+    "anadido" to "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z|M8 12h8|M12 8v8",
+    "mejorado" to "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z|m16 12-4-4-4 4|M12 16V8",
+    "eliminado" to "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z|M8 12h8",
 )

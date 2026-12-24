@@ -1,6 +1,8 @@
 package com.suscripciones.calendario
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -10,14 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.suscripciones.calendario.cobros.*
-import com.suscripciones.calendario.datos.consultarCambios
-import com.suscripciones.calendario.datos.Almacen
-import com.suscripciones.calendario.datos.CajaDelMovil
-import com.suscripciones.calendario.datos.Datos
+import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Avisador
+import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -31,6 +36,8 @@ sealed interface Abierta {
     data object Buscar : Abierta
     data object Estadisticas : Abierta
     data object Tope : Abierta
+    data object Versiones : Abierta
+    data object Notas : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
     data class Rellenar(val titulo: String) : Abierta
 }
@@ -42,6 +49,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Instalada como «Prueba Compose», aparte de la app de verdad: tiene su propio almacén y empieza con datos inventados. */
     val prueba = app.packageName.endsWith(".prueba")
     private val almacen = Almacen(CajaDelMovil(app))
+    private val pantalla = Handler(Looper.getMainLooper())
     // de uno en uno y fuera de la pantalla: guardar espera al disco
     private val hilo = Executors.newSingleThreadExecutor()
 
@@ -66,7 +74,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         return l.datos
     }
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
-    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = hilo.execute {
         val app = getApplication<Application>()
@@ -75,16 +83,46 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
     fun cambiar(f: (Datos) -> Datos) {
-        // lo que está en otra moneda se pone al día con el último cambio que se sepa
-        val nuevos = f(datos).let { d -> cambios?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
+        // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
+        val nuevos = f(datos).let { d -> cambios?.takeIf { nube.asentada }?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
         if (nuevos == datos) return
+        val otras = nuevos.subs != datos.subs
         datos = nuevos
         hilo.execute { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
         ponerFuera()
+        if (otras) nube.alCambiar()
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
-    private val red = Executors.newSingleThreadExecutor(); private val pantalla = Handler(Looper.getMainLooper())
+    /** La copia en Google Drive. */
+    val nube = Nube(object : Aqui {
+        override val subs get() = datos.subs
+        override suspend fun poner(subs: List<Suscripcion>) {
+            val nuevos = datos.copy(subs = subs)
+            datos = nuevos
+            if (!withContext(hilo.asCoroutineDispatcher()) { almacen.guardar(nuevos) }) throw IOException("no se ha podido guardar")
+            ponerFuera()
+        }
+        override fun recordar(enlace: Enlace?) { hilo.execute { almacen.enlace = enlace } }
+        override fun drive(correo: String) = driveDe(Google.callado(app, correo))
+        override fun driveCon(permiso: String) = driveDe { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
+        // los datos inventados nunca se mezclan con la copia de la app de verdad
+        private fun driveDe(permiso: (String?) -> String) = if (BuildConfig.DRIVE_FALSO.isEmpty()) Drive(permiso, prefijo = if (prueba) "prueba-" else "") else Drive(permiso, base = BuildConfig.DRIVE_FALSO, prefijo = if (prueba) "prueba-" else "")
+        override fun alAcabar() = cambiar { it }
+    }, almacen.enlace, viewModelScope, Dispatchers.IO)
+    private var esperaGoogle: CompletableDeferred<String>? = null
+    fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
+    fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
+    var historial by mutableStateOf<Historial?>(null); private set
+    fun verVersiones() { historial = Historial(nube, viewModelScope); abrir(Abierta.Versiones) }
+    private val conexion = app.getSystemService(ConnectivityManager::class.java)
+    private val alHaberRed = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(network: Network) { pantalla.post { if (nube.problema == Motivo.SIN_RED) nube.sincronizar() } } }
+    init { try { conexion.registerDefaultNetworkCallback(alHaberRed) } catch (e: RuntimeException) { Log.e("copia", "", e) } }
+
+    val version: String = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+    val notas by lazy { leerNotas(app.assets.open("notas.json").bufferedReader().use { it.readText() }) }
+
+    private val red = Executors.newSingleThreadExecutor(); 
     private var pidiendo = false; private var ida = false
     fun pedirCambios() {
         if (pidiendo || !anticuado(cambios, System.currentTimeMillis())) return
@@ -173,5 +211,5 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun cerrar() { cerrando = true }
     fun cerrada() { abierta = null; cerrando = false }
 
-    override fun onCleared() { ida = true; red.shutdownNow(); hilo.shutdown() } // lo que falte por guardar se guarda
+    override fun onCleared() { ida = true; try { conexion.unregisterNetworkCallback(alHaberRed) } catch (_: RuntimeException) { }; red.shutdownNow(); hilo.shutdown() } // lo que falte por guardar se guarda
 }
