@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.3",
+  "day": "2026-12-24",
+  "title": "Animaciones con más calma",
+  "improved": [
+   "La ficha crece desde lo que tocas, y vuelve a ello, más despacio y sin parpadeo.",
+   "Al pulsar «Ya está pagado», el color del siguiente cobro se extiende también con más calma."
+  ]
+ },
+ {
   "version": "2.2",
   "day": "2026-12-24",
   "title": "Solo las 5 últimas copias",
