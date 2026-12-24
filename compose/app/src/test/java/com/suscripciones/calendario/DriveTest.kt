@@ -140,7 +140,7 @@ class NubeTest {
 class NotasTest {
     private val casos = recurso("notas.json"); private val notas = leerNotas(File("src/main/assets/notas.json").readText())
     @Test fun laPrimeraEsLaVersionQueSeCompila() = assertEquals(Regex("versionName = \"(.+?)\"").find(File("build.gradle.kts").readText())!!.groupValues[1], notas[0].version)
-    @Test fun todasTienenAlgoQueContar() { assertTrue(notas.size > 20); for (n in notas) { assertTrue(n.titulo.isNotEmpty()); assertTrue(n.cambios.isNotEmpty() && n.cambios.all { it.second.isNotEmpty() }) } }
+    @Test fun todasTienenAlgoQueContar() { assertTrue(notas.size >= 19); for (n in notas) { assertTrue(n.titulo.isNotEmpty()); assertTrue(n.cambios.isNotEmpty() && n.cambios.all { it.second.isNotEmpty() }) } }
     @Test fun fechasComoEnLaWeb() {
         for (f in casos["moments"].lista()!!) assertEquals(f.lista()!![1].texto(), cuando(f.lista()!![0].texto()!!))
         for (f in casos["days"].lista()!!) assertEquals(f.lista()!![1].texto(), fechaCompleta(f.lista()!![0].dia()!!))

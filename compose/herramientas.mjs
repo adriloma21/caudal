@@ -3,7 +3,7 @@
 // - Iconos.kt: los dibujos de línea.
 // - casos.json: miles de cobros calculados por la app web, para comprobar que Kotlin da exactamente lo mismo.
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -190,13 +190,6 @@ writeFileSync(new URL("test/resources/estadisticas.json", here), JSON.stringify(
 const inside = (zip) => { const v = new DataView(zip.buffer), out = {}; for (let p = 0; v.getUint32(p, true) === 0x04034b50;) { const size = v.getUint32(p + 18, true), n = v.getUint16(p + 26, true), at = p + 30 + n; out[new TextDecoder().decode(zip.subarray(p + 30, at))] = createHash("sha256").update(zip.subarray(at, at + size)).digest("hex"); p = at + size; } return out; };
 const odd = { ...groups[0].subs[0], id: "raro", name: 'Ñandú & <Cía> "1" 😀', account: "=1+1", note: "uno\ndos\u0001 tres\tcuatro" };
 writeFileSync(new URL("test/resources/excel.json", here), JSON.stringify([...groups.map((g) => g.subs), [odd], []].map((subs, i) => ({ ...(i < groups.length ? { group: i } : { subs }), files: inside(Z.workbook(X.sheetsOf(subs, today))) }))));
-// las notas de versión: primero las alphas, que están en ALPHAS.md, y detrás las de la app web
-const alphas = readFileSync(new URL("./ALPHAS.md", import.meta.url), "utf8").replace(/\r/g, "").split(/^## /m).slice(1).map((t) => {
-  const [head, ...parts] = t.split(/^### /m), [version, title] = head.trim().split(": ");
-  return { version, title, ...Object.fromEntries(parts.map((p) => { const [name, ...lines] = p.trim().split("\n").filter(Boolean); return [V.KINDS.find(([, label]) => label === name)[0], lines.map((l) => l.replace(/^- /, ""))]; })) };
-});
-mkdirSync(new URL("main/assets/", here), { recursive: true });
-writeFileSync(new URL("main/assets/notas.json", here), JSON.stringify([...alphas, ...V.NOTES], null, 1));
 const moments = ["2026-12-24T09:05:00.000Z", "2026-01-01T00:00:00.000Z", "2026-07-31T22:30:59.999Z"];
 writeFileSync(new URL("test/resources/notas.json", here), JSON.stringify({ moments: moments.map((t) => [t, K.when(t)]), days: V.NOTES.map((n) => [n.day, V.longDate(n.day)]) }));
 console.log(stats.length, "estadísticas,", stats.filter((s) => s.bars.length).length, "con barras");
