@@ -14,4 +14,6 @@ Desde la 2.0 la app está hecha en Kotlin con Jetpack Compose, en [compose/](com
 
 La 2.1 estrenó la interfaz de color, preparada en la rama `interfaz-color` con sus alphas (`v2.1-alpha.N`). La anterior, con aspecto de papel, se conserva en la rama `interfaz-papel`, que es la 2.0.
 
+La 3.0 añadió Patrimonio y el nombre Caudal. Se hizo en `feature/patrimonio`, con una rama por pieza (`-cuentas`, `-boveda`, `-precios`, `-pantallas`) y la alpha `v3.0-alpha.1`.
+
 Hasta la 1.16 era una app web con Capacitor (`src/` y `android/`). Ya no se publica: se conserva para comprobar que la nueva da los mismos resultados.
