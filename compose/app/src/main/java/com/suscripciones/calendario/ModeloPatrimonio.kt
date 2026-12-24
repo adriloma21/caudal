@@ -118,7 +118,9 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     }
     override fun tapar(si: Boolean) { tapado = si }
 
-    override fun abrir(h: HojaPatrimonio) { if (h == HojaPatrimonio.Buscar) { espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }; casa.abrir(h) }
+    override var traspasando by mutableStateOf(false); private set
+    override fun traspasarA(a: Activo?) { if (a != null) apuntarEn(a, Movimiento.ENTRADA) else { abrir(HojaPatrimonio.Buscar); traspasando = true } }
+    override fun abrir(h: HojaPatrimonio) { if (h == HojaPatrimonio.Buscar) { traspasando = false; espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }; casa.abrir(h) }
     override fun cerrar() = casa.cerrar()
 
     private var espera: Job? = null
@@ -154,11 +156,15 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     private fun rellenar(titulo: String, f: FormularioInversion) { formulario = f; mirarEseDia(); casa.abrir(HojaPatrimonio.Apuntar(titulo)) }
     override fun elegir(h: Hallazgo) {
         val ya = patrimonio.activos.find { it.clave == h.clave }
-        if (ya != null) apuntarEn(ya, Movimiento.COMPRA) else rellenar("Nueva compra", FormularioInversion(hallazgo = h, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy))
+        // solo los fondos se traspasan
+        val tipo = if (traspasando && (ya?.clase ?: h.clase) == Clase.FONDO) Movimiento.ENTRADA else Movimiento.COMPRA
+        if (ya != null) apuntarEn(ya, tipo) else rellenar(if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else "Nueva compra", FormularioInversion(hallazgo = h, tipo = tipo, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy))
     }
-    override fun elegirPropio(nombre: String) = rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
+    override fun elegirPropio(nombre: String) =
+        if (traspasando) rellenar("Nuevo traspaso", FormularioInversion(nombre = nombre.trim(), clase = Clase.FONDO, tipo = Movimiento.ENTRADA, modo = modoDe(Clase.FONDO), dia = hoy))
+        else rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
     override fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion?) =
-        rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else "Comprar más", formularioDe(a, tipo, hoy, corrige))
+        rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else "Comprar más", formularioDe(a, tipo, hoy, corrige, patrimonio))
     override fun escribir(f: FormularioInversion) { val otroDia = f.dia != formulario?.dia; formulario = f; if (otroDia) mirarEseDia() }
     override fun guardarFormulario() {
         val f = formulario ?: return
@@ -167,9 +173,10 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         cambiar(apuntar(patrimonio, f, hoy, ::nuevoId)); casa.cerrar(); actualizar()
     }
     override fun borrar(a: Activo, o: Operacion): Boolean {
-        val queda = sinOperacion(a, o.id) ?: return false
+        val queda = sinOperacion(patrimonio, a, o.id) ?: return false
+        cambiar(queda); limpiar()
         // sin operaciones no queda nada que enseñar
-        if (queda.operaciones.isEmpty()) borrar(a) else cambiar(queda)
+        if (queda.activos.none { it.id == a.id }) casa.cerrar()
         return true
     }
     override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); limpiar(); casa.cerrar() }

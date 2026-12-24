@@ -90,7 +90,7 @@ class PatrimonioBovedaTest {
     @Test fun leerEsEstricto() {
         val bueno = escribirPatrimonio(p); assertNotNull(leerPatrimonio(bueno))
         fun cambia(de: String, a: String) { assertTrue(de, de in bueno); assertNull("$de -> $a", leerPatrimonio(bueno.replaceFirst(de, a))) }
-        cambia("\"format\":1", "\"format\":3"); cambia("\"format\":1", "\"format\":\"1\""); cambia("\"fund\"", "\"bond\""); cambia("\"yahoo\"", "\"otra\""); cambia("\"buy\"", "\"gift\""); cambia("2026-12-01", "2026-13-01")
+        cambia("\"format\":1", "\"format\":4"); cambia("\"format\":1", "\"format\":\"1\""); cambia("\"fund\"", "\"bond\""); cambia("\"yahoo\"", "\"otra\""); cambia("\"buy\"", "\"gift\""); cambia("2026-12-01", "2026-13-01")
         cambia("\"14.50\"", "14.50"); cambia("\"14.50\"", "\"1E+999999999\""); cambia("\"14.50\"", "\"-1\""); cambia("\"14.50\"", "\"\""); cambia("\"fee\":199", "\"fee\":1.5"); cambia("\"isin\":\"IE00B4L5Y983\"", "\"isin\":7"); cambia("\"id\":\"a1\",", "")
         for (malo in listOf(null, "", "{", "[]", "{}", """{"format":1}""", bueno.dropLast(1))) assertNull(leerPatrimonio(malo))
         assertEquals(Patrimonio(), leerPatrimonio(escribirPatrimonio(Patrimonio()))); assertNull(leerMercado(escribirMercado(mercado).replace("99.10", "NaN"))); assertNull(leerMercado(escribirMercado(mercado).replace("\"format\":1", "\"format\":2")))
