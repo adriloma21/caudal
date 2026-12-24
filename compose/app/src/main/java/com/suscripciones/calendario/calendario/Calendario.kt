@@ -12,7 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +102,7 @@ import com.suscripciones.calendario.ui.Inter
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Mosaico
 import com.suscripciones.calendario.ui.Paleta
+import com.suscripciones.calendario.ui.tocable
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.YearMonth
@@ -120,7 +120,7 @@ private val FORMA = RoundedCornerShape(bottomStart = ESQUINA, bottomEnd = ESQUIN
 
 /** El calendario de cobros de Curve UI: el total del mes, el bloc y la lista. */
 @Composable
-fun Calendario(cobrosDe: (YearMonth) -> List<Cobro>, hoy: LocalDate, modifier: Modifier = Modifier) {
+fun Calendario(cobrosDe: (YearMonth) -> List<Cobro>, hoy: LocalDate, modifier: Modifier = Modifier, alAbrir: (Cobro) -> Unit = {}) {
     val color = LocalPaleta.current
     val capa = rememberGraphicsLayer(); val scope = rememberCoroutineScope()
     val bloc = remember { Bloc(YearMonth.from(hoy), scope, capa) }
@@ -178,7 +178,7 @@ fun Calendario(cobrosDe: (YearMonth) -> List<Cobro>, hoy: LocalDate, modifier: M
             bloc.hoja?.let { HojaDoblada(it, bloc, ancho, color, lugar) }
         }
 
-        Lista(lista, hoy, if (tramo != null) { if (tramo.desde == tramo.hasta) "Ese día" else "Esos días" } else if (abiertos) "Por pagar" else if (pagados) "Pagado" else "Este mes", mes to tramo, tramo != null) { bloc.elegidos = null }
+        Lista(lista, hoy, if (tramo != null) { if (tramo.desde == tramo.hasta) "Ese día" else "Esos días" } else if (abiertos) "Por pagar" else if (pagados) "Pagado" else "Este mes", mes to tramo, tramo != null, { bloc.elegidos = null }, alAbrir)
     }
 }
 
@@ -311,19 +311,19 @@ private fun HojaDoblada(foto: ImageBitmap, bloc: Bloc, ancho: Dp, color: Paleta,
 }
 
 @Composable
-private fun Lista(cobros: List<Cobro>, hoy: LocalDate, titulo: String, llave: Any, filtrada: Boolean, onMes: () -> Unit) {
+private fun Lista(cobros: List<Cobro>, hoy: LocalDate, titulo: String, llave: Any, filtrada: Boolean, onMes: () -> Unit, alAbrir: (Cobro) -> Unit) {
     val color = LocalPaleta.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(bottom = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             BasicText(titulo, style = TextStyle(color.texto, 16.sp, FontWeight(500), fontFamily = Inter))
-            if (filtrada) Box(Modifier.heightIn(min = 32.dp).clip(CircleShape).background(color.superficie).clickable(onClick = onMes).padding(horizontal = 12.dp), Alignment.Center) { BasicText("Ver el mes", style = TextStyle(color.textoSuave, 13.sp, fontFamily = Inter)) }
+            if (filtrada) Box(Modifier.heightIn(min = 32.dp).tocable(alTocar = onMes).clip(CircleShape).background(color.superficie).padding(horizontal = 12.dp), Alignment.Center) { BasicText("Ver el mes", style = TextStyle(color.textoSuave, 13.sp, fontFamily = Inter)) }
         }
         key(llave) {
             val llega = remember { Animatable(0f) }
             LaunchedEffect(Unit) { llega.animateTo(1f, tween(480, easing = ritmo(.16f, 1f, .3f, 1f))) }
             Column(Modifier.graphicsLayer { alpha = llega.value; translationY = (1 - llega.value) * 6.dp.toPx() }) {
                 if (cobros.isEmpty()) BasicText("No hay cobros.", style = TextStyle(color.textoSuave, 14.sp, fontFamily = Inter))
-                for (c in cobros) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                for (c in cobros) Row(Modifier.fillMaxWidth().tocable("Ver ${c.sub.nombre}") { alAbrir(c) }.heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Mosaico(c.sub, 36.dp, Modifier.border(.5.dp, color.borde, ESQUINA_ICONO))
                     Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
                         BasicText(c.sub.nombre, style = TextStyle(color.texto, 14.sp, FontWeight(500), fontFamily = Inter), maxLines = 1, overflow = TextOverflow.Ellipsis)
