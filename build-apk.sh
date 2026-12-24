@@ -1,9 +1,9 @@
 #!/bin/sh
-# Pasa los tests y genera Suscripciones.apk. Necesita las herramientas de C:\AndroidDev (ver LEEME.md).
+# Pasa los tests y genera Caudal.apk. Necesita las herramientas de C:\AndroidDev (ver LEEME.md).
 set -e
 cd "$(dirname "$0")"; W="$PWD"
 . /c/AndroidDev/env.sh
 sh sync.sh
 cd /c/AndroidDev/build/compose
 ./gradlew.bat testDebugUnitTest assembleRelease --console=plain
-cp app/build/outputs/apk/release/app-release.apk "$W/Suscripciones.apk"
+cp app/build/outputs/apk/release/app-release.apk "$W/Caudal.apk"

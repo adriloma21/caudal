@@ -6,7 +6,7 @@ Hasta la 2.5 se llamaba Suscripciones. El calendario es una adaptación de
 
 ## Instalar en el móvil
 
-1. Pasa `Suscripciones.apk` al móvil (cable, Drive, Telegram...).
+1. Pasa `Caudal.apk` al móvil (cable, Drive, Telegram...).
 2. Ábrelo y permite instalar aplicaciones de esa fuente cuando Android lo pida.
 3. Al añadir la primera suscripción con aviso, acepta las notificaciones.
 
