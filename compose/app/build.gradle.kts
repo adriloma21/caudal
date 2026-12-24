@@ -27,7 +27,9 @@ android {
         // «-Palpha=2.1-alpha.1», para las versiones de prueba
         providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }
-    signingConfigs {
+    // sin la clave se puede compilar y probar, pero no hacer el APK
+    val hayClave = firma.resolve("signing.properties").exists()
+    if (hayClave) signingConfigs {
         create("release") {
             val clave = Properties().apply { firma.resolve("signing.properties").inputStream().use { load(it) } }.getProperty("password")
             storeFile = firma.resolve("release.p12")
@@ -39,7 +41,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hayClave) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
