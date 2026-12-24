@@ -16,16 +16,22 @@ Necesita Android 8 o posterior y un "Android System WebView" actualizado (versi�
 Es opcional y gratis. Se hace una sola vez, en [Google Cloud](https://console.cloud.google.com/) y con tu cuenta.
 Los nombres de los menús pueden variar un poco.
 
-1. Crea un proyecto, por ejemplo "Suscripciones".
-2. En [la biblioteca de APIs](https://console.cloud.google.com/apis/library/drive.googleapis.com), activa **Google Drive API**.
-3. En [Google Auth Platform](https://console.cloud.google.com/auth/overview), pulsa "Comenzar": nombre de la app,
-   tu correo y público **Externo**.
-4. En **Acceso a datos**, añade el permiso `https://www.googleapis.com/auth/drive.appdata`.
-5. En **Público**, pulsa **Publicar aplicación** para que quede "En producción". En modo de prueba el permiso caduca a los 7 días.
-6. En **Clientes**, crea un cliente de tipo **Android** con estos datos:
+Se usa el modo **Personal** de Google: solo funciona con la cuenta que lo crea, no pide web ni política
+de privacidad y el permiso no caduca a los 7 días.
+
+1. Abre la [página del modo Personal](https://console.cloud.google.com/auth/overview/personal) con la misma cuenta de
+   Google que usarás en la app.
+2. Deja que cree un proyecto nuevo. Un proyecto "Externo" que ya tengas no se puede convertir.
+3. En tipo de aplicación elige **Android** (puede venir marcado "Aplicación web") y pon estos datos:
    - Paquete: `com.suscripciones.calendario`
    - SHA-1: `74:E6:8F:E9:9B:47:B7:65:F6:B7:1E:28:74:93:43:E0:55:86:7A:91`
-7. En la app: **Ajustes > Conectar con Google**.
+4. Acepta las condiciones y pulsa **Continuar**.
+5. Con ese proyecto nuevo seleccionado arriba, activa
+   [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+6. En la app: **Ajustes > Conectar con Google**, con esa misma cuenta.
+
+Si ya habías creado un cliente Android con estos datos en otro proyecto, bórralo antes: Google puede rechazar
+el paquete y la huella por estar repetidos.
 
 No hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
