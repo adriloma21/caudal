@@ -1,14 +1,31 @@
 import { addDays, addMonths, sameDay } from "../components/curve/payment-calendar/dates";
 
 /** Días "2026-12-23", importes en céntimos. */
-export type Every = "week" | "month" | "quarter" | "half" | "year";
-export const EVERY: Record<Every, { label: string; per: string; months: number }> = {
-  week: { label: "Semanal", per: "semana", months: 0 },
-  month: { label: "Mensual", per: "mes", months: 1 },
-  quarter: { label: "Trimestral", per: "trimestre", months: 3 },
-  half: { label: "Semestral", per: "semestre", months: 6 },
-  year: { label: "Anual", per: "año", months: 12 },
+export type Preset = "week" | "month" | "quarter" | "half" | "year";
+export type Unit = "w" | "m" | "y";
+/** Las habituales, o una propia: "3y" es cada 3 años, "18m" cada 18 meses, "2w" cada 2 semanas. */
+export type Every = Preset | `${number}${Unit}`;
+export const EVERY: Record<Preset, { per: string; same: `${number}${Unit}` }> = {
+  week: { per: "semana", same: "1w" }, month: { per: "mes", same: "1m" }, quarter: { per: "trimestre", same: "3m" }, half: { per: "semestre", same: "6m" }, year: { per: "año", same: "1y" },
 };
+export const UNITS: Record<Unit, string> = { w: "semanas", m: "meses", y: "años" };
+export const isPreset = (v: unknown): v is Preset => typeof v === "string" && Object.hasOwn(EVERY, v);
+export const isEvery = (v: unknown): v is Every => isPreset(v) || (typeof v === "string" && /^[1-9]\d?[wmy]$/.test(v));
+const split = (every: Every): [number, Unit] => { const e = isPreset(every) ? EVERY[every].same : every; return [parseInt(e), e.slice(-1) as Unit]; };
+/** Cuánto dura un periodo: en semanas o en meses, nunca las dos. */
+const lengthOf = (every: Every) => { const [n, unit] = split(every); return { weeks: unit === "w" ? n : 0, months: unit === "m" ? n : unit === "y" ? n * 12 : 0 }; };
+/** De lo escrito en el formulario a una frecuencia; null si el número no vale. Si equivale a una habitual, da esa. */
+export function customEvery(text: string, unit: Unit): Every | null {
+  const every = `${text.trim()}${unit}`;
+  if (!isEvery(every)) return null;
+  const { weeks, months } = lengthOf(every);
+  return (Object.keys(EVERY) as Preset[]).find((k) => { const l = lengthOf(k); return l.weeks === weeks && l.months === months; }) ?? every;
+}
+/** "mes", "3 años" */
+export const perText = (every: Every) => { if (isPreset(every)) return EVERY[every].per; const [n, unit] = split(every); return n === 1 ? EVERY[unit === "w" ? "week" : unit === "m" ? "month" : "year"].per : `${n} ${UNITS[unit]}`; };
+/** "al mes", "a la semana", "cada 3 años" */
+export const rateText = (every: Every) => (every === "week" ? "a la semana" : isPreset(every) ? `al ${perText(every)}` : `cada ${perText(every)}`);
+export const partsOf = split;
 export type Category = "video" | "music" | "sport" | "software" | "games" | "home" | "other";
 export const CATEGORIES: Record<Category, string> = {
   video: "Series y vídeo", music: "Música", sport: "Deporte", software: "Apps y nube", games: "Juegos", home: "Casa", other: "Otros",
@@ -36,10 +53,10 @@ export const stateOf = (sub: Sub): State => sub.gaps.find((g) => g.to === null)?
 export function daysOf(term: Term, from: string, to: string): string[] {
   const out: string[] = [], start = from > term.anchor ? from : term.anchor;
   if (start > to) return out;
-  const { months } = EVERY[term.every];
+  const { months, weeks } = lengthOf(term.every);
   if (!months) {
-    const gone = Math.ceil((Date.parse(start) - Date.parse(term.anchor)) / 6048e5);
-    for (let day = addDays(term.anchor, gone * 7); day <= to; day = addDays(day, 7)) out.push(day);
+    const gone = Math.ceil((Date.parse(start) - Date.parse(term.anchor)) / (6048e5 * weeks));
+    for (let day = addDays(term.anchor, gone * 7 * weeks); day <= to; day = addDays(day, 7 * weeks)) out.push(day);
     return out;
   }
   // siempre desde la fecha original, para que un día 31 vuelva al 31 después de febrero
@@ -62,19 +79,21 @@ export const monthCharges = (subs: Sub[], month: string, today: string) =>
   subs.flatMap((s) => chargesIn(s, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1), today))
     .sort((a, b) => a.day.localeCompare(b.day) || a.sub.name.localeCompare(b.sub.name, "es"));
 
-/** El próximo cobro desde hoy, aunque caiga dentro de más de un año. */
+/** Días que seguro que contienen el siguiente cobro. */
+const reach = (term: Term) => { const { weeks, months } = lengthOf(term.every); return weeks * 7 + months * 31 + 7; };
+/** El próximo cobro desde hoy, por lejos que caiga. */
 export function nextCharge(sub: Sub, today: string): Charge | null {
   if (stateOf(sub) !== "active") return null;
-  const { anchor } = termOf(sub), base = anchor > today ? anchor : today;
-  return chargesIn(sub, today, addDays(base, 370), today).find((c) => c.status === "due") ?? null;
+  const term = termOf(sub), base = term.anchor > today ? term.anchor : today;
+  return chargesIn(sub, today, addDays(base, reach(term)), today).find((c) => c.status === "due") ?? null;
 }
 /** Fecha que propone el formulario al editar. */
 export function nextDay(sub: Sub, today: string): string {
   const term = termOf(sub), base = term.anchor > today ? term.anchor : today;
-  return daysOf(term, today, addDays(base, 370))[0] ?? term.anchor;
+  return daysOf(term, today, addDays(base, reach(term)))[0] ?? term.anchor;
 }
 
-export const yearlyCents = (term: Term) => term.cents * (term.every === "week" ? 52 : 12 / EVERY[term.every].months);
+export const yearlyCents = (term: Term) => { const { weeks, months } = lengthOf(term.every); return term.cents * (weeks ? 52 / weeks : 12 / months); };
 export const monthlyCents = (term: Term) => yearlyCents(term) / 12;
 
 export interface Draft { name: string; category: Category; look: Look; remind: number | null; cents: number; every: Every; day: string }
