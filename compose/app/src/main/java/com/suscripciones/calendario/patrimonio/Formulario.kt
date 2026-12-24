@@ -7,8 +7,18 @@ import java.math.MathContext
 import java.math.RoundingMode
 import java.time.LocalDate
 
-/** Qué se escribe además de la cantidad: lo que cuesta cada una o lo que se pagó en total. */
-enum class Modo { PRECIO, TOTAL }
+/** Qué se escribe: la cantidad y lo que cuesta cada una, la cantidad y lo que se pagó en total, o el total y el precio, y la cantidad se calcula. */
+enum class Modo { PRECIO, TOTAL, CALCULADA }
+/** Con cuántos decimales puede salir una cantidad calculada. */
+val DECIMALES = listOf(2, 3, 4, 6, 8)
+/** Los que suele dar quien lo vende; si ya se apuntó algo con más, esos. */
+fun decimalesDe(clase: Clase, a: Activo? = null): Int {
+    val normal = when (clase) { Clase.FONDO -> 2; Clase.ETF, Clase.OTRO -> 4; Clase.ACCION -> 6; Clase.CRIPTO -> 8 }
+    val usados = a?.operaciones.orEmpty().maxOfOrNull { it.cantidad.stripTrailingZeros().scale() } ?: 0
+    return DECIMALES.firstOrNull { it >= maxOf(normal, usados) } ?: DECIMALES.last()
+}
+/** De un fondo, el banco enseña participaciones redondeadas y el total exacto: así cuadra al céntimo. */
+fun modoDe(clase: Clase) = if (clase == Clase.FONDO) Modo.TOTAL else Modo.PRECIO
 
 /** Lo escrito al apuntar una compra o una venta. `activo`: uno que ya se tiene; si es null, `hallazgo` o uno propio. */
 data class FormularioInversion(
@@ -19,9 +29,14 @@ data class FormularioInversion(
     val tipo: Movimiento = Movimiento.COMPRA, val dia: LocalDate, val cantidad: String = "", val modo: Modo = Modo.PRECIO,
     /** El precio por unidad o el total sin comisión, según `modo`, en euros. */
     val importe: String = "", val comision: String = "",
+    /** El importe que no toca según `modo`: el precio si se escribe el total, y al revés. Al calcular la cantidad hacen falta los dos. */
+    val otro: String = "", val decimales: Int = decimalesDe(clase, activo),
     /** Cuántas veces se ha intentado guardar: los fallos se enseñan a partir de la primera. */
     val intentos: Int = 0,
-)
+) {
+    /** Cada importe se queda en su sitio: un precio no pasa a ser un total. */
+    fun con(m: Modo) = if ((modo == Modo.PRECIO) == (m == Modo.PRECIO)) copy(modo = m) else copy(modo = m, importe = otro, otro = importe)
+}
 /** `operacion` es null mientras algo no valga; entonces los fallos dicen qué, en una frase para la persona. */
 data class VistaInversion(
     val operacion: Operacion?, val falloNombre: String? = null, val falloCantidad: String? = null, val falloImporte: String? = null, val falloComision: String? = null, val falloDia: String? = null,
@@ -29,6 +44,7 @@ data class VistaInversion(
     val calculo: String? = null,
     /** Para una venta: lo que se tiene ese día. */
     val disponible: BigDecimal? = null,
+    val falloPrecio: String? = null,
 )
 
 /** Con todos sus decimales y sin puntos de miles, para que corregir una cifra no la descoloque. */
@@ -36,14 +52,19 @@ private fun escrito(n: BigDecimal) = (if (n.signum() == 0) "0" else n.stripTrail
 private fun escrita(comision: Long) = if (comision == 0L) "" else enEuros(comision).toPlainString().replace('.', ',')
 
 fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion? = null): FormularioInversion {
-    val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy)
-    return if (corrige == null) f else f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = escrito(corrige.precio), comision = escrita(corrige.comision))
+    val f = FormularioInversion(a, corrige = corrige, nombre = a.nombre, clase = a.clase, tipo = tipo, dia = hoy, modo = modoDe(a.clase))
+    if (corrige == null) return f
+    val total = totalEscrito(corrige)
+    return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = total ?: escrito(corrige.precio), comision = escrita(corrige.comision), modo = if (total == null) Modo.PRECIO else Modo.TOTAL)
 }
+/** El total, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija. */
+private fun totalEscrito(o: Operacion) = if (o.precio.stripTrailingZeros().precision() < 12) null else escrito((o.cantidad * o.precio).setScale(2, RoundingMode.HALF_UP)).takeIf { it != "0" }
 
 /** Al dividir un total: de sobra para que multiplicando vuelva a salir al céntimo. */
 private val AL_DIVIDIR = MathContext(16, RoundingMode.HALF_UP)
 /** Un billón de euros: más es que se ha escrito mal. */
 private val DEMASIADO = BigDecimal(1_000_000_000_000)
+private val MUCHISIMAS = BigDecimal(1_000_000_000_000_000)
 private val CERO = Regex("""0+([.,]0{1,2})?""")
 
 /** Lo que se va teniendo después de cada operación; por debajo de cero es que se ha vendido de más. */
@@ -55,12 +76,16 @@ private fun saldos(ops: List<Operacion>): List<Pair<LocalDate, BigDecimal>> {
 fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInversion {
     val c = f.corrige; val venta = f.tipo == Movimiento.VENTA
     // lo que no se ha tocado se queda como estaba, hasta el último decimal
-    val cantidad = (if (c != null && f.cantidad == escrito(c.cantidad)) c.cantidad else leerDecimal(f.cantidad))?.takeIf { it.signum() > 0 }
+    val calculada = f.modo == Modo.CALCULADA; val unitario = if (calculada) leerDecimal(f.otro) else null
     val importe = if (c != null && f.modo == Modo.PRECIO && f.importe == escrito(c.precio)) c.precio else leerDecimal(f.importe)
+    val escrita = (if (c != null && f.cantidad == escrito(c.cantidad)) c.cantidad else leerDecimal(f.cantidad))?.takeIf { it.signum() > 0 }
+    // redondeada como la da el banco: con más decimales, lo que vale no cuadraría con lo que enseña
+    val cantidad = if (!calculada) escrita else if (importe == null || unitario == null) null else importe.divide(unitario, f.decimales, RoundingMode.HALF_UP).stripTrailingZeros().takeIf { it.signum() > 0 && it < MUCHISIMAS }
     val comision = if (c != null && f.comision == escrita(c.comision)) c.comision else if (f.comision.isBlank() || CERO.matches(f.comision.trim())) 0L else leerImporte(f.comision)
-    val total = if (importe == null) null else if (f.modo == Modo.TOTAL) importe else cantidad?.times(importe)
+    val total = if (importe == null) null else if (f.modo != Modo.PRECIO) importe else cantidad?.times(importe)
     val excesivo = total != null && total > DEMASIADO
-    val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.TOTAL) importe.divide(cantidad, AL_DIVIDIR) else importe
+    val precio = if (importe == null || cantidad == null) null else if (f.modo == Modo.PRECIO) importe
+        else if (c != null && cantidad == c.cantidad && f.importe == totalEscrito(c)) c.precio else importe.divide(cantidad, AL_DIVIDIR)
     val neto = if (total == null || comision == null || excesivo) null else enCentimos(total) + if (venta) -comision else comision
 
     val saldos = saldos(f.activo?.operaciones.orEmpty().filter { it.id != c?.id })
@@ -68,7 +93,8 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     /** Lo menos que se tiene desde ese día en adelante, sin contar esta. */
     val minimo = saldos.filter { it.first > f.dia }.minOfOrNull { it.second }?.min(eseDia) ?: eseDia
     var falloDia = if (f.dia > hoy) "Elige hoy o un día anterior" else null
-    var falloCantidad = if (cantidad == null) "Escribe una cantidad, por ejemplo 2,5" else null
+    var falloCantidad = if (cantidad != null) null else if (!calculada) "Escribe una cantidad, por ejemplo 2,5"
+        else if (importe == null || unitario == null) null else "No sale una cantidad que valga: revisa el total, el precio y los decimales"
     if (cantidad != null && falloDia == null) {
         if (venta) {
             if (cantidad > minimo) falloCantidad = when {
@@ -84,25 +110,27 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     }
     val falloNombre = if (f.activo == null && f.hallazgo == null && f.nombre.isBlank()) "Ponle un nombre" else null
     val falloImporte = when {
-        importe == null -> if (f.modo == Modo.TOTAL) "Escribe el total, por ejemplo 150" else "Escribe el precio de cada una, por ejemplo 12,99"
+        importe == null -> if (f.modo != Modo.PRECIO) "Escribe el total, por ejemplo 150" else "Escribe el precio de cada una, por ejemplo 12,99"
         excesivo -> "Sale un total enorme: revisa la cantidad y el importe"
         else -> null
     }
+    val falloPrecio = if (calculada && unitario == null) "Escribe el precio de cada una, por ejemplo 12,99" else null
     val falloComision = when {
         comision == null -> "Escribe la comisión, por ejemplo 1,50, o déjala vacía"
         venta && neto != null && neto < 0 -> "La comisión no puede ser mayor que lo que cobras"
         else -> null
     }
-    val vale = listOf(falloNombre, falloCantidad, falloImporte, falloComision, falloDia).all { it == null }
+    val vale = listOf(falloNombre, falloCantidad, falloImporte, falloPrecio, falloComision, falloDia).all { it == null }
     return VistaInversion(
         if (vale) Operacion(c?.id ?: nuevoId, f.dia, f.tipo, cantidad!!, precio!!, comision!!) else null, falloNombre, falloCantidad, falloImporte, falloComision, falloDia,
         calculo = when {
             precio == null || excesivo -> null
+            calculada -> "${if (f.clase == Clase.FONDO) "Participaciones" else "Cantidad"}: ${textoCantidad(cantidad!!)}"
             f.modo == Modo.TOTAL -> "Sale a ${textoPrecio(precio)} cada una"
             neto == null || neto < 0 -> null
             else -> "Total: ${dinero(neto)}${if (comision == 0L) "" else if (venta) " sin la comisión" else " con comisión"}"
         },
-        disponible = if (venta) eseDia.max(BigDecimal.ZERO) else null,
+        disponible = if (venta) eseDia.max(BigDecimal.ZERO) else null, falloPrecio = falloPrecio,
     )
 }
 
