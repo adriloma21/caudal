@@ -1,8 +1,10 @@
 import type { Allowed } from "@/lib/device";
 import type { Theme } from "@/lib/store";
+import type { Cloud } from "@/lib/use-cloud";
+import { Backup } from "./backup";
 
 const THEMES: [Theme, string][] = [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]];
-export function Settings({ theme, onTheme, allowed, onAsk }: { theme: Theme; onTheme: (t: Theme) => void; allowed: Allowed; onAsk: () => void }) {
+export function Settings({ theme, onTheme, allowed, onAsk, cloud, count }: { theme: Theme; onTheme: (t: Theme) => void; allowed: Allowed; onAsk: () => void; cloud: Cloud; count: number }) {
   return (
     <>
       <h1>Ajustes</h1>
@@ -12,7 +14,7 @@ export function Settings({ theme, onTheme, allowed, onAsk }: { theme: Theme; onT
           : allowed === "no" ? <p>Android los tiene bloqueados. Actívalos en Ajustes del móvil, Aplicaciones, Suscripciones, Notificaciones.</p>
           : <><p>Recibe un aviso antes de cada cobro.</p><button type="button" className="small" onClick={onAsk}>Activar avisos</button></>}
       </section>
-      <section><h2>Tus datos</h2><p>Se guardan solo en este móvil. Si desinstalas la app o cambias de teléfono, se pierden.</p></section>
+      <Backup cloud={cloud} count={count} />
       <p className="note credit">Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.</p>
     </>
   );
