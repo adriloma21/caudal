@@ -21,7 +21,7 @@ export interface PaymentCalendarProps extends HTMLAttributes<HTMLDivElement> {
   weekStartsOn?: 0 | 1 | 6;
   onOpen: (charge: Charge) => void;
 }
-const words: Record<Status, string> = { paid: "pagado", due: "pendiente", failed: "fallido" };
+const words: Record<Status, string> = { paid: "pagado", due: "pendiente", failed: "fallido", ends: "caduca" };
 /** A steady, slightly careless angle for each sticker. */
 const tilt = (id: string) => ([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 9) - 4;
 const Tile = ({ charge, className }: { charge: Charge; className?: string }) => <span className={[styles.tile, className].filter(Boolean).join(" ")} aria-hidden="true"><Face look={charge.sub.look} name={charge.sub.name} /></span>;
@@ -65,11 +65,11 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
   const name = (m: string) => show(`${m}-01`, locale, { month: "long" }), title = (m: string) => name(m).replace(/^./, (c) => c.toUpperCase());
 
   const chosen = range ? dues.filter((d) => d.day >= from && d.day <= to) : null;
-  const open = dues.filter((d) => d.status !== "paid"), current = month === today.slice(0, 7);
-  const list = chosen ?? (open.length ? open : dues);
+  const open = dues.filter((d) => d.status === "due" || d.status === "failed"), paid = dues.some((d) => d.status === "paid"), current = month === today.slice(0, 7);
+  const list = chosen ?? (open.length ? dues.filter((d) => d.status !== "paid" && (d.status !== "ends" || d.day >= today)) : dues);
   const total = list.reduce((n, d) => n + d.cents, 0);
   const days = (a: string, b: string) => (a === b ? show(a, locale, { month: "long", day: "numeric" }) : `${show(a, locale, { month: "short", day: "numeric" })} al ${show(b, locale, { month: "short", day: "numeric" })}`);
-  const caption = range ? days(from, to) : !open.length && dues.length ? `Pagado en ${name(month)}` : current ? "Queda por pagar este mes" : month < today.slice(0, 7) ? `Sin pagar en ${name(month)}` : `Por pagar en ${name(month)}`;
+  const caption = range ? days(from, to) : !open.length && paid ? `Pagado en ${name(month)}` : current ? "Queda por pagar este mes" : month < today.slice(0, 7) ? `Sin pagar en ${name(month)}` : `Por pagar en ${name(month)}`;
 
   const choose = setRange;
   const commit = (next: string) => {
@@ -218,7 +218,7 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
                   return (
                     <span key={day} role="gridcell" aria-selected={on} className={styles.cell} data-on={on || undefined} data-first={day === from || undefined} data-last={day === to || undefined}>
                       <button type="button" data-day={day} tabIndex={day === focusable ? 0 : -1} aria-current={day === today ? "date" : undefined} className={styles.day} onClick={(e) => pick(day, e.shiftKey)}
-                        aria-label={[show(day, locale, { weekday: "long", month: "long", day: "numeric" }), ...here.map((d) => `${d.sub.name} ${money(d.cents)}, ${words[d.status]}`)].join(". ")}>
+                        aria-label={[show(day, locale, { weekday: "long", month: "long", day: "numeric" }), ...here.map((d) => d.status === "ends" ? `${d.sub.name} caduca` : `${d.sub.name} ${money(d.cents)}, ${words[d.status]}`)].join(". ")}>
                         {here.length ? (
                           <span className={styles.stickers} data-many={here.length > 1 || undefined}>
                             {here.slice(0, 2).map((d) => <span key={d.key} className={styles.sticker} style={{ rotate: `${tilt(d.sub.id)}deg` }}><Tile charge={d} /></span>)}
@@ -239,14 +239,14 @@ export function PaymentCalendar({ charges, today, locale = "es-ES", weekStartsOn
       </div>
 
       <div className={styles.list}>
-        <p className={styles.listHead}>{range ? from === to ? "Ese día" : "Esos días" : open.length ? "Por pagar" : dues.length ? "Pagado" : "Este mes"}{range && <button type="button" onClick={() => choose(null)}>Ver el mes</button>}</p>
+        <p className={styles.listHead}>{range ? from === to ? "Ese día" : "Esos días" : open.length ? "Por pagar" : paid ? "Pagado" : "Este mes"}{range && <button type="button" onClick={() => choose(null)}>Ver el mes</button>}</p>
         {list.length ? (
           <ul key={`${month}-${from}-${to}`}>
             {list.map((d) => (
               <li key={d.key}><button type="button" onClick={() => onOpen(d)}>
                 <Tile charge={d} className={styles.small} />
                 <span className={styles.who}><span>{d.sub.name}</span><span data-status={d.status}>{d.status === "failed" ? "Falló, " : ""}{d.day === today ? "Hoy" : d.day === addDays(today, 1) ? "Mañana" : show(d.day, locale, { weekday: "short", month: "short", day: "numeric" })}</span></span>
-                <span className={styles.amount}>{money(d.cents)}</span>
+                <span className={styles.amount}>{d.status !== "ends" ? money(d.cents) : d.day > today ? "Caduca" : d.day === today ? "Caduca hoy" : "Caducó"}</span>
               </button></li>
             ))}
           </ul>

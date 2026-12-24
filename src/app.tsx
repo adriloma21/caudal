@@ -6,7 +6,7 @@ import { localToday } from "@/components/curve/payment-calendar/dates";
 import { allowed as readAllowed, askAllowed, onBack, onResume, paintBars, syncReminders, type Allowed } from "@/lib/device";
 import { useCloud } from "@/lib/use-cloud";
 import { load, save, type Data, type Theme } from "@/lib/store";
-import { createSub, editSub, markCharge, monthCharges, setState, type Draft, type Sub } from "@/lib/subs";
+import { createSub, editSub, markCharge, monthCharges, renewSub, setState, type Draft, type Sub } from "@/lib/subs";
 import { Detail } from "@/screens/detail";
 import { Form, Picker, type Start } from "@/screens/form";
 import { List } from "@/screens/list";
@@ -14,7 +14,7 @@ import { Settings } from "@/screens/settings";
 import { Sheet } from "@/ui/sheet";
 
 type Tab = "calendar" | "list" | "settings";
-type Open = { kind: "pick" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "detail"; id: string; day?: string };
+type Open = { kind: "pick" } | { kind: "new"; start: Start } | { kind: "edit"; id: string } | { kind: "renew"; id: string } | { kind: "detail"; id: string; day?: string };
 const TABS = [["calendar", "Calendario", CalendarDays], ["list", "Suscripciones", ListIcon], ["settings", "Ajustes", SlidersHorizontal]] as const;
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
@@ -68,7 +68,7 @@ export function App() {
   const ask = () => void askAllowed().then(setAllowed);
   const add = (draft: Draft) => { change((all) => [...all, createSub(crypto.randomUUID(), draft)]); close(); if (draft.remind !== null && allowed === "ask") ask(); };
 
-  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : current?.name ?? "";
+  const title = !open ? "" : open.kind === "pick" ? "Nueva suscripción" : open.kind === "new" ? open.start.name || "Nueva suscripción" : open.kind === "edit" ? "Editar" : open.kind === "renew" ? "Renovar" : current?.name ?? "";
   return (
     <>
       <main key={tab} data-tab={tab}>
@@ -90,7 +90,8 @@ export function App() {
           {open.kind === "pick" && <Picker onPick={(start) => show({ kind: "new", start })} />}
           {open.kind === "new" && <Form start={open.start} today={today} onSave={add} />}
           {open.kind === "edit" && current && <Form sub={current} start={current} today={today} onSave={(d) => { update(current.id, (s) => editSub(s, d, today)); close(); if (d.remind !== null && allowed === "ask") ask(); }} />}
-          {open.kind === "detail" && current && <Detail sub={current} day={open.day} today={today} onEdit={() => show({ kind: "edit", id: current.id })} onState={(st) => update(current.id, (s) => setState(s, st, today))}
+          {open.kind === "renew" && current && <Form key="renew" sub={current} again start={current} today={today} onSave={(d) => { update(current.id, (s) => renewSub(s, d)); close(); }} />}
+          {open.kind === "detail" && current && <Detail sub={current} day={open.day} today={today} onEdit={() => show({ kind: "edit", id: current.id })} onRenew={() => show({ kind: "renew", id: current.id })} onState={(st) => update(current.id, (s) => setState(s, st, today))}
             onMark={(d, m) => update(current.id, (s) => markCharge(s, d, m))} onDelete={() => { change((all) => all.filter((s) => s.id !== current.id)); close(); }} />}
         </Sheet>
       )}

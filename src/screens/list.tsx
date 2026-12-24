@@ -1,19 +1,21 @@
 import { show } from "@/components/curve/payment-calendar/dates";
-import { CATEGORIES, money, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
+import { CATEGORIES, expiryOf, inTrial, isExpired, money, spanText, monthlyCents, nextCharge, rateText, stateOf, termOf, yearlyCents, type Category, type Sub } from "@/lib/subs";
 import { Tile } from "@/ui/tile";
 
 export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOpen: (sub: Sub) => void }) {
-  const active = subs.filter((s) => stateOf(s) === "active").map((sub) => ({ sub, next: nextCharge(sub, today)?.day ?? "9999" })).sort((a, b) => a.next.localeCompare(b.next)).map((x) => x.sub);
-  const resting = subs.filter((s) => stateOf(s) !== "active");
-  const month = active.reduce((n, s) => n + monthlyCents(termOf(s)), 0), year = active.reduce((n, s) => n + yearlyCents(termOf(s)), 0);
-  const parts = (Object.keys(CATEGORIES) as Category[]).map((c) => ({ c, cents: active.filter((s) => s.category === c).reduce((n, s) => n + monthlyCents(termOf(s)), 0) })).filter((p) => p.cents > 0).sort((a, b) => b.cents - a.cents);
+  const active = subs.filter((s) => stateOf(s) === "active" && !isExpired(s, today)).map((sub) => ({ sub, next: nextCharge(sub, today)?.day ?? expiryOf(sub) ?? "9999" })).sort((a, b) => a.next.localeCompare(b.next)).map((x) => x.sub);
+  const resting = subs.filter((s) => stateOf(s) !== "active"), expired = subs.filter((s) => stateOf(s) === "active" && isExpired(s, today));
+  // una prueba no cuesta nada hasta su primer cobro
+  const paying = active.filter((s) => !inTrial(s, today)), short = (day: string) => show(day, "es-ES", { day: "numeric", month: "short", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) });
+  const month = paying.reduce((n, s) => n + monthlyCents(termOf(s)), 0), year = paying.reduce((n, s) => n + yearlyCents(termOf(s)), 0);
+  const parts = (Object.keys(CATEGORIES) as Category[]).map((c) => ({ c, cents: paying.filter((s) => s.category === c).reduce((n, s) => n + monthlyCents(termOf(s)), 0) })).filter((p) => p.cents > 0).sort((a, b) => b.cents - a.cents);
   const row = (sub: Sub) => {
-    const term = termOf(sub), next = nextCharge(sub, today), state = stateOf(sub);
+    const term = termOf(sub), next = nextCharge(sub, today), state = stateOf(sub), end = expiryOf(sub);
     return (
-      <li key={sub.id}><button type="button" className="row" data-rest={state !== "active" || undefined} onClick={() => onOpen(sub)}>
+      <li key={sub.id}><button type="button" className="row" data-rest={state !== "active" || isExpired(sub, today) || undefined} onClick={() => onOpen(sub)}>
         <span className="tile"><Tile look={sub.look} name={sub.name} /></span>
-        <span className="grow"><b>{sub.name}</b><small>{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : next ? `${next.day === today ? "Hoy" : show(next.day, "es-ES", { day: "numeric", month: "short", ...(next.day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) })}` : ""}</small></span>
-        <span className="cost"><b>{money(term.cents)}</b><small>{rateText(term.every)}</small></span>
+        <span className="grow"><b>{sub.name}</b><small>{state === "paused" ? "En pausa" : state === "cancelled" ? "Cancelada" : inTrial(sub, today) ? `Prueba gratis hasta el ${short(termOf(sub).anchor)}` : next ? next.day === today ? "Hoy" : short(next.day) : end ? `${end > today ? "Caduca el" : "Caducó el"} ${short(end)}` : ""}</small></span>
+        <span className="cost"><b>{money(term.cents)}</b><small>{end ? spanText(term.every) : rateText(term.every)}</small></span>
       </button></li>
     );
   };
@@ -23,11 +25,12 @@ export function List({ subs, today, onOpen }: { subs: Sub[]; today: string; onOp
       {subs.length === 0 && <p className="empty">Todavía no hay ninguna. Pulsa + para añadir la primera.</p>}
       {active.length > 0 && <>
         <dl className="totals"><div><dt>Al mes, de media</dt><dd>{money(month)}</dd></div><div><dt>Al año</dt><dd>{money(year)}</dd></div></dl>
-        <section className="split"><h2>En qué se va cada mes</h2>
+        {parts.length > 0 && <section className="split"><h2>En qué se va cada mes</h2>
           <ul>{parts.map((p) => <li key={p.c}><span>{CATEGORIES[p.c]}</span><b>{money(p.cents)}</b><i style={{ width: `${(p.cents / parts[0]!.cents) * 100}%` }} /></li>)}</ul>
-        </section>
+        </section>}
         <section><h2>Activas</h2><ul className="rows">{active.map(row)}</ul></section>
       </>}
+      {expired.length > 0 && <section><h2>Caducadas</h2><ul className="rows">{expired.map(row)}</ul></section>}
       {resting.length > 0 && <section><h2>En pausa o canceladas</h2><ul className="rows">{resting.map(row)}</ul></section>}
     </>
   );
