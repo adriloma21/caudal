@@ -2,6 +2,8 @@ package com.suscripciones.calendario
 
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
+import com.suscripciones.calendario.patrimonio.escribirContenido
+import com.suscripciones.calendario.patrimonio.leerContenido
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -85,12 +87,13 @@ class CompletoTest {
     @Test fun guardarYLeerNoCambiaNada() {
         val todas = grupos.flatMap { it["subs"].subs() }
         assertEquals(todas, leerSubs(escribirSubs(todas)))
-        File("build/vuelta.json").writeText(escribirCopia("sello", "2026-12-24T10:00:00.000Z", todas))
-        assertEquals(todas, leerCopia("f", File("build/vuelta.json").readText())!!.subs)
+        File("build/vuelta.json").writeText(escribirContenido(Contenido("sello", "2026-12-24T10:00:00.000Z", todas, null)))
+        assertEquals(todas, leerContenido(File("build/vuelta.json").readText())!!.subs)
     }
 
+    /** La app web guardaba cinco; ahora, con las dos cosas en la misma copia, se guardan diez. */
     @Test fun lasVersionesQueSobran() = assertEquals(
-        datos["surplus"].lista()!!.map { it.texto() }, sobrantes(datos["versions"].lista()!!.map { val o = it.objeto()!!; Version(o["file"].texto()!!, o["savedAt"].texto()!!, o["count"].entero()!!.toInt()) }).map { it.archivo })
+        datos["surplus"].lista()!!.map { it.texto()!! } - listOf("f5", "f6", "f7", "f8", "f9").toSet(), sobrantes(datos["versions"].lista()!!.map { val o = it.objeto()!!; Version(o["file"].texto()!!, o["savedAt"].texto()!!, Trae.SUSCRIPCIONES) }).map { it.archivo })
 }
 
 /** Las palabras que pinta la app web en la lista y en el detalle, en el mismo orden. */

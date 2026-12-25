@@ -2,6 +2,7 @@ package com.suscripciones.calendario
 
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
+import com.suscripciones.calendario.patrimonio.leerContenido
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
@@ -33,16 +34,16 @@ class AlmacenTest {
     }
 
     private val subs = leerSubs(analizar("[$gimnasio]"))!!
-    private fun copia(sello: String, s: List<Suscripcion>) = Copia("f", sello, "2026-12-24T10:00:00.000Z", s)
-    /** El mismo dato con las claves en otro orden, como lo dejó la app web: no es un cambio. */
-    private val desordenado = "[" + gimnasio.replace(""""id":"a",""", "").replace(""""gaps":[]""", """"id":"a","gaps":[]""") + "]"
     @Test fun decideComoAntes() {
-        val otra = subs.map { it.copy(nombre = "Otro") }; val otra2 = subs.map { it.copy(nombre = "Más") }; val e = Enlace("a", "s1", desordenado, "d"); val nuevo = Enlace("a", null, null, null)
-        assertEquals(Decision.SUBIR, decidir(null, subs, e)); assertEquals(Decision.IGUAL, decidir(copia("x", subs), subs, nuevo))
-        assertEquals(Decision.BAJAR, decidir(copia("x", subs), emptyList(), nuevo)); assertEquals(Decision.SUBIR, decidir(copia("x", emptyList()), subs, nuevo)); assertEquals(Decision.PREGUNTAR, decidir(copia("x", otra), subs, nuevo))
-        assertEquals(Decision.SUBIR, decidir(copia("s1", subs), otra, e)); assertEquals(Decision.BAJAR, decidir(copia("s2", otra), subs, e)); assertEquals(Decision.PREGUNTAR, decidir(copia("s2", otra), otra2, e))
+        val otra = subs.map { it.copy(nombre = "Otro") }; val otra2 = subs.map { it.copy(nombre = "Más") }
+        fun d(remota: List<Suscripcion>?, local: List<Suscripcion>?, base: List<Suscripcion>?) = decidir(remota, local, base, { it.isEmpty() }, { x, y -> x == y })
+        assertEquals(Decision.SUBIR, d(null, subs, subs)); assertEquals(Decision.IGUAL, d(subs, subs, null)); assertEquals(Decision.IGUAL, d(subs, null, otra))
+        assertEquals(Decision.BAJAR, d(subs, emptyList(), null)); assertEquals(Decision.SUBIR, d(emptyList(), subs, null)); assertEquals(Decision.PREGUNTAR, d(otra, subs, null))
+        assertEquals(Decision.SUBIR, d(subs, otra, subs)); assertEquals(Decision.BAJAR, d(otra, subs, subs)); assertEquals(Decision.PREGUNTAR, d(otra, otra2, subs))
     }
-    @Test fun unaCopiaRaraNoSeToca() { for (t in listOf("", "{}", """{"format":2,"stamp":"s","savedAt":"d","subs":[]}""", """{"format":1,"stamp":"s","savedAt":"d","subs":[{}]}""")) assertNull(leerCopia("f", t)) }
+    @Test fun unaCopiaRaraNoSeToca() {
+        for (t in listOf("", "{}", """{"format":2,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[{}]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z"}""")) assertNull(t, leerContenido(t))
+    }
     @Test fun diferencias() { val b = subs[0].copy(id = "b"); val d = comparar(subs + b, listOf(subs[0].copy(nombre = "x"), b.copy(id = "c"))); assertEquals(listOf("c", "b", "a"), listOf(d.vuelven[0].id, d.seVan[0].id, d.cambian[0].id)) }
     @Test fun laPuerta() {
         assertEquals(Puerta.Abierta, entrar(salir(Puerta.Abierta, 1000), 60_999)); assertEquals(Puerta.Cerrada, entrar(Puerta.Fuera(1000), 61_000)); assertEquals(Puerta.Cerrada, entrar(Puerta.Fuera(1000), 999)); assertEquals(Puerta.Cerrada, salir(Puerta.Cerrada, 5))

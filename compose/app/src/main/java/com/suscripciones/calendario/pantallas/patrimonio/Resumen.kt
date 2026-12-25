@@ -50,7 +50,6 @@ import com.suscripciones.calendario.cobros.conLetras
 import com.suscripciones.calendario.cobros.cuando
 import com.suscripciones.calendario.cobros.repartir
 import com.suscripciones.calendario.patrimonio.Clase
-import com.suscripciones.calendario.patrimonio.Contrasena
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Parte
@@ -206,7 +205,7 @@ private fun Vacia(m: Mesa) {
     Texto("Apunta tus fondos, ETF, acciones y criptos: cuándo compraste y a qué precio. Aquí verás cuánto valen ahora y cómo van. También el dinero que tengas en el banco.", tamano = 17.sp)
     Principal("Apunta tu primera compra", Modifier.fillMaxWidth()) { m.abrir(HojaPatrimonio.Buscar) }
     Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
-    if (m.cuenta != null && !m.nube.puesta && m.nube.hayEnDrive == true) Enlace("Recuperar la copia de mi Drive") { m.abrir(HojaPatrimonio.Contrasena) }
+    if (m.cuenta != null && m.copiaPorRecuperar) Enlace("Recuperar la copia de mi Drive", alTocar = m::recuperarCopia)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icono("candado", LocalPaleta.current.textoSuave, Modifier.padding(top = 1.dp), 18.dp)
         Suave("Se guarda cifrado en este ${APARATO}. Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)

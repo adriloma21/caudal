@@ -2,6 +2,23 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.1: Una sola copia de seguridad, cifrada
+
+25 de diciembre de 2026
+
+### Añadido
+
+- Guardar la copia en un archivo y restaurarla desde ese archivo, sin necesidad de Google: en Ajustes > Copia de seguridad.
+- Antes de restaurar se enseña qué trae la copia y qué cambiaría.
+
+### Mejorado
+
+- Las suscripciones y el patrimonio van juntos en una sola copia, con una sola contraseña, y siempre cifrada. Sin contraseña no hay copia, y si la olvidas nadie puede abrirla.
+- Si tenías copias de antes en Drive, escribe tu contraseña (la del patrimonio, si tenías dos) y se juntan. Las antiguas no se borran hasta que pulses «Borrar las copias de antes».
+- Actualiza todos tus aparatos: uno sin actualizar no ve la copia nueva.
+- Se guardan las 10 versiones anteriores, en vez de 5.
+- El Excel queda para mirar y hacer cuentas; para recuperar tus datos está la copia.
+
 ## 4.0: Patrimonio, con mucho más y más ordenado
 
 25 de diciembre de 2026

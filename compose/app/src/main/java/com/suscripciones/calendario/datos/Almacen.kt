@@ -50,8 +50,9 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
         set(c) { caja.escribir("rates", c?.let(::escribirCambios)) }
     /** Lo que este móvil recuerda de la copia de Drive. */
     var enlace: Enlace?
-        get() = leerEnlaceDrive(caja.leer("cloud"), cifrador)
-        set(e) { caja.escribir("cloud", e?.let { escribirEnlaceDrive(it, cifrador) }) }
+        get() = leerEnlaceDrive(caja.leer("backup"), cifrador) ?: leerEnlaceAntiguo(caja.leer("cloud"), cifrador)
+        // lo de antes solo se quita cuando lo nuevo ya está guardado
+        set(e) { if (caja.escribir("backup", e?.let { escribirEnlaceDrive(it, cifrador) })) caja.escribir("cloud", null) }
 
     private companion object { const val DATOS = "data"; val HORA_VALIDA = Regex("([01]\\d|2[0-3]):[0-5]\\d") }
 }

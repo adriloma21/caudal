@@ -31,6 +31,9 @@ import com.suscripciones.calendario.fuera.ponerAccesos
 import com.suscripciones.calendario.fuera.toqueDe
 import java.io.File
 import java.io.IOException
+import com.suscripciones.calendario.datos.TIPO_COPIA
+import com.suscripciones.calendario.datos.TOPE_COPIA
+import com.suscripciones.calendario.datos.leerHasta
 
 class MainActivity : ComponentActivity(), Movil {
     private val dueno: Dueno by viewModels()
@@ -104,9 +107,23 @@ class MainActivity : ComponentActivity(), Movil {
         val carpeta = File(applicationContext.cacheDir, "export"); val archivo = File(carpeta, modelo.nombreExcel)
         modelo.exportar(Excel.NADA, { b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }) { enviar(archivo) }
     }
-    private fun enviar(archivo: File) {
+    private val elegirCopiaNueva = registerForActivityResult(ActivityResultContracts.CreateDocument(TIPO_COPIA)) { donde ->
+        if (donde != null) modelo.guardarCopiaEn({ b -> (contentResolver.openOutputStream(donde, "wt") ?: throw IOException("sin salida")).use { it.write(b) } })
+    }
+    override fun guardarCopia() { try { elegirCopiaNueva.launch(modelo.nombreCopia) } catch (e: ActivityNotFoundException) { compartirCopia() } }
+    override fun compartirCopia() {
+        val carpeta = File(applicationContext.cacheDir, "export"); val archivo = File(carpeta, modelo.nombreCopia)
+        modelo.guardarCopiaEn({ b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }, { enviar(archivo, TIPO_COPIA) }, aviso = null)
+    }
+    private val elegirCopiaVieja = registerForActivityResult(ActivityResultContracts.OpenDocument()) { donde ->
+        // hasta aquí llega una copia de verdad; lo demás no se carga en memoria
+        if (donde != null) modelo.elegirCopia { (contentResolver.openInputStream(donde) ?: throw IOException("sin entrada")).use { leerHasta(it, TOPE_COPIA) } }
+    }
+    // cualquier tipo: según de dónde venga, Android no sabe qué es un .caudal
+    override fun abrirCopia() { try { elegirCopiaVieja.launch(arrayOf("*/*")) } catch (e: ActivityNotFoundException) { Log.e("copia", "", e) } }
+    private fun enviar(archivo: File, tipo: String = TIPO_EXCEL) {
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
-        val enviar = Intent(Intent.ACTION_SEND).setType(TIPO_EXCEL).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
+        val enviar = Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
         startActivity(Intent.createChooser(enviar, null))
     }
 }

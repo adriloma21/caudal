@@ -13,6 +13,11 @@ interface Movil {
     fun ocultar(si: Boolean)
     fun guardarExcel()
     fun compartirExcel()
+    /** Deja elegir dónde guardar el archivo de copia preparado en el modelo (`copiaHecha`). */
+    fun guardarCopia()
+    fun compartirCopia()
+    /** Deja elegir un archivo de copia; lo leído llega a `Modelo.elegirCopia`. */
+    fun abrirCopia()
     /** Deja elegir la cuenta de Google; la respuesta llega a `Modelo.alConectar`. */
     fun pedirGoogle()
     fun irse()
