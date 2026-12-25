@@ -46,16 +46,38 @@ data class Operacion(
 /** Un precio que ha escrito la persona, en euros por unidad. */
 data class PrecioAMano(val dia: LocalDate, val precio: BigDecimal)
 
+/** Un dividendo o un interés cobrado. `neto`: lo que llegó; `retencion`: lo que Hacienda se quedó antes. En céntimos. */
+data class Dividendo(val id: String, val dia: LocalDate, val neto: Long, val retencion: Long = 0)
+/** Criptos que pasan de un sitio a otro: no es una venta. `cantidad`: lo que sale de `de`; `comision`: las que se quedan por el camino, en unidades. */
+data class Mudanza(val id: String, val dia: LocalDate, val cantidad: BigDecimal, val de: Lugar?, val a: Lugar?, val comision: BigDecimal = BigDecimal.ZERO)
+/** Una aportación que se repite cada mes. `euros` en céntimos; `diaDelMes` de 1 a 31; `saltado`: la última fecha a la que se dijo «este mes no». */
+data class Plan(val euros: Long, val diaDelMes: Int, val desde: LocalDate, val saltado: LocalDate? = null)
+/** Adónde se quiere llegar, en céntimos, y para cuándo si se ha puesto fecha. */
+data class Meta(val euros: Long, val fecha: LocalDate? = null, val nombre: String? = null)
+/** Un saldo de antes. */
+data class Saldo(val dia: LocalDate, val saldo: Long)
+
 /** `codigo`: con el que se pregunta a la fuente, por ejemplo «IWDA.AS» o «bitcoin». `sigla`: la que se enseña, si la tiene. */
 data class Activo(
     val id: String, val nombre: String, val clase: Clase, val fuente: Fuente, val codigo: String? = null, val isin: String? = null, val sigla: String? = null,
     /** En el orden en que se apuntaron; para los cálculos se ordenan por día. */
     val operaciones: List<Operacion> = emptyList(), val aMano: PrecioAMano? = null, val nota: String? = null,
+    val dividendos: List<Dividendo> = emptyList(), val mudanzas: List<Mudanza> = emptyList(), val plan: Plan? = null,
+    /** Cuánto se quiere que pese sobre lo invertido, de 0 a 100. */
+    val objetivo: Int? = null,
 )
 /** Dinero en un banco. `banco`: su clave en la lista de bancos, o null si es otro. `saldo`: en céntimos, el que escribió la persona `dia`. */
-data class Cuenta(val id: String, val banco: String?, val nombre: String?, val saldo: Long, val dia: LocalDate)
-data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList()) {
+data class Cuenta(
+    val id: String, val banco: String?, val nombre: String?, val saldo: Long, val dia: LocalDate,
+    /** El interés anual que paga, en tanto por ciento, si es remunerada. */
+    val tae: BigDecimal? = null,
+    /** Los saldos que se escribieron antes, del más antiguo al más nuevo. */
+    val antes: List<Saldo> = emptyList(),
+)
+data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList(), val meta: Meta? = null) {
     val vacio get() = activos.isEmpty() && cuentas.isEmpty()
+    /** Lleva algo que las versiones hasta la 3.10 no entienden. */
+    val conNovedades get() = meta != null || cuentas.any { it.tae != null || it.antes.isNotEmpty() } || activos.any { it.dividendos.isNotEmpty() || it.mudanzas.isNotEmpty() || it.plan != null || it.objetivo != null }
     /** Lo que hay en los bancos, en céntimos. */
     val enBancos get() = cuentas.sumOf { it.saldo }
 }

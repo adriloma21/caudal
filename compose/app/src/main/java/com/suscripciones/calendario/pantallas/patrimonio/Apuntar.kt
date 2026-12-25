@@ -153,7 +153,7 @@ private fun DondeEsta(f: FormularioInversion, m: Mesa, alSitio: BringIntoViewReq
         if (s.esOtro) CampoTexto("Nombre", s.nombre, ejemplo = if (clase == ClaseDeSitio.WALLET) "Mi wallet" else "Mi exchange") { m.escribir(f.copy(sitio = s.copy(nombre = it))) }
         fallo()
     }
-    if (f.tipo != Movimiento.VENTA) Suave("Si luego las mueves, corrige aquí dónde están. No cuenta como venta.", Modifier.padding(top = 8.dp), 14.sp)
+    if (f.tipo != Movimiento.VENTA) Suave("Si luego las mueves, apúntalo en «Mover de sitio», en su ficha. No cuenta como venta.", Modifier.padding(top = 8.dp), 14.sp)
 }
 
 /** El fondo del que viene: uno de los que están, y se descuenta de él, o las compras que se hicieron en otro. */

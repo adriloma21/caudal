@@ -3,6 +3,7 @@ package com.suscripciones.calendario
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.suscripciones.calendario.patrimonio.libroDelPatrimonio
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Permiso
@@ -36,8 +37,11 @@ sealed interface Abierta {
 
 enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 
+/** Cambiarlo al cambiar los datos inventados de las versiones de prueba. Todas las alphas de una versión comparten el mismo, para no perder lo probado. */
+private const val MUESTRA = "4.0"
+
 /** Los datos y por dónde se va. `aparato`: lo que pone cada sistema. `ambito`: el de la pantalla. */
-class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
+class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) {
     val prueba = aparato.prueba
     private val caja = aparato.caja
     private val almacen = Almacen(caja, aparato.cifrador("suscripciones"))
@@ -60,7 +64,8 @@ class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
     var cerrando by mutableStateOf(false); private set
 
     private fun empezar(): Datos {
-        if (prueba && almacen.sinEstrenar) return Datos(ejemplo(hoy)).also { almacen.guardar(it) }
+        // los datos inventados de una prueba anterior se cambian por los de esta, que tienen qué enseñar en cada función
+        if (prueba && (almacen.sinEstrenar || caja.leer("muestra") != MUESTRA)) return Datos(ejemplo(hoy)).also { almacen.guardar(it); caja.escribir("muestra", MUESTRA) }
         val l = almacen.leer()
         if (l.danados) problema = "Parte de los datos guardados estaba dañada y no se ha podido leer."
         return l.datos
@@ -159,8 +164,8 @@ class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
         if (patrimonio != null || abriendo) return
         abriendo = true
         aparato.enDisco {
-            if (prueba && caja.leer("wealth") == null) boveda.guardar(patrimonioDeEjemplo(hoy))
-            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
+            if (prueba && (caja.leer("wealth") == null || caja.leer("muestra-patrimonio") != MUESTRA)) { boveda.guardar(patrimonioDeEjemplo(hoy)); caja.escribir("muestra-patrimonio", MUESTRA) }
+            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace(), boveda.leerTapado())
             aparato.enPantalla {
                 abriendo = false; if (ida) return@enPantalla
                 patrimonioIlegible = l.ilegible
@@ -215,14 +220,17 @@ class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
     fun olvidarExcel() { if (excel != Excel.HACIENDO) excel = Excel.NADA }
     /** El Excel: `hacer` recibe el archivo fuera de la pantalla y lo deja donde toque; `luego` se llama ya en ella. */
     fun exportar(alAcabar: Excel, hacer: (ByteArray) -> Unit, luego: () -> Unit = {}) {
-        val subs = datos.subs; val dia = hoy
+        val subs = datos.subs; val dia = hoy; val dePatrimonio = excelDePatrimonio; val suyo = patrimonio?.patrimonio
         excel = Excel.HACIENDO
         aparato.enDisco {
-            val bien = try { hacer(libroDe(subs, dia)); true } catch (e: IOException) { e.printStackTrace(); false } catch (e: RuntimeException) { e.printStackTrace(); false }
+            val bien = try { hacer(if (dePatrimonio) libroDelPatrimonio(suyo ?: throw IOException("el patrimonio no está abierto")) else libroDe(subs, dia)); true } catch (e: IOException) { e.printStackTrace(); false } catch (e: RuntimeException) { e.printStackTrace(); false }
             aparato.enPantalla { excel = if (bien) alAcabar else Excel.FALLO; if (bien) luego() }
         }
     }
-    val nombreExcel get() = "Suscripciones $hoy.xlsx"
+    /** Qué va en el archivo. Se apunta también en el aparato, por si Android cierra la app mientras se elige la carpeta. */
+    var excelDePatrimonio by mutableStateOf(caja.leer("excel-patrimonio") != null); private set
+    fun elegirExcel(dePatrimonio: Boolean) { olvidarExcel(); excelDePatrimonio = dePatrimonio; caja.escribir("excel-patrimonio", if (dePatrimonio) "1" else null) }
+    val nombreExcel get() = "${if (excelDePatrimonio) "Patrimonio" else "Suscripciones"} $hoy.xlsx"
 
     /** Abre esto y nada más. */
     fun abrir(que: Abierta) = moverse { cerrando = false; pila = listOf(que) }

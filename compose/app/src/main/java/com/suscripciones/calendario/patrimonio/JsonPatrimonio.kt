@@ -29,6 +29,8 @@ private const val CON_CUENTAS = 2L
 private const val CON_TRASPASOS = 3L
 /** El del patrimonio cuando lleva regalos o dónde está cada cripto, por lo mismo. */
 private const val CON_LUGARES = 4L
+/** El del patrimonio cuando lleva dividendos, mudanzas, aportaciones, objetivos, meta o intereses: una app anterior los perdería. */
+private const val CON_NOVEDADES = 5L
 /** Sin decir qué ni con qué valor: esto podría acabar en un registro. */
 private class Ilegible : Exception()
 private fun falla(): Nothing = throw Ilegible()
@@ -50,25 +52,35 @@ private fun JsonElement?.fuente() = texto().let { t -> Fuente.entries.find { it.
 
 fun escribirPatrimonio(p: Patrimonio): String = objetoDe(p).toString()
 private fun objetoDe(p: Patrimonio) = buildJsonObject {
-    put("format", if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.REGALO || it.lugar != null } }) CON_LUGARES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }) CON_TRASPASOS else if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
-    if (p.cuentas.isNotEmpty()) put("accounts", JsonArray(p.cuentas.map { c -> buildJsonObject { put("id", c.id); c.banco?.let { put("bank", it) }; c.nombre?.let { put("name", it) }; put("balance", c.saldo); put("day", "${c.dia}") } }))
+    put("format", if (p.conNovedades) CON_NOVEDADES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.REGALO || it.lugar != null } }) CON_LUGARES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }) CON_TRASPASOS else if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
+    if (p.cuentas.isNotEmpty()) put("accounts", JsonArray(p.cuentas.map { c -> buildJsonObject { put("id", c.id); c.banco?.let { put("bank", it) }; c.nombre?.let { put("name", it) }; put("balance", c.saldo); put("day", "${c.dia}"); c.tae?.let { put("rate", it.plano()) }
+        if (c.antes.isNotEmpty()) put("past", JsonArray(c.antes.map { s -> buildJsonObject { put("day", "${s.dia}"); put("balance", s.saldo) } }))
+    } }))
+    p.meta?.let { m -> put("goal", buildJsonObject { put("amount", m.euros); m.fecha?.let { put("day", "$it") }; m.nombre?.let { put("name", it) } }) }
     put("assets", JsonArray(p.activos.map { a ->
         buildJsonObject {
             put("id", a.id); put("name", a.nombre); put("class", a.clase.clave); put("source", a.fuente.clave)
             a.codigo?.let { put("code", it) }; a.isin?.let { put("isin", it) }; a.sigla?.let { put("ticker", it) }; a.nota?.let { put("note", it) }
             a.aMano?.let { m -> put("manual", buildJsonObject { put("day", "${m.dia}"); put("price", m.precio.plano()) }) }
+            if (a.dividendos.isNotEmpty()) put("dividends", JsonArray(a.dividendos.map { d -> buildJsonObject { put("id", d.id); put("day", "${d.dia}"); put("net", d.neto); put("tax", d.retencion) } }))
+            if (a.mudanzas.isNotEmpty()) put("transfers", JsonArray(a.mudanzas.map { t -> buildJsonObject { put("id", t.id); put("day", "${t.dia}"); put("amount", t.cantidad.plano()); put("fee", t.comision.plano()); t.de?.let { put("from", objetoDe(it)) }; t.a?.let { put("to", objetoDe(it)) } } }))
+            a.plan?.let { x -> put("plan", buildJsonObject { put("amount", x.euros); put("dayOfMonth", x.diaDelMes); put("since", "${x.desde}"); x.saltado?.let { put("skipped", "$it") } }) }
+            a.objetivo?.let { put("target", it) }
             put("moves", JsonArray(a.operaciones.map { o ->
                 buildJsonObject {
                     put("id", o.id); put("day", "${o.dia}"); put("kind", o.tipo.clave); put("amount", o.cantidad.plano()); put("price", o.precio.plano()); put("fee", o.comision); o.cotizado?.let { put("quoted", it.plano()) }
-                    o.lugar?.let { l -> put("place", buildJsonObject { put("id", l.clave); l.nombre?.let { put("name", it) } }) }
+                    o.lugar?.let { put("place", objetoDe(it)) }
                     if (o.origen.isNotEmpty()) put("origin", JsonArray(o.origen.map { c -> buildJsonObject { put("day", "${c.dia}"); put("amount", c.cantidad.plano()); put("cost", c.coste.plano()) } }))
                 }
             }))
         }
     }))
 }
+private fun objetoDe(l: Lugar) = buildJsonObject { put("id", l.clave); l.nombre?.let { put("name", it) } }
+private fun lugarDe(o: JsonObject) = Lugar(o.exige("id") { it.texto() }, o.opcional("name") { it.texto() })
+private fun JsonElement?.natural() = entero()?.takeIf { it >= 0 }
 /** null si no se entiende entero o es de una versión más nueva. */
-fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_LUGARES, ::patrimonioDe)
+fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_NOVEDADES, ::patrimonioDe)
 private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e ->
     val a = e.objeto() ?: falla()
     // hasta la 3.3 se guardaban como los abrevia Yahoo
@@ -85,15 +97,25 @@ private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e 
                 o.exige("id") { it.texto() }, o.exige("day") { it.dia() }, tipo,
                 o.exige("amount") { it.decimal() }, o.exige("price") { it.decimal() }, o.exige("fee") { f -> f.entero()?.takeIf { it >= 0 } }, o.opcional("quoted") { q -> q.decimal()?.takeIf { it.signum() > 0 } },
                 if (tipo != Movimiento.ENTRADA) emptyList() else o.cada("origin") { e -> val c = e.objeto() ?: falla(); Origen(c.exige("day") { it.dia() }, c.exige("amount") { q -> q.decimal()?.takeIf { it.signum() > 0 } }, c.exige("cost") { it.decimal() }) }.ifEmpty { falla() },
-                o.opcional("place") { it.objeto() }?.let { l -> Lugar(l.exige("id") { it.texto() }, l.opcional("name") { it.texto() }) },
+                o.opcional("place") { it.objeto() }?.let(::lugarDe),
             )
         },
         a.opcional("manual") { it.objeto() }?.let { m -> PrecioAMano(m.exige("day") { it.dia() }, m.exige("price") { it.decimal() }) }, a.opcional("note") { it.texto() },
+        if ("dividends" !in a) emptyList() else a.cada("dividends") { e -> val d = e.objeto() ?: falla(); Dividendo(d.exige("id") { it.texto() }, d.exige("day") { it.dia() }, d.exige("net") { it.natural() }, d.exige("tax") { it.natural() }) },
+        if ("transfers" !in a) emptyList() else a.cada("transfers") { e ->
+            val t = e.objeto() ?: falla()
+            Mudanza(t.exige("id") { it.texto() }, t.exige("day") { it.dia() }, t.exige("amount") { q -> q.decimal()?.takeIf { it.signum() > 0 } }, t.opcional("from") { it.objeto() }?.let(::lugarDe), t.opcional("to") { it.objeto() }?.let(::lugarDe), t.exige("fee") { it.decimal() })
+        },
+        a.opcional("plan") { it.objeto() }?.let { x -> Plan(x.exige("amount") { it.natural() }, x.exige("dayOfMonth") { d -> d.entero()?.takeIf { it in 1..31 }?.toInt() }, x.exige("since") { it.dia() }, x.opcional("skipped") { it.dia() }) },
+        a.opcional("target") { t -> t.entero()?.takeIf { it in 0..100 }?.toInt() },
     )
 }, if ("accounts" !in raiz) emptyList() else raiz.cada("accounts") { e ->
     val c = e.objeto() ?: falla()
-    Cuenta(c.exige("id") { it.texto() }, c.opcional("bank") { it.texto() }, c.opcional("name") { it.texto() }, c.exige("balance") { s -> s.entero()?.takeIf { it >= 0 } }, c.exige("day") { it.dia() })
-})
+    Cuenta(
+        c.exige("id") { it.texto() }, c.opcional("bank") { it.texto() }, c.opcional("name") { it.texto() }, c.exige("balance") { it.natural() }, c.exige("day") { it.dia() }, c.opcional("rate") { it.decimal() },
+        if ("past" !in c) emptyList() else c.cada("past") { p -> val s = p.objeto() ?: falla(); Saldo(s.exige("day") { it.dia() }, s.exige("balance") { it.natural() }) },
+    )
+}, raiz.opcional("goal") { it.objeto() }?.let { m -> Meta(m.exige("amount") { it.natural() }, m.opcional("day") { it.dia() }, m.opcional("name") { it.texto() }) })
 /** Por lo que se guardaría: para BigDecimal «1E+2» y «100» no son iguales, y tras guardarlo parecería un cambio. */
 internal fun igual(a: Patrimonio, b: Patrimonio) = a == b || escribirPatrimonio(a) == escribirPatrimonio(b)
 
@@ -118,7 +140,7 @@ fun leerMercado(texto: String?): Mercado? = leyendo(texto) { raiz ->
 internal class Contenido(val sello: String, val guardada: String, val patrimonio: Patrimonio)
 internal fun escribirContenido(c: Contenido): String = buildJsonObject { put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada); put("wealth", objetoDe(c.patrimonio)) }.toString()
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_LUGARES } } }))
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_NOVEDADES } } }))
 }
 
 /**

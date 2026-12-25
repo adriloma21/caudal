@@ -122,6 +122,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
             }
         }
         f.elegido?.let { Column { Titulo("Este cobro", Modifier.padding(bottom = 4.dp)); Fila(sinRepetir(it), alMarcar) } }
+        LoQueLlevas(sub, hoy)
         ano?.let { Ano(it, fondo) }
         if (f.nota != null || f.enlace != null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             f.nota?.let { Suave(it, tamano = 14.sp) }

@@ -125,14 +125,16 @@ private val CERO = Regex("""0+([.,]0{1,2})?""")
 fun leerSaldo(texto: String): Long? = if (CERO.matches(texto.trim())) 0L else leerImporte(texto)
 
 /** Lo que se va teniendo después de cada operación; por debajo de cero es que se ha vendido de más. */
-private fun saldos(ops: List<Operacion>): List<Pair<LocalDate, BigDecimal>> {
+private fun saldos(ops: List<Operacion>, mudanzas: List<Mudanza>): List<Pair<LocalDate, BigDecimal>> {
     var n = BigDecimal.ZERO
-    return enOrden(ops).map { n += if (it.tipo.suma) it.cantidad else -it.cantidad; it.dia to n }
+    // el mismo día: lo que llega, lo que se queda por el camino al moverlo y lo que sale
+    val pasos = enOrden(ops).map { Triple(it.dia, if (it.tipo.suma) 0 else 2, if (it.tipo.suma) it.cantidad else -it.cantidad) } + mudanzas.map { Triple(it.dia, 1, -it.comision) }
+    return pasos.sortedWith(compareBy({ it.first }, { it.second })).map { n += it.third; it.first to n }
 }
 
 /** Lo que se tiene ese día y lo menos que se tiene desde ese día en adelante: más no puede salir. `sin`: la que se está corrigiendo. */
-private fun loQueHay(a: Activo?, dia: LocalDate, sin: String?): Pair<BigDecimal, BigDecimal> {
-    val saldos = saldos(a?.operaciones.orEmpty().filter { it.id != sin })
+internal fun loQueHay(a: Activo?, dia: LocalDate, sin: String?): Pair<BigDecimal, BigDecimal> {
+    val saldos = saldos(a?.operaciones.orEmpty().filter { it.id != sin }, a?.mudanzas.orEmpty().filter { it.id != sin })
     val eseDia = saldos.lastOrNull { it.first <= dia }?.second ?: BigDecimal.ZERO
     return eseDia to (saldos.filter { it.first > dia }.minOfOrNull { it.second }?.min(eseDia) ?: eseDia)
 }
@@ -155,7 +157,7 @@ fun vistaDe(f: FormularioInversion, hoy: LocalDate, nuevoId: String): VistaInver
     val cotizado = c?.cotizado?.takeIf { f.modo == Modo.TOTAL && cantidad == c.cantidad && f.importe == totalEscrito(c) }
     val neto = if (total == null || comision == null || excesivo) null else enCentimos(total) + if (venta) -comision else comision
 
-    val saldos = saldos(f.activo?.operaciones.orEmpty().filter { it.id != c?.id })
+    val saldos = saldos(f.activo?.operaciones.orEmpty().filter { it.id != c?.id }, f.activo?.mudanzas.orEmpty())
     val (eseDia, minimo) = loQueHay(f.activo, f.dia, c?.id)
     var falloDia = if (f.dia > hoy) "Elige hoy o un día anterior" else null
     var falloCantidad = if (cantidad != null) null else if (!calculada) "Escribe una cantidad, por ejemplo 2,5"
@@ -285,7 +287,7 @@ fun apuntar(p: Patrimonio, f: FormularioInversion, hoy: LocalDate, nuevoId: () -
 fun sinOperacion(a: Activo, operacion: String): Activo? {
     val (fuera, quedan) = a.operaciones.partition { it.id == operacion }
     // quitar algo que sale nunca deja a lo demás sin nada
-    return if (fuera.any { it.tipo.suma } && saldos(quedan).any { it.second.signum() < 0 }) null else a.copy(operaciones = quedan)
+    return if (fuera.any { it.tipo.suma } && saldos(quedan, a.mudanzas).any { it.second.signum() < 0 }) null else a.copy(operaciones = quedan)
 }
 
 /** Sin esa operación y, si es un traspaso, sin la otra mitad. Un fondo que se queda sin operaciones se quita. null si entonces se habría vendido más de lo que se tenía. */

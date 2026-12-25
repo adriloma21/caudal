@@ -26,7 +26,7 @@ val pruebasDelMovil = tasks.register("pruebasDelMovil") {
     inputs.dir(de); outputs.dir(a)
     doLast {
         a.get().asFile.deleteRecursively()
-        de.walk().filter { it.extension == "kt" }.forEach { f ->
+        de.walk().filter { it.extension == "kt" && !it.name.endsWith("JvmTest.kt") }.forEach { f ->
             var t = f.readText()
             t = t.replace("import org.junit.Assert.", "import org.junit.")
             t = t.replace("import kotlinx.coroutines.runBlocking\n", "")

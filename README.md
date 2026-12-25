@@ -19,8 +19,9 @@ Android · Windows · navegador
 ## Qué hace
 
 - **Calendario de cobros** con el próximo arriba, avisos antes de cada uno y widget en el móvil.
-- **Cuánto gastas** al mes y al año, con estadísticas, tope mensual y cuotas compartidas.
-- **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes.
+- **Cuánto gastas** al mes y al año, con estadísticas, tope mensual, cuotas compartidas y lo que viene en los próximos 12 meses.
+- **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes, repartido en Resumen, Lo que tengo y Analizar.
+- **Para decidir**: meta de ahorro, cómo puede crecer tu dinero y comparación con el mundo y con la inflación.
 - **Privada**: sin servidor propio. Patrimonio va cifrado y con huella o PIN.
 - **Copia opcional en tu Google Drive**, con contraseña si quieres, para tener lo mismo en todos tus aparatos.
 
