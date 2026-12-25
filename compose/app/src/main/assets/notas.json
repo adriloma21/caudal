@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.11",
+  "day": "2026-12-25",
+  "title": "Logo nuevo",
+  "improved": [
+   "Caudal estrena icono: una gota hecha con cuatro bloques de color, porque la app ya no es solo un calendario de suscripciones.",
+   "Los avisos llevan la misma gota."
+  ]
+ },
+ {
   "version": "3.10",
   "day": "2026-12-25",
   "title": "Las filas de Patrimonio, alineadas",
