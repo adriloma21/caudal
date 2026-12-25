@@ -75,7 +75,7 @@ internal fun paraLlegar(meta: Meta, a: Avance, tapado: Boolean): String? {
 /** La barra, el tanto por ciento y cuánto se lleva. El porcentaje se ve aunque los importes estén tapados. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Barra(meta: Meta, a: Avance, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+private fun Barra(meta: Meta, a: Avance, tapado: Boolean, importes: Boolean = true) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     val color = LocalPaleta.current; val forma = RoundedCornerShape(5.dp)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Titulo(meta.nombre ?: "Tu meta", Modifier.padding(end = 12.dp))
@@ -84,7 +84,7 @@ private fun Barra(meta: Meta, a: Avance, tapado: Boolean) = Column(Modifier.fill
     Box(Modifier.fillMaxWidth().height(10.dp).clip(forma).background(color.linea).clearAndSetSemantics { }) {
         if (a.parte > 0f) Box(Modifier.fillMaxWidth(a.parte).widthIn(min = 10.dp).height(10.dp).clip(forma).background(color.marcador))
     }
-    Suave("${euros(a.total, tapado)} de ${euros(meta.euros, tapado)}", tamano = 14.sp, cifras = true)
+    if (importes) Suave("${euros(a.total, tapado)} de ${euros(meta.euros, tapado)}", tamano = 14.sp, cifras = true)
 }
 
 @Composable internal fun TarjetaMeta(r: Resumen, m: Mesa) {
@@ -93,9 +93,9 @@ private fun Barra(meta: Meta, a: Avance, tapado: Boolean) = Column(Modifier.fill
     val ritmo = remember(m.patrimonio, m.hoy) { ritmoDeAhorro(m.patrimonio, m.hoy) }
     val a = avanceDe(meta, r.valor + m.patrimonio.enBancos, ritmo, m.hoy)
     Column(Modifier.fillMaxWidth().tocable("Ver tu meta") { m.abrir(HojaPatrimonio.Meta) }.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(8.dp)) {
-        Barra(meta, a, m.tapado)
+        // los importes y lo que habría que apartar salen al tocarla
+        Barra(meta, a, m.tapado, importes = false)
         Texto(cuandoSeLlega(a, ritmo), tamano = 15.sp)
-        paraLlegar(meta, a, m.tapado)?.let { Suave(it, tamano = 14.sp, cifras = true) }
     }
 }
 

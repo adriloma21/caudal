@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +61,9 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.Opciones
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Enlace
 import com.suscripciones.calendario.ui.Fallo
@@ -78,41 +81,121 @@ import java.time.Instant
 import kotlin.math.min
 import com.suscripciones.calendario.ui.APARATO
 
-/** La pestaña. Va dentro de la columna que ya se desplaza, con 32 dp entre lo que emita. */
+/** Los tres apartados de la pestaña: así cada uno cabe en poco más de una pantalla. */
+private enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo que tengo"), ANALIZAR("Analizar") }
+
+/** La pestaña. Va dentro de la columna que ya se desplaza. */
 @Composable
 fun PestanaPatrimonio(m: Mesa) {
     if (m.patrimonio.vacio) return Vacia(m)
-    val bancos = m.patrimonio.enBancos; val cuentas = m.patrimonio.cuentas; val invertido = m.patrimonio.activos.isNotEmpty()
     val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
-    val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
-    val todo = r.valor + bancos
+    var apartado by rememberSaveable { mutableStateOf(Apartado.RESUMEN) }
+    // «atrás» vuelve primero al resumen
+    AlVolver(apartado != Apartado.RESUMEN) { apartado = Apartado.RESUMEN }
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
+        Cabecera(r, m, apartado == Apartado.RESUMEN)
+        Apartados(apartado) { apartado = it }
+        when (apartado) {
+            Apartado.RESUMEN -> ApartadoResumen(r, m)
+            Apartado.TENGO -> ApartadoTengo(r, m)
+            Apartado.ANALIZAR -> ApartadoAnalizar(r, m)
+        }
+    }
+}
+
+@Composable
+private fun Apartados(elegido: Apartado, alElegir: (Apartado) -> Unit) {
+    val opciones = Apartado.entries.map { it to it.nombre }
+    if (letraGrande()) return Opciones(opciones, elegido, alElegir)
+    val color = LocalPaleta.current
+    Row(Modifier.fillMaxWidth().clip(CONTROL).background(color.superficie).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+        for ((a, nombre) in opciones) { val si = a == elegido
+            Box(Modifier.weight(1f).tocable(rol = Role.Tab) { alElegir(a) }.semantics { selected = si }.clip(CONTROL).background(if (si) color.marcador else color.superficie).heightIn(min = 46.dp).padding(horizontal = 2.dp), Alignment.Center) {
+                Texto(nombre, tamano = 14.sp, color = if (si) color.sobreMarcador else color.texto, peso = 600, lineas = 1)
+            }
+        }
+    }
+}
+
+/** Lo de un vistazo: lo que toca hacer, cómo va y la meta. */
+@Composable
+private fun ApartadoResumen(r: Resumen, m: Mesa) {
     AvisoAportaciones(m)
-    Cabecera(r, m)
+    Evolucion(r, m)
     TarjetaMeta(r, m)
-    TarjetaTotalEnElTiempo(m)
-    if (valoradas.isNotEmpty()) {
-        var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
-        val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
-        val cambio = remember(m.patrimonio, dias, plazo) { cambioEnPlazo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo, dias) }
-        Column { Titulo(if (cuentas.isEmpty()) "Evolución" else "Evolución de tus inversiones", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto, cambio) { plazo = it } }
-        Mapa(valoradas, todo, m)
+    if (m.sinPrecios && !m.actualizando) Fallo("No se han podido actualizar los precios. Se usan los últimos que se saben.")
+}
+
+/** Una sola gráfica: todo el patrimonio o solo las inversiones. Sin bancos son lo mismo, y no hay que elegir. */
+@Composable
+private fun Evolucion(r: Resumen, m: Mesa) {
+    val hayTotal = m.patrimonio.cuentas.isNotEmpty(); val hayInversiones = r.abiertas.any { (it.valor ?: 0) > 0 }
+    if (!hayTotal && !hayInversiones) return
+    var soloInversiones by rememberSaveable { mutableStateOf(false) }
+    var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        if (hayTotal && hayInversiones) Opciones(listOf(false to "Todo", true to "Solo inversiones"), soloInversiones, { soloInversiones = it })
+        else Titulo("Evolución")
+        if (hayInversiones && (soloInversiones || !hayTotal)) {
+            val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
+            val cambio = remember(m.patrimonio, dias, plazo) { cambioEnPlazo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo, dias) }
+            Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto, cambio, 130.dp) { plazo = it }
+            Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, m.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), tamano = 14.sp, cifras = true)
+        } else TotalEnElTiempo(m, plazo) { plazo = it }
     }
-    val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
-    TarjetaObjetivo(r, m)
-    if (partes.size > 1) Column { Titulo(if (bancos > 0) "Dónde está" else "Por clase", Modifier.padding(bottom = 8.dp)); Reparto(partes, m.tapado) }
-    if (r.abiertas.isNotEmpty()) Column { Titulo("Tus inversiones", Modifier.padding(bottom = 4.dp)); for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) } }
-    if (cuentas.isNotEmpty()) Column { Titulo("Tus bancos", Modifier.padding(bottom = 4.dp)); for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) } }
-    Ir("banco", if (cuentas.isEmpty()) "Añadir un banco" else "Añadir otro banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
+}
+
+/** Cada inversión y cada banco. */
+@Composable
+private fun ApartadoTengo(r: Resumen, m: Mesa) {
+    val bancos = m.patrimonio.enBancos; val cuentas = m.patrimonio.cuentas; val todo = r.valor + bancos
+    val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
+    var enMapa by rememberSaveable { mutableStateOf(true) }
+    var vendidas by rememberSaveable { mutableStateOf(false) }
+    val fila = @Composable { p: Posicion -> FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) }
+    if (r.abiertas.isNotEmpty()) Column {
+        Encabezado("Inversiones") { if (valoradas.isNotEmpty()) Opciones(listOf(true to "Mapa", false to "Lista"), enMapa, { enMapa = it }) }
+        if (enMapa && valoradas.isNotEmpty()) {
+            Box(Modifier.padding(top = 8.dp)) { Mapa(valoradas, todo, m) }
+            // las que no tienen precio no ocupan sitio en el mapa
+            for (p in r.abiertas) if ((p.valor ?: 0) <= 0) key(p.activo.id) { fila(p) }
+        } else for (p in r.abiertas) key(p.activo.id) { fila(p) }
+    }
+    if (cuentas.isEmpty()) Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
+    else Column {
+        Encabezado("Bancos") { Enlace("Añadir banco") { m.abrir(HojaPatrimonio.Bancos) } }
+        for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) }
+    }
     if (r.cerradas.isNotEmpty()) Column {
-        Titulo(if (r.cerradas.any { soloTraspasada(it.activo) }) "Ya vendidas o traspasadas" else "Ya vendidas"); Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp)
-        for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) }
+        val nombre = if (r.cerradas.any { soloTraspasada(it.activo) }) "ya vendidas o traspasadas" else "ya vendidas"
+        Enlace(if (vendidas) "Ocultar las $nombre" else "Ver las $nombre (${r.cerradas.size})") { vendidas = !vendidas }
+        if (vendidas) { Suave("Lo que ganaste o perdiste con cada una.", Modifier.padding(bottom = 4.dp), 14.sp); for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) } }
     }
-    Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
-    if (invertido) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { m.abrir(HojaPatrimonio.Ventas) }
-    AccesoComparar(r, m)
-    AccesoInflacion(m)
-    AccesoProyeccion(r, m)
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
+}
+
+/** El título de una lista con su control al lado o, si no cabe, debajo. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Encabezado(titulo: String, control: @Composable () -> Unit) =
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Titulo(titulo, Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+        control()
+    }
+
+/** Las cuentas que se miran de vez en cuando, cada una en una línea. */
+@Composable
+private fun ApartadoAnalizar(r: Resumen, m: Mesa) {
+    val bancos = m.patrimonio.enBancos; val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AccesoObjetivo(r, m)
+        AccesoProyeccion(r, m)
+        AccesoComparar(r, m)
+        AccesoInflacion(m)
+        if (m.patrimonio.activos.isNotEmpty()) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { m.abrir(HojaPatrimonio.Ventas) }
+        Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
+    }
+    if (partes.size > 1) Column { Titulo(if (bancos > 0) "Dónde está" else "Por clase", Modifier.padding(bottom = 8.dp)); Reparto(partes, m.tapado) }
 }
 
 @Composable
@@ -129,23 +212,22 @@ private fun Vacia(m: Mesa) {
 }
 
 @Composable
-private fun Cabecera(r: Resumen, m: Mesa) = Column {
+private fun Cabecera(r: Resumen, m: Mesa, entera: Boolean) = Column {
     val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
         Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
     }
     if (conPrecio || cuentas.isNotEmpty()) BasicText(
-            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(60.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(if (entera) 52.sp else 36.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
             // con la letra del móvil grande, el mínimo también tiene que caber
-            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
+            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, if (entera) 52.sp else 36.sp, 1.sp),
         )
-    if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
+    if (entera && cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
     if (conPrecio) {
         Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
         // un sábado, el último cambio es el del viernes
-        r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
-        Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, m.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), Modifier.padding(top = 6.dp), 15.sp, cifras = true)
+        if (entera) r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
     } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
 }

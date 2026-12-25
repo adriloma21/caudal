@@ -82,37 +82,26 @@ internal fun estadoDelReparto(o: RepartoObjetivo): String = when {
 }
 
 /** En el resumen: lo que pesa cada una frente a lo que se quiere. */
+/** La línea que lleva al reparto, contando cómo va. */
 @Composable
-internal fun TarjetaObjetivo(r: Resumen, m: Mesa) {
+internal fun AccesoObjetivo(r: Resumen, m: Mesa) {
     val quiere = remember(m.patrimonio) { porcentajesDe(m.patrimonio) }
-    val abrir = { m.abrir(HojaPatrimonio.Objetivo) }
     // con una sola inversión no hay nada que repartir
-    if (quiere.isEmpty()) { if (r.abiertas.size > 1) Ir("barras", "Reparto que quieres", "Di cuánto quieres en cada inversión", abrir); return }
-    val o = remember(r, quiere) { repartoObjetivo(r, quiere) }
-    val suyas = o.filas.filter { it.objetivo != null }.sortedByDescending { it.objetivo }
-    val resto = o.filas.filter { it.objetivo == null }.sumOf { it.peso ?: 0.0 }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Titulo("Tu reparto")
-        for (d in suyas) key(d.activo.id) { Barra(d) }
-        if (resto > 0) Suave("Sin porcentaje: ${peso(resto)}", tamano = 14.sp, cifras = true)
-        Ir("barras", "Dónde meter dinero", estadoDelReparto(o), abrir)
-    }
+    if (quiere.isEmpty() && r.abiertas.size < 2) return
+    val detalle = if (quiere.isEmpty()) "Di cuánto quieres en cada inversión" else estadoDelReparto(remember(r, quiere) { repartoObjetivo(r, quiere) })
+    Ir("barras", "Tu reparto", detalle) { m.abrir(HojaPatrimonio.Objetivo) }
 }
 
 /** Lo que pesa, como barra, y lo que se quiere, como marca. */
 @Composable
-private fun Barra(d: Desvio) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(5.dp)) {
-    val color = LocalPaleta.current; val tiene = (d.peso ?: 0.0).toFloat().coerceIn(0f, 1f); val quiere = (d.objetivo ?: 0) / 100f
-    Column {
-        Texto(d.activo.nombre, tamano = 14.sp, peso = 600, lineas = 2, alto = 1.3f)
-        Suave("${d.peso?.let { "Ahora ${peso(it)}" } ?: "Sin precio"} · quieres ${d.objetivo}\u00a0%", tamano = 14.sp, cifras = true)
-    }
-    Box(Modifier.fillMaxWidth().height(14.dp).drawBehind {
+private fun Barra(peso: Double?, objetivo: Int?) {
+    val color = LocalPaleta.current; val tiene = (peso ?: 0.0).toFloat().coerceIn(0f, 1f); val quiere = objetivo?.let { it / 100f }
+    Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(14.dp).drawBehind {
         val alto = 8.dp.toPx(); val arriba = (size.height - alto) / 2; val redondo = CornerRadius(alto / 2)
         drawRoundRect(color.superficie, Offset(0f, arriba), Size(size.width, alto), redondo)
         if (tiene > 0) drawRoundRect(color.marcador, Offset(0f, arriba), Size(maxOf(size.width * tiene, alto), alto), redondo)
         val marca = 3.dp.toPx()
-        drawRect(color.texto, Offset((size.width * quiere - marca / 2).coerceIn(0f, size.width - marca), 0f), Size(marca, size.height))
+        if (quiere != null) drawRect(color.texto, Offset((size.width * quiere - marca / 2).coerceIn(0f, size.width - marca), 0f), Size(marca, size.height))
     })
 }
 
@@ -160,7 +149,7 @@ internal fun HojaObjetivo(m: Mesa) {
 private fun Porcentaje(f: Desvio, ahora: Desvio?, escrito: String, alCambiar: (String) -> Unit) = Column {
     val foco = remember { FocusRequester() }; val color = LocalPaleta.current
     val estilo = estiloDe(18.sp, peso = 600, alinear = TextAlign.End, cifras = true)
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Texto(f.activo.nombre, peso = 600, lineas = 3, alto = 1.3f)
             val peso = f.peso
@@ -171,6 +160,7 @@ private fun Porcentaje(f: Desvio, ahora: Desvio?, escrito: String, alCambiar: (S
             Texto("%", tamano = 16.sp)
         }
     }
+    Barra(f.peso, ahora?.objetivo)
     Raya()
 }
 

@@ -52,25 +52,21 @@ import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.primerSaldo
 import com.suscripciones.calendario.patrimonio.totalEnElTiempo
 import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Opciones
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
-import com.suscripciones.calendario.ui.Titulo
 import kotlin.math.roundToInt
 
 /** Cómo ha ido todo el patrimonio, bancos incluidos. Sin bancos no sale: la gráfica de las inversiones ya es el total. */
 @Composable
-internal fun TarjetaTotalEnElTiempo(m: Mesa) {
+internal fun TotalEnElTiempo(m: Mesa, plazo: Plazo, alPlazo: (Plazo) -> Unit) {
     val cuentas = m.patrimonio.cuentas
     if (cuentas.isEmpty()) return
-    var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
     val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { totalEnElTiempo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-        Titulo("Tu total en el tiempo")
         if (dias.size < 2) Suave("Empieza hoy. Cada vez que apuntes el saldo de un banco se guarda, y aquí verás cómo cambia tu total.", tamano = 14.sp)
         else {
             Total(dias, cuentas, m.tapado)
-            Opciones(Plazo.entries.map { it to it.nombre }, plazo, { plazo = it })
+            Plazos(plazo, alPlazo)
         }
     }
 }
@@ -85,9 +81,8 @@ private fun Total(dias: List<DiaTotal>, cuentas: List<Cuenta>, tapado: Boolean) 
     // con un banco apuntado hoy solo hay un día del que se sabe todo: de un día no hay «entre»
     val rango = if (sabidos.size < 2) "Hoy, con todos tus bancos: ${euros(dias.last().total)}" else "Entre ${euros(sabidos.minOf { it.total })} y ${euros(sabidos.maxOf { it.total })}"
     if (completo != null) Column {
-        Suave("Desde el ${diaCorto(completo.dia)} ${completo.dia.year}", tamano = 14.sp)
-        Variacion(dias.last().total - completo.total, null, tapado, tamano = 22.sp, peso = 700)
-        Suave("Cuenta lo que has ahorrado o gastado y lo que han subido o bajado tus inversiones", tamano = 13.sp)
+        Variacion(dias.last().total - completo.total, null, tapado, cuando = "desde el ${diaCorto(completo.dia)} ${completo.dia.year}", tamano = 18.sp, peso = 700)
+        Suave("Cuenta lo ahorrado y lo que suben o bajan tus inversiones", tamano = 13.sp)
     }
     // ocupa siempre lo mismo, para que la gráfica no se mueva bajo el dedo
     Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { 62.sp.toDp() }).clearAndSetSemantics { }) {
@@ -102,12 +97,7 @@ private fun Total(dias: List<DiaTotal>, cuentas: List<Cuenta>, tapado: Boolean) 
     }
     val empiezan = cuentas.filter { it.primerSaldo > dias.first().dia }.sortedBy { it.primerSaldo }
     Lienzo(dias, empiezan, elegido, "Tu total en el tiempo" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.total)}. ") + parteDe(x, tapado) }) { elegido = it }
-    if (empiezan.isNotEmpty()) {
-        if (dias.first().faltan > 0) Leyenda(color.texto, color.textoSuave)
-        Suave("De ${if (empiezan.size == 1) "este banco" else "estos bancos"} no se sabe nada de antes, así que no se cuenta: " +
-            empiezan.joinToString("; ") { "${nombreDe(it)}, desde el ${diaCorto(it.primerSaldo)} ${it.primerSaldo.year}" } +
-            if (empiezan.map { it.primerSaldo }.distinct().size == 1) ". La raya vertical marca ese día." else ". Las rayas verticales marcan esos días.")
-    }
+    if (dias.first().faltan > 0) Leyenda(color.texto, color.textoSuave)
 }
 
 private fun parteDe(d: DiaTotal, tapado: Boolean): String =
@@ -130,7 +120,7 @@ private fun Lienzo(dias: List<DiaTotal>, empiezan: List<Cuenta>, elegido: Int?, 
     val puntos = remember(dias) { dias.map { Dia(it.dia, it.total, it.total) } }; val escala = remember(puntos) { escalaDe(puntos) }
     val cual by rememberUpdatedState(elegido); val elegir by rememberUpdatedState(alElegir)
     Box(
-        Modifier.fillMaxWidth().height(160.dp).semantics {
+        Modifier.fillMaxWidth().height(130.dp).semantics {
             contentDescription = nombre; stateDescription = leer(dias[elegido ?: dias.lastIndex])
             progressBarRangeInfo = ProgressBarRangeInfo((elegido ?: dias.lastIndex).toFloat(), 0f..dias.lastIndex.toFloat())
             setProgress { a ->
