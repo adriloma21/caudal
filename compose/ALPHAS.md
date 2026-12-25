@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.9: Cómo puede crecer
+
+Prueba de una sola función.
+
+### Añadido
+
+- Cómo puede crecer: cuánto podrías tener en 5, 10, 20 o 30 años con lo que tienes, lo que metes cada mes y la rentabilidad que tú elijas. Es un supuesto, no una promesa.
+- Dónde está: Patrimonio, abajo, «Cómo puede crecer».
+
 ## 4.0-alpha.8: Comparar con el índice mundial
 
 Prueba de una sola función.
