@@ -138,8 +138,11 @@ jobs:
           GOOGLE: ${{ secrets.CAUDAL_GOOGLE }}
         run: |
           set -euo pipefail
-          salida="$(cygpath -u "$RUNNER_TEMP")/salida"
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          salida="$temp/salida"
           mkdir -p "$salida"
+          # antes de cambiar de commit: hace falta para el instalador
+          cp scripts/light-sin-validar.cs "$temp/"
           for x in $PLANO; do
             IFS=: read -r version sha tipo <<<"$x"
             echo "::group::$version"
@@ -152,7 +155,15 @@ jobs:
             if [ "$tipo" = estable ]; then
               mkdir -p android/signing
               [ -z "$GOOGLE" ] || printf '%s' "$GOOGLE" > android/signing/google-escritorio.json
-              (cd compose && ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain --no-daemon)
+              # la cuenta del runner no puede validar el .msi: una copia de WiX con un light.exe que no lo intenta
+              (cd compose && ./gradlew.bat unzipWix --console=plain --no-daemon)
+              wix="$temp/wix"
+              cp -r compose/build/wix311 "$wix"
+              mv "$wix/light.exe" "$wix/light-real.exe"
+              cp "$wix/light.exe.config" "$wix/light-real.exe.config"
+              MSYS2_ARG_CONV_EXCL='*' /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo \
+                "-out:$(cygpath -w "$wix/light.exe")" "$(cygpath -w "$temp/light-sin-validar.cs")"
+              (cd compose && WIX_PATH="$(cygpath -w "$wix")" ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain --no-daemon)
               cp compose/escritorio/build/compose/binaries/main/msi/Caudal-*.msi "$salida/Caudal-$version.msi"
               rm -f android/signing/google-escritorio.json
             fi
