@@ -1,16 +1,13 @@
 <div align="center">
 
-<img src="docs/capturas/logo.png" width="96" alt="">
-
-# Caudal
-
-**Tus suscripciones y tu patrimonio, en el móvil y en el ordenador.**
-
-Android · Windows · navegador
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/cabecera-oscura.png">
+  <img src="docs/capturas/cabecera-clara.png" alt="Caudal. Lo que pagas y lo que tienes, claro. Suscripciones y patrimonio, sin crear cuenta.">
+</picture>
 
 [**Descargar**](https://github.com/adriloma21/control-suscripciones/releases/latest) · [**Wiki**](https://github.com/adriloma21/control-suscripciones/wiki) · [Novedades](CHANGELOG.md)
 
-<img src="docs/capturas/mes.png" width="240" alt="Calendario de diciembre con los cobros de cada día"> <img src="docs/capturas/cuotas.png" width="240" alt="Lo que se paga al mes, con un mapa del gasto"> <img src="docs/capturas/patrimonio.png" width="240" alt="Patrimonio total y la evolución de las inversiones">
+<img src="docs/capturas/demo.gif" width="31%" alt="Recorrido por la app: el calendario de cobros, lo que se paga al mes y el patrimonio"> <img src="docs/capturas/patrimonio.png" width="31%" alt="Patrimonio, con cada inversión en un mapa de colores"> <img src="docs/capturas/futuro.png" width="31%" alt="Cálculo de cuánto podrían crecer las inversiones en 10 años">
 
 <sub>Capturas con datos inventados.</sub>
 
