@@ -1,2 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_stat_calendar" android:inset="27%"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- la misma gota de un solo color, para los iconos temáticos de Android -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M53,22.34C47.11,30.02 31.74,47.05 31.03,61L53,61C53,43.32 53,22.34 53,22.34Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M31.07,64C31.99,76.09 41.13,84.53 53,84.98C53,84.98 53,75.55 53,64L31.07,64Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M75.35,71C76.42,68.28 77,65.26 77,62C77,48.6 62.63,32 56,23.62C56,23.62 56,52.91 56,71L75.35,71Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M56,84.92C63.77,84.33 70.28,80.26 73.9,74L56,74C56,80.49 56,84.92 56,84.92Z"/>
+</vector>
