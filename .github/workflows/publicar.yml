@@ -13,7 +13,7 @@ name: Publicar versión
 
 on:
   push:
-    branches: [main, claude/project-thread-xxgy39]
+    branches: [main, claude/project-thread-xxgy39, claude/project-thread-epdwxk]
   workflow_dispatch:
     inputs:
       donde:
@@ -189,7 +189,6 @@ jobs:
             sleep 10
           done
           echo "::warning::El PC no responde: se compila en GitHub"
-          gh workflow run publicar.yml --ref "$GITHUB_REF_NAME" -f donde=github
           gh run cancel "$GITHUB_RUN_ID"
 
   apk:
