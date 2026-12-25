@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$repo = 'adriloma21/control-suscripciones'
+$repo = 'adriloma21/caudal'
 $dir = 'C:\caudal-runner'
 function Comprobar($que) { if ($LASTEXITCODE) { throw "Ha fallado: $que" } }
 
@@ -22,7 +22,12 @@ if (Test-Path "$dir\.runner") {
     $baja = gh api -X POST "repos/$repo/actions/runners/remove-token" --jq .token
     Comprobar 'pedir permiso para quitar la instalación anterior'
     & "$dir\config.cmd" remove --token $baja
-    Comprobar 'quitar la instalación anterior'
+    if ($LASTEXITCODE) {
+        # si cambió el nombre del repositorio, GitHub puede no reconocer la instalación antigua: se borran sus
+        # datos de aquí y «--replace» la sustituye. Con el servicio aún puesto, el fallo es otro
+        if (Test-Path "$dir\.service") { throw 'Ha fallado: quitar la instalación anterior' }
+        Remove-Item "$dir\.runner", "$dir\.credentials", "$dir\.credentials_rsaparams" -Force -ErrorAction SilentlyContinue
+    }
 }
 
 New-Item -ItemType Directory -Force $dir, "$dir\tmp" | Out-Null
