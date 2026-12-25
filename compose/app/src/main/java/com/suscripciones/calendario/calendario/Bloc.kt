@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.calendario
 
-import android.os.Build
 import com.suscripciones.calendario.ui.ritmo
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -20,9 +19,6 @@ import java.time.YearMonth
 /** Cuánto se inclina el pliegue cuando la hoja pasa sola. */
 private const val DE_SALIDA = -.24f
 private const val DE_LLEGADA = -.07f
-
-/** Android 8 y 9 no saben curvar imágenes con la tarjeta gráfica: allí el mes cambia sin pasar la hoja. */
-private val DOBLA = Build.VERSION.SDK_INT >= 29
 
 /** El bloc de hojas: qué mes enseña y cómo va la hoja que se está pasando. */
 @Stable

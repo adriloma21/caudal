@@ -19,13 +19,11 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import com.suscripciones.calendario.R
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Suscripcion
 
@@ -57,7 +55,7 @@ fun Logo(a: Aspecto, nombre: String, lado: Dp, tinta: Color, modifier: Modifier 
     Box(modifier.size(lado), Alignment.Center) {
         when {
             // el suyo es una imagen con letras, que en pequeño no se leen
-            a.marca == "synergym" && lado >= 20.dp -> Image(painterResource(R.drawable.synergym), null, Modifier.fillMaxSize().clip(ESQUINA_ICONO))
+            a.marca == "synergym" && lado >= 20.dp -> Image(logoSynergym(), null, Modifier.fillMaxSize().clip(ESQUINA_ICONO))
             trazo != null -> Box(Modifier.fillMaxSize().drawBehind { scale(size.width / 24, Offset.Zero) { drawPath(trazo, tinta) } })
             dibujo != null -> Box(Modifier.fillMaxSize().drawBehind { trazar(dibujo, 0f, 0f, size.width, tinta) })
             else -> BasicText(inicial(nombre), Modifier.wrapContentSize(unbounded = true), TextStyle(tinta, with(LocalDensity.current) { (lado * .95f).toSp() }, FontWeight(700), fontFamily = Ancha, lineHeight = 1.em))

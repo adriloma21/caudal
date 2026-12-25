@@ -1,0 +1,74 @@
+package com.suscripciones.calendario.ui
+
+import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import com.suscripciones.calendario.R
+import java.time.LocalTime
+
+/*
+ * Lo que las pantallas le piden a Android directamente. Windows y la web tienen cada una este mismo archivo,
+ * con las mismas firmas.
+ */
+
+/** El gesto o el botón de volver. */
+@Composable
+fun AlVolver(activo: Boolean = true, hacer: () -> Unit) = BackHandler(activo, hacer)
+
+@Composable
+fun anchoDePantalla(): Int = LocalConfiguration.current.screenWidthDp
+
+internal fun familia(ancho: Float) = FontFamily(listOf(400, 500, 600, 700).map { Font(R.font.archivo, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it), FontVariation.width(ancho))) })
+
+@Composable
+fun logoSynergym(): Painter = painterResource(R.drawable.synergym)
+
+interface Sistema {
+    fun abrirWeb(web: String)
+    /** false si no se ha podido. */
+    fun copiar(texto: String): Boolean
+    fun ajustesDeAvisos()
+}
+
+@Composable
+fun sistema(): Sistema {
+    val contexto = LocalContext.current
+    return remember(contexto) { SistemaAndroid(contexto) }
+}
+
+private class SistemaAndroid(private val contexto: Context) : Sistema {
+    override fun abrirWeb(web: String) {
+        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+        catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "No hay ningún navegador para abrirla", Toast.LENGTH_LONG).show() }
+    }
+    override fun copiar(texto: String) = try { contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Cuenta", texto)); true } catch (_: RuntimeException) { false }
+    override fun ajustesDeAvisos() = contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName))
+}
+
+@Composable
+fun RelojDeHora(hora: LocalTime, alElegir: (LocalTime) -> Unit, alCerrar: () -> Unit) {
+    val contexto = LocalContext.current; val oscura = LocalPaleta.current.oscura
+    DisposableEffect(Unit) {
+        val reloj = TimePickerDialog(contexto, if (oscura) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, { _, h, m -> alElegir(LocalTime.of(h, m)) }, hora.hour, hora.minute, true)
+        reloj.setOnDismissListener { alCerrar() }; reloj.show()
+        onDispose { reloj.dismiss() }
+    }
+}

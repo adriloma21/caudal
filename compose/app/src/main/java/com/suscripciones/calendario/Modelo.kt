@@ -1,36 +1,21 @@
 package com.suscripciones.calendario
 
-import android.app.Application
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
-import com.suscripciones.calendario.fuera.Avisador
-import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.patrimonio.Boveda
-import com.suscripciones.calendario.patrimonio.CifradorDelMovil
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.patrimonioDeEjemplo
-import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
-import java.util.concurrent.Executors
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Cuotas", "lista"), PATRIMONIO("Patrimonio", "patrimonio"), AJUSTES("Ajustes", "ajustes") }
@@ -51,15 +36,11 @@ sealed interface Abierta {
 
 enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 
-/** Los datos y por dónde se va. Sobrevive a girar el móvil. */
-class Modelo(app: Application) : AndroidViewModel(app) {
-    /** Instalada como «Prueba Compose», aparte de la app de verdad: tiene su propio almacén y empieza con datos inventados. */
-    val prueba = app.packageName.endsWith(".prueba")
-    private val caja = CajaDelMovil(app)
-    private val almacen = Almacen(caja, CifradorDelMovil("suscripciones"))
-    private val pantalla = Handler(Looper.getMainLooper())
-    // de uno en uno y fuera de la pantalla: guardar espera al disco
-    private val hilo = Executors.newSingleThreadExecutor()
+/** Los datos y por dónde se va. `aparato`: lo que pone cada sistema. `ambito`: el de la pantalla. */
+class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
+    val prueba = aparato.prueba
+    private val caja = aparato.caja
+    private val almacen = Almacen(caja, aparato.cifrador("suscripciones"))
 
     var hoy: LocalDate by mutableStateOf(LocalDate.now()); private set
     var problema by mutableStateOf(""); private set
@@ -87,11 +68,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
     fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
-    private fun ponerFuera() = hilo.execute {
-        val app = getApplication<Application>()
-        try { Avisador.poner(app) } catch (e: RuntimeException) { Log.e("avisos", "", e); problema = "No se han podido programar los avisos." }
-        try { ChargesWidget.refrescar(app) } catch (e: RuntimeException) { Log.e("widget", "", e) }
-    }
+    private fun ponerFuera() = aparato.enDisco { aparato.ponerFuera()?.let { problema = it } }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
     fun cambiar(f: (Datos) -> Datos) {
         // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
@@ -99,52 +76,45 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (nuevos == datos) return
         val otras = nuevos.subs != datos.subs
         datos = nuevos
-        hilo.execute { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
+        aparato.enDisco { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
         ponerFuera()
         if (otras) nube.alCambiar()
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
-    // los datos inventados nunca se mezclan con la copia de la app de verdad
-    private fun driveDe(permiso: (String?) -> String) = if (BuildConfig.DRIVE_FALSO.isEmpty()) Drive(permiso, prefijo = if (prueba) "prueba-" else "") else Drive(permiso, base = BuildConfig.DRIVE_FALSO, prefijo = if (prueba) "prueba-" else "")
     /** La copia en Google Drive. */
     val nube = Nube(object : Aqui {
         override val subs get() = datos.subs
         override suspend fun poner(subs: List<Suscripcion>) {
             val nuevos = datos.copy(subs = subs)
             datos = nuevos
-            if (!withContext(hilo.asCoroutineDispatcher()) { almacen.guardar(nuevos) }) throw IOException("no se ha podido guardar")
+            if (!withContext(aparato.disco) { almacen.guardar(nuevos) }) throw IOException("no se ha podido guardar")
             ponerFuera()
         }
-        override fun recordar(enlace: Enlace?) { hilo.execute { almacen.enlace = enlace } }
-        override fun drive(correo: String) = driveDe(Google.callado(app, correo))
-        override fun driveCon(permiso: String) = driveDe { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
+        override fun recordar(enlace: Enlace?) { aparato.enDisco { almacen.enlace = enlace } }
+        override fun drive(correo: String) = aparato.drive(aparato.permisoDrive(correo))
+        override fun driveCon(permiso: String) = aparato.drive { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
         override fun alAcabar() = cambiar { it }
-    }, almacen.enlace, viewModelScope, Dispatchers.IO)
+    }, almacen.enlace, ambito, aparato.red)
     private var esperaGoogle: CompletableDeferred<String>? = null
     fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
     fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
     var historial by mutableStateOf<Historial?>(null); private set
-    fun verVersiones() { historial = Historial(nube, viewModelScope); abrir(Abierta.Versiones) }
-    private val conexion = app.getSystemService(ConnectivityManager::class.java)
-    private val alHaberRed = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(network: Network) { pantalla.post { if (nube.problema == Motivo.SIN_RED) nube.sincronizar(); patrimonio?.nube?.let { if (it.problema == Motivo.SIN_RED) it.sincronizar() } } } }
-    init { try { conexion.registerDefaultNetworkCallback(alHaberRed) } catch (e: RuntimeException) { Log.e("copia", "", e) } }
+    fun verVersiones() { historial = Historial(nube, ambito); abrir(Abierta.Versiones) }
+    init { aparato.alVolverLaRed { if (nube.problema == Motivo.SIN_RED) nube.sincronizar(); patrimonio?.nube?.let { if (it.problema == Motivo.SIN_RED) it.sincronizar() } } }
 
-    val version: String = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
-    val notas by lazy { leerNotas(app.assets.open("notas.json").bufferedReader().use { it.readText() }) }
+    val version: String = aparato.version
+    val notas by lazy { leerNotas(aparato.notas()) }
 
-    private val red = Executors.newSingleThreadExecutor(); 
     private var pidiendo = false; private var ida = false
     fun pedirCambios() {
         if (pidiendo || !anticuado(cambios, System.currentTimeMillis())) return
         pidiendo = true; sinCambios = false
-        red.execute {
-            val nuevos = consultarCambios()
-            pantalla.post {
-                pidiendo = false
-                if (nuevos == null) sinCambios = true
-                else if (!ida) { cambios = nuevos; hilo.execute { almacen.cambios = nuevos }; cambiar { it } }
-            }
+        ambito.launch {
+            val nuevos = withContext(aparato.red) { consultarCambios() }
+            pidiendo = false
+            if (nuevos == null) sinCambios = true
+            else if (!ida) { cambios = nuevos; aparato.enDisco { almacen.cambios = nuevos }; cambiar { it } }
         }
     }
 
@@ -168,7 +138,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     /** Se ha tocado un aviso, su botón «Pagado» o un cobro del widget. */
     fun atender(t: Toque) {
-        if (t.pagado != null) Avisador.quitar(getApplication(), t.pagado)
+        if (t.pagado != null) aparato.quitarAviso(t.pagado)
         if (datos.subs.none { it.id == t.sub }) return
         mirarFecha()
         // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
@@ -184,25 +154,25 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var patrimonio by mutableStateOf<ModeloPatrimonio?>(null); private set
     /** Hay un patrimonio guardado que este móvil no puede descifrar. */
     var patrimonioIlegible by mutableStateOf(false); private set
-    private val boveda by lazy { Boveda(caja, CifradorDelMovil()) }; private var abriendo = false
+    private val boveda by lazy { Boveda(caja, aparato.cifrador("patrimonio")) }; private var abriendo = false
     fun abrirBoveda() {
         if (patrimonio != null || abriendo) return
         abriendo = true
-        hilo.execute {
+        aparato.enDisco {
             if (prueba && caja.leer("wealth") == null) boveda.guardar(patrimonioDeEjemplo(hoy))
             val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
-            pantalla.post {
-                abriendo = false; if (ida) return@post
+            aparato.enPantalla {
+                abriendo = false; if (ida) return@enPantalla
                 patrimonioIlegible = l.ilegible
-                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, viewModelScope, hilo).also { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }
+                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, ambito, aparato).also { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }
             }
         }
     }
     /** Deja aparte lo que no se puede descifrar y empieza de cero, para poder traer la copia de Drive. */
-    fun empezarPatrimonio() { hilo.execute { boveda.apartar(); pantalla.post { patrimonioIlegible = false; abrirBoveda() } } }
+    fun empezarPatrimonio() { aparato.enDisco { boveda.apartar(); aparato.enPantalla { patrimonioIlegible = false; abrirBoveda() } } }
     private val casa = object : Casa {
         override val hoy get() = this@Modelo.hoy; override val cambios get() = this@Modelo.cambios; override val cuenta get() = nube.enlace?.correo; override val cerrando get() = this@Modelo.cerrando
-        override fun drive() = cuenta?.let { driveDe(Google.callado(getApplication(), it)) }
+        override fun drive() = cuenta?.let { aparato.drive(aparato.permisoDrive(it)) }
         override fun pedirCambios() = this@Modelo.pedirCambios()
         override fun abrir(h: HojaPatrimonio) = Abierta.DePatrimonio(h).let { if ((abierta as? Abierta.DePatrimonio)?.hoja is HojaPatrimonio.Inversion) encima(it) else this@Modelo.abrir(it) }
         override fun cerrar() = this@Modelo.cerrar()
@@ -227,8 +197,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var sinLlave by mutableStateOf(false); private set
     private var espera: Abierta? = null
     private var preguntando = false; private var preguntado = -2000L
-    // el reloj que no se puede cambiar en los ajustes del móvil
-    private fun ahora() = SystemClock.elapsedRealtime()
+    private fun ahora() = aparato.reloj()
     private fun pasar(p: Puerta) { puerta = p; if (!tapada) espera?.let { espera = null; abrir(it) } }
     fun alSalir() { puerta = salir(puerta, ahora()) }
     fun alEntrar() { if (conLlave) pasar(entrar(puerta, ahora())) }
@@ -244,22 +213,16 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     var excel by mutableStateOf(Excel.NADA); private set
     fun olvidarExcel() { if (excel != Excel.HACIENDO) excel = Excel.NADA }
-    /** `hacer` recibe el archivo fuera de la pantalla; `luego` se llama ya en ella. */
-    private fun exportar(alAcabar: Excel, hacer: (ByteArray) -> Unit, luego: () -> Unit = {}) {
+    /** El Excel: `hacer` recibe el archivo fuera de la pantalla y lo deja donde toque; `luego` se llama ya en ella. */
+    fun exportar(alAcabar: Excel, hacer: (ByteArray) -> Unit, luego: () -> Unit = {}) {
         val subs = datos.subs; val dia = hoy
         excel = Excel.HACIENDO
-        hilo.execute {
-            val bien = try { hacer(libroDe(subs, dia)); true } catch (e: IOException) { Log.e("excel", "", e); false } catch (e: RuntimeException) { Log.e("excel", "", e); false }
-            pantalla.post { excel = if (bien) alAcabar else Excel.FALLO; if (bien) luego() }
+        aparato.enDisco {
+            val bien = try { hacer(libroDe(subs, dia)); true } catch (e: IOException) { e.printStackTrace(); false } catch (e: RuntimeException) { e.printStackTrace(); false }
+            aparato.enPantalla { excel = if (bien) alAcabar else Excel.FALLO; if (bien) luego() }
         }
     }
     val nombreExcel get() = "Suscripciones $hoy.xlsx"
-    fun guardarExcel(donde: Uri) = exportar(Excel.GUARDADO, { b -> (getApplication<Application>().contentResolver.openOutputStream(donde, "wt") ?: throw IOException("sin salida")).use { it.write(b) } })
-    fun compartirExcel(enviar: (File) -> Unit) {
-        // solo se conserva el último: la app que lo recibe puede tardar en leerlo
-        val carpeta = File(getApplication<Application>().cacheDir, "export"); val archivo = File(carpeta, nombreExcel)
-        exportar(Excel.NADA, { b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }) { enviar(archivo) }
-    }
 
     /** Abre esto y nada más. */
     fun abrir(que: Abierta) = moverse { cerrando = false; pila = listOf(que) }
@@ -267,5 +230,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun cerrar() { cerrando = true }
     fun cerrada() = moverse { pila = pila.dropLast(1); cerrando = false }
 
-    override fun onCleared() { ida = true; try { conexion.unregisterNetworkCallback(alHaberRed) } catch (_: RuntimeException) { }; red.shutdownNow(); hilo.shutdown() } // lo que falte por guardar se guarda
+    /** La app se cierra del todo. */
+    fun soltar() { ida = true; aparato.cerrar() }
 }

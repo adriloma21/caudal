@@ -71,7 +71,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     private suspend fun traer(copia: Copia) { aqui.poner(copia.subs); recordar(copia) }
     private fun recordar(copia: Copia) { enlace?.let { recordar(enlazar(it, copia)) } }
     private fun recordar(c: Candado) { enlace?.let { if (it.candado != c) recordar(it.copy(candado = c)) } }
-    private suspend fun <T> enRed(f: () -> T): T = withContext(red) { f() }
+    private suspend fun <T> enRed(f: suspend () -> T): T = withContext(red) { f() }
     /** Lo que pide la persona espera su vez. Va en `ambito`: cerrar la hoja no lo corta a la mitad. */
     private suspend fun pedir(trabajo: suspend () -> Unit) = ambito.async { while (ocupada) delay(20); hacer(trabajo) }.await()
 
