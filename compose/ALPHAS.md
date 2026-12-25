@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.14: Buscar entre tus suscripciones
+
+Prueba de una sola función.
+
+### Añadido
+
+- Buscar entre tus suscripciones: un buscador para encontrar una por su nombre.
+- Dónde está: pestaña Cuotas, arriba (aparece con 8 suscripciones o más).
+
 ## 4.0-alpha.13: Intereses de las cuentas
 
 Prueba de una sola función.

@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,11 +62,16 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
     val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }; val gastos = remember(subs, hoy) { gastosAlMes(subs, hoy) }
     if (l.activas.isEmpty()) Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     if (subs.isEmpty()) return Suave("Todavía no hay ninguna. Pulsa + para añadir la primera.", tamano = 16.sp)
+    if (l.activas.isNotEmpty()) Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+        BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
+        Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
+    }
+    val busca = rememberSaveable { mutableStateOf("") }
+    if (subs.size >= CON_BUSCADOR) {
+        CampoBuscar(busca)
+        if (busca.value.isNotBlank()) return Hallazgos(l, busca.value, alAbrir)
+    }
     if (l.activas.isNotEmpty()) {
-        Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
-            BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
-            Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
-        }
         if (gastos.isNotEmpty()) Mapa(gastos, alAbrir)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
@@ -133,7 +140,7 @@ private fun Estadisticas(alTocar: () -> Unit) {
 }
 
 @Composable
-private fun Grupo(titulo: String, filas: List<Fila>, alAbrir: (Suscripcion) -> Unit) = Column {
+internal fun Grupo(titulo: String, filas: List<Fila>, alAbrir: (Suscripcion) -> Unit) = Column {
     Titulo(titulo, Modifier.padding(bottom = 4.dp))
     for (f in filas) FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, apagada = f.apagada) { alAbrir(f.sub) }
 }
