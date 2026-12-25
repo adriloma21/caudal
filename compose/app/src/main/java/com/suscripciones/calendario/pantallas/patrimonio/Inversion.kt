@@ -61,6 +61,9 @@ import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.otroLado
 import com.suscripciones.calendario.patrimonio.posicionDe
+import com.suscripciones.calendario.patrimonio.dividendos
+import com.suscripciones.calendario.patrimonio.gananciaConDividendos
+import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.textoCantidad
 import com.suscripciones.calendario.patrimonio.textoPrecio
 import com.suscripciones.calendario.ui.Ancha
@@ -130,16 +133,17 @@ private fun Portada(p: Posicion, m: Mesa, fondo: Color, tinta: Color) {
                 Texto(a.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 24.sp, tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
             }
             val traspasada = p.cerrada && soloTraspasada(a)
-            val grande = when { traspasada -> "Traspasado"; p.cerrada -> eurosConSigno(p.realizado, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
+            val vendida = p.realizado + p.dividendos
+            val grande = when { traspasada -> "Traspasado"; p.cerrada -> eurosConSigno(vendida, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
             BasicText(
                 grande, Modifier.padding(top = 16.dp, bottom = 4.dp).viajar("precio", precio), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), precio.alMedir,
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
             )
             Column(Modifier.asomar(tarde = true), Arrangement.spacedBy(2.dp)) {
-                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (traspasada) "Su fecha y su coste siguen en el fondo al que fue." else if (p.realizado < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
+                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (traspasada) "Su fecha y su coste siguen en el fondo al que fue." else if (vendida < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else if (valor == null) Texto(if (m.actualizando && a.clave != null) "Buscando su precio…" else "Ponlo tú para saber cuánto vale.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else {
-                    Variacion(p.ganancia, p.rentabilidad, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
+                    Variacion(p.gananciaConDividendos, p.rentabilidadConDividendos, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
                     p.hoy?.let { Variacion(it, parteDeHoy(valor, it), m.tapado, cuando = if (p.precio?.dia == m.hoy) "hoy" else "el último día", tamano = 15.sp, peso = 500, tinta = tinta) }
                 }
             }

@@ -176,7 +176,8 @@ private fun flujosDe(a: Activo, valor: Long?, hoy: LocalDate): List<Flujo> {
     }
     // lo que se fue entero ya no es de este fondo: no cuenta ni como fecha
     val suyos = if (!traspasos) todos else todos.groupBy { it.dia }.map { (dia, l) -> Flujo(dia, l.sumOf { it.euros }) }.filter { abs(it.euros) >= .005 }
-    return suyos + listOfNotNull(valor?.takeIf { it > 0 }?.let { Flujo(hoy, it / 100.0) })
+    // un dividendo es dinero que ha vuelto
+    return suyos + a.dividendos.map { Flujo(it.dia, it.neto / 100.0) } + listOfNotNull(valor?.takeIf { it > 0 }?.let { Flujo(hoy, it / 100.0) })
 }
 
 /** El tanto anual con el que todo lo que entró y salió queda a cero. Con menos de un año entre lo primero y lo último saldría un disparate. */

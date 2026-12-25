@@ -54,6 +54,9 @@ import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Resumen
 import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.dividendos
+import com.suscripciones.calendario.patrimonio.gananciaConDividendos
+import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.resumenDe
 import com.suscripciones.calendario.ui.Ancha
@@ -101,7 +104,7 @@ fun PestanaPatrimonio(m: Mesa) {
         for (p in r.cerradas) key(p.activo.id) { FilaInversion(p, null, m) }
     }
     Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
-    if (invertido) Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
+    if (invertido) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { m.abrir(HojaPatrimonio.Ventas) }
     AccesoComparar(r, m)
     AccesoProyeccion(r, m)
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
@@ -134,10 +137,10 @@ private fun Cabecera(r: Resumen, m: Mesa) = Column {
         )
     if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
     if (conPrecio) {
-        Variacion(r.ganancia, r.rentabilidad, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
+        Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
         // un sábado, el último cambio es el del viernes
         r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
-        Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), Modifier.padding(top = 6.dp), 15.sp, cifras = true)
+        Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, m.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), Modifier.padding(top = 6.dp), 15.sp, cifras = true)
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
     } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
 }
