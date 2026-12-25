@@ -37,7 +37,7 @@ sealed interface Abierta {
 
 enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 
-/** Cambiarlo al cambiar los datos inventados. Todas las alphas de la 4.0 comparten el mismo, para no perder lo probado al pasar de una a otra. */
+/** Cambiarlo al cambiar los datos inventados de las versiones de prueba. Todas las alphas de una versión comparten el mismo, para no perder lo probado. */
 private const val MUESTRA = "4.0"
 
 /** Los datos y por dónde se va. `aparato`: lo que pone cada sistema. `ambito`: el de la pantalla. */
