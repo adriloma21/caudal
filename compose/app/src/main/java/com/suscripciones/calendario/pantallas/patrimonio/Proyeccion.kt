@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,10 +30,16 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.leerImporte
@@ -57,12 +65,17 @@ import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
 import java.math.BigDecimal
+import java.time.LocalDate
+import kotlin.math.roundToInt
 
 private const val OTRA = -1
 private val PLAZOS = listOf(5, 10, 20, 30)
 private val RENTABILIDADES = listOf(0, 3, 5, 7)
 
-private fun dentroDe(anos: Int) = "dentro de $anos años"
+private fun dentroDe(anos: Int) = "dentro de $anos ${if (anos == 1) "año" else "años"}"
+/** El año de la gráfica que queda bajo el dedo: `parte`, de 0 a 1 a lo ancho. */
+internal fun anoBajo(parte: Float, ultimo: Int): Int = (parte.coerceIn(0f, 1f) * ultimo).roundToInt()
+internal fun momentoDe(ano: Int, hoy: LocalDate): String = if (ano == 0) "Hoy" else "D${dentroDe(ano).drop(1)}, en ${hoy.year + ano}"
 private fun alMesEscrito(centimos: Long) = if (centimos == 0L) "" else if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
 
 /** De dónde ha salido la cantidad que viene puesta. */
@@ -120,7 +133,7 @@ private fun origenDe(a: AlMes) = when (a.de) {
     }
 
     if (anos != null && fin != null) {
-        Curva(anos, m.tapado)
+        Curva(anos, m.hoy, m.tapado)
         val hoy = anos.first()
         Column(Modifier.fillMaxWidth()) {
             Dato("Tienes hoy", euros(hoy.total, m.tapado))
@@ -141,11 +154,35 @@ private fun porCiento(n: Double) = "${escrita(BigDecimal.valueOf(n))}\u00a0%"
 /** Año a año: lo que habría y, a trazos, lo que se habría puesto. Empieza en cero, para que se vea cuánto es cada cosa. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Curva(anos: List<Futuro>, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+private fun Curva(anos: List<Futuro>, hoy: LocalDate, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
     val color = LocalPaleta.current; val fin = anos.last()
+    // el año que se está mirando con el dedo; sin él, se dice el último
+    var elegido by remember(anos) { mutableStateOf<Int?>(null) }; val visto = elegido?.let(anos::getOrNull) ?: fin
     val leida = "Gráfica de cómo crecería ${dentroDe(fin.anos)}" + if (tapado) "" else ": de ${euros(anos.first().total)} hoy a ${euros(fin.total)}, de los que habrías puesto ${euros(fin.puesto)}"
-    Box(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = leida }.drawBehind {
-        val tope = maxOf(fin.total, fin.puesto, 1L).toDouble(); val lado = 2.dp.toPx()
+    // va encima de la gráfica, para que el dedo no lo tape
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+        Suave(momentoDe(visto.anos, hoy), tamano = 14.sp)
+        Texto("Tendrías ${euros(visto.total, tapado)}", tamano = 18.sp, peso = 700, cifras = true, alto = 1.3f)
+        Texto("Habrías puesto ${euros(visto.puesto, tapado)}", tamano = 15.sp, peso = 600, cifras = true)
+    }
+    Box(Modifier.fillMaxWidth().height(180.dp).semantics {
+        // para quien no ve la gráfica es un control que se sube y se baja, y dice cada año
+        contentDescription = leida
+        stateDescription = momentoDe(visto.anos, hoy) + if (tapado) "" else ": tendrías ${euros(visto.total)}, habrías puesto ${euros(visto.puesto)}"
+        progressBarRangeInfo = ProgressBarRangeInfo(visto.anos.toFloat(), 0f..fin.anos.toFloat())
+        setProgress { a ->
+            val i = a.roundToInt(); val ahora = elegido ?: fin.anos
+            // con pocos años, el paso del lector es menor que uno: que avance al menos uno
+            elegido = (if (i != ahora) i else if (a > ahora) i + 1 else if (a < ahora) i - 1 else i).coerceIn(0, anos.lastIndex); true
+        }
+    }.pointerInput(anos) {
+        // deslizando, como en las otras gráficas
+        detectHorizontalDragGestures({ elegido = anoEn(it.x, anos.lastIndex) }, { elegido = null }, { elegido = null }) { toque, _ -> toque.consume(); elegido = anoEn(toque.position.x, anos.lastIndex) }
+    }.pointerInput(anos) {
+        // dejando el dedo (o el botón del ratón) quieto; a partir de ahí la pantalla no se desplaza hasta soltar
+        detectDragGesturesAfterLongPress({ elegido = anoEn(it.x, anos.lastIndex) }, { elegido = null }, { elegido = null }) { toque, _ -> toque.consume(); elegido = anoEn(toque.position.x, anos.lastIndex) }
+    }.drawBehind {
+        val tope = maxOf(fin.total, fin.puesto, 1L).toDouble(); val lado = LADO.toPx()
         fun punto(i: Int, centimos: Long) = Offset(lado + (size.width - 2 * lado) * i / anos.lastIndex, (size.height - lado) - (size.height - 2 * lado) * (centimos / tope).toFloat())
         fun linea(que: (Futuro) -> Long) = Path().apply { anos.forEachIndexed { i, a -> punto(i, que(a)).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
         val total = linea { it.total }
@@ -153,10 +190,20 @@ private fun Curva(anos: List<Futuro>, tapado: Boolean) = Column(Modifier.fillMax
         drawPath(linea { it.puesto }, color.textoSuave, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
         drawPath(total, color.texto, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawLine(color.linea, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        val i = elegido?.takeIf { it in anos.indices } ?: return@drawBehind
+        val arriba = punto(i, anos[i].total); val abajo = punto(i, anos[i].puesto)
+        drawLine(color.borde, Offset(arriba.x, 0f), Offset(arriba.x, size.height), 1.5.dp.toPx())
+        drawCircle(color.fondo, 6.dp.toPx(), abajo); drawCircle(color.textoSuave, 4.dp.toPx(), abajo)
+        drawCircle(color.fondo, 7.dp.toPx(), arriba); drawCircle(color.texto, 5.dp.toPx(), arriba)
     })
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.SpaceBetween) { Suave("Hoy"); Suave("En ${fin.anos} años") }
     FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) { Leyenda("Lo que tendrías", color.texto, false); Leyenda("Lo que habrías puesto", color.textoSuave, true) }
+    Suave("Mantén pulsada la gráfica y muévete por ella para ver cada año.", tamano = 14.sp)
 }
+
+/** Lo que se deja a cada lado, para que el punto del extremo no se corte. */
+private val LADO = 6.dp
+private fun PointerInputScope.anoEn(x: Float, ultimo: Int): Int = LADO.toPx().let { lado -> anoBajo((x - lado) / (size.width - 2 * lado), ultimo) }
 
 @Composable
 private fun Leyenda(texto: String, tono: Color, trazos: Boolean) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
