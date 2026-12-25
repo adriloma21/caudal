@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.13",
+    "day": "2026-12-25",
+    "title": "El ojo se acuerda",
+    "improved": [
+      "Si ocultas los importes de Patrimonio con el ojo, siguen ocultos la próxima vez que abras la app, hasta que vuelvas a tocarlo."
+    ]
+  },
+  {
     "version": "3.12",
     "day": "2026-12-25",
     "title": "Caudal en el ordenador",
