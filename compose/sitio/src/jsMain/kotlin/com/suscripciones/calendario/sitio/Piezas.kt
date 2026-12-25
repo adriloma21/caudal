@@ -1,0 +1,82 @@
+package com.suscripciones.calendario.sitio
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import com.suscripciones.calendario.cobros.Aspecto
+import com.suscripciones.calendario.ui.ICONOS
+import com.suscripciones.calendario.ui.MARCAS
+import org.jetbrains.compose.web.attributes.ButtonType
+import org.jetbrains.compose.web.attributes.type
+import org.jetbrains.compose.web.dom.Button
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Img
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
+
+/* Los colores de una suscripción: los mismos que en el móvil. */
+
+private fun viveza(c: Long): Int { val p = listOf(16, 8, 0).map { (c shr it and 0xFF).toInt() }; return p.max() - p.min() }
+private fun masVivo(vararg colores: Long): Long? = colores.maxBy(::viveza).takeIf { viveza(it) >= 45 }
+private fun hex(c: Long) = "#" + (c and 0xFFFFFF).toString(16).padStart(6, '0')
+private fun canal(v: Int): Double { val x = v / 255.0; return if (x <= 0.04045) x / 12.92 else kotlin.math.exp(2.4 * kotlin.math.ln((x + 0.055) / 1.055)) }
+private fun luz(c: Long) = 0.2126 * canal((c shr 16 and 0xFF).toInt()) + 0.7152 * canal((c shr 8 and 0xFF).toInt()) + 0.0722 * canal((c and 0xFF).toInt())
+
+/** El color que llena lo de una suscripción y lo que se lee encima. Las marcas en blanco y negro usan los del texto. */
+class Tono(val fondo: String, val tinta: String)
+fun tonoDe(a: Aspecto): Tono {
+    val marca = MARCAS[a.marca]
+    val c = if (a.marca == "synergym") 0x1FB5A8L else if (marca != null) masVivo(marca.fondo and 0xFFFFFF, marca.tinta and 0xFFFFFF)
+    else masVivo(a.color.removePrefix("#").toLongOrNull(16) ?: 0x2A2826L)
+    // blanco si contrasta bastante; si no, casi negro
+    return if (c == null) Tono("var(--tinta)", "var(--fondo)") else Tono(hex(c), if (1.05 / (luz(c) + 0.05) >= 4.5) "#ffffff" else "#050505")
+}
+
+private fun trazos(d: String) = d.split('|').joinToString("") { "<path d=\"$it\"/>" }
+
+/** `dibujo` solo sale de las listas del código, nunca de algo escrito por nadie. */
+@Composable
+private fun Dibujo(dibujo: String, clase: String) = key(dibujo) {
+    Span({ classes(clase); attr("aria-hidden", "true"); ref { e -> e.innerHTML = dibujo; onDispose { } } })
+}
+
+@Composable
+fun Icono(nombre: String, lado: Int = 18, grosor: Double = 2.0) {
+    val d = ICONOS[nombre] ?: return
+    Dibujo("<svg viewBox=\"0 0 24 24\" width=\"$lado\" height=\"$lado\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"$grosor\" stroke-linecap=\"round\" stroke-linejoin=\"round\">${trazos(d)}</svg>", "icono")
+}
+
+/** El logo suelto: el de la marca, un dibujo o la inicial. */
+@Composable
+fun Logo(a: Aspecto, nombre: String, lado: Int) {
+    val trazo = MARCAS[a.marca]?.trazo
+    when {
+        a.marca == "synergym" && lado >= 18 -> Img("synergym.png", "") { classes("icono"); style { property("width", "${lado}px"); property("height", "${lado}px"); property("border-radius", "22%") } }
+        trazo != null -> Dibujo("<svg viewBox=\"0 0 24 24\" width=\"$lado\" height=\"$lado\" fill=\"currentColor\">${trazos(trazo)}</svg>", "icono")
+        MARCAS[a.marca] == null && a.dibujo != null && a.dibujo in ICONOS -> Icono(a.dibujo, lado)
+        else -> Span({ classes("inicial"); style { property("width", "${lado}px"); property("font-size", "${lado * 4 / 5}px") } }) { Text((MARCAS[a.marca]?.nombre ?: nombre).trim().take(1).uppercase()) }
+    }
+}
+
+/** El logo sobre su color. */
+@Composable
+fun Insignia(a: Aspecto, nombre: String, lado: Int = 34) {
+    val tono = tonoDe(a)
+    Span({
+        classes("insignia"); attr("aria-hidden", "true")
+        style { property("width", "${lado}px"); property("height", "${lado}px"); property("border-radius", "${lado * 3 / 10}px"); property("background", tono.fondo); property("color", tono.tinta) }
+    }) { Logo(a, nombre, if (a.marca == "synergym") lado else lado * 55 / 100) }
+}
+
+@Composable
+fun Boton(clases: String = "boton", titulo: String? = null, alTocar: () -> Unit, contenido: @Composable () -> Unit) {
+    Button({
+        classes(*clases.split(' ').toTypedArray()); type(ButtonType.Button)
+        if (titulo != null) { attr("title", titulo); attr("aria-label", titulo) }
+        onClick { it.stopPropagation(); alTocar() }
+    }) { contenido() }
+}
+
+/** La barra que dice cuánto del tope se gasta. */
+@Composable
+fun Medidor(lleno: Float, pasado: Boolean = false) =
+    Div({ classes("medidor") }) { Div({ if (pasado) classes("pasado"); style { property("width", "${(lleno * 100).toInt()}%") } }) }
