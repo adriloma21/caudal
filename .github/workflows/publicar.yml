@@ -1,0 +1,245 @@
+# Compila, firma y publica las versiones en los servidores de GitHub, sin depender de ningún ordenador.
+#
+# - Versión estable: al llegar a main un versionName sin release, salen el APK y el .msi.
+# - Alphas: cada «## X-alpha.N:» de compose/ALPHAS.md en la rama de las alphas que no tenga release.
+#
+# La clave de firma está en los secretos del repositorio y solo la usa el último trabajo, que no ejecuta
+# código del repositorio ni dependencias: compilar va aparte y sin clave. No añadir «pull_request» aquí.
+name: Publicar versión
+
+on:
+  push:
+    branches: [main, claude/project-thread-xxgy39, claude/project-thread-epdwxk]
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+
+permissions:
+  contents: read
+
+env:
+  RAMA_ALPHAS: claude/project-thread-xxgy39
+  # certificado con el que se han firmado todas las versiones; con otro, el móvil no dejaría actualizar
+  HUELLA: c1087300e097c4e4e3c2fa7a81c4ff11291463e5a85b5adc5ef05aaa928ffd06
+  TZ: Europe/Madrid
+
+jobs:
+  que:
+    name: Qué falta por publicar
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.lista.outputs.lista }}
+      estable: ${{ steps.lista.outputs.estable }}
+      publicar: ${{ steps.lista.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: lista
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAY_CLAVE: ${{ secrets.CAUDAL_CLAVE != '' && secrets.CAUDAL_CLAVE_PASSWORD != '' && secrets.CAUDAL_GOOGLE != '' }}
+        run: |
+          set -euo pipefail
+          # desde main o la rama de las alphas se publica; desde cualquier otra es un ensayo que compila y no publica
+          publicar=false
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF" = "refs/heads/$RAMA_ALPHAS" ]; then
+            publicar=true
+          fi
+          if [ $publicar = true ] && [ "$HAY_CLAVE" != true ]; then
+            echo "::warning::Falta guardar la clave en los secretos del repositorio: no se publica nada."
+            { echo "lista=[]"; echo "estable="; echo "publicar=false"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          hechas=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          hecha() { grep -qx "v$1" <<<"$hechas"; }
+          mkdir notas
+          lista='[]'
+          apuntar() { lista=$(jq -c --arg v "$1" --arg sha "$2" --arg tipo "$3" '. + [{version: $v, sha: $sha, tipo: $tipo}]' <<<"$lista"); }
+
+          git worktree add -q "$RUNNER_TEMP/main" origin/main
+          v=$(sed -n 's/.*versionName = "\([0-9][0-9.]*\)".*/\1/p' "$RUNNER_TEMP/main/compose/app/build.gradle.kts" | sed -n 1p)
+          [ -n "$v" ]
+          estable=""
+          if ! hecha "$v" || [ $publicar = false ]; then
+            estable=$(git rev-parse origin/main)
+            apuntar "$v" "$estable" estable
+            (cd "$RUNNER_TEMP/main" && node scripts/notas.mjs "$v") > "notas/$v.md"
+            jq -er --arg v "$v" '.[] | select(.version == $v) | "\(.version): \(.title)"' "$RUNNER_TEMP/main/src/lib/notes.json" > "notas/$v.titulo"
+          fi
+
+          if git rev-parse -q --verify "origin/$RAMA_ALPHAS" >/dev/null; then
+            md=$(git show "origin/$RAMA_ALPHAS:compose/ALPHAS.md")
+            for a in $(sed -n 's/^## \([0-9][0-9.]*-alpha\.[0-9]*\):.*/\1/p' <<<"$md" | sort -V); do
+              # solo las de una versión posterior a la estable
+              base=${a%%-*}
+              [ "$base" != "$v" ] && [ "$(printf '%s\n%s\n' "$v" "$base" | sort -V | tail -1)" = "$base" ] || continue
+              hecha "$a" && continue
+              # cada alpha es el commit que la apuntó en ALPHAS.md
+              sha=$(git log --reverse --format=%H -S"## $a:" "origin/$RAMA_ALPHAS" -- compose/ALPHAS.md | sed -n 1p)
+              [ -n "$sha" ] || { echo "::warning::No encuentro el commit de la $a"; continue; }
+              apuntar "$a" "$sha" alpha
+              sed -n "s/^## \($a: .*\)/\1/p" <<<"$md" > "notas/$a.titulo"
+              { awk -v v="## $a:" 'index($0, v) == 1 { si = 1; next } /^## / { si = 0 } si' <<<"$md"
+                printf '\nVersión de prueba: se instala aparte de tu app, con datos inventados.\n'; } > "notas/$a.md"
+            done
+          fi
+
+          echo "Pendiente: $(jq -r 'map(.version) | join(" ")' <<<"$lista")"
+          { echo "lista=$lista"; echo "estable=$estable"; echo "publicar=$publicar"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.lista.outputs.lista != '[]'
+        with:
+          name: notas
+          path: notas
+          retention-days: 1
+
+  apk:
+    name: APK ${{ matrix.v.version }}
+    needs: que
+    if: needs.que.outputs.lista != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ${{ fromJSON(needs.que.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.v.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Herramientas de Android
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" >/dev/null'
+      - name: Tests y APK sin firmar
+        working-directory: compose
+        env:
+          VERSION: ${{ matrix.v.version }}
+          TIPO: ${{ matrix.v.tipo }}
+        run: |
+          extra=()
+          [ "$TIPO" = alpha ] && extra=(-Psufijo=.prueba "-Palpha=$VERSION")
+          sh gradlew testDebugUnitTest assembleRelease --console=plain "${extra[@]}"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/Caudal-$VERSION-sinfirmar.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.v.version }}
+          path: ${{ runner.temp }}/Caudal-${{ matrix.v.version }}-sinfirmar.apk
+          retention-days: 1
+
+  msi:
+    name: Programa de Windows
+    needs: que
+    if: needs.que.outputs.estable != ''
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.que.outputs.estable }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Cliente de Google para el ordenador
+        shell: bash
+        env:
+          GOOGLE: ${{ secrets.CAUDAL_GOOGLE }}
+        run: |
+          [ -z "$GOOGLE" ] && exit 0
+          mkdir -p android/signing
+          printf '%s' "$GOOGLE" > android/signing/google-escritorio.json
+      - name: Tests e instalador
+        shell: bash
+        working-directory: compose
+        run: |
+          set -e
+          ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain
+          v=$(sed -n 's/.*versionName = "\([0-9][0-9.]*\)".*/\1/p' app/build.gradle.kts | sed -n 1p)
+          mkdir ../salida
+          cp escritorio/build/compose/binaries/main/msi/Caudal-*.msi "../salida/Caudal-$v.msi"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: msi
+          path: salida
+          retention-days: 1
+
+  publicar:
+    name: Firmar y publicar
+    needs: [que, apk, msi]
+    # aunque falle una alpha, se publican las demás
+    if: ${{ !cancelled() && needs.que.outputs.publicar == 'true' && needs.que.outputs.lista != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: entra
+      - name: Firmar, comprobar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LISTA: ${{ needs.que.outputs.lista }}
+          CLAVE: ${{ secrets.CAUDAL_CLAVE }}
+          CLAVE_PASSWORD: ${{ secrets.CAUDAL_CLAVE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          privado=$(mktemp -d)
+          trap 'rm -rf "$privado"' EXIT
+          printf '%s' "$CLAVE" | tr -d ' \r\n' | base64 -d > "$privado/release.p12"
+          PASS=$(printf '%s' "$CLAVE_PASSWORD" | tr -d '\r\n')
+          export PASS
+          herramientas=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          busca() { find entra -type f -name "$1" | sed -n 1p; }
+          fallos=0
+          mkdir sale
+
+          while read -r version sha tipo; do
+            sin=$(busca "Caudal-$version-sinfirmar.apk")
+            if [ -z "$sin" ]; then echo "::error::La $version no se ha compilado"; fallos=1; continue; fi
+            apk="sale/Caudal-$version.apk"
+            "$herramientas/apksigner" sign --ks "$privado/release.p12" --ks-type PKCS12 --ks-key-alias app \
+              --ks-pass env:PASS --key-pass env:PASS --v3-signing-enabled false --v4-signing-enabled false --out "$apk" "$sin"
+            huella=$("$herramientas/apksigner" verify --print-certs "$apk" | grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $NF}' | sort -u)
+            if [ "$huella" != "$HUELLA" ]; then echo "::error::La clave guardada no es la de siempre: no se publica nada"; exit 1; fi
+            paquete=com.suscripciones.calendario
+            [ "$tipo" = alpha ] && paquete=$paquete.prueba
+            datos=$("$herramientas/aapt2" dump badging "$apk")
+            if ! grep -q "^package: name='$paquete' .*versionName='$version'" <<<"$datos"; then
+              echo "::error::El APK de la $version no dice ser esa versión de $paquete"; fallos=1; continue
+            fi
+
+            ficheros=("$apk")
+            marca=(--latest)
+            if [ "$tipo" = alpha ]; then
+              marca=(--prerelease --latest=false)
+            else
+              msi=$(busca "Caudal-$version.msi")
+              if [ -z "$msi" ]; then echo "::error::Falta el programa de Windows de la $version"; fallos=1; continue; fi
+              ficheros+=("$msi")
+            fi
+            if gh release view "v$version" >/dev/null 2>&1; then echo "La $version ya estaba publicada"; continue; fi
+
+            notas=$(busca "$version.md")
+            # GitHub no deja a este flujo etiquetar un commit cuyos flujos difieran de los de main (las alphas
+            # antiguas): la etiqueta queda entonces en main y las notas dicen de qué commit salió
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$version" -f sha="$sha" >/dev/null 2>&1 || true
+            gh api "repos/$GH_REPO/git/ref/tags/v$version" >/dev/null 2>&1 || printf '\nCompilada del commit %s.\n' "$sha" >> "$notas"
+            if gh release create "v$version" "${ficheros[@]}" --title "$(cat "$(busca "$version.titulo")")" --notes-file "$notas" "${marca[@]}"; then
+              echo "::notice::Publicada la $version"
+            else
+              echo "::error::No se ha podido publicar la $version"; fallos=1
+            fi
+          done < <(jq -r '.[] | "\(.version) \(.sha) \(.tipo)"' <<<"$LISTA")
+
+          exit $fallos
