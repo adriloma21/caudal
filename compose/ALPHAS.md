@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.16: Accesos directos del icono
+
+Prueba de una sola función.
+
+### Añadido
+
+- Accesos directos del icono: añadir una suscripción, apuntar una compra o ir a Patrimonio (pide huella o PIN).
+- Dónde está: mantén pulsado el icono de la app. Aparecen tras abrirla una vez.
+
 ## 4.0-alpha.15: Tu total en el tiempo
 
 Prueba de una sola función.
