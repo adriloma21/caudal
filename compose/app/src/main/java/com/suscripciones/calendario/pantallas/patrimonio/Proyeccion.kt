@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.leerImporte
-import com.suscripciones.calendario.patrimonio.Aporte
+import com.suscripciones.calendario.patrimonio.AlMes
 import com.suscripciones.calendario.patrimonio.DeDonde
 import com.suscripciones.calendario.patrimonio.Futuro
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
@@ -66,7 +66,7 @@ private fun dentroDe(anos: Int) = "dentro de $anos años"
 private fun alMesEscrito(centimos: Long) = if (centimos == 0L) "" else if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
 
 /** De dónde ha salido la cantidad que viene puesta. */
-private fun origenDe(a: Aporte) = when (a.de) {
+private fun origenDe(a: AlMes) = when (a.de) {
     DeDonde.PLAN -> "Viene de tus aportaciones de cada mes."
     DeDonde.MEDIA -> "Es lo que has invertido de media en ${if (a.meses == 12) "el último año" else "los últimos ${a.meses} meses"}."
     DeDonde.NADA -> "Escribe cuánto piensas meter cada mes."
