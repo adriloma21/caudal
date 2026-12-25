@@ -15,6 +15,7 @@ import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.estadisticasDe
 import com.suscripciones.calendario.cobros.gastosAlMes
 import com.suscripciones.calendario.cobros.lineasDeCambios
+import com.suscripciones.calendario.cobros.pagadoEn
 import com.suscripciones.calendario.cobros.previsionDe
 import com.suscripciones.calendario.cobros.repartir
 import kotlin.math.roundToLong
@@ -72,8 +73,9 @@ fun Parcela(p: Parcela, tono: Tono, etiqueta: String, escrita: Boolean, alTocar:
 fun Prevision(subs: List<Suscripcion>, hoy: java.time.LocalDate) {
     val p = remember(subs, hoy) { previsionDe(subs, hoy) } ?: return
     var abierta by remember { mutableStateOf(false) }
-    Div({ classes("bloque") }) {
+    Div({ classes("bloque", "en-prevision") }) {
         Boton("plegable", alTocar = { abierta = !abierta }) {
+            Icono("calendario", 22)
             Span({ classes("linea-texto") }) { Span({ classes("fuerte") }) { Text("Próximos 12 meses") }; Span({ classes("suave", "menor") }) { Text("${p.total} en cuotas, mes a mes") } }
             Icono(if (abierta) "desplegar" else "seguir", 16)
         }
@@ -97,6 +99,8 @@ fun Estadisticas(m: Modelo) {
     var ano by remember { mutableStateOf(hoy.year) }
     var mes by remember { mutableStateOf<Int?>(null) }
     val e = remember(subs, ano, mes, hoy) { estadisticasDe(subs, ano, mes, hoy) }
+    // lo que pesa cada una respecto a la que más, para su barra
+    val partes = remember(subs, ano, mes, hoy) { pagadoEn(subs, ano, mes, hoy).subs.let { l -> l.map { it.second.toFloat() / l[0].second } } }
     val cambios = remember(subs, hoy) { lineasDeCambios(subs, hoy) }
     Div({ classes("estadisticas") }) {
         Div({ classes("fila") }) {
@@ -127,8 +131,15 @@ fun Estadisticas(m: Modelo) {
                 Span({ classes("raya"); style { property("width", "${(lleno * 100).toInt()}%") } })
             }
             H3 { Text("Por suscripción") }
-            for ((s, cuanto) in e.subs) Boton("renglon", "Ver ${s.nombre}", { m.encima(Abierta.Detalle(s.id)) }) {
-                Insignia(s.aspecto, s.nombre, 30); Span({ classes("renglon-texto", "nombre") }) { Text(s.nombre) }; Span({ classes("monto") }) { Text(cuanto) }
+            e.subs.forEachIndexed { i, (s, cuanto) ->
+                Boton("renglon", "Ver ${s.nombre}", { m.encima(Abierta.Detalle(s.id)) }) {
+                    Insignia(s.aspecto, s.nombre, 30)
+                    Span({ classes("renglon-texto") }) {
+                        Span({ classes("nombre") }) { Text(s.nombre) }
+                        Span({ classes("peso"); style { property("width", "${(partes[i] * 100).toInt()}%"); property("background", tonoDe(s.aspecto).fondo) } })
+                    }
+                    Span({ classes("monto") }) { Text(cuanto) }
+                }
             }
         }
         H3 { Text("Cambios de precio") }

@@ -94,6 +94,7 @@ fun FichaDe(m: Modelo, sub: Suscripcion, que: Abierta.Detalle) {
                             Span { Text(c.letra) }
                         }
                     }
+                    if (a.casillas.any { it.estado == Estado.FALLIDO }) Div({ classes("suave", "menor"); attr("aria-hidden", "true") }) { Text("Con borde rojo, los que fallaron.") }
                 }
             }
             if (f.nota != null || f.enlace != null) Div({ classes("bloque") }) {

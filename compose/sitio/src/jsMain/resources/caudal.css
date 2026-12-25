@@ -135,7 +135,6 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .tabla td { padding: 0 10px; height: 46px; border-bottom: 1px solid var(--linea); }
 .tabla .n { text-align: right; white-space: nowrap; }
 .tabla td.n { font-weight: 700; }
-.orden { font-weight: 600; }
 .fila-tabla { cursor: pointer; }
 .fila-tabla:hover, .fila-tabla.si { background: var(--sup); }
 .fila-tabla.apagada { color: var(--suave); }
@@ -144,7 +143,34 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .nada { padding: 20px 10px; }
 .barra { display: block; width: 100%; margin-top: 10px; font-size: 12.5px; }
 .barra .raya { display: block; height: 5px; border-radius: 3px; background: var(--tinta); margin-top: 3px; }
-.barra.si { font-weight: 700; }
+.tabla-cuotas th.n { text-align: right; }
+.tabla .estrecho { display: none; font-weight: 400; font-size: 12px; }
+.al-mes h2 { line-height: 1.15; }
+.limite { display: flex; flex-direction: column; width: 100%; text-align: left; }
+.limite .fila { gap: 12px; }
+.limite .medidor { width: 100%; }
+.plegable .linea-texto { flex: 1; text-align: left; }
+.peso { display: block; height: 6px; min-width: 6px; border-radius: 3px; margin-top: 4px; }
+/* sin sitio para la columna «Se cobra», va debajo del importe */
+@media (max-width: 1180px) { .tabla .estrecho { display: block; } }
+/* en el teléfono, el mismo orden que la app */
+@media (max-width: 760px) {
+    .cuotas .hoja, .cuotas .cabecera, .cuotas .tandas { display: contents; }
+    .cuotas { padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
+    .cuotas .cabecera h1 { order: 1; }
+    .cuotas .al-mes { order: 2; }
+    .cuotas .cabecera .filtro { order: 3; margin-top: 14px; flex: none; }
+    .cuotas .en-mapa { order: 4; }
+    .cuotas .en-tope { order: 5; }
+    .cuotas .en-estadisticas { order: 6; }
+    .cuotas .en-prevision { order: 7; }
+    .cuotas .vacio, .cuotas .nada, .cuotas .tabla { order: 8; }
+    .cuotas .en-categorias { order: 9; }
+    .cuotas .bloque + .bloque { border-top: 0; }
+    .cuotas.buscando .bloque:not(.al-mes) { display: none; }
+    .cuotas .tabla th, .cuotas .tabla td { padding-left: 6px; padding-right: 6px; }
+    .cuotas .tabla-cuotas .nombre-tabla > span.insignia:first-child { display: inline-flex; }
+}
 
 /* ── lo que se abre encima ── */
 .ficha { display: flex; flex-direction: column; width: 900px; max-width: 100%; max-height: 100%; overflow: hidden; border-radius: 18px; background: var(--fondo); box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }

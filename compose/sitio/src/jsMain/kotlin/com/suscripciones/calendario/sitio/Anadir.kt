@@ -1,6 +1,7 @@
 package com.suscripciones.calendario.sitio
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import org.jetbrains.compose.web.dom.Select
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.TextArea
+import org.w3c.dom.HTMLElement
 
 /** El primer paso de una nueva: elegir el servicio o crear una propia. */
 @Composable
@@ -78,8 +80,11 @@ fun Rellenar(m: Modelo) {
     // sobre lo último escrito: dos pulsaciones seguidas no deben pisarse
     fun cambiar(t: (Formulario) -> Formulario) { m.formulario?.let { m.escribir(t(it)) } }
     val tono = tonoDe(f.aspecto)
+    var hoja by remember { mutableStateOf<HTMLElement?>(null) }
+    // al guardar con algo mal, lleva hasta lo primero que haya que corregir
+    LaunchedEffect(f.intentos) { if (f.intentos > 0 && v.borrador == null) hoja?.querySelector("[role=alert]")?.asDynamic()?.scrollIntoView(js("({ block: 'center' })")) }
 
-    Form(attrs = { classes("formulario"); attr("novalidate", ""); onSubmit { it.preventDefault(); m.guardarFormulario() } }) {
+    Form(attrs = { classes("formulario"); attr("novalidate", ""); onSubmit { it.preventDefault(); m.guardarFormulario() }; ref { e -> hoja = e; onDispose { hoja = null } } }) {
         Div({ classes("muestra"); style { property("background", tono.fondo); property("color", tono.tinta) } }) {
             Span({ classes("fila") }) { Logo(f.aspecto, f.nombre, 24); Text(f.nombre.ifBlank { "Sin nombre" }) }
             Div({ classes("importe") }) {
@@ -89,7 +94,7 @@ fun Rellenar(m: Modelo) {
                     onInput { e -> cambiar { it.copy(importe = e.value) } }
                     ref { if (f.sub == null) it.focus(); onDispose { } }
                 }
-                val monedas = listOf(EURO to "€") + MONEDAS.map { (k, x) -> k to "${x.second} ${x.first}" } + if (f.moneda == EURO || f.moneda in MONEDAS) emptyList() else listOf(f.moneda to f.moneda)
+                val monedas = listOf(EURO to "Euros (€)") + MONEDAS.map { (k, x) -> k to "${x.first} (${x.second})" } + if (f.moneda == EURO || f.moneda in MONEDAS) emptyList() else listOf(f.moneda to f.moneda)
                 Elegir("Moneda", monedas, f.moneda) { x -> cambiar { it.copy(moneda = x) } }
             }
             if (f.comparte != Comparte.NO) Div { Text("Precio completo") }
@@ -98,9 +103,6 @@ fun Rellenar(m: Modelo) {
         }
         if (v.faltaCambio && m.sinCambios) { Mal("No se ha podido consultar el cambio. Revisa la conexión."); Boton(alTocar = m::pedirCambios) { Text("Reintentar") } }
         Mal(error(Fallo.IMPORTE))
-
-        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
-        Mal(error(Fallo.NOMBRE))
 
         H3 { Text("Tipo") }
         Opciones(TIPOS, f.tipo) { x -> cambiar { it.con(x, hoy) } }
@@ -122,6 +124,8 @@ fun Rellenar(m: Modelo) {
         }
         Mal(error(Fallo.PARTE)); Pista(v.tuParte)
 
+        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
+        Mal(error(Fallo.NOMBRE))
         Div({ classes("pareja") }) {
             Label(attrs = { classes("campo") }) {
                 Span { Text(v.etiquetaDia) }
