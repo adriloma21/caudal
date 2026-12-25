@@ -35,6 +35,7 @@ import com.suscripciones.calendario.cobros.Fila
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.Tope
 import com.suscripciones.calendario.cobros.altoDelMapa
+import com.suscripciones.calendario.cobros.conLetras
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.gastosAlMes
 import com.suscripciones.calendario.cobros.listadoDe
@@ -83,10 +84,12 @@ private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion)
     val color = LocalPaleta.current; val alto = altoDelMapa(gastos.size); val letra = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
         val ancho = maxWidth.value
-        val parcelas = remember(gastos, ancho) { repartir(gastos.map { it.second }, ancho + HUECO, alto + HUECO) }
+        val parcelas = remember(gastos, ancho, letra) { repartir(gastos.map { it.second }, ancho + HUECO, alto + HUECO, letra) }; val escritas = conLetras(parcelas, letra)
+        // el importe en grande, solo mientras quepa en todas las que valen más
+        val grandes = parcelas.takeWhile { it.alto - HUECO >= 110 * letra }.size
         for (p in parcelas) {
             val (sub, centimos) = gastos[p.i]; val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo); val importe = dinero(Math.round(centimos))
-            val w = p.ancho - HUECO; val h = p.alto - HUECO; val escrito = w >= 84 * letra && h >= 24 + 46 * letra
+            val w = p.ancho - HUECO; val h = p.alto - HUECO; val escrito = p.i < escritas
             val salida = salida()
             Box(
                 Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable { alAbrir(sub) }.clip(RoundedCornerShape(12.dp)).background(fondo)
@@ -98,7 +101,7 @@ private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion)
                 if (logo >= 15) Logo(sub, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
                     Texto(sub.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
-                    BasicText(importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (h >= 110 * letra) 28.sp else 20.sp, 1.sp))
+                    BasicText(importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (p.i < grandes) 28.sp else 20.sp, 1.sp))
                 }
             }
         }

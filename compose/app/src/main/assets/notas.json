@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.9",
+  "day": "2026-12-25",
+  "title": "El gráfico, de mayor a menor",
+  "improved": [
+   "En el gráfico de Patrimonio, las inversiones van ordenadas de mayor a menor, y una que vale menos ya no sale igual de grande que otra que vale más, ni con más datos.",
+   "El gráfico de Suscripciones se ordena igual, y caben más nombres e importes."
+  ]
+ },
+ {
   "version": "3.8",
   "day": "2026-12-25",
   "title": "Traspasos, regalos y dónde está cada cripto",
