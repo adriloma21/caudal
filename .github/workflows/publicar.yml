@@ -3,14 +3,24 @@
 # - Versión estable: al llegar a main un versionName sin release, salen el APK y el .msi.
 # - Alphas: cada «## X-alpha.N:» de compose/ALPHAS.md en la rama de las alphas que no tenga release.
 #
+# Dónde se compila: en el PC (runner propio con la etiqueta caudal-pc, ver scripts/pc-publica.ps1) si la
+# variable CAUDAL_PC es «si» y está encendido, sin gastar cuota; si no, o si allí falla, en GitHub.
+#
 # La clave de firma está en los secretos del repositorio y solo la usa el último trabajo, que no ejecuta
-# código del repositorio ni dependencias: compilar va aparte y sin clave. No añadir «pull_request» aquí.
+# código del repositorio ni dependencias: compilar va aparte y sin clave. No añadir «pull_request» aquí:
+# además de la clave, lo que se compile en el PC se ejecuta en él.
 name: Publicar versión
 
 on:
   push:
     branches: [main, claude/project-thread-xxgy39]
   workflow_dispatch:
+    inputs:
+      donde:
+        description: Dónde compilar
+        type: choice
+        options: [auto, github]
+        default: auto
 
 concurrency:
   group: publicar
@@ -32,6 +42,7 @@ jobs:
       lista: ${{ steps.lista.outputs.lista }}
       estable: ${{ steps.lista.outputs.estable }}
       publicar: ${{ steps.lista.outputs.publicar }}
+      plano: ${{ steps.lista.outputs.plano }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,6 +102,8 @@ jobs:
           fi
 
           echo "Pendiente: $(jq -r 'map(.version) | join(" ")' <<<"$lista")"
+          # lo mismo sin JSON, para el PC, que no tiene jq
+          echo "plano=$(jq -r 'map("\(.version):\(.sha):\(.tipo)") | join(" ")' <<<"$lista")" >> "$GITHUB_OUTPUT"
           { echo "lista=$lista"; echo "estable=$estable"; echo "publicar=$publicar"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: steps.lista.outputs.lista != '[]'
@@ -99,10 +112,90 @@ jobs:
           path: notas
           retention-days: 1
 
+  pc:
+    name: En tu PC
+    needs: que
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
+    runs-on: [self-hosted, windows, caudal-pc]
+    # si el PC se apaga a medias, GitHub lo da por fallido y se compila allí
+    timeout-minutes: 60
+    steps:
+      - name: Usar el bash de Git
+        shell: cmd
+        run: echo C:\Program Files\Git\bin>>"%GITHUB_PATH%"
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # todo en un solo trabajo: así no quedan versiones en cola si el PC se apaga
+      - name: Tests, APK sin firmar e instalador
+        shell: bash
+        env:
+          PLANO: ${{ needs.que.outputs.plano }}
+          GOOGLE: ${{ secrets.CAUDAL_GOOGLE }}
+        run: |
+          set -euo pipefail
+          salida="$(cygpath -u "$RUNNER_TEMP")/salida"
+          mkdir -p "$salida"
+          for x in $PLANO; do
+            IFS=: read -r version sha tipo <<<"$x"
+            echo "::group::$version"
+            git checkout -q -f "$sha"
+            git clean -q -fdx
+            extra=()
+            [ "$tipo" = alpha ] && extra=(-Psufijo=.prueba "-Palpha=$version")
+            (cd compose && ./gradlew.bat testDebugUnitTest assembleRelease --console=plain --no-daemon "${extra[@]}")
+            cp compose/app/build/outputs/apk/release/app-release-unsigned.apk "$salida/Caudal-$version-sinfirmar.apk"
+            if [ "$tipo" = estable ]; then
+              mkdir -p android/signing
+              [ -z "$GOOGLE" ] || printf '%s' "$GOOGLE" > android/signing/google-escritorio.json
+              (cd compose && ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain --no-daemon)
+              cp compose/escritorio/build/compose/binaries/main/msi/Caudal-*.msi "$salida/Caudal-$version.msi"
+              rm -f android/signing/google-escritorio.json
+            fi
+            echo "::endgroup::"
+          done
+      - name: No dejar el cliente de Google en el disco
+        if: always()
+        shell: cmd
+        run: if exist android\signing\google-escritorio.json del android\signing\google-escritorio.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pc
+          path: ${{ runner.temp }}/salida
+          retention-days: 1
+
+  vigila:
+    name: ¿Está encendido el PC?
+    needs: que
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # GitHub no pasa solo de un PC apagado a sus servidores: la tarea se quedaría en cola un día entero
+      - name: Esperar a que el PC la coja
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 18); do
+            estado=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "En tu PC") | .status' || true)
+            case "$estado" in in_progress | completed) exit 0 ;; esac
+            sleep 10
+          done
+          echo "::warning::El PC no responde: se compila en GitHub"
+          gh workflow run publicar.yml --ref "$GITHUB_REF_NAME" -f donde=github
+          gh run cancel "$GITHUB_RUN_ID"
+
   apk:
     name: APK ${{ matrix.v.version }}
-    needs: que
-    if: needs.que.outputs.lista != '[]'
+    needs: [que, pc]
+    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.lista != '[]' && needs.pc.result != 'success' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -137,8 +230,8 @@ jobs:
 
   msi:
     name: Programa de Windows
-    needs: que
-    if: needs.que.outputs.estable != ''
+    needs: [que, pc]
+    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.estable != '' && needs.pc.result != 'success' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -174,7 +267,7 @@ jobs:
 
   publicar:
     name: Firmar y publicar
-    needs: [que, apk, msi]
+    needs: [que, pc, apk, msi]
     # aunque falle una alpha, se publican las demás
     if: ${{ !cancelled() && needs.que.outputs.publicar == 'true' && needs.que.outputs.lista != '[]' }}
     runs-on: ubuntu-latest
