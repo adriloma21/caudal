@@ -13,6 +13,6 @@ android/signing/
 *.keystore
 
 # Compose
-compose/.gradle/
+compose/**/.gradle/
 compose/**/build/
 compose/.kotlin/
