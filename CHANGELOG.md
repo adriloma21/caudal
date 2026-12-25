@@ -2,6 +2,22 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.8: Traspasos, regalos y dónde está cada cripto
+
+25 de diciembre de 2026
+
+### Añadido
+
+- Los traspasos entre fondos se apuntan como tales y conservan la fecha y el coste de las compras de origen. Si ya apuntaste uno como compra, tócalo en su historial y cámbialo a «Traspaso».
+- En cada cripto puedes elegir en qué exchange o cold wallet está, y ver cuánto tienes en cada sitio.
+- Los regalos de criptos se apuntan aparte: no suman a «Has puesto» y todo su valor cuenta como ganancia.
+- La copia de las suscripciones en Google Drive se puede cifrar con una contraseña, en Ajustes. Si la olvidas, nadie puede recuperar esa copia.
+- Actualiza todos tus móviles antes de apuntar un traspaso, un sitio o un regalo, o de poner contraseña a la copia. La 3.7 y las anteriores no pueden abrir esos datos.
+
+### Mejorado
+
+- Cajamar, Laboral Kutxa, Openbank, imagin y MyInvestor salen con su logo.
+
 ## 3.7: Los fondos, como en la orden del banco
 
 25 de diciembre de 2026
