@@ -150,16 +150,12 @@ private fun Evolucion(r: Resumen, m: Mesa) {
 private fun ApartadoTengo(r: Resumen, m: Mesa) {
     val bancos = m.patrimonio.enBancos; val cuentas = m.patrimonio.cuentas; val todo = r.valor + bancos
     val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
-    var enMapa by rememberSaveable { mutableStateOf(true) }
     var vendidas by rememberSaveable { mutableStateOf(false) }
-    val fila = @Composable { p: Posicion -> FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) }
     if (r.abiertas.isNotEmpty()) Column {
-        Encabezado("Inversiones") { if (valoradas.isNotEmpty()) Opciones(listOf(true to "Mapa", false to "Lista"), enMapa, { enMapa = it }) }
-        if (enMapa && valoradas.isNotEmpty()) {
-            Box(Modifier.padding(top = 8.dp)) { Mapa(valoradas, todo, m) }
-            // las que no tienen precio no ocupan sitio en el mapa
-            for (p in r.abiertas) if ((p.valor ?: 0) <= 0) key(p.activo.id) { fila(p) }
-        } else for (p in r.abiertas) key(p.activo.id) { fila(p) }
+        Titulo("Inversiones", Modifier.padding(bottom = 8.dp))
+        // el mapa se ve de un golpe cuánto pesa cada una; debajo, todas con sus cifras
+        if (valoradas.isNotEmpty()) Box(Modifier.padding(bottom = 12.dp)) { Mapa(valoradas, todo, m) }
+        for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) }
     }
     if (cuentas.isEmpty()) Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     else Column {
