@@ -37,7 +37,7 @@ fun editar(sub: Suscripcion, b: Borrador, hoy: LocalDate): Suscripcion {
 fun renovar(sub: Suscripcion, b: Borrador): Suscripcion = b.sobre(sub).copy(tramos = sub.tramos.filter { it.desde < b.dia } + b.tramo(b.dia, b.dia))
 
 fun situar(sub: Suscripcion, situacion: Situacion, hoy: LocalDate): Suscripcion {
-    val pausas = sub.pausas.map { if (it.hasta == null) it.copy(hasta = hoy) else it }.filter { it.desde < it.hasta }
+    val pausas = sub.pausas.map { if (it.hasta == null) it.copy(hasta = hoy) else it }.filter { it.desde < it.hasta!! }
     return sub.copy(pausas = if (situacion == Situacion.ACTIVA) pausas else pausas + Pausa(hoy, null, situacion))
 }
 fun marcar(sub: Suscripcion, dia: LocalDate, estado: Estado): Suscripcion = sub.copy(marcas = sub.marcas + (dia to estado))
