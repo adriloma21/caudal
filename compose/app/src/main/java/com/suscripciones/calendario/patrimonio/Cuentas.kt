@@ -64,8 +64,8 @@ private fun BigDecimal.entre(n: BigDecimal) = divide(n, PRECISION)
 /** Por día; el mismo día, antes lo que entra que lo que sale y luego como se apuntaron. */
 internal fun enOrden(ops: List<Operacion>) = ops.sortedWith(compareBy({ it.dia }, { !it.tipo.suma }))
 
-/** Lo que se cobró o se pagó por una operación, con su comisión. */
-private val Operacion.importe: BigDecimal get() = cantidad * precio + if (tipo.suma) enEuros(comision) else -enEuros(comision)
+/** Lo que se cobró o se pagó por una operación, con su comisión. Por un regalo, nada: todo lo que valga es ganancia. */
+private val Operacion.importe: BigDecimal get() = if (tipo == Movimiento.REGALO) BigDecimal.ZERO else cantidad * precio + if (tipo.suma) enEuros(comision) else -enEuros(comision)
 
 /** `dia`: el de la compra, aunque llegara después por un traspaso. */
 private class Lote(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigDecimal) {
@@ -169,6 +169,7 @@ private fun flujosDe(a: Activo, valor: Long?, hoy: LocalDate): List<Flujo> {
     val traspasos = a.operaciones.any { it.tipo == Movimiento.SALIDA }; val traspasado = if (traspasos) Historia(a).traspasado else emptyMap()
     val todos = a.operaciones.flatMap { o ->
         when (o.tipo) {
+            Movimiento.REGALO -> emptyList()
             Movimiento.COMPRA -> listOf(Flujo(o.dia, -o.importe.toDouble())); Movimiento.VENTA -> listOf(Flujo(o.dia, o.importe.toDouble()))
             Movimiento.ENTRADA -> o.origen.map { Flujo(it.dia, -it.coste.toDouble()) }; Movimiento.SALIDA -> traspasado[o.id].orEmpty().map { Flujo(it.dia, it.coste.toDouble()) }
         }
@@ -256,6 +257,23 @@ private class Linea(a: Activo, mercado: Mercado, cambios: Cambios?) {
         return enCentimos(f.cantidad * precio)
     }
     private fun ultimo(d: LocalDate): Punto? { val i = puntos.binarySearchBy(d) { it.dia }; return puntos.getOrNull(if (i >= 0) i else -i - 2) }
+}
+
+/** Un regalo con lo que valía al llegar, en céntimos. */
+data class Regalo(val activo: Activo, val dia: LocalDate, val cantidad: BigDecimal, val valor: Long)
+fun regalosDe(p: Patrimonio, ano: Int): List<Regalo> = p.activos.flatMap { a ->
+    a.operaciones.filter { it.tipo == Movimiento.REGALO && it.dia.year == ano }.map { Regalo(a, it.dia, it.cantidad, enCentimos(it.cantidad * it.precio)) }
+}.sortedBy { it.dia }
+
+/** `descuadra`: de algún sitio salió más de lo que había apuntado en él. `lugar` null: sin indicar. */
+data class PorLugar(val partes: List<Pair<Lugar?, BigDecimal>>, val descuadra: Boolean)
+/** Cuántas hay en cada sitio, de más a menos. Lo que se vendió de más en uno se descuenta de lo que no dice dónde está. */
+fun porLugar(a: Activo): PorLugar {
+    val saldos = a.operaciones.groupBy { it.lugar }.mapValues { (_, l) -> l.fold(BigDecimal.ZERO) { s, o -> if (o.tipo.suma) s + o.cantidad else s - o.cantidad } }
+    val faltan = saldos.filterKeys { it != null }.values.filter { it.signum() < 0 }.fold(BigDecimal.ZERO, BigDecimal::add)
+    val sueltas = (saldos[null] ?: BigDecimal.ZERO) + faltan
+    val partes = saldos.filter { (l, n) -> l != null && n.signum() > 0 }.toList<Lugar?, BigDecimal>() + listOf(null to sueltas).filter { it.second.signum() > 0 }
+    return PorLugar(partes.sortedByDescending { it.second }, sueltas.signum() < 0)
 }
 
 fun ventasDe(p: Patrimonio, ano: Int): List<Venta> = p.activos.flatMap { a ->

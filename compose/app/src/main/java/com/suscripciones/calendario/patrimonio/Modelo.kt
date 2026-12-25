@@ -18,9 +18,17 @@ enum class Fuente(val clave: String) { YAHOO("yahoo"), COINGECKO("coingecko"), A
  * Un traspaso son dos operaciones con el mismo `id`: la ENTRADA en el fondo al que llega y, si el de origen está en la app, su SALIDA.
  * No es una venta: no se gana ni se pierde nada, y lo que llega conserva la fecha y el coste de sus compras.
  */
-enum class Movimiento(val clave: String) { COMPRA("buy"), VENTA("sell"), ENTRADA("in"), SALIDA("out"); val suma get() = this == COMPRA || this == ENTRADA }
+enum class Movimiento(val clave: String) {
+    COMPRA("buy"), VENTA("sell"), ENTRADA("in"), SALIDA("out"),
+    /** Criptos que llegan sin pagarlas: un bono o una promoción. No cuestan nada, y su `precio` es lo que valían ese día. */
+    REGALO("gift");
+    val suma get() = this == COMPRA || this == ENTRADA || this == REGALO
+}
 /** Una compra del fondo de origen, o la parte que se traspasó. `cantidad`: de participaciones de aquel fondo; solo sirve para repartir las que llegan. `coste`: en euros, con comisión. */
 data class Origen(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigDecimal)
+
+/** Dónde están unas criptos: la clave de un exchange o de una wallet de la lista (ver Sitio) o, si es otro, la de su clase con el `nombre` que escribió la persona. */
+data class Lugar(val clave: String, val nombre: String? = null)
 
 /** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
 data class Operacion(
@@ -29,6 +37,8 @@ data class Operacion(
     val cotizado: BigDecimal? = null,
     /** Solo en una ENTRADA, y nunca vacío: de qué compras viene. Es una copia: si se borra el fondo de origen, se conserva. */
     val origen: List<Origen> = emptyList(),
+    /** Solo de una cripto: dónde está ahora lo comprado o, en una venta, de dónde salió. null: sin indicar. */
+    val lugar: Lugar? = null,
 ) {
     /** El que se enseña. */
     val visto get() = cotizado ?: precio
