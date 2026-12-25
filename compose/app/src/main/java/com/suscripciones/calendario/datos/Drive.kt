@@ -16,17 +16,19 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.TEXTO_SIN_ALTA
 
 enum class Motivo(val texto: String) {
     SIN_PERMISO("Google pide que vuelvas a conectar tu cuenta."),
-    SIN_ALTA("Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."),
-    SIN_SERVICIOS("Este móvil no tiene los servicios de Google, o están desactualizados."),
+    SIN_ALTA(TEXTO_SIN_ALTA),
+    SIN_SERVICIOS("Este ${APARATO} no tiene los servicios de Google, o están desactualizados."),
     CANCELADO("No se ha conectado la cuenta."),
     SIN_RED("No hay conexión con Google. Se volverá a intentar solo."),
     ILEGIBLE("La copia de Drive no se puede leer, así que no se ha tocado. Puede que sea de una versión más nueva de la app."),
     RECHAZADO("Google ha rechazado el acceso a Drive. Vuelve a conectar y acepta el permiso."),
-    CIFRADA("Las copias de tu Drive están cifradas y este móvil no tiene la contraseña. No se ha tocado nada."),
-    DESCIFRADA("La copia de tu Drive está ahora sin cifrar. Este móvil no la tocará hasta que elijas qué hacer."),
+    CIFRADA("Las copias de tu Drive están cifradas y este ${APARATO} no tiene la contraseña. No se ha tocado nada."),
+    DESCIFRADA("La copia de tu Drive está ahora sin cifrar. Este ${APARATO} no la tocará hasta que elijas qué hacer."),
     OTRO("Google ha dado un error inesperado. Inténtalo de nuevo más tarde."),
 }
 class FalloNube(val motivo: Motivo, detalle: String = "", causa: Throwable? = null) : Exception("$motivo $detalle", causa)

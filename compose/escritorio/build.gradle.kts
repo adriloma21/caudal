@@ -51,8 +51,8 @@ compose.desktop {
             packageVersion = (numero.substringBefore('-').split('.') + listOf("0", "0")).take(3).joinToString(".")
             description = "Suscripciones y patrimonio"
             vendor = "Caudal"
-            // el servidor que recibe la respuesta de Google
-            modules("jdk.httpserver")
+            // lo que jpackage no ve solo: el servidor que recibe la respuesta de Google, lo que usa JNA y las curvas de HTTPS
+            modules("java.instrument", "jdk.httpserver", "jdk.unsupported", "jdk.crypto.ec")
             windows {
                 iconFile.set(project.file("iconos/caudal.ico"))
                 // sin permisos de administrador; el mismo identificador siempre, para que una versión nueva sustituya a la anterior

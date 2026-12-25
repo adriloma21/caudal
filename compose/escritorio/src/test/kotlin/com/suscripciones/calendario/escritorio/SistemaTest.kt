@@ -1,6 +1,7 @@
 package com.suscripciones.calendario.escritorio
 
 import com.suscripciones.calendario.cobros.Respuesta
+import java.nio.file.Paths
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -27,8 +28,9 @@ class SistemaTest {
     }
     @Test fun laCarpetaDeDatosNoEsLaDeInstalacion() {
         // Caudal se instala en %LOCALAPPDATA%\Caudal: desinstalar no debe llevarse los datos
-        assertEquals("C:\\Users\\A\\AppData\\Roaming/Caudal", carpetaDeDatos(mapOf("APPDATA" to "C:\\Users\\A\\AppData\\Roaming"), "/casa").toString())
-        assertEquals("/casa/.caudal", carpetaDeDatos(emptyMap(), "/casa").toString())
+        // se comparan rutas y no texto: Windows las escribe con la otra barra
+        assertEquals(Paths.get("C:\\Users\\A\\AppData\\Roaming", "Caudal"), carpetaDeDatos(mapOf("APPDATA" to "C:\\Users\\A\\AppData\\Roaming"), "/casa"))
+        assertEquals(Paths.get("/casa", ".caudal"), carpetaDeDatos(emptyMap(), "/casa"))
     }
     @Test fun arrancarConWindows() {
         val registro = mutableMapOf<String, String>()

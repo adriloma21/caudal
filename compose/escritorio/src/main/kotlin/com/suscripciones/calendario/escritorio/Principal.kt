@@ -77,7 +77,8 @@ fun main(args: Array<String>) {
         if (++minutos % 60 == 0) modelo.nube.sincronizar()
     }.start()
 
-    val arranque = System.getProperty("jpackage.app-path")?.takeIf { enWindows }?.let { Arranque(it) }
+    // con datos inventados no se toca el arranque de Windows
+    val arranque = System.getProperty("jpackage.app-path")?.takeIf { enWindows && !prueba }?.let { Arranque(it) }
     // la primera vez se deja puesto, que sin él no hay avisos; si se quita, no vuelve
     if (arranque != null && aparato.caja.leer("arranque") == null) { arranque.puesto = true; aparato.caja.escribir("arranque", "puesto") }
 

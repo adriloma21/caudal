@@ -113,6 +113,7 @@ import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
 import java.time.YearMonth
 import kotlinx.coroutines.delay
+import com.suscripciones.calendario.ui.APARATO
 
 @Composable
 fun App(m: Modelo, movil: Movil) {
@@ -152,7 +153,7 @@ fun App(m: Modelo, movil: Movil) {
                         Column(Modifier.windowInsetsPadding(lados).padding(if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp, if (siguiente != null) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (m.pestana == Pestana.CALENDARIO) 16.dp else 32.dp)) {
                             if (m.problema.isNotEmpty()) Problema(m.problema)
                             if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
-                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este móvil. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
+                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este ${APARATO}. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.CIFRADA) Problema("La copia en Drive está parada. Falta su contraseña.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.DESCIFRADA) Problema("La copia en Drive está parada, porque ahora está sin cifrar. Elige qué hacer.") { m.pestana = Pestana.AJUSTES }
@@ -164,8 +165,8 @@ fun App(m: Modelo, movil: Movil) {
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
                                 Pestana.PATRIMONIO -> {
-                                    if (m.sinLlave) Suave("Tu móvil no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
-                                    if (m.patrimonioIlegible) { Problema("Este móvil no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
+                                    if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
+                                    if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
                                     else m.patrimonio?.let { PestanaPatrimonio(it) }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m, movil)

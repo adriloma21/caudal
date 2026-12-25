@@ -46,6 +46,14 @@ import java.time.LocalTime
  * La pareja de ui/PropioAndroid.kt: lo que las pantallas le piden directamente al sistema, con las mismas firmas.
  */
 
+/* Cómo llaman los textos a este aparato y a lo que en cada sistema es distinto. */
+const val APARATO = "ordenador"
+const val OTRO_APARATO = "otro aparato"
+const val OTROS_APARATOS = "otros aparatos"
+const val AVISOS_CUANDO = "Llegan mientras Caudal siga junto al reloj, aunque cierres la ventana."
+const val LO_DE_FUERA = "Los avisos y el icono junto al reloj"
+const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el cliente «App de escritorio» y que la API de Drive esté activada en Google Cloud."
+
 /** Lo que responde a «atrás», que en el ordenador es la tecla Escape: manda lo último que se ha puesto. */
 object Atras {
     private val quienes = mutableListOf<() -> (() -> Unit)?>()

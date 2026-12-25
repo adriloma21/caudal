@@ -29,6 +29,14 @@ import java.time.LocalTime
  * con las mismas firmas.
  */
 
+/* Cómo llaman los textos a este aparato y a lo que en cada sistema es distinto. */
+const val APARATO = "móvil"
+const val OTRO_APARATO = "otro móvil"
+const val OTROS_APARATOS = "otros móviles"
+const val AVISOS_CUANDO = "Android puede retrasarlos hasta una hora para ahorrar batería."
+const val LO_DE_FUERA = "Los avisos y el widget"
+const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."
+
 /** El gesto o el botón de volver. */
 @Composable
 fun AlVolver(activo: Boolean = true, hacer: () -> Unit) = BackHandler(activo, hacer)

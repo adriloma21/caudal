@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import com.suscripciones.calendario.ui.APARATO
 
 /** Lo que la copia necesita del resto de la app. */
 interface Aqui {
@@ -236,7 +237,7 @@ class Historial(private val nube: Nube, private val ambito: CoroutineScope) {
     private fun intentar(alFinal: () -> Unit = {}, f: suspend () -> Unit) = ambito.launch {
         fallo = null
         try { f() } catch (e: FalloNube) {
-            fallo = when (e.motivo) { Motivo.ILEGIBLE -> "Esta versión no se puede leer. Prueba con otra."; Motivo.CIFRADA -> "Esta versión está cifrada con una contraseña que este móvil no tiene."; else -> e.motivo.texto }
+            fallo = when (e.motivo) { Motivo.ILEGIBLE -> "Esta versión no se puede leer. Prueba con otra."; Motivo.CIFRADA -> "Esta versión está cifrada con una contraseña que este ${APARATO} no tiene."; else -> e.motivo.texto }
         }
         alFinal()
     }
