@@ -13,17 +13,17 @@ import kotlin.math.pow
 /** De dónde sale lo que se propone aportar cada mes. */
 enum class DeDonde { PLAN, MEDIA, NADA }
 /** `alMes`: en céntimos. `meses`: de cuántos es la media. */
-data class Aporte(val alMes: Long, val de: DeDonde, val meses: Int = 0)
+data class AlMes(val alMes: Long, val de: DeDonde, val meses: Int = 0)
 
 /** Con menos días, una sola compra lo cambiaría todo. */
 private const val DIAS_MINIMOS = 60L
 private const val DIAS_DEL_MES = 365.25 / 12
 
 /** La suma de las aportaciones de cada mes apuntadas o, si no hay, lo que se ha invertido de media en el último año. */
-fun aporteDe(p: Patrimonio, hoy: LocalDate): Aporte {
+fun aporteDe(p: Patrimonio, hoy: LocalDate): AlMes {
     val planes = p.activos.sumOf { it.plan?.euros ?: 0L }
-    if (planes > 0) return Aporte(planes, DeDonde.PLAN)
-    val nada = Aporte(0, DeDonde.NADA)
+    if (planes > 0) return AlMes(planes, DeDonde.PLAN)
+    val nada = AlMes(0, DeDonde.NADA)
     val operaciones = p.activos.flatMap { it.operaciones }
     val primero = operaciones.minOfOrNull { it.dia } ?: return nada
     val desde = maxOf(primero, hoy.minusMonths(12)); val dias = ChronoUnit.DAYS.between(desde, hoy)
@@ -35,7 +35,7 @@ fun aporteDe(p: Patrimonio, hoy: LocalDate): Aporte {
     }
     if (metido <= 0) return nada
     val meses = dias / DIAS_DEL_MES
-    return Aporte(Math.round(metido / meses), DeDonde.MEDIA, Math.round(meses).toInt())
+    return AlMes(Math.round(metido / meses), DeDonde.MEDIA, Math.round(meses).toInt())
 }
 
 /** `total`: lo que habría pasados esos años; `puesto`: lo de hoy más lo aportado hasta entonces. En céntimos. */

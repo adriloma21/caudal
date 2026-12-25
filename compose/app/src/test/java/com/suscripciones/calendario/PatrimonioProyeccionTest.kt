@@ -41,7 +41,7 @@ class PatrimonioProyeccionTest {
 
     @Test fun seProponeLaSumaDeLasAportacionesDeCadaMes() {
         val p = Patrimonio(listOf(activo(plan = Plan(150_00, 1, hoy), id = "a"), activo(plan = Plan(50_00, 5, hoy), id = "b"), activo(id = "c")))
-        assertEquals(Aporte(200_00, DeDonde.PLAN), aporteDe(p, hoy))
+        assertEquals(AlMes(200_00, DeDonde.PLAN), aporteDe(p, hoy))
     }
 
     @Test fun sinAportacionesApuntadasSeProponeLaMediaDeLoInvertido() {
@@ -52,18 +52,18 @@ class PatrimonioProyeccionTest {
             op(hoy.minusDays(50), Movimiento.REGALO, "999"),
             op(hoy.minusDays(40), Movimiento.ENTRADA, "999"),
         )))
-        assertEquals(Aporte(100_07, DeDonde.MEDIA, 12), aporteDe(p, hoy))
+        assertEquals(AlMes(100_07, DeDonde.MEDIA, 12), aporteDe(p, hoy))
     }
 
     @Test fun conMenosDeDosMesesNoHayMedia() {
         val p = Patrimonio(listOf(activo(op(hoy.minusDays(40), Movimiento.COMPRA, "100"), op(hoy.minusDays(10), Movimiento.COMPRA, "100"))))
-        assertEquals(Aporte(0, DeDonde.NADA), aporteDe(p, hoy))
+        assertEquals(AlMes(0, DeDonde.NADA), aporteDe(p, hoy))
     }
 
     @Test fun siSeHaSacadoMasDeLoMetidoNoHayMedia() {
         val p = Patrimonio(listOf(activo(op(hoy.minusDays(300), Movimiento.COMPRA, "900"), op(hoy.minusDays(10), Movimiento.VENTA, "500"))))
-        assertEquals(Aporte(0, DeDonde.NADA), aporteDe(p, hoy))
-        assertEquals(Aporte(0, DeDonde.NADA), aporteDe(Patrimonio(), hoy))
+        assertEquals(AlMes(0, DeDonde.NADA), aporteDe(p, hoy))
+        assertEquals(AlMes(0, DeDonde.NADA), aporteDe(Patrimonio(), hoy))
     }
 
     @Test fun laRentabilidadEscrita() {
