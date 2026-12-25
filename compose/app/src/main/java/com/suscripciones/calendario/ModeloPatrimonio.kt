@@ -26,6 +26,8 @@ import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.PrecioAMano
 import com.suscripciones.calendario.patrimonio.SinPrecios
 import com.suscripciones.calendario.patrimonio.apuntar
+import com.suscripciones.calendario.patrimonio.INDICE
+import com.suscripciones.calendario.patrimonio.conIndice
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.conSaldo
@@ -103,8 +105,11 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     fun alMirar() { if (caducado(mercado, System.currentTimeMillis()) || faltan()) actualizar(); nube.sincronizar() }
     private fun faltan() = patrimonio.activos.any { a -> a.clave.let { it != null && it !in mercado.cotizaciones } }
     private var otra = false
+    /** Ya se ha abierto la comparación con el índice mundial: desde entonces se pregunta también por él. */
+    private var compara = false
     override fun actualizar() {
-        val claves = patrimonio.activos.mapNotNull { a -> a.clave?.let { c -> c to (a.operaciones.minOfOrNull { it.dia } ?: hoy) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.min() }
+        val suyas = patrimonio.activos.mapNotNull { a -> a.clave?.let { c -> c to (a.operaciones.minOfOrNull { it.dia } ?: hoy) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.min() }
+        val claves = if (compara || INDICE in mercado.series) conIndice(suyas, patrimonio) else suyas
         if (claves.isEmpty()) return
         // lo apuntado mientras se pregunta no puede quedarse sin precio
         if (actualizando) { otra = true; return }
@@ -123,7 +128,11 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
 
     override var traspasando by mutableStateOf(false); private set
     override fun traspasarA(a: Activo?) { if (a != null) apuntarEn(a, Movimiento.ENTRADA) else { abrir(HojaPatrimonio.Buscar); traspasando = true } }
-    override fun abrir(h: HojaPatrimonio) { if (h == HojaPatrimonio.Buscar) { traspasando = false; espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }; casa.abrir(h) }
+    override fun abrir(h: HojaPatrimonio) {
+        if (h == HojaPatrimonio.Buscar) { traspasando = false; espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }
+        casa.abrir(h)
+        if (h == HojaPatrimonio.Comparar) { compara = true; if (INDICE !in mercado.series || caducado(mercado, System.currentTimeMillis())) actualizar() }
+    }
     override fun cerrar() = casa.cerrar()
 
     private var espera: Job? = null
@@ -185,7 +194,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); limpiar(); casa.cerrar() }
     /** Los precios guardados de lo que ya no se tiene dirían que se tuvo. */
     private fun limpiar() {
-        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet(); val m = mercado
+        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet() + listOfNotNull(INDICE.takeIf { patrimonio.activos.isNotEmpty() }); val m = mercado
         if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return
         val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
         mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
