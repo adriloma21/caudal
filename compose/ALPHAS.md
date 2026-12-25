@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.8: Comparar con el índice mundial
+
+Prueba de una sola función.
+
+### Añadido
+
+- Comparar con el índice mundial: qué tendrías hoy si el mismo dinero, los mismos días, lo hubieras metido en un índice mundial, frente a lo que tienes.
+- Dónde está: Patrimonio, «Comparar con el mundo».
+
 ## 3.0-alpha.1: Patrimonio
 
 ### Añadido
