@@ -4,11 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
-import com.suscripciones.calendario.R
 
 @Immutable
 class Paleta(
@@ -35,7 +31,6 @@ val OSCURA = Paleta(
 )
 val LocalPaleta = staticCompositionLocalOf { CLARA }
 
-private fun familia(ancho: Float) = FontFamily(listOf(400, 500, 600, 700).map { Font(R.font.archivo, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it), FontVariation.width(ancho))) })
 val Archivo = familia(100f)
 /** Para títulos y cifras grandes. */
 val Ancha = familia(110f)

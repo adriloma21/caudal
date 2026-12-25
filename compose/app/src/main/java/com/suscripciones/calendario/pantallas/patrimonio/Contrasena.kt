@@ -54,6 +54,9 @@ import com.suscripciones.calendario.ui.estiloDe
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.OTRO_APARATO
+import com.suscripciones.calendario.ui.OTROS_APARATOS
 
 /** Hace algo con la copia y devuelve qué ha fallado, dicho para la persona; null si ha ido bien. */
 internal suspend fun probar(ilegible: String = Motivo.ILEGIBLE.texto, f: suspend () -> String?): String? =
@@ -68,10 +71,10 @@ internal class TextosContrasena(val primera: String, val abrir: String, val camb
 internal fun PonerContrasena(m: Mesa) {
     if (m.cuenta == null) return Suave("Conecta antes tu cuenta de Google en Ajustes.", tamano = 16.sp)
     PonerContrasena(m.nube, TextosContrasena(
-        "Con ella se cifra tu patrimonio antes de subirlo a tu Drive. Te la pedirá al recuperarlo en otro móvil.",
+        "Con ella se cifra tu patrimonio antes de subirlo a tu Drive. Te la pedirá al recuperarlo en ${OTRO_APARATO}.",
         "En tu Drive ya hay una copia de tu patrimonio. Escribe la contraseña que le pusiste.",
-        "La copia se volverá a cifrar con la nueva. En tus otros móviles te la pedirá.",
-        "Sin la contraseña nadie puede abrir esa copia. Si la borras, se perderá para siempre con sus versiones anteriores y podrás empezar otra. Lo de este móvil no se toca.",
+        "La copia se volverá a cifrar con la nueva. En tus ${OTROS_APARATOS} te la pedirá.",
+        "Sin la contraseña nadie puede abrir esa copia. Si la borras, se perderá para siempre con sus versiones anteriores y podrás empezar otra. Lo de este ${APARATO} no se toca.",
     ), m::cerrar)
 }
 

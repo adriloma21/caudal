@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import com.suscripciones.calendario.ui.APARATO
 
 /** Lo que la copia necesita del resto de la app. */
 interface Aqui {
@@ -71,7 +72,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     private suspend fun traer(copia: Copia) { aqui.poner(copia.subs); recordar(copia) }
     private fun recordar(copia: Copia) { enlace?.let { recordar(enlazar(it, copia)) } }
     private fun recordar(c: Candado) { enlace?.let { if (it.candado != c) recordar(it.copy(candado = c)) } }
-    private suspend fun <T> enRed(f: () -> T): T = withContext(red) { f() }
+    private suspend fun <T> enRed(f: suspend () -> T): T = withContext(red) { f() }
     /** Lo que pide la persona espera su vez. Va en `ambito`: cerrar la hoja no lo corta a la mitad. */
     private suspend fun pedir(trabajo: suspend () -> Unit) = ambito.async { while (ocupada) delay(20); hacer(trabajo) }.await()
 
@@ -236,7 +237,7 @@ class Historial(private val nube: Nube, private val ambito: CoroutineScope) {
     private fun intentar(alFinal: () -> Unit = {}, f: suspend () -> Unit) = ambito.launch {
         fallo = null
         try { f() } catch (e: FalloNube) {
-            fallo = when (e.motivo) { Motivo.ILEGIBLE -> "Esta versión no se puede leer. Prueba con otra."; Motivo.CIFRADA -> "Esta versión está cifrada con una contraseña que este móvil no tiene."; else -> e.motivo.texto }
+            fallo = when (e.motivo) { Motivo.ILEGIBLE -> "Esta versión no se puede leer. Prueba con otra."; Motivo.CIFRADA -> "Esta versión está cifrada con una contraseña que este ${APARATO} no tiene."; else -> e.motivo.texto }
         }
         alFinal()
     }

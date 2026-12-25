@@ -1,7 +1,5 @@
 package com.suscripciones.calendario.pantallas
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -27,6 +24,7 @@ import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.pantallas.patrimonio.CopiaPatrimonio
+import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
@@ -35,6 +33,11 @@ import com.suscripciones.calendario.ui.Opciones
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.AVISOS_AJUSTES
+import com.suscripciones.calendario.ui.AVISOS_BLOQUEADOS
+import com.suscripciones.calendario.ui.AVISOS_CUANDO
+import com.suscripciones.calendario.ui.LO_DE_FUERA
 
 private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
 
@@ -43,18 +46,18 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(
 
 @Composable
 fun Ajustes(m: Modelo, movil: Movil) {
-    val contexto = LocalContext.current; val datos = m.datos; val alCambiar = m::cambiar
+    val sistema = sistema(); val datos = m.datos; val alCambiar = m::cambiar
     Texto("Ajustes", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
     Seccion("Avisos") {
         when (m.permiso) {
             Permiso.SI -> {
                 CampoHora("Hora", datos.hora) { h -> alCambiar { it.copy(hora = h) } }
-                Suave("Android puede retrasarlos hasta una hora para ahorrar batería. Los días de antelación se eligen en cada suscripción.", tamano = 14.sp)
+                Suave("${AVISOS_CUANDO} Los días de antelación se eligen en cada suscripción.", tamano = 14.sp)
             }
             Permiso.NO -> {
-                Suave("Android los tiene bloqueados. Actívalos en los ajustes del móvil.", tamano = 14.sp)
-                Boton("Abrir ajustes del móvil") { contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)) }
+                Suave(AVISOS_BLOQUEADOS, tamano = 14.sp)
+                Boton(AVISOS_AJUSTES, alTocar = sistema::ajustesDeAvisos)
             }
             Permiso.PREGUNTAR -> { Suave("Recibe un aviso antes de cada cobro.", tamano = 14.sp); Boton("Activar avisos", alTocar = movil::pedirPermiso) }
         }
@@ -63,7 +66,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
     Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) { m.abrir(Abierta.Contrasena) } }
     val patrimonio = m.patrimonio
     if (patrimonio != null) CopiaPatrimonio(patrimonio)
-    else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
+    else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este ${APARATO} no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
@@ -81,12 +84,12 @@ private fun Bloqueo(m: Modelo, movil: Movil) {
             when (it) {
                 Respuesta.SI -> m.bloquear(true)
                 Respuesta.NO -> fallo = "No se ha activado, porque no se ha confirmado."
-                Respuesta.SIN_LLAVE -> fallo = "Tu móvil no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del móvil."
+                Respuesta.SIN_LLAVE -> fallo = "Tu ${APARATO} no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del ${APARATO}."
             }
         }
     }
     Fallo(fallo)
-    Suave(if (puesto) "Se pide al abrir la app y al volver tras más de un minuto. Patrimonio lo pide siempre. Los avisos y el widget se siguen viendo fuera de la app." else "Usa el mismo bloqueo que tu móvil para que nadie más abra la app. Patrimonio lo pide siempre.", tamano = 14.sp)
+    Suave(if (puesto) "Se pide al abrir la app y al volver tras más de un minuto. Patrimonio lo pide siempre. ${LO_DE_FUERA} se siguen viendo fuera de la app." else "Usa el mismo bloqueo que tu ${APARATO} para que nadie más abra la app. Patrimonio lo pide siempre.", tamano = 14.sp)
 }
 
 @Composable

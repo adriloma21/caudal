@@ -72,6 +72,7 @@ import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import java.time.Instant
 import kotlin.math.min
+import com.suscripciones.calendario.ui.APARATO
 
 /** La pestaña. Va dentro de la columna que ya se desplaza, con 32 dp entre lo que emita. */
 @Composable
@@ -111,7 +112,7 @@ private fun Vacia(m: Mesa) {
     if (m.cuenta != null && !m.nube.puesta && m.nube.hayEnDrive == true) Enlace("Recuperar la copia de mi Drive") { m.abrir(HojaPatrimonio.Contrasena) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icono("candado", LocalPaleta.current.textoSuave, Modifier.padding(top = 1.dp), 18.dp)
-        Suave("Se guarda cifrado en este móvil. Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)
+        Suave("Se guarda cifrado en este ${APARATO}. Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)
     }
 }
 

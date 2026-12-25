@@ -2,6 +2,17 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.12: Caudal en el ordenador
+
+25 de diciembre de 2026
+
+### Añadido
+
+- Caudal para Windows: un programa con su icono y su ventana, con las mismas pantallas y cálculos que el móvil. Se instala con el archivo .msi.
+- Al cerrar la ventana se queda junto al reloj, avisa de los cobros y enseña los próximos en el menú de su icono, que hace las veces del widget.
+- La misma app en el navegador de tu ordenador: botón derecho en el icono junto al reloj y «Abrir en el navegador». No está publicada en internet.
+- En el ordenador los datos se guardan cifrados y Patrimonio se abre con Windows Hello. Para tener lo mismo que en el móvil, conecta en los dos la misma cuenta de Google.
+
 ## 3.11: Logo nuevo
 
 25 de diciembre de 2026
