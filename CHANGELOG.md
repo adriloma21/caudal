@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.11: Logo nuevo
+
+25 de diciembre de 2026
+
+### Mejorado
+
+- Caudal estrena icono: una gota hecha con cuatro bloques de color, porque la app ya no es solo un calendario de suscripciones.
+- Los avisos llevan la misma gota.
+
 ## 3.10: Las filas de Patrimonio, alineadas
 
 25 de diciembre de 2026
