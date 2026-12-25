@@ -229,10 +229,10 @@ fun resumenDe(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate
 
 private const val PUNTOS = 120
 /**
- * Para la gráfica. Vacía si no hay con qué dibujarla. `activo`: solo ese.
+ * Para la gráfica. Vacía si no hay con qué dibujarla. `activo`: solo ese. `tambien`: días que han de salir además de los repartidos.
  * No hay histórico de cambios: los precios pasados en otra moneda se pasan a euros con el cambio de ahora.
  */
-fun evolucion(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate, plazo: Plazo, activo: String? = null): List<Dia> {
+fun evolucion(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate, plazo: Plazo, activo: String? = null, tambien: List<LocalDate> = emptyList()): List<Dia> {
     val r = resumenDe(Patrimonio(p.activos.filter { activo == null || it.id == activo }), mercado, cambios, hoy)
     // las que no tienen precio tampoco cuentan en el resumen: si contaran aquí, la gráfica caería de golpe al final
     val lineas = (r.abiertas + r.cerradas).filter { it.valor != null }.map { Linea(it.activo, mercado, cambios) }
@@ -240,7 +240,8 @@ fun evolucion(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate
     val desde = maxOf(primera, plazo.meses?.let { hoy.minusMonths(it) } ?: primera); val dias = ChronoUnit.DAYS.between(desde, hoy)
     if (dias < 1) return emptyList()
     val tramos = minOf(dias, PUNTOS - 1L)
-    val pasados = (0 until tramos).map { i -> desde.plusDays(i * dias / tramos).let { d -> Dia(d, lineas.sumOf { it.valor(d) }, lineas.sumOf { it.puesto(d) }) } }
+    val cuales = ((0 until tramos).map { i -> desde.plusDays(i * dias / tramos) } + tambien.filter { it > desde && it < hoy }).distinct().sorted()
+    val pasados = cuales.map { d -> Dia(d, lineas.sumOf { it.valor(d) }, lineas.sumOf { it.puesto(d) }) }
     return (pasados + Dia(hoy, r.valor, r.puesto)).takeIf { l -> l.any { it.valor > 0 } } ?: emptyList()
 }
 /** Lo que se ha tenido de una inversión y a cuánto estaba cada día. */
