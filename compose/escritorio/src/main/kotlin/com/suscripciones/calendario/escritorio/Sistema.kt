@@ -1,6 +1,7 @@
 package com.suscripciones.calendario.escritorio
 
 import com.sun.jna.platform.win32.Advapi32Util
+import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.WinReg.HKEY_CURRENT_USER
 import com.suscripciones.calendario.cobros.Respuesta
 import java.io.IOException
@@ -42,12 +43,23 @@ if (${'$'}hay -ne 'Available') { Write-Output "SinLlave:${'$'}hay"; exit }
 Write-Output (Esperar ([Windows.Security.Credentials.UI.UserConsentVerifier]::RequestVerificationAsync(${'$'}env:CAUDAL_TITULO)) ([Windows.Security.Credentials.UI.UserConsentVerificationResult]))
 """.trim()
 
+/** La ventana de Hello la abre Windows y suele salir sin el foco, o detrás: se busca y se trae delante. */
+private fun ponerDelante(pregunta: Process) = thread(isDaemon = true) {
+    while (pregunta.isAlive) {
+        val ventana = User32.INSTANCE.FindWindow("Credential Dialog Xaml Host", null)
+        // solo una vez: si luego se cambia de ventana, no se le quita el foco a nadie
+        if (ventana != null) { User32.INSTANCE.SetForegroundWindow(ventana); return@thread }
+        Thread.sleep(150)
+    }
+}
+
 /** La ventana de Windows Hello: huella, cara o PIN. Espera a la persona: fuera de la pantalla. */
 fun preguntarHello(titulo: String): Respuesta = try {
     val orden = Base64.getEncoder().encodeToString(GUION.toByteArray(Charsets.UTF_16LE))
     val powershell = Paths.get(System.getenv("SystemRoot") ?: "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     val p = ProcessBuilder(powershell.toString(), "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", orden)
         .redirectError(ProcessBuilder.Redirect.DISCARD).apply { environment()["CAUDAL_TITULO"] = titulo }.start()
+    ponerDelante(p)
     if (p.waitFor(3, TimeUnit.MINUTES)) leerHello(p.inputStream.bufferedReader().readText()) else { p.destroy(); Respuesta.NO }
 } catch (_: IOException) { Respuesta.NO }
 
