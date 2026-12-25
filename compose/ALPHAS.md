@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.10: Si vendes hoy
+
+Prueba de una sola función.
+
+### Añadido
+
+- Si vendes hoy: en la ficha de cada inversión, cuánto ganarías y qué IRPF aproximado pagarías vendiendo todo o una parte, con las compras que saldrían (primero las más antiguas). Es una cuenta orientativa.
+- Dónde está: Patrimonio, toca una inversión, «Si vendes hoy».
+
 ## 4.0-alpha.9: Cómo puede crecer
 
 Prueba de una sola función.
