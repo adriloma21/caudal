@@ -34,6 +34,10 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
     fun leerEnlace(): String? = abrir(ENLACE)
     fun guardarEnlace(texto: String?): Boolean = if (texto == null) caja.escribir(ENLACE, null) else meter(ENLACE, texto)
 
+    /** El ojo: si los importes están tapados. Es de este aparato y no dice nada, así que va sin cifrar. */
+    fun leerTapado(): Boolean = caja.leer(TAPADOS) == "1"
+    fun guardarTapado(si: Boolean): Boolean = caja.escribir(TAPADOS, if (si) "1" else null)
+
     /**
      * Para empezar de nuevo cuando lo guardado no se puede abrir: lo deja aparte, cifrado como estaba, y vacía lo demás.
      * false si no se ha podido, o si al final sí se podía abrir; entonces no se quita nada.
@@ -46,5 +50,5 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
         return caja.escribir("$PATRIMONIO-damaged-$ms", texto) && caja.escribir(ENLACE, null) && caja.escribir(MERCADO, null) && caja.escribir(PATRIMONIO, null)
     }
 
-    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val ENLACE = "wealth-cloud" }
+    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val ENLACE = "wealth-cloud"; const val TAPADOS = "wealth-hidden" }
 }
