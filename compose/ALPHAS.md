@@ -2,6 +2,16 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.21: La gráfica de «Cómo puede crecer» y Patrimonio recuerda dónde estabas
+
+Todo lo de la alpha.20, con estos cambios.
+
+### Mejorado
+
+- En «Cómo puede crecer», mantén pulsada la gráfica (o deslízala de lado) y muévete por ella: ves cada año lo que tendrías y lo que habrías puesto. Con el ojo cerrado solo se ve el año.
+- Patrimonio recuerda el apartado y la altura al ir a otra pestaña y volver.
+- En «Lo que tengo» ya no hay que elegir entre Mapa o Lista: salen el mapa, todas las inversiones y los bancos.
+
 ## 4.0-alpha.20: Patrimonio en tres apartados
 
 Todo lo de la alpha.19, con Patrimonio reordenado.
