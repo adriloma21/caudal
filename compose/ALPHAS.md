@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.12: Cuotas de los próximos 12 meses
+
+Prueba de una sola función.
+
+### Añadido
+
+- Las cuotas de los próximos 12 meses: cuánto te van a cobrar mes a mes durante el próximo año.
+- Dónde está: pestaña Cuotas, debajo de Estadísticas.
+
 ## 4.0-alpha.11: Lo pagado por suscripción
 
 Prueba de una sola función.
