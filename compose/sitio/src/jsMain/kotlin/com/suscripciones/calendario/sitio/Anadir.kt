@@ -70,35 +70,6 @@ fun Buscador(alElegir: (Inicio) -> Unit) {
 }
 
 @Composable
-private fun <T> Opciones(opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit) = Div({ classes("chips") }) {
-    for ((valor, nombre) in opciones) Button({
-        classes("chip"); if (valor == elegida) classes("si"); type(ButtonType.Button); attr("aria-pressed", "${valor == elegida}")
-        onClick { alElegir(valor) }
-    }) { Text(nombre) }
-}
-
-@Composable
-private fun <T> Elegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit) = key(elegida) {
-    Select({ attr("aria-label", nombre); onChange { e -> e.value?.toIntOrNull()?.let { alElegir(opciones[it].first) } } }) {
-        opciones.forEachIndexed { i, (valor, texto) -> Option("$i", { if (valor == elegida) attr("selected", "") }) { Text(texto) } }
-    }
-}
-
-@Composable
-private fun Campo(nombre: String, valor: String, ejemplo: String = "", mal: Boolean = false, maximo: Int = 60, teclado: String? = null, alEscribir: (String) -> Unit) = Label(attrs = { classes("campo") }) {
-    Span { Text(nombre) }
-    Input(InputType.Text) {
-        value(valor); placeholder(ejemplo); attr("maxlength", "$maximo"); attr("autocomplete", "off"); if (teclado != null) attr("inputmode", teclado)
-        if (mal) attr("aria-invalid", "true"); onInput { alEscribir(it.value) }
-    }
-}
-
-@Composable
-private fun Error(texto: String?) { if (texto != null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text(texto) } }
-@Composable
-private fun Pista(texto: String?) { if (texto != null) Div({ classes("suave", "menor") }) { Text(texto) } }
-
-@Composable
 fun Rellenar(m: Modelo) {
     val f = m.formulario ?: return
     val subs = m.datos.subs; val hoy = m.hoy
@@ -125,11 +96,11 @@ fun Rellenar(m: Modelo) {
             v.cambio?.let { Div { Text(it) } }
             if (v.faltaCambio && !m.sinCambios) Div { Text("Buscando el cambio…") }
         }
-        if (v.faltaCambio && m.sinCambios) { Error("No se ha podido consultar el cambio. Revisa la conexión."); Boton(alTocar = m::pedirCambios) { Text("Reintentar") } }
-        Error(error(Fallo.IMPORTE))
+        if (v.faltaCambio && m.sinCambios) { Mal("No se ha podido consultar el cambio. Revisa la conexión."); Boton(alTocar = m::pedirCambios) { Text("Reintentar") } }
+        Mal(error(Fallo.IMPORTE))
 
         Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
-        Error(error(Fallo.NOMBRE))
+        Mal(error(Fallo.NOMBRE))
 
         H3 { Text("Tipo") }
         Opciones(TIPOS, f.tipo) { x -> cambiar { it.con(x, hoy) } }
@@ -140,7 +111,7 @@ fun Rellenar(m: Modelo) {
             Input(InputType.Text) { value(f.cantidad); attr("inputmode", "numeric"); attr("maxlength", "2"); attr("aria-label", "Cantidad"); onInput { e -> cambiar { it.copy(cantidad = e.value.filter { c -> c in '0'..'9' }) } } }
             Elegir("Unidad", Unidad.entries.map { it to it.plural }, f.unidad) { x -> cambiar { it.copy(unidad = x) } }
         }
-        Error(error(Fallo.PERIODO))
+        Mal(error(Fallo.PERIODO))
 
         H3 { Text("¿La compartes?") }
         Opciones(Comparte.entries.map { it to it.nombre }, f.comparte) { x -> cambiar { it.copy(comparte = x) } }
@@ -149,7 +120,7 @@ fun Rellenar(m: Modelo) {
             Input(InputType.Text) { value(f.parte); placeholder("0,00"); attr("inputmode", "decimal"); attr("maxlength", "16"); attr("aria-label", "Tu parte"); onInput { e -> cambiar { it.copy(parte = e.value) } } }
             Span({ classes("suave") }) { Text(v.signo) }
         }
-        Error(error(Fallo.PARTE)); Pista(v.tuParte)
+        Mal(error(Fallo.PARTE)); Pista(v.tuParte)
 
         Div({ classes("pareja") }) {
             Label(attrs = { classes("campo") }) {
@@ -161,14 +132,14 @@ fun Rellenar(m: Modelo) {
             }
             Label(attrs = { classes("campo") }) { Span { Text("Aviso") }; Elegir("Aviso", AVISOS, f.aviso) { x -> cambiar { it.copy(aviso = x, avisoTocado = true) } } }
         }
-        Error(error(Fallo.DIA)); Pista(v.pistaDia)
+        Mal(error(Fallo.DIA)); Pista(v.pistaDia)
         Label(attrs = { classes("campo") }) { Span { Text("Categoría") }; Elegir("Categoría", Categoria.entries.map { it to it.nombre }, f.categoria) { x -> cambiar { it.copy(categoria = x) } } }
 
         Div({ classes("pareja") }) {
             Campo("Cuenta", f.cuenta, "Correo o usuario", maximo = 80, teclado = "email") { x -> cambiar { it.copy(cuenta = x) } }
             Campo("Web para cancelar", f.web, "Opcional", error(Fallo.WEB) != null, 500, "url") { x -> cambiar { it.copy(web = x) } }
         }
-        Error(error(Fallo.WEB))
+        Mal(error(Fallo.WEB))
         Label(attrs = { classes("campo") }) {
             Span { Text("Notas") }
             TextArea(f.notas) { placeholder("Permanencia, número de socio…"); attr("maxlength", "500"); attr("rows", "2"); onInput { e -> cambiar { it.copy(notas = e.value) } } }

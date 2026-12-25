@@ -131,7 +131,7 @@ private fun Portada(p: Posicion, m: Mesa, fondo: Color, tinta: Color) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
             Box(Modifier.asomar().offset(x = (-12).dp).tocable(alTocar = m::cerrar).size(48.dp).semantics { contentDescription = "Volver" }, Alignment.Center) { Icono("volver", tinta, lado = 26.dp, grosor = 2.25f) }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Sello(remember(a) { logoDe(a) }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, 42.dp, tinta, Modifier.viajar("logo"))
+                Sello(remember(a) { logoDe(a)?.dibujado }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, 42.dp, tinta, Modifier.viajar("logo"))
                 Texto(a.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 24.sp, tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
             }
             val traspasada = p.cerrada && soloTraspasada(a)

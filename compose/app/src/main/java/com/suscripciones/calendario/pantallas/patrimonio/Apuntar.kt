@@ -198,7 +198,7 @@ private fun DeDonde(f: FormularioInversion, v: VistaInversion, m: Mesa, probado:
 internal fun ElegirDestino(m: Mesa) = Column {
     Suave("Un traspaso conserva la fecha y el coste de lo que compraste. Elige el fondo que tienes ahora.", Modifier.padding(bottom = 8.dp), 14.sp)
     for (a in m.patrimonio.activos.filter { it.clase == Clase.FONDO }) Row(Modifier.fillMaxWidth().tocable { m.traspasarA(a) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Insignia(logoDe(a), selloDe(a.sigla, a.nombre), colorDe(a)); Texto(a.nombre, Modifier.weight(1f), peso = 600, lineas = 4, alto = 1.3f); Icono("seguir", LocalPaleta.current.textoSuave)
+        Insignia(logoDe(a)?.dibujado, selloDe(a.sigla, a.nombre), colorDe(a)); Texto(a.nombre, Modifier.weight(1f), peso = 600, lineas = 4, alto = 1.3f); Icono("seguir", LocalPaleta.current.textoSuave)
     }
     Ir("buscar", "Otro fondo", "Búscalo por su nombre o ISIN") { m.traspasarA(null) }
 }
@@ -209,7 +209,7 @@ private fun Quien(f: FormularioInversion) {
     val a = f.activo; val h = f.hallazgo; val nombre = a?.nombre ?: h?.nombre ?: f.nombre.ifBlank { "Sin nombre" }
     val fondo = if (a != null) colorDe(a) else if (h != null) colorDe(h) else LocalPaleta.current.texto; val tinta = tintaSobre(fondo)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Sello(if (a != null) logoDe(a) else h?.let(::logoDe), selloDe(a?.sigla ?: h?.sigla, nombre), 42.dp, tinta)
+        Sello((if (a != null) logoDe(a) else h?.let(::logoDe))?.dibujado, selloDe(a?.sigla ?: h?.sigla, nombre), 42.dp, tinta)
         Column(Modifier.weight(1f)) { Texto(nombre, tamano = 20.sp, color = tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.2f); Texto((a?.clase ?: h?.clase ?: f.clase).nombre, tamano = 14.sp, color = tinta) }
     }
 }

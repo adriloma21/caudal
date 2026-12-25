@@ -13,6 +13,8 @@ import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.leerImporte
 import com.suscripciones.calendario.cobros.notaDelTope
 import com.suscripciones.calendario.cobros.topeEscrito
+import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.InputType
@@ -43,6 +45,17 @@ fun Capas(m: Modelo) {
                 is Abierta.Rellenar -> Dialogo(que.titulo, m) { Rellenar(m) }
                 Abierta.Tope -> Dialogo("Tope al mes", m) { Topar(m) }
                 Abierta.Estadisticas -> Dialogo("Estadísticas", m) { Estadisticas(m) }
+                is Abierta.DePatrimonio -> {
+                    val p = m.patrimonio; val hoja = que.hoja
+                    // sus hojas no se enseñan con Patrimonio bloqueado
+                    if (p == null) LaunchedEffect(que) { m.cerrada() }
+                    else if (m.tapada) Unit
+                    else if (hoja is HojaPatrimonio.Inversion) {
+                        val a = p.patrimonio.activos.find { it.id == hoja.id }
+                        if (a == null) LaunchedEffect(que) { m.cerrada() }
+                        else Div({ classes("cajon"); attr("role", "dialog"); attr("aria-label", a.nombre) }) { FichaInversion(p, a) }
+                    } else Dialogo(tituloDe(hoja, p), m) { HojaDe(p, hoja) }
+                }
                 else -> Dialogo("Todavía no está", m) { Div({ classes("suave") }) { Text("Esta parte se está construyendo.") } }
             }
         }

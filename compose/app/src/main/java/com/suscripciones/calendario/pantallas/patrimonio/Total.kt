@@ -100,10 +100,6 @@ private fun Total(dias: List<DiaTotal>, cuentas: List<Cuenta>, tapado: Boolean) 
     if (dias.first().faltan > 0) Leyenda(color.texto, color.textoSuave)
 }
 
-private fun parteDe(d: DiaTotal, tapado: Boolean): String =
-    "${euros(d.invertido, tapado)} invertidos y ${euros(d.bancos, tapado)} en bancos" +
-        when (d.faltan) { 0 -> ""; 1 -> ". Falta un banco del que aún no se sabía el saldo"; else -> ". Faltan ${d.faltan} bancos de los que aún no se sabía el saldo" }
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Leyenda(tono: Color, suave: Color) = FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) {

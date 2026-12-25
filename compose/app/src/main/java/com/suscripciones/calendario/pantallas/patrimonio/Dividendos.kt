@@ -43,8 +43,6 @@ import com.suscripciones.calendario.ui.tocable
 import java.time.LocalDate
 import kotlin.random.Random
 
-private fun comoSeEscribe(centimos: Long) = "${centimos / 100}" + (centimos % 100).let { if (it == 0L) "" else ",${it.toString().padStart(2, '0')}" }
-
 /** Apuntar un dividendo de `a` o corregir el que tiene ese `id`. */
 @Composable internal fun HojaDividendo(a: Activo, id: String?, m: Mesa) {
     val antes = a.dividendos.find { it.id == id }

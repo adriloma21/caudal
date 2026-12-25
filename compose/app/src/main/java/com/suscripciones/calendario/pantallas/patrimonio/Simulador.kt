@@ -127,16 +127,7 @@ private fun Resultado(a: Activo, v: SimulacionVenta, precio: EnEuros, m: Mesa) {
         val resto = v.compras.size - COMPRAS
         if (resto > 0) Suave(if (resto == 1) "Y una compra más, del ${fechaCompleta(v.compras.last().dia)}." else "Y $resto compras más, hasta la del ${fechaCompleta(v.compras.last().dia)}.", Modifier.padding(top = 12.dp), 14.sp)
     }
-    Suave("Orientativo: no sirve para la declaración. Usa los tramos del ahorro (19\u00a0% hasta 6.000 €, 21\u00a0% hasta 50.000 €, 23\u00a0% hasta 200.000 €, 27\u00a0% hasta 300.000 € y 30\u00a0% desde ahí), que no valen en el País Vasco ni en Navarra. No cuenta la comisión por vender, las pérdidas de otros años ni lo que no esté apuntado aquí, como los intereses de tus cuentas.", tamano = 14.sp)
-}
-
-/** Con qué se ha contado de este año, porque cambia el tramo en el que cae la venta. */
-private fun yaEsteAno(ganado: Long, dividendos: Long, tapado: Boolean): String? {
-    val partes = listOfNotNull(
-        "${euros(abs(ganado), tapado)} ${if (ganado < 0) "perdidos" else "ganados"} al vender".takeIf { ganado != 0L },
-        "${euros(dividendos, tapado)} de dividendos e intereses".takeIf { dividendos > 0 },
-    )
-    return if (partes.isEmpty()) null else "He contado lo que llevas este año: ${partes.joinToString(" y ")}."
+    Suave(AVISO_IRPF, tamano = 14.sp)
 }
 
 /** En la ficha de una inversión: el resumen de venderlo todo, que lleva a la cuenta entera. */

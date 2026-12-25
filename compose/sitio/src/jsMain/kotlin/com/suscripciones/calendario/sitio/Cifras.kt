@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
+import com.suscripciones.calendario.cobros.Parcela
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.altoDelMapa
 import com.suscripciones.calendario.cobros.conLetras
@@ -34,29 +35,37 @@ private const val HUECO = 4f
 fun Mapa(m: Modelo) {
     val gastos = remember(m.datos.subs, m.hoy) { gastosAlMes(m.datos.subs, m.hoy) }
     if (gastos.isEmpty()) return
-    val alto = altoDelMapa(gastos.size)
-    val parcelas = remember(gastos) { repartir(gastos.map { it.second }, ANCHO + HUECO, alto + HUECO) }
-    val escritas = conLetras(parcelas, 1f)
-    Div({ classes("mapa"); style { property("height", "${alto.toInt()}px") } }) {
-        for (p in parcelas) {
-            val (sub, centimos) = gastos[p.i]; val tono = tonoDe(sub.aspecto); val cuanto = dinero(centimos.roundToLong())
-            Button({
-                classes("parcela"); if (p.i >= escritas) classes("sola"); type(ButtonType.Button)
-                attr("aria-label", "${sub.nombre}, $cuanto al mes"); attr("title", "${sub.nombre}, $cuanto al mes")
-                // en tanto por ciento, para que sirva a cualquier ancho
-                style {
-                    property("left", "${p.x / (ANCHO + HUECO) * 100}%"); property("top", "${p.y}px")
-                    property("width", "calc(${p.ancho / (ANCHO + HUECO) * 100}% - ${HUECO}px)"); property("height", "${p.alto - HUECO}px")
-                    property("background", tono.fondo); property("color", tono.tinta)
-                }
-                onClick { m.abrir(Abierta.Detalle(sub.id)) }
-            }) {
-                if (p.ancho >= 30 && p.alto >= 30) Logo(sub.aspecto, sub.nombre, if (p.i < escritas && p.alto >= 90) 24 else 16)
-                if (p.i < escritas) Span({ classes("parcela-letras") }) { Span { Text(sub.nombre) }; Span({ classes("fuerte") }) { Text(cuanto) } }
-            }
+    MosaicoDe(gastos.map { it.second }, ANCHO) { i, p, escrita ->
+        val (sub, centimos) = gastos[i]; val cuanto = dinero(centimos.roundToLong())
+        Parcela(p, tonoDe(sub.aspecto), "${sub.nombre}, $cuanto al mes", escrita, { m.abrir(Abierta.Detalle(sub.id)) }) {
+            if (p.ancho >= 30 && p.alto >= 30) Logo(sub.aspecto, sub.nombre, if (escrita && p.alto >= 90) 24 else 16)
+            if (escrita) Span({ classes("parcela-letras") }) { Span { Text(sub.nombre) }; Span({ classes("fuerte") }) { Text(cuanto) } }
         }
     }
 }
+
+/** Un rectángulo repartido según lo que vale cada cosa. Los valores, de más a menos. */
+@Composable
+fun MosaicoDe(valores: List<Double>, ancho: Float, alto: Float = altoDelMapa(valores.size), contenido: @Composable (Int, Parcela, Boolean) -> Unit) {
+    val parcelas = remember(valores, ancho, alto) { repartir(valores, ancho + HUECO, alto + HUECO) }
+    val escritas = conLetras(parcelas, 1f)
+    // las medidas de cada parcela van en tanto por ciento a lo ancho, para que sirva a cualquier anchura
+    Div({ classes("mapa"); style { property("height", "${alto.toInt()}px"); property("--entero", "${ancho + HUECO}") } }) {
+        for (p in parcelas) contenido(p.i, p, p.i < escritas)
+    }
+}
+
+@Composable
+fun Parcela(p: Parcela, tono: Tono, etiqueta: String, escrita: Boolean, alTocar: () -> Unit, contenido: @Composable () -> Unit) = Button({
+    classes("parcela"); if (!escrita) classes("sola"); type(ButtonType.Button)
+    attr("aria-label", etiqueta); attr("title", etiqueta)
+    style {
+        property("left", "calc(${p.x} * 100% / var(--entero))"); property("top", "${p.y}px")
+        property("width", "calc(${p.ancho} * 100% / var(--entero) - ${HUECO}px)"); property("height", "${p.alto - HUECO}px")
+        property("background", tono.fondo); property("color", tono.tinta)
+    }
+    onClick { alTocar() }
+}) { contenido() }
 
 /** Las cuotas de los doce meses que vienen, plegadas hasta que se piden. */
 @Composable

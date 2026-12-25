@@ -65,7 +65,6 @@ import java.time.LocalDate
 import kotlin.random.Random
 
 private val DESTINOS = ClaseDeSitio.entries.map { it to it.nombre }
-private fun comoSeLlama(l: Lugar?) = l?.let(::nombreDe) ?: "Sin indicar"
 
 /** Para que lo escrito no se pierda al girar el móvil. */
 private val GUARDADO = listSaver<FormularioMudanza, String?>(

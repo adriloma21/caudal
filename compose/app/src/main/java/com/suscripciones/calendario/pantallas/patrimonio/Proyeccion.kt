@@ -68,23 +68,6 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-private const val OTRA = -1
-private val PLAZOS = listOf(5, 10, 20, 30)
-private val RENTABILIDADES = listOf(0, 3, 5, 7)
-
-private fun dentroDe(anos: Int) = "dentro de $anos ${if (anos == 1) "año" else "años"}"
-/** El año de la gráfica que queda bajo el dedo: `parte`, de 0 a 1 a lo ancho. */
-internal fun anoBajo(parte: Float, ultimo: Int): Int = (parte.coerceIn(0f, 1f) * ultimo).roundToInt()
-internal fun momentoDe(ano: Int, hoy: LocalDate): String = if (ano == 0) "Hoy" else "D${dentroDe(ano).drop(1)}, en ${hoy.year + ano}"
-private fun alMesEscrito(centimos: Long) = if (centimos == 0L) "" else if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
-
-/** De dónde ha salido la cantidad que viene puesta. */
-private fun origenDe(a: AlMes) = when (a.de) {
-    DeDonde.PLAN -> "Viene de tus aportaciones de cada mes."
-    DeDonde.MEDIA -> "Es lo que has invertido de media en ${if (a.meses == 12) "el último año" else "los últimos ${a.meses} meses"}."
-    DeDonde.NADA -> "Escribe cuánto piensas meter cada mes."
-}
-
 @Composable internal fun AccesoProyeccion(r: Resumen, m: Mesa) {
     if (r.valor + m.patrimonio.enBancos > 0) Ir("sube", "Cómo puede crecer", "Cuánto podrías tener dentro de unos años") { m.abrir(HojaPatrimonio.Proyeccion) }
 }

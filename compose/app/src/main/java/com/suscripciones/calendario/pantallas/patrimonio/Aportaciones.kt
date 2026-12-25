@@ -59,8 +59,6 @@ private fun Mesa.apuntarAportacion(a: Activo, plan: Plan, toca: LocalDate) {
     formulario?.let { escribir(it.conAportacion(plan.euros, toca, a.clave?.let { c -> mercado.series[c] })) }
 }
 
-private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es hoy" else "Tocaba el ${diaCorto(toca)}"
-
 /** Poner, cambiar o quitar la aportación de cada mes. */
 @Composable internal fun HojaPlan(a: Activo, m: Mesa) {
     val plan = a.plan
@@ -108,7 +106,7 @@ private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es h
             val plan = a.plan!! // sin plan no hay nada pendiente
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LocalPaleta.current.superficie).padding(14.dp), Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Insignia(remember(a) { logoDe(a) }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, colorDe(a))
+                    Insignia(remember(a) { logoDe(a)?.dibujado }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, colorDe(a))
                     Column(Modifier.weight(1f)) {
                         Texto("Toca aportar ${if (m.tapado) "" else "${euros(plan.euros)} "}a ${a.nombre}", peso = 600, lineas = 6, alto = 1.3f, cifras = true)
                         Suave(cuandoToca(toca, m.hoy), tamano = 14.sp)

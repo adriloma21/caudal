@@ -1,5 +1,13 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.pantallas.patrimonio.Banco
+import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
+import com.suscripciones.calendario.pantallas.patrimonio.colorNumero
+import com.suscripciones.calendario.pantallas.patrimonio.logoDe
+import com.suscripciones.calendario.pantallas.patrimonio.selloDe
+import com.suscripciones.calendario.patrimonio.Activo
+import kotlinx.browser.document
+import org.w3c.dom.HTMLElement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import com.suscripciones.calendario.cobros.Aspecto
@@ -28,8 +36,11 @@ fun tonoDe(a: Aspecto): Tono {
     val c = if (a.marca == "synergym") 0x1FB5A8L else if (marca != null) masVivo(marca.fondo and 0xFFFFFF, marca.tinta and 0xFFFFFF)
     else masVivo(a.color.removePrefix("#").toLongOrNull(16) ?: 0x2A2826L)
     // blanco si contrasta bastante; si no, casi negro
-    return if (c == null) Tono("var(--tinta)", "var(--fondo)") else Tono(hex(c), if (1.05 / (luz(c) + 0.05) >= 4.5) "#ffffff" else "#050505")
+    return if (c == null) Tono("var(--tinta)", "var(--fondo)") else Tono(hex(c), tintaSobre(c))
 }
+fun tintaSobre(c: Long) = if (1.05 / (luz(c) + 0.05) >= 4.5) "#ffffff" else "#050505"
+/** El color de una inversión y lo que se lee encima. */
+fun tonoDe(color: Long) = Tono(hex(color), tintaSobre(color))
 
 private fun trazos(d: String) = d.split('|').joinToString("") { "<path d=\"$it\"/>" }
 
@@ -80,3 +91,55 @@ fun Boton(clases: String = "boton", titulo: String? = null, alTocar: () -> Unit,
 @Composable
 fun Medidor(lleno: Float, pasado: Boolean = false) =
     Div({ classes("medidor") }) { Div({ if (pasado) classes("pasado"); style { property("width", "${(lleno * 100).toInt()}%") } }) }
+
+/** El recorte de cada logo: el cuadrado que lo encierra, medido una vez. */
+private val recortes = mutableMapOf<String, String>()
+private fun recorteDe(trazo: String, ocupa: Float): String = recortes.getOrPut(trazo) {
+    val caja = document.createElement("div") as HTMLElement
+    caja.setAttribute("style", "position:absolute;left:-9999px;top:0")
+    // se miden juntos: un logo puede ser varios trazos
+    caja.innerHTML = "<svg width=\"10\" height=\"10\"><g>${trazos(trazo)}</g></svg>"
+    document.body!!.appendChild(caja)
+    val b = caja.asDynamic().firstChild.firstChild.getBBox()
+    val ancho = b.width as Double; val alto = b.height as Double; val lado = maxOf(ancho, alto) / ocupa
+    val vista = "${(b.x as Double) + ancho / 2 - lado / 2} ${(b.y as Double) + alto / 2 - lado / 2} $lado $lado"
+    document.body!!.removeChild(caja)
+    vista
+}
+
+/** El logo de una inversión o, si no se conoce, su sigla, del tamaño que quepa. */
+@Composable
+internal fun Sello(logo: Logotipo?, texto: String, lado: Int) {
+    if (logo != null) Dibujo("<svg viewBox=\"${recorteDe(logo.trazo, logo.ocupa)}\" width=\"$lado\" height=\"$lado\" fill=\"currentColor\">${trazos(logo.trazo)}</svg>", "icono")
+    else {
+        val letra = lado * when (texto.length) { 1 -> 80; 2 -> 55; 3 -> 40; 4 -> 31; else -> 25 } / 100
+        Span({ classes("sigla"); attr("aria-hidden", "true"); style { property("width", "${lado}px"); property("font-size", "${letra}px") } }) { Text(texto) }
+    }
+}
+
+@Composable
+internal fun InsigniaDe(logo: Logotipo?, texto: String, color: Long, lado: Int = 34) {
+    val tono = tonoDe(color)
+    Span({
+        classes("insignia"); attr("aria-hidden", "true")
+        style { property("width", "${lado}px"); property("height", "${lado}px"); property("border-radius", "${lado * 3 / 10}px"); property("background", tono.fondo); property("color", tono.tinta) }
+    }) { Sello(logo, texto, lado * 76 / 100) }
+}
+
+@Composable
+fun InsigniaActivo(a: Activo, lado: Int = 34) = InsigniaDe(logoDe(a), selloDe(a.sigla, a.nombre), colorNumero(a), lado)
+
+/** El banco o, si no es de la lista, sus iniciales sobre el color del texto. */
+@Composable
+internal fun InsigniaBanco(b: Banco?, nombre: String, lado: Int = 34) {
+    // el león de ING es blanco sobre naranja: con tinta negra no parecería el suyo
+    val fondo = if (b == null) "var(--tinta)" else hex(b.color); val tinta = if (b == null) "var(--fondo)" else if (b == Banco.ING) "#ffffff" else tintaSobre(b.color)
+    Span({
+        classes("insignia", "banco"); attr("aria-hidden", "true")
+        style { property("width", "${lado}px"); property("height", "${lado}px"); property("border-radius", "${lado * 3 / 10}px"); property("background", fondo); property("color", tinta) }
+    }) {
+        val trazo = b?.takeIf { it.conLogo }?.trazo
+        if (trazo != null) Dibujo("<svg viewBox=\"${recorteDe(trazo, b.ocupa)}\" width=\"${lado * 76 / 100}\" height=\"${lado * 76 / 100}\" fill=\"currentColor\">${trazos(trazo)}</svg>", "icono")
+        else Sello(null, b?.iniciales ?: selloDe(null, nombre), lado * 76 / 100)
+    }
+}

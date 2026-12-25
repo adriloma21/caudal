@@ -234,13 +234,6 @@ private fun Cabecera(r: Resumen, m: Mesa) = Column {
     } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
 }
 
-/** Una parte de todo el patrimonio, con su nombre. */
-internal data class Trozo(val nombre: String, val valor: Long, val peso: Double)
-internal fun repartoCon(partes: List<Parte>, bancos: Long): List<Trozo> {
-    val todo = partes.sumOf { it.valor } + bancos; if (todo <= 0) return emptyList()
-    return (partes.map { it.clase.plural to it.valor } + listOf("Bancos" to bancos).filter { it.second > 0 }).sortedByDescending { it.second }.map { (nombre, v) -> Trozo(nombre, v, v.toDouble() / todo) }
-}
-
 private const val HUECO = 4f
 /** En qué está el dinero: cada inversión ocupa según lo que vale. */
 @Composable
@@ -264,7 +257,7 @@ private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
                 val suLogo = logoDe(a); val repetido = suLogo != null && posiciones.count { logoDe(it.activo) == suLogo } > 1
                 // el logo, si cabe encima de las letras
                 val logo = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
-                if (logo >= 15) Sello(if (escrito || !repetido) suLogo else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
+                if (logo >= 15) Sello(if (escrito || !repetido) suLogo?.dibujado else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
                     Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1 + ((h - 70 - 46 * letra) / (17 * letra)).toInt().coerceIn(0, 2), alto = 1.15f, alMedir = salida.nombre.alMedir)
                     BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (parcela.i < grandes) 28.sp else 20.sp, 1.sp))

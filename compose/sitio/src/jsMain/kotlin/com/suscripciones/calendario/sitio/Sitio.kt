@@ -9,6 +9,7 @@ import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.Pestana
 import com.suscripciones.calendario.datos.Tema
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
@@ -26,19 +27,24 @@ private const val GOTA = "gota.svg"
 @Composable
 fun Sitio(m: Modelo, movil: Movil, v: Vista) {
     LaunchedEffect(m.datos.tema) { document.documentElement?.setAttribute("data-tema", when (m.datos.tema) { Tema.CLARO -> "claro"; Tema.OSCURO -> "oscuro"; Tema.SISTEMA -> "sistema" }) }
+    LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
+    // aquí no se pide la llave sola al entrar: varios navegadores solo la dan al pulsar un botón
+    LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
     Atajos(m, v)
     if (v.relevada) Aviso("Caudal está abierto en otra pestaña", "Para no perder cambios, solo guarda una.", "Usar esta") { window.location.reload() }
-    else if (m.tapada) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
+    else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
     else {
         Div({ classes("app") }) {
             Lado(m)
             Main({ classes("centro") }) {
                 if (m.prueba) Div({ classes("cinta") }) { Text("Versión de prueba con datos inventados") }
                 if (m.problema.isNotEmpty()) Div({ classes("cinta", "mal") }) { Text(m.problema) }
-                when (m.pestana) {
+                // sin bloqueo puesto, solo se tapa lo de Patrimonio: el menú sigue a mano
+                if (m.tapada) Candado(m, movil)
+                else when (m.pestana) {
                     Pestana.CALENDARIO -> Mes(m, v)
                     Pestana.LISTA -> Cuotas(m, movil, v)
-                    Pestana.PATRIMONIO -> Pronto("Patrimonio")
+                    Pestana.PATRIMONIO -> Patrimonio(m, movil, v)
                     Pestana.AJUSTES -> Pronto("Ajustes")
                 }
             }
@@ -71,6 +77,23 @@ private fun Aviso(titulo: String, texto: String, boton: String, alTocar: () -> U
 }
 
 @Composable
+private fun Candado(m: Modelo, movil: Movil) = Div({ classes("tapa") }) {
+    Div({ classes("tapa-caja") }) {
+        Icono("candado", 40)
+        org.jetbrains.compose.web.dom.H1 { Text("Patrimonio") }
+        Div({ classes("suave") }) { Text("Ábrelo con tu huella, tu cara o el PIN del aparato.") }
+        Boton("boton negro", alTocar = { m.desbloquear(movil) }) { Text("Abrir mi patrimonio") }
+        Boton("enlace", alTocar = m::salirDePatrimonio) { Text("Volver") }
+    }
+}
+
+/** En Patrimonio se añade una inversión; en lo demás, una suscripción. */
+private fun anadir(m: Modelo) {
+    val p = m.patrimonio
+    if (m.enPatrimonio && p != null) p.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar)
+}
+
+@Composable
 private fun Pronto(que: String) = Div({ classes("pronto") }) {
     org.jetbrains.compose.web.dom.H1 { Text(que) }
     Div({ classes("suave") }) { Text("Esta parte todavía se está construyendo.") }
@@ -81,18 +104,18 @@ private val ICONO = mapOf(Pestana.CALENDARIO to "calendario", Pestana.LISTA to "
 @Composable
 private fun Lado(m: Modelo) = Aside({ classes("lado") }) {
     Div({ classes("logo") }) { org.jetbrains.compose.web.dom.Img(GOTA, "") ; Span { Text("Caudal") } }
-    Boton("boton negro anadir", alTocar = { m.abrir(Abierta.Buscar) }) {
+    Boton("boton negro anadir", "Añadir", { anadir(m) }) {
         Span({ classes("fila") }) { Icono("mas", 18, 2.5); Text("Añadir") }
         Span({ classes("tecla") }) { Text("N") }
     }
-    Nav { for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", alTocar = { m.pestana = p }) { Icono(ICONO.getValue(p)); Span { Text(p.nombre) } } }
+    Nav { for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", p.nombre, { m.pestana = p }) { Icono(ICONO.getValue(p)); Span { Text(p.nombre) } } }
     Div({ classes("copia", "suave") }) { Text(m.nube.enlace?.correo ?: "Los datos se guardan en este navegador") }
 }
 
 @Composable
 private fun Abajo(m: Modelo) = Nav({ classes("abajo") }) {
     for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", alTocar = { m.pestana = p }) { Icono(ICONO.getValue(p), 21); Span { Text(p.nombre) } }
-    Boton("boton negro mas", "Añadir suscripción", { m.abrir(Abierta.Buscar) }) { Icono("mas", 22, 2.5) }
+    Boton("boton negro mas", if (m.enPatrimonio) "Añadir inversión" else "Añadir suscripción", { anadir(m) }) { Icono("mas", 22, 2.5) }
 }
 
 /** N añade, Ctrl K busca, las flechas cambian de mes y Esc cierra lo de arriba. */
@@ -102,11 +125,11 @@ private fun Atajos(m: Modelo, v: Vista) = DisposableEffect(m) {
         e as KeyboardEvent
         if (m.tapada || v.relevada) return@tecla
         if (e.key == "Escape") { if (m.abierta != null) m.cerrar(); return@tecla }
-        if ((e.ctrlKey || e.metaKey) && e.key.lowercase() == "k") { e.preventDefault(); m.abrir(Abierta.Buscar); return@tecla }
+        if ((e.ctrlKey || e.metaKey) && e.key.lowercase() == "k") { e.preventDefault(); anadir(m); return@tecla }
         val en = document.activeElement?.tagName
         if (e.ctrlKey || e.metaKey || e.altKey || m.abierta != null || en == "INPUT" || en == "TEXTAREA" || en == "SELECT") return@tecla
         when (e.key) {
-            "n", "N" -> { e.preventDefault(); m.abrir(Abierta.Buscar) }
+            "n", "N" -> { e.preventDefault(); anadir(m) }
             "ArrowLeft" -> if (m.pestana == Pestana.CALENDARIO) v.mes = v.mes.plusMonths(-1)
             "ArrowRight" -> if (m.pestana == Pestana.CALENDARIO) v.mes = v.mes.plusMonths(1)
         }
