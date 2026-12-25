@@ -46,6 +46,8 @@ import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.dividendos
+import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
@@ -98,8 +100,8 @@ internal fun FilaInversion(p: Posicion, parte: Double?, m: Mesa) {
         Column(horizontalAlignment = alinear) {
             if (precio == null && !p.cerrada) Boton("Poner precio", Modifier.semantics { contentDescription = "Poner precio a ${a.nombre}" }) { m.abrir(HojaPatrimonio.Precio(a.id)) }
             else if (p.cerrada && soloTraspasada(a)) Suave("Traspasado", tamano = 14.sp)
-            else if (p.cerrada) Variacion(p.realizado, null, m.tapado, tamano = 16.sp)
-            else p.valor?.let { Texto(euros(it, m.tapado), peso = 600, cifras = true, alto = 1.3f); if (p.rentabilidad != null) Variacion(null, p.rentabilidad, m.tapado) }
+            else if (p.cerrada) Variacion(p.realizado + p.dividendos, null, m.tapado, tamano = 16.sp)
+            else p.valor?.let { Texto(euros(it, m.tapado), peso = 600, cifras = true, alto = 1.3f); if (p.rentabilidadConDividendos != null) Variacion(null, p.rentabilidadConDividendos, m.tapado) }
         }
     }
     val debajo = when {
