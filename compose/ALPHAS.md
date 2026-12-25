@@ -2,6 +2,22 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.17: Todo junto
+
+Las 16 funciones juntas, sobre la 3.12 (logo nuevo).
+
+### Añadido
+
+- En una inversión: dividendos, mover cripto de sitio, aportación cada mes y «Si vendes hoy».
+- En Patrimonio: meta de ahorro, reparto que quieres, cuánto ha cambiado en el plazo, tu total en el tiempo, comparar con el índice mundial, cómo puede crecer e intereses de las cuentas.
+- En Cuotas: buscar entre tus suscripciones, lo pagado en cada una y las cuotas de los próximos 12 meses.
+- Exportar el patrimonio a Excel (Ajustes) y accesos directos al mantener pulsado el icono.
+
+### Arreglado
+
+- «Comparar con el mundo» ya cuenta todas las inversiones la primera vez que se abre (en la alpha.8 podía dejar algunas fuera hasta pedir los precios otra vez).
+- El formulario de un regalo tiene su propio título.
+
 ## 4.0-alpha.16: Accesos directos del icono
 
 Prueba de una sola función.
