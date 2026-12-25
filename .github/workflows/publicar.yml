@@ -237,6 +237,8 @@ jobs:
             gh api "repos/$GH_REPO/git/ref/tags/v$version" >/dev/null 2>&1 || printf '\nCompilada del commit %s.\n' "$sha" >> "$notas"
             if gh release create "v$version" "${ficheros[@]}" --title "$(cat "$(busca "$version.titulo")")" --notes-file "$notas" "${marca[@]}"; then
               echo "::notice::Publicada la $version"
+            elif gh release view "v$version" >/dev/null 2>&1; then
+              echo "La $version la ha publicado otro mientras tanto: se deja como está"
             else
               echo "::error::No se ha podido publicar la $version"; fallos=1
             fi
