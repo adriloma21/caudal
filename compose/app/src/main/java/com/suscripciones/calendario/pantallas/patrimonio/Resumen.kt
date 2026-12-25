@@ -88,6 +88,7 @@ fun PestanaPatrimonio(m: Mesa) {
     AvisoAportaciones(m)
     Cabecera(r, m)
     TarjetaMeta(r, m)
+    TarjetaTotalEnElTiempo(m)
     if (valoradas.isNotEmpty()) {
         var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
         val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
