@@ -106,4 +106,11 @@ class PatrimonioIndiceTest {
         assertEquals(mapOf(INDICE to hoy.minusDays(1000)), conIndice(mapOf(INDICE to hoy.minusDays(1000)), p))
         assertEquals(emptyMap<Clave, LocalDate>(), conIndice(emptyMap(), Patrimonio()))
     }
+
+    @Test fun siElIndiceGuardadoEmpiezaTardeSeVuelveAPedir() {
+        // la serie empieza hace 370 días: vale para lo comprado hace un año, no para lo de hace dos
+        assertFalse(faltaIndice(Patrimonio(listOf(activo(op(365, "1", "1")))), mercado()))
+        assertTrue(faltaIndice(Patrimonio(listOf(activo(op(730, "1", "1")))), mercado()))
+        assertTrue(faltaIndice(Patrimonio(listOf(activo(op(10, "1", "1")))), mercado(indice = null)))
+    }
 }

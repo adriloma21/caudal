@@ -7,7 +7,6 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.util.Log
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.viewModelScope
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.MainActivity
 import com.suscripciones.calendario.Modelo
@@ -50,11 +49,11 @@ fun Modelo.ir(a: Acceso) {
     if (a != Acceso.SUSCRIPCION) { pestana = Pestana.PATRIMONIO; abrirBoveda() }
     pendiente = when (a) {
         Acceso.PATRIMONIO -> null
-        Acceso.SUSCRIPCION -> viewModelScope.launch {
+        Acceso.SUSCRIPCION -> ambito.launch {
             snapshotFlow { !tapada }.first { it }
             abrir(Abierta.Buscar)
         }
-        Acceso.COMPRA -> viewModelScope.launch {
+        Acceso.COMPRA -> ambito.launch {
             // el patrimonio se lee aparte, y la hoja no puede abrirse antes
             snapshotFlow { !enPatrimonio || patrimonioIlegible || (!tapada && patrimonio != null) }.first { it }
             // si entre tanto se ha ido a otro sitio o ha abierto otra cosa, ya no se abre

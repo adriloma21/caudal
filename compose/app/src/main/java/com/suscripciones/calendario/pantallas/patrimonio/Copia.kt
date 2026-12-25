@@ -48,6 +48,7 @@ import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.tocable
 import kotlin.math.min
 import kotlinx.coroutines.launch
+import com.suscripciones.calendario.ui.APARATO
 
 /** La sección de Ajustes. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -55,19 +56,19 @@ import kotlinx.coroutines.launch
 fun CopiaPatrimonio(m: Mesa) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val n = m.nube; val libre = !n.ocupada; val poner = { m.abrir(HojaPatrimonio.Contrasena) }
     Titulo("Copia del patrimonio")
-    if (m.cuenta == null) return@Column Suave("Tu patrimonio está cifrado y solo en este móvil. Para guardar también una copia en tu Drive, conecta antes tu cuenta de Google.", tamano = 14.sp)
+    if (m.cuenta == null) return@Column Suave("Tu patrimonio está cifrado y solo en este ${APARATO}. Para guardar también una copia en tu Drive, conecta antes tu cuenta de Google.", tamano = 14.sp)
     if (!n.puesta) {
         LaunchedEffect(m.cuenta, n.ocupada) { if (n.hayEnDrive == null && !n.ocupada && n.problema == null) n.mirar() }
         val hay = n.hayEnDrive == true
-        Suave(if (hay) "En tu Drive hay una copia de tu patrimonio. Escribe su contraseña para traerla a este móvil." else "Tu patrimonio está solo en este móvil. La copia va aparte de la de tus suscripciones y cifrada: ponle una contraseña que solo sepas tú.", tamano = 14.sp)
+        Suave(if (hay) "En tu Drive hay una copia de tu patrimonio. Escribe su contraseña para traerla a este ${APARATO}." else "Tu patrimonio está solo en este ${APARATO}. La copia va aparte de la de tus suscripciones y cifrada: ponle una contraseña que solo sepas tú.", tamano = 14.sp)
         Fallo(n.problema?.texto)
         return@Column Boton(if (hay) "Escribir la contraseña" else "Poner contraseña", alTocar = poner)
     }
     val choque = n.choque; val problema = n.problema
     if (choque != null) {
-        Suave("El patrimonio de Drive y el de este móvil son distintos. Elige cuál conservar. El otro quedará en las versiones anteriores.", tamano = 14.sp)
+        Suave("El patrimonio de Drive y el de este ${APARATO} son distintos. Elige cuál conservar. El otro quedará en las versiones anteriores.", tamano = 14.sp)
         Lado("El de Drive", contenidoDe(choque) + (n.guardada?.let { ", guardado el ${cuando(it)}" } ?: ""), libre) { n.conservar(true) }
-        Lado("El de este móvil", contenidoDe(m.patrimonio), libre) { n.conservar(false) }
+        Lado("El de este ${APARATO}", contenidoDe(m.patrimonio), libre) { n.conservar(false) }
         return@Column Fallo(problema?.texto)
     }
     Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
@@ -79,8 +80,8 @@ fun CopiaPatrimonio(m: Mesa) = Column(verticalArrangement = Arrangement.spacedBy
         Boton("Copiar ahora", puede = libre, alTocar = n::sincronizar); Boton("Versiones anteriores") { m.abrir(HojaPatrimonio.Versiones) }; Boton("Cambiar contraseña", puede = libre, alTocar = poner)
     }
     var seguro by remember { mutableStateOf(false) }
-    if (seguro) Confirmar("Este móvil dejará de copiar tu patrimonio. La copia se queda en tu Drive y, para volver a usarla, necesitarás la contraseña.", "Dejar de copiar", "Seguir copiando", libre, { seguro = false }) { seguro = false; n.quitar() }
-    else Enlace("Dejar de copiar desde este móvil", puede = libre) { seguro = true }
+    if (seguro) Confirmar("Este ${APARATO} dejará de copiar tu patrimonio. La copia se queda en tu Drive y, para volver a usarla, necesitarás la contraseña.", "Dejar de copiar", "Seguir copiando", libre, { seguro = false }) { seguro = false; n.quitar() }
+    else Enlace("Dejar de copiar desde este ${APARATO}", puede = libre) { seguro = true }
 }
 @Composable
 private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) = LocalPaleta.current.let { color ->

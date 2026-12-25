@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.pantallas
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Icono
@@ -37,7 +37,7 @@ import com.suscripciones.calendario.ui.tocable
 fun Candado(cerrada: Boolean, toda: Boolean, alDesbloquear: () -> Unit, alIrse: () -> Unit) {
     val color = LocalPaleta.current; val foco = LocalFocusManager.current
     LaunchedEffect(Unit) { foco.clearFocus() }
-    BackHandler(onBack = alIrse)
+    AlVolver(hacer = alIrse)
     Column(
         Modifier.fillMaxSize().background(if (cerrada) color.texto else color.fondo).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }.semantics { paneTitle = if (toda) "App bloqueada" else "Patrimonio bloqueado" }.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp, 32.dp),
         Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally,

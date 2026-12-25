@@ -10,14 +10,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
 import java.math.MathContext
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TreeMap
+import kotlin.coroutines.cancellation.CancellationException
 
 /*
  * A las fuentes solo les llega lo buscado o el código de un producto: ni cantidades, ni cookies, ni nada de la app.
@@ -38,13 +37,13 @@ private const val DIARIO = 366L; private const val CON_DETALLE = 730L
 private const val PUESTO_RAZONABLE = 500L
 private val REDONDEO = MathContext(8)
 
-/** Yahoo Finance para fondos, ETF y acciones, y CoinGecko para criptos. Espera a la red: fuera de la pantalla. */
-class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private val ahora: () -> Long = System::currentTimeMillis) {
+/** Yahoo Finance para fondos, ETF y acciones, y CoinGecko para criptos. Cómo se llega a la red lo pone cada sistema (`pedirWeb`). */
+class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, private val ahora: () -> Long = System::currentTimeMillis) {
     /** Hasta qué día se ha pedido ya cada serie: si la fuente no tiene tanto, que no se le pida otra vez en cada consulta. */
     private val pedidas = HashMap<Clave, LocalDate>()
 
     /** Por nombre, sigla o ISIN. Falla con SinPrecios solo si no responde ninguna fuente. */
-    fun buscar(texto: String): List<Hallazgo> {
+    suspend fun buscar(texto: String): List<Hallazgo> {
         val t = texto.trim().replace(Regex("\\s+"), " ").take(100); if (t.isEmpty()) return emptyList()
         val isin = t.replace(" ", "").uppercase().takeIf(::esIsin)
         if (isin != null) return porIsin(isin)
@@ -60,7 +59,7 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
      * Pone al día los precios de `claves`. Lo que falle conserva lo que hubiera en `viejo`; `SinPrecios` solo si fallan todos.
      * `desde`: el primer día que hace falta de cada serie.
      */
-    fun poner(claves: Map<Clave, LocalDate>, viejo: Mercado): Mercado {
+    suspend fun poner(claves: Map<Clave, LocalDate>, viejo: Mercado): Mercado {
         val yahoo = claves.filterKeys { it.fuente == Fuente.YAHOO }; val criptos = claves.filterKeys { it.fuente == Fuente.COINGECKO }
         if (yahoo.isEmpty() && criptos.isEmpty()) return viejo.copy(consultado = ahora())
         val cotizaciones = viejo.cotizaciones.toMutableMap(); val series = viejo.series.toMutableMap()
@@ -79,7 +78,7 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
     }
 
     /** De una en una. Si la fuente pide parar, o no contesta dos veces, no se insiste con las demás. */
-    private fun recorrer(claves: Map<Clave, LocalDate>, alFallar: (SinPrecios) -> Unit, hacer: (Clave, LocalDate) -> Unit) {
+    private suspend fun recorrer(claves: Map<Clave, LocalDate>, alFallar: (SinPrecios) -> Unit, hacer: suspend (Clave, LocalDate) -> Unit) {
         var mudas = 0
         for ((clave, desde) in claves) try { hacer(clave, desde) } catch (e: SinPrecios) {
             alFallar(e)
@@ -87,8 +86,8 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
         }
     }
 
-    private fun pedir(url: String): JsonObject {
-        val r = try { red(url) } catch (e: InterruptedException) { throw e } catch (e: Exception) { throw Muda(e) }
+    private suspend fun pedir(url: String): JsonObject {
+        val r = try { red(url) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw Muda(e) }
         if (r.codigo == 429) throw Freno()
         if (r.codigo != 200) throw SinPrecios("respuesta ${r.codigo}")
         return analizar(r.texto).objeto() ?: throw SinPrecios("respuesta ilegible")
@@ -96,13 +95,13 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
 
     // --- Yahoo
 
-    private fun enYahoo(texto: String): List<Valor> {
+    private suspend fun enYahoo(texto: String): List<Valor> {
         val quotes = pedir("$YAHOO/v1/finance/search?q=${codificar(texto)}&quotesCount=20&newsCount=0")["quotes"].lista() ?: throw SinPrecios("búsqueda ilegible")
         return quotes.mapNotNull { leerValor(it.objeto()) }.distinctBy { it.simbolo }
     }
 
     /** Con el ISIN Yahoo suele dar una sola bolsa, a veces en dólares. Las demás se buscan por el nombre completo. */
-    private fun porIsin(isin: String): List<Hallazgo> {
+    private suspend fun porIsin(isin: String): List<Hallazgo> {
         val dados = enYahoo(isin); val base = dados.firstOrNull { it.largo != null }
         // la bolsa de Stuttgart llama fondo a lo que es un ETF, y deja el nombre a medias
         val propios = dados.map { v -> v.copy(largo = v.largo ?: base?.largo, clase = if (v.clase == Clase.FONDO && dados.any { it.clase == Clase.ETF }) Clase.ETF else v.clase) }
@@ -123,10 +122,10 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
         } catch (_: SinPrecios) { seguros }
     }
 
-    private fun <T> siSePuede(hacer: () -> T): T? = try { hacer() } catch (_: SinPrecios) { null }
+    private suspend fun <T> siSePuede(hacer: suspend () -> T): T? = try { hacer() } catch (_: SinPrecios) { null }
 
     /** El nombre no basta (hay clases distintas que lo comparten): además tienen que cotizar en euros y valer lo mismo. */
-    private fun mismoPrecio(base: Valor, otros: List<Valor>): Set<String> {
+    private suspend fun mismoPrecio(base: Valor, otros: List<Valor>): Set<String> {
         val pedidos = listOf("EURUSD=X", "EURGBP=X", "EURCHF=X", base.simbolo) + otros.map { it.simbolo }
         val r = pedir("$YAHOO/v7/finance/spark?symbols=${codificar(pedidos.joinToString(","))}&range=1d&interval=1d")["spark"].objeto()?.get("result").lista() ?: throw SinPrecios("precios ilegibles")
         val precios = r.mapNotNull { e ->
@@ -139,13 +138,13 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
         return otros.map { it.simbolo }.filter { s -> precios[s]?.let { (d, p) -> d == "EUR" && Math.abs(p * cambio / precio - 1) < 0.03 } == true }.toSet()
     }
 
-    private fun grafica(codigo: String, de: LocalDate, a: LocalDate, cada: String): Grafica {
+    private suspend fun grafica(codigo: String, de: LocalDate, a: LocalDate, cada: String): Grafica {
         val url = "$YAHOO/v8/finance/chart/${codificar(codigo)}?period1=${de.atStartOfDay(ZoneOffset.UTC).toEpochSecond()}&period2=${a.atStartOfDay(ZoneOffset.UTC).toEpochSecond()}&interval=$cada"
         return leerGrafica(pedir(url)) ?: throw SinPrecios("precios ilegibles")
     }
 
     /** El precio y los cierres recientes vienen en la misma respuesta: al día, cada producto cuesta una petición. */
-    private fun valor(clave: Clave, desde: LocalDate, guardada: Serie?): Pair<Cotizacion, Serie?> {
+    private suspend fun valor(clave: Clave, desde: LocalDate, guardada: Serie?): Pair<Cotizacion, Serie?> {
         val hoy = Instant.ofEpochMilli(ahora()).atZone(ZoneOffset.UTC).toLocalDate(); val corte = hoy.minusDays(DIARIO)
         val completa = llega(clave, desde, guardada); val quiere = minOf(desde, hoy).minusDays(MARGEN)
         val de = if (completa) minOf(guardada!!.puntos.last().dia, hoy.minusDays(MARGEN)) else quiere
@@ -173,7 +172,7 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
 
     // --- CoinGecko
 
-    private fun enGecko(texto: String): List<Pair<Hallazgo, Long>> {
+    private suspend fun enGecko(texto: String): List<Pair<Hallazgo, Long>> {
         val coins = pedir("$GECKO/search?query=${codificar(texto)}")["coins"].lista() ?: throw SinPrecios("búsqueda ilegible")
         val todas = coins.mapNotNull { e ->
             val o = e.objeto() ?: return@mapNotNull null; val id = o["id"].texto()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -187,7 +186,7 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
         return if (buenas.any { justa(it.first) }) buenas else buenas.take(3) + listOfNotNull(todas.firstOrNull { it.first.sigla.equals(texto, true) })
     }
 
-    private fun preciosCripto(claves: Set<Clave>): Map<Clave, Cotizacion> {
+    private suspend fun preciosCripto(claves: Set<Clave>): Map<Clave, Cotizacion> {
         // sin precision=full redondea las de precio minúsculo a dos o tres cifras
         val o = pedir("$GECKO/simple/price?ids=${codificar(claves.joinToString(",") { it.codigo })}&vs_currencies=eur&include_24hr_change=true&include_last_updated_at=true&precision=full")
         return claves.mapNotNull { clave ->
@@ -199,7 +198,7 @@ class Mercados(private val red: (url: String) -> Consulta = ::pedirWeb, private 
     }
 
     /** null: la que hay ya está completa. */
-    private fun historiaCripto(clave: Clave, desde: LocalDate, guardada: Serie?): Serie? {
+    private suspend fun historiaCripto(clave: Clave, desde: LocalDate, guardada: Serie?): Serie? {
         val hoy = hoyEn(ZoneOffset.UTC); val completa = llega(clave, desde, guardada)
         if (completa && guardada!!.puntos.last().dia >= hoy.minusDays(1)) return null
         val de = if (completa) guardada!!.puntos.last().dia else minOf(desde, hoy).minusDays(MARGEN)
@@ -299,24 +298,3 @@ private fun JsonElement?.precio() = decimal()?.takeIf { it.signum() > 0 }?.sinCe
 private fun BigDecimal.sinCeros(): BigDecimal = stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }
 
 private fun codificar(t: String) = URLEncoder.encode(t, "UTF-8").replace("+", "%20")
-
-private val turnos = HashMap<String, Long>()
-/** Deja un hueco entre peticiones a la misma fuente; CoinGecko admite muy pocas por minuto. */
-private fun esperarTurno(servidor: String) {
-    val hueco = if ("coingecko" in servidor) 1_500L else 150L
-    val falta = synchronized(turnos) { val t = System.nanoTime() / 1_000_000; val mio = maxOf(t, turnos[servidor] ?: t); turnos[servidor] = mio + hueco; mio - t }
-    if (falta > 0) Thread.sleep(falta)
-}
-private fun pedirWeb(direccion: String): Consulta {
-    val url = URL(direccion); require(url.protocol == "https"); esperarTurno(url.host)
-    val c = url.openConnection() as HttpURLConnection
-    try {
-        c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
-        // una redirección llevaría lo buscado a otro sitio
-        c.instanceFollowRedirects = false
-        // solo el nombre de la app: el que pone Android dice el modelo del móvil, y Yahoo lo rechaza
-        c.setRequestProperty("User-Agent", "Caudal/3.0"); c.setRequestProperty("Accept", "application/json")
-        val codigo = c.responseCode
-        return Consulta(codigo, if (codigo == 200) c.inputStream.bufferedReader().use { it.readText() } else "")
-    } finally { c.disconnect() }
-}

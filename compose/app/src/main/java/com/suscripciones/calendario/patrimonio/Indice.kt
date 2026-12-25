@@ -18,6 +18,12 @@ fun conIndice(claves: Map<Clave, LocalDate>, p: Patrimonio): Map<Clave, LocalDat
     return claves + (INDICE to minOf(primera, claves[INDICE] ?: primera))
 }
 
+/** Lo guardado del índice no llega hasta la primera compra: puede venir de tenerlo como una inversión más, comprado más tarde. */
+fun faltaIndice(p: Patrimonio, mercado: Mercado): Boolean {
+    val primero = mercado.series[INDICE]?.puntos?.firstOrNull()?.dia ?: return true
+    return conIndice(emptyMap(), p)[INDICE]?.let { primero > it } == true
+}
+
 /** Los importes, en céntimos. */
 data class Comparacion(
     /** El día del primer dinero. */
