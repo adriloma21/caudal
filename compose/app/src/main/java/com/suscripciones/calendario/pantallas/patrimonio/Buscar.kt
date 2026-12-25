@@ -3,7 +3,6 @@ package com.suscripciones.calendario.pantallas.patrimonio
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,7 +33,6 @@ import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
-import com.suscripciones.calendario.ui.ESQUINA_ICONO
 import com.suscripciones.calendario.ui.Escribir
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
@@ -74,7 +71,7 @@ internal fun Buscar(m: Mesa) {
             // la última: con un ISIN escrito, arriba parecería el resultado
             item(contentType = "propia") {
                 Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(ESQUINA_ICONO).background(color.texto), Alignment.Center) { Icono("mas", color.fondo) }
+                    InsigniaAccion("mas")
                     Column(Modifier.weight(1f)) { Texto(if (nombre.isEmpty()) "Crear una propia" else "Crear «$nombre»", peso = 600, lineas = 2, alto = 1.3f); Suave("Su precio lo pones tú", tamano = 14.sp) }
                     Icono("seguir", color.textoSuave)
                 }
