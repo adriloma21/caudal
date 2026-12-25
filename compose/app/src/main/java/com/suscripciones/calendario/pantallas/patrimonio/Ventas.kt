@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.patrimonio.regalosDe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,11 +43,12 @@ import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.tocable
 
-/** Lo vendido cada año, con lo que se ganó o se perdió. */
+/** Lo vendido y lo regalado cada año, con lo que se ganó o se perdió. */
 @Composable
 internal fun VentasPorAno(m: Mesa) {
     val anos = remember(m.patrimonio, m.hoy) { anosDeVentas(m.patrimonio, m.hoy) }; var ano by rememberSaveable { mutableIntStateOf(m.hoy.year) }
     val ventas = remember(m.patrimonio, ano) { ventasDe(m.patrimonio, ano).sortedByDescending { it.dia } }; val total = ventas.sumOf { it.ganancia }
+    val regalos = remember(m.patrimonio, ano) { regalosDe(m.patrimonio, ano).sortedByDescending { it.dia } }
     Column {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Texto("$ano", Modifier.weight(1f).semantics { heading() }, 22.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f)
@@ -75,6 +77,11 @@ internal fun VentasPorAno(m: Mesa) {
                 Raya()
             }
         }
+    }
+    if (regalos.isNotEmpty()) Column {
+        Titulo("Regalos", Modifier.padding(bottom = 4.dp))
+        for (r in regalos) Dato(r.activo.nombre, euros(r.valor, m.tapado), "${diaYMes(r.dia).replaceFirstChar(Char::uppercase)}, ${cantidadDe(r.cantidad, m.tapado)}")
+        Suave("Es lo que valían el día que llegaron, y no se suma a las ventas. Si vendes criptos regaladas, aquí salen con coste cero. En la declaración, lo recibido puede contar ya el año en que llega: consúltalo para no contarlo dos veces.", Modifier.padding(top = 12.dp), 14.sp)
     }
     Suave("Orientativo: cuenta como vendido primero lo más antiguo (FIFO). No es asesoramiento fiscal; compruébalo con los datos de tu entidad.", tamano = 14.sp)
 }

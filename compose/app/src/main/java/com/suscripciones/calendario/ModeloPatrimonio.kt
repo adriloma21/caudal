@@ -28,7 +28,9 @@ import com.suscripciones.calendario.patrimonio.SinPrecios
 import com.suscripciones.calendario.patrimonio.apuntar
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.escritoDe
 import com.suscripciones.calendario.patrimonio.formularioDe
+import com.suscripciones.calendario.patrimonio.lugarProbable
 import com.suscripciones.calendario.patrimonio.modoDe
 import com.suscripciones.calendario.patrimonio.sinOperacion
 import com.suscripciones.calendario.patrimonio.vistaDe
@@ -158,13 +160,13 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         val ya = patrimonio.activos.find { it.clave == h.clave }
         // solo los fondos se traspasan
         val tipo = if (traspasando && (ya?.clase ?: h.clase) == Clase.FONDO) Movimiento.ENTRADA else Movimiento.COMPRA
-        if (ya != null) apuntarEn(ya, tipo) else rellenar(if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else "Nueva compra", FormularioInversion(hallazgo = h, tipo = tipo, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy))
+        if (ya != null) apuntarEn(ya, tipo) else rellenar(if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else "Nueva compra", FormularioInversion(hallazgo = h, tipo = tipo, modo = modoDe(h.clase), nombre = h.nombre, clase = h.clase, dia = hoy, sitio = escritoDe(if (h.clase == Clase.CRIPTO) lugarProbable(patrimonio, null, tipo) else null)))
     }
     override fun elegirPropio(nombre: String) =
         if (traspasando) rellenar("Nuevo traspaso", FormularioInversion(nombre = nombre.trim(), clase = Clase.FONDO, tipo = Movimiento.ENTRADA, modo = modoDe(Clase.FONDO), dia = hoy))
         else rellenar("Nueva compra", FormularioInversion(nombre = nombre.trim(), clase = Clase.OTRO, dia = hoy))
     override fun apuntarEn(a: Activo, tipo: Movimiento, corrige: Operacion?) =
-        rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else "Comprar más", formularioDe(a, tipo, hoy, corrige, patrimonio))
+        rellenar(if (corrige != null) "Corregir" else if (tipo == Movimiento.VENTA) "Vender" else if (tipo == Movimiento.ENTRADA) "Nuevo traspaso" else if (tipo == Movimiento.REGALO) "Nuevo regalo" else "Comprar más", formularioDe(a, tipo, hoy, corrige, patrimonio))
     override fun escribir(f: FormularioInversion) { val otroDia = f.dia != formulario?.dia; formulario = f; if (otroDia) mirarEseDia() }
     override fun guardarFormulario() {
         val f = formulario ?: return

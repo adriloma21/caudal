@@ -1,5 +1,9 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.CampoElegir
+import com.suscripciones.calendario.patrimonio.SitioEscrito
+import com.suscripciones.calendario.patrimonio.Sitio
+import com.suscripciones.calendario.patrimonio.ClaseDeSitio
 import com.suscripciones.calendario.patrimonio.esElImportePedido
 import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.patrimonio.textoCantidad
@@ -68,34 +72,37 @@ import com.suscripciones.calendario.ui.tintaSobre
 
 private val CLASES = Clase.entries.map { it to it.nombre }
 private val TIPOS = listOf(Movimiento.COMPRA to "Compra", Movimiento.VENTA to "Venta")
+private val REGALO = Movimiento.REGALO to "Regalo"
 private val TRASPASO = Movimiento.ENTRADA to "Traspaso"
+private val SITIOS = ClaseDeSitio.entries.map<ClaseDeSitio, Pair<ClaseDeSitio?, String>> { it to it.nombre } + (null to "Sin indicar")
 private val MODOS = listOf(Modo.TOTAL to "Cantidad y total", Modo.PRECIO to "Cantidad y precio", Modo.CALCULADA to "Total y precio")
 private val CUANTOS = DECIMALES.map { it to "$it" }
 
 /** Una compra, una venta o un traspaso que llega: nuevo o corregido. */
 @Composable
 internal fun Apuntar(f: FormularioInversion, m: Mesa) {
-    val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA; val traspaso = f.tipo == Movimiento.ENTRADA
-    val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision, v.falloPrecio, falloTapado(v.falloSalen, m.tapado), v.fallosDeOrigen.firstNotNullOfOrNull { it.dia ?: it.coste ?: it.cantidad })
+    val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA; val traspaso = f.tipo == Movimiento.ENTRADA; val regalo = f.tipo == Movimiento.REGALO; val cripto = f.clase == Clase.CRIPTO
+    val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision, v.falloPrecio, falloTapado(v.falloSalen, m.tapado), v.fallosDeOrigen.firstNotNullOfOrNull { it.dia ?: it.coste ?: it.cantidad }, v.falloSitio)
     // al guardar con algo mal, lleva hasta lo primero que haya que corregir
     val sitios = remember { List(fallos.size) { BringIntoViewRequester() } }
     LaunchedEffect(f.intentos) { if (probado) fallos.indexOfFirst { it != null }.takeIf { it >= 0 }?.let { sitios[it].bringIntoView() } }
     @Composable fun fallo(i: Int) = Fallo(fallos[i].takeIf { probado })
 
     Quien(f)
-    if (f.activo != null) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(if (f.clase == Clase.FONDO) TIPOS + TRASPASO else TIPOS, f.tipo) { alCambiar(f.copy(tipo = it)) } }
+    if (f.activo != null) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(if (f.clase == Clase.FONDO) TIPOS + TRASPASO else if (cripto) TIPOS + REGALO else TIPOS, f.tipo) { alCambiar(f.conTipo(it)) } }
     else { if (f.hallazgo == null) {
         Column { CampoTexto("Nombre", f.nombre, Modifier.bringIntoViewRequester(sitios[0]), "Mi fondo", maximo = 80) { alCambiar(f.copy(nombre = it)) }; fallo(0) }
-        Column { Titulo("Clase", Modifier.padding(bottom = 8.dp)); Opciones(CLASES, f.clase) { alCambiar(f.copy(clase = it, decimales = decimalesDe(it), tipo = if (it == Clase.FONDO) f.tipo else Movimiento.COMPRA)) } }
+        Column { Titulo("Clase", Modifier.padding(bottom = 8.dp)); Opciones(CLASES, f.clase) { alCambiar(f.copy(clase = it, decimales = decimalesDe(it), tipo = Movimiento.COMPRA.takeIf { _ -> it != f.clase } ?: f.tipo)) } }
     }
-    if (f.clase == Clase.FONDO) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(TIPOS.take(1) + TRASPASO, f.tipo) { alCambiar(f.copy(tipo = it)) } } }
+    if (f.clase == Clase.FONDO || cripto) Column { Titulo("Tipo", Modifier.padding(bottom = 8.dp)); Opciones(TIPOS.take(1) + if (cripto) REGALO else TRASPASO, f.tipo) { alCambiar(f.conTipo(it)) } } }
+    if (regalo) Suave("Para bonos y promociones: criptos que te dieron sin pagarlas. No suman a lo que has puesto; todo lo que valgan cuenta como ganancia.", tamano = 14.sp)
     if (traspaso) DeDonde(f, v, m, probado, sitios[6], sitios[7])
     Column {
         CampoDia(if (traspaso) "Día del traspaso" else "Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, Modifier.bringIntoViewRequester(sitios[1])) { alCambiar(f.copy(dia = it)) }
         fallo(1)
         Titulo("Lo que sabes", Modifier.padding(top = 16.dp, bottom = 8.dp)); Opciones(MODOS, f.modo) { alCambiar(f.con(it)) }
         if (!calculada) {
-            CampoTexto(if (venta) "Cuántas vendiste" else if (traspaso) "Cuántas llegaron" else "Cuántas compraste", f.cantidad, Modifier.padding(top = 8.dp).bringIntoViewRequester(sitios[2]), "0", DECIMAL, 24) { alCambiar(f.copy(cantidad = it)) }
+            CampoTexto(if (venta) "Cuántas vendiste" else if (traspaso) "Cuántas llegaron" else if (regalo) "Cuántas te dieron" else "Cuántas compraste", f.cantidad, Modifier.padding(top = 8.dp).bringIntoViewRequester(sitios[2]), "0", DECIMAL, 24) { alCambiar(f.copy(cantidad = it)) }
             fallo(2)
         }
         val hay = v.disponible
@@ -106,13 +113,14 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
     }
     val fondo = f.clase == Clase.FONDO && !venta
     Column {
-        CampoTexto(if (fondo) when (f.modo) { Modo.PRECIO -> "Valor liquidativo"; Modo.TOTAL -> "Importe neto en euros"; Modo.CALCULADA -> if (traspaso) "Importe del traspaso" else "Lo que pediste invertir" } else if (f.modo == Modo.PRECIO) "Precio en euros" else "Total en euros", f.importe, Modifier.bringIntoViewRequester(sitios[3]), "0,00", DECIMAL, 24) { alCambiar(f.copy(importe = it)) }
+        CampoTexto(if (fondo) when (f.modo) { Modo.PRECIO -> "Valor liquidativo"; Modo.TOTAL -> "Importe neto en euros"; Modo.CALCULADA -> if (traspaso) "Importe del traspaso" else "Lo que pediste invertir" } else if (f.modo == Modo.PRECIO) "Precio en euros" else if (regalo) "Lo que valía en euros" else "Total en euros", f.importe, Modifier.bringIntoViewRequester(sitios[3]), "0,00", DECIMAL, 24) { alCambiar(f.copy(importe = it)) }
         fallo(3)
         if (calculada) { CampoTexto(if (fondo) "Valor liquidativo" else "Precio de cada una", f.otro, Modifier.bringIntoViewRequester(sitios[5]), "0,00", DECIMAL, 24) { alCambiar(f.copy(otro = it)) }; fallo(5) }
-        if (!traspaso) CampoTexto("Comisión en euros", f.comision, Modifier.bringIntoViewRequester(sitios[4]), "Opcional", DECIMAL, 16) { alCambiar(f.copy(comision = it)) }
+        if (!traspaso && !regalo) CampoTexto("Comisión en euros", f.comision, Modifier.bringIntoViewRequester(sitios[4]), "Opcional", DECIMAL, 16) { alCambiar(f.copy(comision = it)) }
         fallo(4)
         if (traspaso) Suave("Lo que llegó a este fondo, como sale en la orden. Algunos bancos la llaman «Alta switch».", Modifier.padding(top = 8.dp), 14.sp)
         else if (fondo) Suave(if (calculada) "El valor liquidativo sale en la orden ya ejecutada." else "Sale en la orden ya ejecutada. No es lo que pediste invertir: el banco puede invertir algo menos.", Modifier.padding(top = 8.dp), 14.sp)
+        else if (regalo) Suave("Lo que valía el día que te lo dieron, por ejemplo 50 € en BTC.", Modifier.padding(top = 8.dp), 14.sp)
         else if (f.modo != Modo.PRECIO) Suave("El total, sin la comisión.", Modifier.padding(top = 8.dp), 14.sp)
         // lo que costó en el otro fondo no se ha escrito aquí: con los importes tapados, no se enseña
         v.calculo?.takeIf { !(m.tapado && f.desde != null) }?.let { Texto(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, peso = 600, cifras = true) }
@@ -126,10 +134,26 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
         if (calculada) {
             Column(Modifier.bringIntoViewRequester(sitios[2])) { fallo(2) }
             Titulo("Decimales", Modifier.padding(top = 16.dp, bottom = 8.dp)); Opciones(CUANTOS, f.decimales) { alCambiar(f.copy(decimales = it)) }
-            Suave("Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.", Modifier.padding(top = 8.dp), 14.sp)
+            Suave(if (cripto) "Los mismos con los que tu exchange enseña la cantidad, para que cuadre." else "Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.", Modifier.padding(top = 8.dp), 14.sp)
         }
     }
-    Principal(if (f.corrige != null) "Guardar cambios" else if (venta) "Guardar venta" else if (traspaso) "Guardar traspaso" else "Guardar compra", Modifier.fillMaxWidth(), alTocar = m::guardarFormulario)
+    if (cripto) DondeEsta(f, m, sitios[8]) { fallo(8) }
+    Principal(if (f.corrige != null) "Guardar cambios" else if (venta) "Guardar venta" else if (regalo) "Guardar regalo" else if (traspaso) "Guardar traspaso" else "Guardar compra", Modifier.fillMaxWidth(), alTocar = m::guardarFormulario)
+}
+
+/** En qué exchange o en qué wallet está. */
+@Composable
+private fun DondeEsta(f: FormularioInversion, m: Mesa, alSitio: BringIntoViewRequester, fallo: @Composable () -> Unit) = Column(Modifier.bringIntoViewRequester(alSitio)) {
+    val s = f.sitio; val clase = s.clase
+    Titulo(if (f.tipo == Movimiento.VENTA) "Desde dónde vendiste" else "Dónde están", Modifier.padding(bottom = 8.dp))
+    Opciones(SITIOS, clase) { if (it != clase) m.escribir(f.copy(sitio = SitioEscrito(it))) }
+    if (clase != null) {
+        val cuales = remember(clase) { Sitio.entries.filter { it.clase == clase }.map<Sitio, Pair<String?, String>> { it.clave to it.nombre } + (clase.clave to clase.otro) }
+        CampoElegir(if (clase == ClaseDeSitio.WALLET) "Wallet" else "Exchange", cuales, s.cual, Modifier.padding(top = 8.dp), "Elegir") { m.escribir(f.copy(sitio = s.copy(cual = it))) }
+        if (s.esOtro) CampoTexto("Nombre", s.nombre, ejemplo = if (clase == ClaseDeSitio.WALLET) "Mi wallet" else "Mi exchange") { m.escribir(f.copy(sitio = s.copy(nombre = it))) }
+        fallo()
+    }
+    if (f.tipo != Movimiento.VENTA) Suave("Si luego las mueves, corrige aquí dónde están. No cuenta como venta.", Modifier.padding(top = 8.dp), 14.sp)
 }
 
 /** El fondo del que viene: uno de los que están, y se descuenta de él, o las compras que se hicieron en otro. */

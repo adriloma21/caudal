@@ -8,6 +8,9 @@ Aprobado en el chat el 2026-12-24. Una pestaña para llevar al día fondos index
 - Apuntar compras y ventas buscando por nombre, sigla o ISIN; o uno propio con el precio a mano.
 - Ventas por año, primero lo más antiguo (FIFO). Orientativo.
 - Traspasos entre fondos: lo que llega conserva la fecha y el coste de sus compras, y no cuenta como venta. El fondo de origen puede estar en la app (sale primero lo más antiguo) o escribirse a mano. Son dos operaciones con el mismo `id`, una en cada fondo. Con traspasos, el patrimonio se guarda con el formato 3, que las versiones anteriores no abren; sin ellos, como siempre.
+- Criptos: cada operación puede decir en qué exchange o cold wallet está (`Sitios.kt`, o un nombre propio). El lugar no cambia las cuentas: el FIFO es uno por moneda, estén donde estén, como dice la consulta V1550-25 de la DGT. Al moverlas se corrige el lugar; no hay un movimiento para eso.
+- Regalos de criptos (bonos, promociones): entran con coste cero, así que no suman a «Has puesto» y todo su valor es ganancia. Su `precio` es lo que valían al llegar, y se enseña por año junto a las ventas.
+- Con lugares o regalos, el patrimonio se guarda con el formato 4, que las versiones anteriores no abren.
 
 ## Qué no hace
 Aconsejar, operar, conectarse a brókers, dividendos, desdoblamientos ni calcular impuestos.
