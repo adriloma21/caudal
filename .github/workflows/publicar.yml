@@ -9,7 +9,7 @@ name: Publicar versión
 
 on:
   push:
-    branches: [main, claude/project-thread-xxgy39, claude/project-thread-epdwxk]
+    branches: [main, claude/project-thread-xxgy39]
   workflow_dispatch:
 
 concurrency:
