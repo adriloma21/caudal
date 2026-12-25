@@ -1,6 +1,8 @@
 package com.suscripciones.calendario.escritorio
 
 import com.sun.net.httpserver.HttpServer
+import com.suscripciones.calendario.datos.FalloNube
+import com.suscripciones.calendario.datos.Motivo
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -20,10 +22,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-
-/** Los mismos motivos que entiende la copia de Drive (`datos.Motivo`). */
-enum class Fallo { SIN_ALTA, SIN_PERMISO, CANCELADO, SIN_RED, OTRO }
-class FalloGoogle(val fallo: Fallo, detalle: String = "", causa: Throwable? = null) : Exception("$fallo $detalle", causa)
 
 /** El cliente «de ordenador» del proyecto de Google Cloud. Google no considera secreto el suyo, pero no va en el repositorio. */
 class ClienteGoogle(val id: String, val secreto: String)
@@ -74,13 +72,13 @@ class Google(
     private var caduca = 0L
     private var enCurso: CompletableFuture<String>? = null
 
-    private fun cliente() = cliente ?: throw FalloGoogle(Fallo.SIN_ALTA, "esta copia de Caudal no lleva el cliente de Google")
+    private fun cliente() = cliente ?: throw FalloNube(Motivo.SIN_ALTA, "esta copia de Caudal no lleva el cliente de Google")
 
     /** Abre Google en el navegador y espera. Devuelve un permiso recién dado. Volver a llamar abandona el intento anterior. */
     fun conectar(): String {
         val c = cliente()
         val codigo = CompletableFuture<String>()
-        synchronized(this) { enCurso?.completeExceptionally(FalloGoogle(Fallo.CANCELADO)); enCurso = codigo }
+        synchronized(this) { enCurso?.completeExceptionally(FalloNube(Motivo.CANCELADO)); enCurso = codigo }
         val estado = azar(); val secreto = azar()
         val servidor = HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0)
         try {
@@ -95,7 +93,7 @@ class Google(
                 x.sendResponseHeaders(if (nuestra) 200 else 404, if (bytes.isEmpty()) -1 else bytes.size.toLong())
                 if (bytes.isNotEmpty()) x.responseBody.use { it.write(bytes) }
                 x.close()
-                if (nuestra) q["code"]?.let(codigo::complete) ?: codigo.completeExceptionally(FalloGoogle(Fallo.CANCELADO, q["error"].orEmpty()))
+                if (nuestra) q["code"]?.let(codigo::complete) ?: codigo.completeExceptionally(FalloNube(Motivo.CANCELADO, q["error"].orEmpty()))
             }
             servidor.start()
             val reto = url64(MessageDigest.getInstance("SHA-256").digest(secreto.toByteArray()))
@@ -104,15 +102,15 @@ class Google(
                 "code_challenge" to reto, "code_challenge_method" to "S256", "access_type" to "offline", "prompt" to "consent select_account",
             )
             try { navegador(URI("$AUTORIZAR?" + pregunta.joinToString("&") { (k, v) -> "$k=${codificar(v)}" })) }
-            catch (e: Exception) { throw FalloGoogle(Fallo.OTRO, "no se ha podido abrir el navegador", e) }
+            catch (e: Exception) { throw FalloNube(Motivo.OTRO, "no se ha podido abrir el navegador", e) }
             val recibido = try { codigo.get(espera, TimeUnit.MILLISECONDS) }
-            catch (e: TimeoutException) { throw FalloGoogle(Fallo.CANCELADO, causa = e) }
-            catch (e: ExecutionException) { throw e.cause as? FalloGoogle ?: FalloGoogle(Fallo.OTRO, causa = e) }
+            catch (e: TimeoutException) { throw FalloNube(Motivo.CANCELADO, causa = e) }
+            catch (e: ExecutionException) { throw e.cause as? FalloNube ?: FalloNube(Motivo.OTRO, causa = e) }
             val r = pedir(mapOf("grant_type" to "authorization_code", "code" to recibido, "code_verifier" to secreto, "redirect_uri" to vuelta))
             // Google deja conceder el permiso a medias: sin la carpeta no hay copia
-            if (CARPETA !in r.texto("scope").orEmpty().split(" ")) throw FalloGoogle(Fallo.SIN_PERMISO)
-            val refresco = r.texto("refresh_token") ?: throw FalloGoogle(Fallo.OTRO, "sin llave de refresco")
-            if (!guardar(refresco)) throw FalloGoogle(Fallo.OTRO, "no se ha podido guardar")
+            if (CARPETA !in r.texto("scope").orEmpty().split(" ")) throw FalloNube(Motivo.SIN_PERMISO)
+            val refresco = r.texto("refresh_token") ?: throw FalloNube(Motivo.OTRO, "sin llave de refresco")
+            if (!guardar(refresco)) throw FalloNube(Motivo.OTRO, "no se ha podido guardar")
             return recordar(r)
         } finally { servidor.stop(0) }
     }
@@ -121,12 +119,12 @@ class Google(
     @Synchronized
     fun permiso(caducado: String?): String {
         permiso?.takeIf { it != caducado && ahora() < caduca }?.let { return it }
-        val refresco = leer()?.takeIf { it.isNotEmpty() && it != ILEGIBLE } ?: throw FalloGoogle(Fallo.SIN_PERMISO)
+        val refresco = leer()?.takeIf { it.isNotEmpty() && it != ILEGIBLE } ?: throw FalloNube(Motivo.SIN_PERMISO)
         return recordar(pedir(mapOf("grant_type" to "refresh_token", "refresh_token" to refresco)))
     }
 
     private fun recordar(r: JsonObject): String {
-        val nuevo = r.texto("access_token") ?: throw FalloGoogle(Fallo.OTRO, "respuesta sin permiso")
+        val nuevo = r.texto("access_token") ?: throw FalloNube(Motivo.OTRO, "respuesta sin permiso")
         // un minuto de margen para que no caduque por el camino
         synchronized(this) { permiso = nuevo; caduca = ahora() + ((r["expires_in"] as? JsonPrimitive)?.longOrNull ?: 0) * 1000 - 60_000 }
         return nuevo
@@ -135,16 +133,16 @@ class Google(
     private fun pedir(campos: Map<String, String>): JsonObject {
         val c = cliente()
         val (codigo, texto) = try { enviar(CANJEAR, campos + mapOf("client_id" to c.id, "client_secret" to c.secreto)) }
-        catch (e: IOException) { throw FalloGoogle(Fallo.SIN_RED, causa = e) }
-        if (codigo in 200..299) return objeto(texto) ?: throw FalloGoogle(Fallo.OTRO, "respuesta sin sentido")
+        catch (e: IOException) { throw FalloNube(Motivo.SIN_RED, causa = e) }
+        if (codigo in 200..299) return objeto(texto) ?: throw FalloNube(Motivo.OTRO, "respuesta sin sentido")
         val error = objeto(texto)?.texto("error")
-        throw FalloGoogle(
+        throw FalloNube(
             when {
                 // revocada o caducada: ya no sirve
-                error == "invalid_grant" -> Fallo.SIN_PERMISO.also { synchronized(this) { permiso = null }; guardar(null) }
-                error == "invalid_client" || error == "unauthorized_client" -> Fallo.SIN_ALTA
-                codigo >= 500 || codigo == 429 -> Fallo.SIN_RED
-                else -> Fallo.OTRO
+                error == "invalid_grant" -> Motivo.SIN_PERMISO.also { synchronized(this) { permiso = null }; guardar(null) }
+                error == "invalid_client" || error == "unauthorized_client" -> Motivo.SIN_ALTA
+                codigo >= 500 || codigo == 429 -> Motivo.SIN_RED
+                else -> Motivo.OTRO
             }, "$codigo $texto",
         )
     }

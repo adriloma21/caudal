@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.escritorio
 
+import com.suscripciones.calendario.datos.FalloNube
+import com.suscripciones.calendario.datos.Motivo
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLDecoder
@@ -27,7 +29,7 @@ class GoogleTest {
         c, { guardado }, { guardado = it; true }, { abierta = it; navegador(it) },
         { _, campos -> pedidas += campos; contestar(campos) }, { ahora }, espera = 3_000,
     )
-    private fun fallo(f: () -> Unit) = assertThrows(FalloGoogle::class.java) { f() }.fallo
+    private fun fallo(f: () -> Unit) = assertThrows(FalloNube::class.java) { f() }.motivo
 
     @Test fun conectaConPkceYGuardaLaLlaveDeRefresco() {
         assertEquals("a1", google().conectar())
@@ -49,16 +51,16 @@ class GoogleTest {
         assertEquals("c1", pedidas.single()["code"])
     }
     @Test fun siSeCancelaEnGoogleNoSePideNada() {
-        assertEquals(Fallo.CANCELADO, fallo { google({ u -> volver(u) { "error=access_denied&state=${it["state"]}" } }).conectar() })
+        assertEquals(Motivo.CANCELADO, fallo { google({ u -> volver(u) { "error=access_denied&state=${it["state"]}" } }).conectar() })
         assertTrue(pedidas.isEmpty())
     }
-    @Test fun siNadieContestaSeDaPorCancelado() { assertEquals(Fallo.CANCELADO, fallo { google({ }).conectar() }) }
+    @Test fun siNadieContestaSeDaPorCancelado() { assertEquals(Motivo.CANCELADO, fallo { google({ }).conectar() }) }
     @Test fun sinElPermisoDeLaCarpetaNoValeLaConexion() {
         contestar = { 200 to """{"access_token":"a1","refresh_token":"r1","expires_in":3600,"scope":"openid"}""" }
-        assertEquals(Fallo.SIN_PERMISO, fallo { google().conectar() })
+        assertEquals(Motivo.SIN_PERMISO, fallo { google().conectar() })
         assertNull(guardado)
     }
-    @Test fun sinClienteDeGoogleLoDice() { assertEquals(Fallo.SIN_ALTA, fallo { google(c = null).conectar() }) }
+    @Test fun sinClienteDeGoogleLoDice() { assertEquals(Motivo.SIN_ALTA, fallo { google(c = null).conectar() }) }
 
     @Test fun elPermisoSeReutilizaMientrasValeYSeRenuevaAlCaducar() {
         guardado = "r1"; var n = 0
@@ -73,17 +75,17 @@ class GoogleTest {
     }
     @Test fun unaLlaveRevocadaPideVolverAConectarYSeOlvida() {
         guardado = "r1"; contestar = { 400 to """{"error":"invalid_grant"}""" }
-        assertEquals(Fallo.SIN_PERMISO, fallo { google().permiso(null) })
+        assertEquals(Motivo.SIN_PERMISO, fallo { google().permiso(null) })
         assertNull(guardado)
     }
     @Test fun sinRedNoSeOlvidaNada() {
         guardado = "r1"; contestar = { throw java.io.IOException("sin red") }
-        assertEquals(Fallo.SIN_RED, fallo { google().permiso(null) })
+        assertEquals(Motivo.SIN_RED, fallo { google().permiso(null) })
         contestar = { 503 to "" }
-        assertEquals(Fallo.SIN_RED, fallo { google().permiso(null) })
+        assertEquals(Motivo.SIN_RED, fallo { google().permiso(null) })
         assertEquals("r1", guardado)
     }
-    @Test fun sinHaberConectadoNoHayPermiso() { assertEquals(Fallo.SIN_PERMISO, fallo { google().permiso(null) }) }
+    @Test fun sinHaberConectadoNoHayPermiso() { assertEquals(Motivo.SIN_PERMISO, fallo { google().permiso(null) }) }
 
     @Test fun leeElArchivoDeClienteQueDaGoogle() {
         val c = leerClienteGoogle("""{"installed":{"client_id":"x","client_secret":"y","redirect_uris":["http://localhost"]}}""")!!

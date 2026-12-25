@@ -1,15 +1,15 @@
 package com.suscripciones.calendario.escritorio
 
 import com.sun.jna.platform.win32.Crypt32Util
+import com.suscripciones.calendario.datos.Caja
+import com.suscripciones.calendario.patrimonio.Cifrador
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
-interface Cifrado { fun cifrar(claro: ByteArray): ByteArray; fun descifrar(cifrado: ByteArray): ByteArray }
-
 /** DPAPI: lo cifrado solo lo abre tu usuario de Windows en este ordenador. No hay ninguna clave que guardar. */
-class CifradoDeWindows(nombre: String = "caudal") : Cifrado {
+class CifradorDeWindows(nombre: String = "caudal") : Cifrador {
     private val sal = nombre.toByteArray()
     // 1: CRYPTPROTECT_UI_FORBIDDEN, que nunca pregunte nada
     override fun cifrar(claro: ByteArray): ByteArray = Crypt32Util.cryptProtectData(claro, sal, 1, "", null)
@@ -23,13 +23,13 @@ const val ILEGIBLE = "?"
  * El almacén del ordenador: un archivo por clave, todos cifrados (en el móvil los protege Android, que aquí no está).
  * Lo que no se puede abrir se copia aparte antes de que la app guarde encima.
  */
-class CajaDeArchivos(private val carpeta: Path, private val cifrado: Cifrado) {
+class CajaDeArchivos(private val carpeta: Path, private val cifrado: Cifrador) : Caja {
     private fun archivo(clave: String): Path {
         require(NOMBRE.matches(clave)) { clave }
         return carpeta.resolve("$clave.dat")
     }
     @Synchronized
-    fun leer(clave: String): String? {
+    override fun leer(clave: String): String? {
         val f = archivo(clave)
         if (!Files.exists(f)) return null
         val bytes = Files.readAllBytes(f)
@@ -41,7 +41,7 @@ class CajaDeArchivos(private val carpeta: Path, private val cifrado: Cifrado) {
     }
     /** false si no se ha guardado. null borra. */
     @Synchronized
-    fun escribir(clave: String, valor: String?): Boolean {
+    override fun escribir(clave: String, valor: String?): Boolean {
         val f = archivo(clave)
         return try {
             if (valor == null) Files.deleteIfExists(f)

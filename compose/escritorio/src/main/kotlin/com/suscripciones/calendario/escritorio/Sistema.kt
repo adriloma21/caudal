@@ -2,6 +2,7 @@ package com.suscripciones.calendario.escritorio
 
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg.HKEY_CURRENT_USER
+import com.suscripciones.calendario.cobros.Respuesta
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.InetAddress
@@ -22,14 +23,11 @@ val enWindows = System.getProperty("os.name").startsWith("Windows")
 fun carpetaDeDatos(entorno: Map<String, String> = System.getenv(), casa: String = System.getProperty("user.home")): Path =
     entorno["APPDATA"]?.let { Paths.get(it, "Caudal") } ?: Paths.get(casa, ".caudal")
 
-/** Como la respuesta de la huella en el móvil (`cobros.Respuesta`). */
-enum class Hello { SI, NO, SIN_LLAVE }
-
-fun leerHello(salida: String): Hello = when (salida.trim().lines().last().trim()) {
-    "Verified" -> Hello.SI
+fun leerHello(salida: String): Respuesta = when (salida.trim().lines().last().trim()) {
+    "Verified" -> Respuesta.SI
     // este ordenador no tiene PIN ni huella con que preguntar
-    "SinLlave:DeviceNotPresent", "SinLlave:NotConfiguredForUser", "SinLlave:DisabledByPolicy" -> Hello.SIN_LLAVE
-    else -> Hello.NO
+    "SinLlave:DeviceNotPresent", "SinLlave:NotConfiguredForUser", "SinLlave:DisabledByPolicy" -> Respuesta.SIN_LLAVE
+    else -> Respuesta.NO
 }
 
 // Java no llega a Windows Hello, y PowerShell sí. El título va por una variable de entorno, no dentro del guion.
@@ -45,13 +43,13 @@ Write-Output (Esperar ([Windows.Security.Credentials.UI.UserConsentVerifier]::Re
 """.trim()
 
 /** La ventana de Windows Hello: huella, cara o PIN. Espera a la persona: fuera de la pantalla. */
-fun preguntarHello(titulo: String): Hello = try {
+fun preguntarHello(titulo: String): Respuesta = try {
     val orden = Base64.getEncoder().encodeToString(GUION.toByteArray(Charsets.UTF_16LE))
     val powershell = Paths.get(System.getenv("SystemRoot") ?: "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     val p = ProcessBuilder(powershell.toString(), "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", orden)
         .redirectError(ProcessBuilder.Redirect.DISCARD).apply { environment()["CAUDAL_TITULO"] = titulo }.start()
-    if (p.waitFor(3, TimeUnit.MINUTES)) leerHello(p.inputStream.bufferedReader().readText()) else { p.destroy(); Hello.NO }
-} catch (_: IOException) { Hello.NO }
+    if (p.waitFor(3, TimeUnit.MINUTES)) leerHello(p.inputStream.bufferedReader().readText()) else { p.destroy(); Respuesta.NO }
+} catch (_: IOException) { Respuesta.NO }
 
 /** Solo una Caudal abierta: dos guardarían una encima de otra. La segunda pide a la primera que salga a la vista. */
 object UnaSola {

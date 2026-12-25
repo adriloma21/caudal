@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.escritorio
 
+import com.suscripciones.calendario.patrimonio.Cifrador
 import java.security.GeneralSecurityException
 import org.junit.Assert.*
 import org.junit.Rule
@@ -10,7 +11,7 @@ class CajaTest {
     @get:Rule val temporal = TemporaryFolder()
     // en Windows cifra la cuenta del usuario; aquí, algo reconocible y reversible
     private var cerrojo: Byte = 0x5a
-    private val cifrado = object : Cifrado {
+    private val cifrado = object : Cifrador {
         override fun cifrar(claro: ByteArray) = byteArrayOf(cerrojo) + claro.map { (it.toInt() xor cerrojo.toInt()).toByte() }
         override fun descifrar(cifrado: ByteArray): ByteArray {
             if (cifrado.firstOrNull() != cerrojo) throw GeneralSecurityException()

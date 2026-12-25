@@ -14,8 +14,23 @@ kotlin { jvmToolchain(21) }
 // El cliente de Google para ordenador no está en el repositorio: va junto a la firma. Sin él se compila, pero no conecta con Drive.
 val google = rootProject.file("../android/signing/google-escritorio.json")
 val recursos = layout.buildDirectory.dir("recursos-privados")
-val copiarGoogle = tasks.register<Sync>("copiarGoogle") { from(google); into(recursos) }
-sourceSets.main { resources.srcDir(copiarGoogle) }
+val copiarRecursos = tasks.register<Sync>("copiarRecursos") {
+    into(recursos)
+    from(google)
+    // lo mismo que lleva el móvil: la letra, el logo que es una imagen y las notas de versión
+    from(rootProject.file("app/src/main/res/font/archivo.ttf"), rootProject.file("app/src/main/res/drawable-nodpi/synergym.png"), rootProject.file("app/src/main/assets/notas.json"), file("iconos/caudal.png"))
+    val v = numero
+    inputs.property("version", v)
+    doLast { destinationDir.resolve("version.txt").writeText(v) }
+}
+
+// Las pantallas y los cálculos son los del móvil. Lo que allí es de Android se queda fuera y aquí tiene su pareja de Windows.
+sourceSets.main {
+    kotlin.srcDir("../app/src/main/java")
+    kotlin.srcDir("../skia/src")
+    kotlin.exclude("**/*Android.kt", "**/MainActivity.kt", "**/ChargesWidget.kt", "**/fuera/Avisador.kt", "**/fuera/Google.kt", "**/patrimonio/CifradorDelMovil.kt")
+    resources.srcDir(copiarRecursos)
+}
 
 dependencies {
     implementation(compose.desktop.currentOs)

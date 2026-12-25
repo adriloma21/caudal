@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.escritorio
 
+import com.suscripciones.calendario.cobros.Respuesta
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -11,10 +12,10 @@ class SistemaTest {
     @get:Rule val temporal = TemporaryFolder()
 
     @Test fun laRespuestaDeWindowsHello() {
-        assertEquals(Hello.SI, leerHello("Verified"))
-        assertEquals(Hello.SI, leerHello("aviso cualquiera\r\nVerified\r\n"))
-        for (sin in listOf("DeviceNotPresent", "NotConfiguredForUser", "DisabledByPolicy")) assertEquals(Hello.SIN_LLAVE, leerHello("SinLlave:$sin"))
-        for (no in listOf("Canceled", "RetriesExhausted", "DeviceBusy", "SinLlave:DeviceBusy", "", "error: algo")) assertEquals(no, Hello.NO, leerHello(no))
+        assertEquals(Respuesta.SI, leerHello("Verified"))
+        assertEquals(Respuesta.SI, leerHello("aviso cualquiera\r\nVerified\r\n"))
+        for (sin in listOf("DeviceNotPresent", "NotConfiguredForUser", "DisabledByPolicy")) assertEquals(Respuesta.SIN_LLAVE, leerHello("SinLlave:$sin"))
+        for (no in listOf("Canceled", "RetriesExhausted", "DeviceBusy", "SinLlave:DeviceBusy", "", "error: algo")) assertEquals(no, Respuesta.NO, leerHello(no))
     }
     @Test fun laSegundaVezAvisaALaPrimeraYNoSeAbre() {
         val carpeta = temporal.root.toPath(); val llamada = CountDownLatch(1)
