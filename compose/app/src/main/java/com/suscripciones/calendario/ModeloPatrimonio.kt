@@ -1,5 +1,7 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.patrimonio.Ipc
+import com.suscripciones.calendario.patrimonio.pedirIpc
 import com.suscripciones.calendario.patrimonio.precioDelDia
 import com.suscripciones.calendario.patrimonio.Serie
 import com.suscripciones.calendario.patrimonio.Clave
@@ -74,6 +76,8 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override var hallazgos by mutableStateOf<List<Hallazgo>?>(null); private set
     override var buscando by mutableStateOf(false); private set
     override var sinBusqueda by mutableStateOf(false); private set
+    override var ipc by mutableStateOf<Ipc?>(null); private set
+    private var pidiendoIpc: Job? = null
 
     override val nube = NubePatrimonio(object : AquiPatrimonio {
         override val patrimonio get() = this@ModeloPatrimonio.patrimonio
@@ -128,8 +132,12 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun traspasarA(a: Activo?) { if (a != null) apuntarEn(a, Movimiento.ENTRADA) else { abrir(HojaPatrimonio.Buscar); traspasando = true } }
     override fun abrir(h: HojaPatrimonio) {
         if (h == HojaPatrimonio.Buscar) { traspasando = false; espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }
+        if (h == HojaPatrimonio.Inflacion) mirarInflacion()
         casa.abrir(h)
         if (h == HojaPatrimonio.Comparar) { compara = true; if (faltaIndice(patrimonio, mercado) || caducado(mercado, System.currentTimeMillis())) actualizar() }
+    }
+    private fun mirarInflacion() {
+        if (pidiendoIpc?.isActive != true) pidiendoIpc = ambito.launch { withContext(aparato.red) { pedirIpc() }?.let { ipc = it } }
     }
     override fun cerrar() = casa.cerrar()
 
