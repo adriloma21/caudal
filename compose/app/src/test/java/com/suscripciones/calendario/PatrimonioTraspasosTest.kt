@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.Contenido
 import com.suscripciones.calendario.pantallas.patrimonio.costeDe
 import com.suscripciones.calendario.pantallas.patrimonio.queEs
 import com.suscripciones.calendario.pantallas.patrimonio.soloTraspasada
@@ -160,7 +161,7 @@ class PatrimonioTraspasosTest {
     @Test fun seGuardaYSeLee() {
         val p = traspasar(dos, "A", "B", 100, "15", "30,01", "2000,02"); val t = escribirPatrimonio(p); assertTrue(t.startsWith("{\"format\":3")); assertEquals(p, leerPatrimonio(t)); assertEquals(t, escribirPatrimonio(leerPatrimonio(t)!!))
         val con = p.copy(cuentas = listOf(Cuenta("x", "bbva", null, 100, hoy))); assertEquals(con, leerPatrimonio(escribirPatrimonio(con)))
-        assertEquals(p, leerContenido(escribirContenido(Contenido("s", "2026-12-24T10:00:00Z", p)))!!.patrimonio); assertEquals(p, leerEnlace(escribirEnlace(EnlacePatrimonio(base = p)))!!.base)
+        assertEquals(p, leerContenido(escribirContenido(Contenido("s", "2026-12-24T10:00:00Z", null, p)))!!.patrimonio); assertEquals(p, leerEnlace(escribirEnlace(EnlacePatrimonio(base = p)))!!.base)
         fun mal(de: String, a: String) { assertTrue(de, de in t); assertNull(de, leerPatrimonio(t.replaceFirst(de, a))) }
         mal("\"origin\"", "\"otra\""); mal("\"cost\":\"1001.00\"", "\"cost\":-1"); mal("\"format\":3", "\"format\":6"); mal("\"kind\":\"in\"", "\"kind\":\"buy\""); assertNull(leerPatrimonio(Regex("\"origin\":\\[.*?]").replace(t, "\"origin\":[]")))
     }

@@ -9,13 +9,17 @@ import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.patrimonio.Boveda
+import com.suscripciones.calendario.patrimonio.EnlacePatrimonio
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.leerEnlace
 import com.suscripciones.calendario.patrimonio.patrimonioDeEjemplo
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -27,8 +31,14 @@ sealed interface Abierta {
     data object Estadisticas : Abierta
     data object Tope : Abierta
     data object Versiones : Abierta
-    /** La contraseña de las copias de las suscripciones. */
+    /** La contraseña de la copia. */
     data object Contrasena : Abierta
+    /** La de una copia de antes, que tiene otra. */
+    data object ContrasenaAntigua : Abierta
+    /** Guardar la copia en un archivo. */
+    data object GuardarCopia : Abierta
+    /** Lo que trae el archivo elegido, antes de restaurarlo. */
+    data object Restaurar : Abierta
     data object Notas : Abierta
     data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
@@ -71,7 +81,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         return l.datos
     }
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
-    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = aparato.enDisco { aparato.ponerFuera()?.let { problema = it } }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
@@ -87,8 +97,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
-    /** La copia en Google Drive. */
-    val nube = Nube(object : Aqui {
+    /** La copia en Google Drive: una sola, con las suscripciones y el patrimonio. */
+    val nube: Nube = Nube(object : Aqui {
         override val subs get() = datos.subs
         override suspend fun poner(subs: List<Suscripcion>) {
             val nuevos = datos.copy(subs = subs)
@@ -96,6 +106,13 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             if (!withContext(aparato.disco) { almacen.guardar(nuevos) }) throw IOException("no se ha podido guardar")
             ponerFuera()
         }
+        override suspend fun patrimonio() = abierto()?.patrimonio
+        override val patrimonioAbierto get() = this@Modelo.patrimonio?.patrimonio
+        override suspend fun ponerPatrimonio(p: Patrimonio) { (abierto() ?: throw IOException("el patrimonio no se puede abrir")).poner(p) }
+        override suspend fun baseDelPatrimonio() = withContext(aparato.disco) { boveda.leerBase() }
+        override fun recordarBase(p: Patrimonio?) { aparato.enDisco { boveda.guardarBase(p) } }
+        override suspend fun herencia(): EnlacePatrimonio? = withContext(aparato.disco) { leerEnlace(boveda.leerEnlace()) }
+        override fun olvidarHerencia() { aparato.enDisco { boveda.guardarEnlace(null) } }
         override fun recordar(enlace: Enlace?) { aparato.enDisco { almacen.enlace = enlace } }
         override fun drive(correo: String) = aparato.drive(aparato.permisoDrive(correo))
         override fun driveCon(permiso: String) = aparato.drive { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
@@ -106,7 +123,53 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
     var historial by mutableStateOf<Historial?>(null); private set
     fun verVersiones() { historial = Historial(nube, ambito); abrir(Abierta.Versiones) }
-    init { aparato.alVolverLaRed { if (nube.problema == Motivo.SIN_RED) nube.sincronizar(); patrimonio?.nube?.let { if (it.problema == Motivo.SIN_RED) it.sincronizar() } } }
+    init { aparato.alVolverLaRed { if (nube.problema == Motivo.SIN_RED) nube.sincronizar() } }
+
+    /* La copia en un archivo, para guardarla o traerla a mano */
+    /** El texto que está esperando a que se elija dónde guardarlo. */
+    var copiaHecha: String? = null; private set
+    /** Cómo fue la última vez: para contarlo en Ajustes. */
+    var avisoCopia by mutableStateOf<String?>(null); private set
+    val nombreCopia get() = "Caudal $hoy.caudal"
+    /** Prepara el archivo. false si no hay con qué cifrarlo. */
+    suspend fun prepararCopia(contrasena: String?): Boolean { avisoCopia = null; copiaHecha = nube.archivo(contrasena); return copiaHecha != null }
+    /** `escribir` corre fuera de la pantalla. */
+    fun guardarCopiaEn(escribir: (ByteArray) -> Unit, luego: () -> Unit = {}, aviso: String? = "Copia guardada.") {
+        val texto = copiaHecha ?: run { avisoCopia = "No se ha guardado. Inténtalo de nuevo."; return }
+        aparato.enDisco {
+            val bien = try { escribir(texto.encodeToByteArray()); true } catch (e: IOException) { e.printStackTrace(); false } catch (e: RuntimeException) { e.printStackTrace(); false }
+            aparato.enPantalla { avisoCopia = if (bien) aviso else "No se ha podido crear el archivo. Prueba en otra carpeta."; if (bien) luego() }
+        }
+    }
+    /** El archivo elegido para restaurar, aún sin abrir, y lo que lleva una vez abierto. */
+    var archivoElegido by mutableStateOf<String?>(null); private set
+    var contenidoElegido by mutableStateOf<Contenido?>(null); private set
+    /** `leer` corre fuera de la pantalla y devuelve el texto del archivo. */
+    fun elegirCopia(leer: () -> String) {
+        avisoCopia = null
+        aparato.enDisco {
+            val texto = try { leer() } catch (e: IOException) { e.printStackTrace(); null } catch (e: RuntimeException) { e.printStackTrace(); null }
+            aparato.enPantalla {
+                if (texto == null) { avisoCopia = "No se ha podido leer ese archivo."; return@enPantalla }
+                ambito.launch {
+                    try { contenidoElegido = nube.leerArchivo(texto, null); archivoElegido = texto; abrir(Abierta.Restaurar) }
+                    catch (_: FalloNube) { avisoCopia = "Ese archivo no es una copia de Caudal, o es de una versión más nueva." }
+                }
+            }
+        }
+    }
+    /** false si la contraseña no es. */
+    suspend fun abrirElegido(contrasena: String): Boolean {
+        val texto = archivoElegido ?: return false
+        contenidoElegido = nube.leerArchivo(texto, contrasena)
+        return contenidoElegido != null
+    }
+    suspend fun restaurarElegido(): Boolean {
+        val c = contenidoElegido ?: return false
+        if (!nube.restaurar(c)) return false
+        avisoCopia = "Copia restaurada."; archivoElegido = null; contenidoElegido = null
+        return true
+    }
 
     val version: String = aparato.version
     val notas by lazy { leerNotas(aparato.notas()) }
@@ -165,27 +228,36 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         abriendo = true
         aparato.enDisco {
             if (prueba && (caja.leer("wealth") == null || caja.leer("muestra-patrimonio") != MUESTRA)) { boveda.guardar(patrimonioDeEjemplo(hoy)); caja.escribir("muestra-patrimonio", MUESTRA) }
-            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace(), boveda.leerTapado())
+            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerTapado())
             aparato.enPantalla {
                 abriendo = false; if (ida) return@enPantalla
                 patrimonioIlegible = l.ilegible
-                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, ambito, aparato).also { if (enPatrimonio && !tapada) it.alMirar() else it.nube.sincronizar() }
+                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, ambito, aparato).also { if (enPatrimonio && !tapada) it.alMirar() else nube.sincronizar() }
             }
         }
+    }
+    /** El patrimonio, abriendo la bóveda si hace falta. null: hay uno guardado que no se puede abrir. */
+    private suspend fun abierto(): ModeloPatrimonio? {
+        abrirBoveda()
+        while (abriendo) delay(10)
+        return patrimonio
     }
     /** Deja aparte lo que no se puede descifrar y empieza de cero, para poder traer la copia de Drive. */
     fun empezarPatrimonio() { aparato.enDisco { boveda.apartar(); aparato.enPantalla { patrimonioIlegible = false; abrirBoveda() } } }
     private val casa = object : Casa {
         override val hoy get() = this@Modelo.hoy; override val cambios get() = this@Modelo.cambios; override val cuenta get() = nube.enlace?.correo; override val cerrando get() = this@Modelo.cerrando
-        override fun drive() = cuenta?.let { aparato.drive(aparato.permisoDrive(it)) }
+        override val copiaPorRecuperar get() = nube.hayEnDrive == true && !nube.puesta
+        override fun recuperarCopia() = this@Modelo.abrir(Abierta.Contrasena)
+        override fun alCambiar() = nube.alCambiar()
+        override fun alMirar() = nube.sincronizar()
         override fun pedirCambios() = this@Modelo.pedirCambios()
         override fun abrir(h: HojaPatrimonio) = Abierta.DePatrimonio(h).let { if ((abierta as? Abierta.DePatrimonio)?.hoja is HojaPatrimonio.Inversion) encima(it) else this@Modelo.abrir(it) }
         override fun cerrar() = this@Modelo.cerrar()
         override fun fallo(texto: String) { problema = texto }
     }
     val enPatrimonio get() = pestana == Pestana.PATRIMONIO
-    /** Se ve algo del patrimonio: su pestaña o una de sus hojas, que también se abren desde Ajustes. */
-    val privado get() = enPatrimonio || pila.any { it is Abierta.DePatrimonio }
+    /** Se ve algo del patrimonio: su pestaña, una de sus hojas o, si hay algo en él, una copia que lo lleva. */
+    val privado get() = enPatrimonio || pila.any { it is Abierta.DePatrimonio || ((it == Abierta.Versiones || it == Abierta.Restaurar || it == Abierta.GuardarCopia) && patrimonio?.patrimonio?.vacio == false) }
     fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
     /** Salir de Patrimonio cierra su puerta como salir de la app: si se vuelve enseguida no pregunta otra vez. */
     private inline fun moverse(cambiar: () -> Unit) {

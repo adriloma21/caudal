@@ -17,8 +17,6 @@ sealed interface HojaPatrimonio {
     data object Bancos : HojaPatrimonio
     /** El saldo en un banco: nuevo si `id` es null. */
     data class Saldo(val banco: String?, val id: String? = null) : HojaPatrimonio
-    data object Contrasena : HojaPatrimonio
-    data object Versiones : HojaPatrimonio
     /** Apuntar o corregir un dividendo de `activo`. */
     data class Dividendo(val activo: String, val id: String? = null) : HojaPatrimonio
     /** Pasar criptos de `activo` de un sitio a otro. */
@@ -45,7 +43,9 @@ interface Mesa {
     val sinPrecios: Boolean
     /** Los importes se ven como «•••», por si alguien mira. Los porcentajes no se tapan. */
     val tapado: Boolean
-    val nube: NubePatrimonio
+    /** En Drive hay una copia que este aparato aún no sabe abrir. */
+    val copiaPorRecuperar: Boolean
+    fun recuperarCopia()
     /** Correo de la cuenta de Google conectada; null si no hay. */
     val cuenta: String?
     val formulario: FormularioInversion?
