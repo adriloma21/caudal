@@ -2,6 +2,14 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.22: La parte de arriba de Patrimonio ya no salta
+
+Todo lo de la alpha.21, con este arreglo.
+
+### Arreglado
+
+- La parte de arriba de Patrimonio es igual en Resumen, Lo que tengo y Analizar: ya no cambia de tamaño ni salta al pasar de uno a otro.
+
 ## 4.0-alpha.21: La gráfica de «Cómo puede crecer» y Patrimonio recuerda dónde estabas
 
 Todo lo de la alpha.20, con estos cambios.
