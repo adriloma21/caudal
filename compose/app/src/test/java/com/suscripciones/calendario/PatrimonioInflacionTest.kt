@@ -5,6 +5,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import java.math.BigDecimal
+import java.time.LocalDate
 
 class PatrimonioInflacionTest {
     /** Lo que contestó el INE el 2026-12-25. */
@@ -33,6 +35,12 @@ class PatrimonioInflacionTest {
         assertEquals(675_564L, compraDentroDe(1_000_000, 4.0, 10))
         assertEquals(1_000_000L, compraDentroDe(1_000_000, 0.0, 10))
         assertEquals(1_010_101L, compraDentroDe(1_000_000, -1.0))
+    }
+
+    @Test fun loQuePaganLasCuentas() {
+        fun cuenta(id: String, saldo: Long, tae: String?) = Cuenta(id, null, id, saldo, LocalDate.parse("2026-12-25"), tae?.let(::BigDecimal))
+        assertEquals(20_200L, interesAlAno(listOf(cuenta("a", 1_000_000, "2.02"), cuenta("b", 500_000, null))))
+        assertEquals(0L, interesAlAno(emptyList()))
     }
 
     @Test fun laInflacionEscritaAMano() {

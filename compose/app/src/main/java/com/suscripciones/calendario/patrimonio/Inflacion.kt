@@ -44,3 +44,6 @@ fun compraDentroDe(centimos: Long, tasa: Double, anos: Int = 1): Long = Math.rou
 
 /** Lo que hará falta dentro de un año para comprar lo que hoy se compra con `centimos`. */
 fun haraFalta(centimos: Long, tasa: Double): Long = Math.round(centimos * (1 + tasa / 100))
+
+/** Lo que pagan en un año las cuentas remuneradas, antes de impuestos, con los saldos de ahora. */
+fun interesAlAno(cuentas: List<Cuenta>): Long = cuentas.sumOf { c -> c.tae?.let { Math.round(c.saldo * it.toDouble() / 100) } ?: 0L }

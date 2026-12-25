@@ -28,6 +28,7 @@ import com.suscripciones.calendario.patrimonio.Ipc
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.compraDentroDe
 import com.suscripciones.calendario.patrimonio.haraFalta
+import com.suscripciones.calendario.patrimonio.interesAlAno
 import com.suscripciones.calendario.patrimonio.leerInflacion
 import com.suscripciones.calendario.patrimonio.leerSaldo
 import com.suscripciones.calendario.ui.Ancha
@@ -87,11 +88,19 @@ internal fun ContraLaInflacion(m: Mesa) {
         Suave(if (pierde >= 0) "pierdes en un año, aunque tu saldo no baje" else "ganas en un año, porque los precios bajan", tamano = 16.sp)
     }
     Texto("Dentro de un año, con ${euros(dinero, m.tapado)} comprarás lo que hoy cuesta ${euros(queda, m.tapado)}. Para comprar lo mismo que hoy te harán falta ${euros(haraFalta(dinero, tasa), m.tapado)}.", tamano = 16.sp, cifras = true)
+    // lo que pagan las cuentas solo se sabe de lo que hay en ellas
+    val interes = if (dinero == bancos) interesAlAno(m.patrimonio.cuentas) else 0L
+    if (interes > 0) Column {
+        val deVerdad = dinero - compraDentroDe(dinero + interes, tasa)
+        Titulo("Con lo que te pagan tus cuentas")
+        Dato("Intereses en un año", euros(interes, m.tapado), "Antes de impuestos")
+        Dato(if (deVerdad > 0) "Pierdes de verdad" else "Ganas de verdad", euros(abs(deVerdad), m.tapado), "Contando los intereses y la subida de los precios")
+    }
     Column {
         Titulo("Si sigue así")
         for (anos in listOf(5, 10)) Dato("En $anos años", euros(compraDentroDe(dinero, tasa, anos), m.tapado), "Lo que podrás comprar, en euros de hoy")
     }
-    Suave("Supone que la inflación no cambia, y cambia cada mes. No cuenta los intereses que te pague el banco.", tamano = 14.sp)
+    Suave("Supone que la inflación no cambia, y cambia cada mes. Las cifras a 5 y 10 años no cuentan intereses.", tamano = 14.sp)
 }
 
 @Composable
