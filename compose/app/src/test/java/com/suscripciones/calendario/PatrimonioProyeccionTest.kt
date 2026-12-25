@@ -1,5 +1,7 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.pantallas.patrimonio.anoBajo
+import com.suscripciones.calendario.pantallas.patrimonio.momentoDe
 import com.suscripciones.calendario.patrimonio.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -72,5 +74,20 @@ class PatrimonioProyeccionTest {
         assertEquals(0.0, leerRentabilidad("0")!!, 0.0)
         assertEquals(20.0, leerRentabilidad("20")!!, 0.0)
         for (mal in listOf("", "abc", "-1", "25", "1,2,3")) assertNull(mal, leerRentabilidad(mal))
+    }
+
+    @Test fun elAnoQueQuedaBajoElDedo() {
+        assertEquals(0, anoBajo(0f, 10))
+        assertEquals(10, anoBajo(1f, 10))
+        assertEquals(3, anoBajo(.26f, 10))
+        // fuera de la gráfica se queda en el extremo
+        assertEquals(0, anoBajo(-.3f, 10))
+        assertEquals(10, anoBajo(1.4f, 10))
+    }
+
+    @Test fun cadaPuntoDiceEnQueAnoCae() {
+        assertEquals("Hoy", momentoDe(0, hoy))
+        assertEquals("Dentro de 1 año, en 2027", momentoDe(1, hoy))
+        assertEquals("Dentro de 10 años, en 2036", momentoDe(10, hoy))
     }
 }
