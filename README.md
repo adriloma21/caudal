@@ -14,6 +14,9 @@
   <img src="docs/capturas/web-clara.png" alt="Muy pronto, Caudal en la web para iPhone, Mac, Linux y Windows: el calendario de cobros en el ordenador y el patrimonio en el iPhone">
 </picture>
 
+<img src="docs/capturas/web-resumen.png" width="49%" alt="Patrimonio en la web, resumen: el total, su evolución en el último año y la meta de ahorro"> <img src="docs/capturas/web-tengo.png" width="49%" alt="Patrimonio en la web, lo que tengo: las inversiones en un mapa de colores y las cuentas del banco">
+<img src="docs/capturas/web-ficha.png" width="49%" alt="La ficha de un fondo en la web, con su evolución y sus compras"> <img src="docs/capturas/web-crecer.png" width="49%" alt="Cuánto podrían crecer las inversiones en 10 años, en la web">
+
 <sub>Capturas con datos inventados. La web todavía no está publicada.</sub>
 
 </div>
