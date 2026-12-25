@@ -2,6 +2,19 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.19: Todo junto, con la inflación
+
+Las 17 funciones juntas, sobre la 3.13.
+
+### Añadido
+
+- Comparar con la inflación: cuánto pierdes en un año por tener el dinero quieto en el banco, descontando lo que te pagan las cuentas remuneradas, y lo que podrás comprar con él dentro de 5 y 10 años. Está en Patrimonio, debajo de «Comparar con el mundo».
+- Todo lo de la alpha.17.
+
+### Arreglado
+
+- El ojo de Patrimonio se recuerda al cerrar la app (como en la 3.13).
+
 ## 4.0-alpha.18: Comparar con la inflación
 
 Prueba de una sola función, sobre la 3.12.
