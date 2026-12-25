@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.6: Excel del patrimonio
+
+Prueba de una sola función.
+
+### Añadido
+
+- Exportar el patrimonio a Excel: tus compras, ventas y dividendos en un archivo, con un aviso y pidiendo huella o PIN antes.
+- Dónde está: Ajustes, «Exportar el patrimonio a Excel».
+
 ## 3.0-alpha.1: Patrimonio
 
 ### Añadido
