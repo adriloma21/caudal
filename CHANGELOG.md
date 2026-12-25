@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.10: Las filas de Patrimonio, alineadas
+
+25 de diciembre de 2026
+
+### Mejorado
+
+- En «Nueva inversión», «Dinero en un banco» lleva el mismo recuadro que «Crear una propia», y los dibujos y los textos empiezan en el mismo sitio.
+- Lo mismo en el resto de filas parecidas de Patrimonio, como añadir un banco o apuntar un traspaso.
+
 ## 3.9: El gráfico, de mayor a menor
 
 25 de diciembre de 2026

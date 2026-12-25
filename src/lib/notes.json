@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.10",
+    "day": "2026-12-25",
+    "title": "Las filas de Patrimonio, alineadas",
+    "improved": [
+      "En «Nueva inversión», «Dinero en un banco» lleva el mismo recuadro que «Crear una propia», y los dibujos y los textos empiezan en el mismo sitio.",
+      "Lo mismo en el resto de filas parecidas de Patrimonio, como añadir un banco o apuntar un traspaso."
+    ]
+  },
+  {
     "version": "3.9",
     "day": "2026-12-25",
     "title": "El gráfico, de mayor a menor",

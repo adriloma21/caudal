@@ -145,12 +145,17 @@ internal fun Peligro(texto: String, puede: Boolean = true, alTocar: () -> Unit) 
     Row(Modifier.fillMaxWidth().tocable(puede = puede, alTocar = alTocar).heightIn(min = 48.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icono("borrar", color.mal, lado = 18.dp); Texto(texto, color = color.mal) }
 }
 
+/** El dibujo de una acción, en un recuadro del tamaño de las insignias: así empiezan todas las filas en el mismo sitio. */
+@Composable
+internal fun InsigniaAccion(icono: String) = LocalPaleta.current.let { color ->
+    Box(Modifier.size(44.dp).clip(ESQUINA_ICONO).background(color.texto), Alignment.Center) { Icono(icono, color.fondo, lado = 22.dp) }
+}
+
 /** Una línea que lleva a otro sitio. */
 @Composable
-internal fun Ir(icono: String, titulo: String, detalle: String, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
-    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Icono(icono, color.texto, lado = 24.dp)
+internal fun Ir(icono: String, titulo: String, detalle: String, alTocar: () -> Unit) =
+    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        InsigniaAccion(icono)
         Column(Modifier.weight(1f)) { Texto(titulo, peso = 600, alto = 1.3f); Suave(detalle, tamano = 14.sp) }
-        Icono("seguir", color.textoSuave)
+        Icono("seguir", LocalPaleta.current.textoSuave)
     }
-}
