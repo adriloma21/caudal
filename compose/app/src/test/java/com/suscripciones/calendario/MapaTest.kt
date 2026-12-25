@@ -42,4 +42,26 @@ class MapaTest {
         val p = repartir(listOf(50.0, 30.0, 20.0), 300f, 300f); val area = p.map { it.ancho * it.alto / 90000 }
         assertEquals(.5f, area[0], .001f); assertEquals(.3f, area[1], .001f); assertEquals(.2f, area[2], .001f)
     }
+
+    /** Lo que se ve en el móvil: 1040, 299, 219, 139, 66 y 1 €. El oro y Solana salían como Bitcoin, y Bitcoin sin letras. */
+    @Test fun unaInversionMenorNuncaSaleMayor() {
+        val p = repartir(listOf(104006.0, 29929.0, 21897.0, 13937.0, 6563.0, 124.0), 368f, 376f); val area = p.map { it.ancho * it.alto }
+        for (k in 1 until p.size) assertTrue("$k: $area", area[k] < area[k - 1] * .9f)
+        assertEquals("todas con nombre e importe", p.size, conLetras(p, 1f))
+    }
+
+    @Test fun seLeeDeMayorAMenor() {
+        val azar = Random(11)
+        for (n in 1..40) repeat(20) {
+            val v = List(n) { Math.pow(10.0, azar.nextDouble(1.0, 5.0)) }.sortedDescending()
+            for (ancho in listOf(284f, 354f, 464f)) {
+                val p = repartir(v, ancho, altoDelMapa(n))
+                for ((a, b) in p.zipWithNext()) {
+                    assertTrue("n=$n $a $b", b.ancho * b.alto <= a.ancho * a.alto * 1.001f)
+                    // el siguiente va a su derecha, en la misma fila, o empieza la fila de debajo
+                    assertTrue("n=$n $a $b", if (b.x > .1f) b.y == a.y && b.x > a.x else b.y > a.y)
+                }
+            }
+        }
+    }
 }
