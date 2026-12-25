@@ -1,12 +1,5 @@
 package com.suscripciones.calendario.pantallas
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +37,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -68,6 +60,7 @@ import com.suscripciones.calendario.cobros.diaPorPagar
 import com.suscripciones.calendario.cobros.fichaDe
 import com.suscripciones.calendario.cobros.largo
 import com.suscripciones.calendario.cobros.proximoCobro
+import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
@@ -92,7 +85,7 @@ private val ICONO_DE = mapOf(Accion.EDITAR to "editar", Accion.RENOVAR to "renov
 
 @Composable
 fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCerrar: () -> Unit, alHacer: (Accion) -> Unit, alMarcar: (LocalDate, Marca) -> Unit, alEliminar: () -> Unit) {
-    val color = LocalPaleta.current; val contexto = LocalContext.current; val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo)
+    val color = LocalPaleta.current; val sistema = sistema(); val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo)
     val f = remember(sub, dia, hoy) { fichaDe(sub, dia, hoy) }; val ano = remember(sub, hoy) { anoDe(sub, hoy) }
     // el mismo cobro mientras la ficha esté abierta: si saltase al siguiente, un doble toque pagaría dos
     val porPagar = remember(sub.id, dia) { diaPorPagar(sub, dia, hoy) }; val cobro = remember(sub, porPagar, hoy) { porPagar?.let { cobrosEntre(sub, it, it, hoy).firstOrNull() } }
@@ -133,7 +126,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
         if (f.nota != null || f.enlace != null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             f.nota?.let { Suave(it, tamano = 14.sp) }
             f.enlace?.let { (texto, web) ->
-                Row(Modifier.fillMaxWidth().tocable(rol = Role.Button) { abrir(contexto, web) }.clip(CONTROL).background(color.superficie).heightIn(min = 52.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().tocable(rol = Role.Button) { sistema.abrirWeb(web) }.clip(CONTROL).background(color.superficie).heightIn(min = 52.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Texto(texto, Modifier.weight(1f), 15.sp, peso = 600); Icono("fuera", color.textoSuave, lado = 18.dp)
                 }
             }
@@ -144,7 +137,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
                 var copiado by remember(cuenta) { mutableStateOf("Copiar") }
                 Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Suave("Cuenta"); SelectionContainer { Texto(cuenta, peso = 500, lineas = 1) } }
-                    Boton(copiado, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { copiado = if (copiar(contexto, cuenta)) "Copiado" else "No se ha podido" }
+                    Boton(copiado, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { copiado = if (sistema.copiar(cuenta)) "Copiado" else "No se ha podido" }
                 }
             }
             sub.notas?.let { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Suave("Notas"); SelectionContainer { Texto(it) } } }
@@ -192,7 +185,3 @@ private fun Fila(m: Movimiento, alMarcar: (LocalDate, Marca) -> Unit) {
     }
     Raya()
 }
-
-private fun abrir(contexto: Context, web: String) = try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-    catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "No hay ningún navegador para abrirla", Toast.LENGTH_LONG).show() }
-private fun copiar(contexto: Context, texto: String) = try { contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Cuenta", texto)); true } catch (_: RuntimeException) { false }

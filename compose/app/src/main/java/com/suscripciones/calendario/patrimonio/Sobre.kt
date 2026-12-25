@@ -6,15 +6,8 @@ import com.suscripciones.calendario.datos.objeto
 import com.suscripciones.calendario.datos.texto
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.security.GeneralSecurityException
-import java.security.SecureRandom
 import java.text.Normalizer
 import java.util.Base64
-import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
 
 /*
  * El sobre en el que viaja el patrimonio a Drive: AES-256-GCM con una clave sacada de la contraseña (PBKDF2).
@@ -41,30 +34,21 @@ class Llave(val sal: ByteArray, val iteraciones: Int, val bytes: ByteArray) {
 private fun normal(contrasena: String) = Normalizer.normalize(contrasena, Normalizer.Form.NFC)
 fun esCorta(contrasena: String) = normal(contrasena).let { it.codePointCount(0, it.length) } < MINIMO
 
-private fun azar(cuantos: Int) = ByteArray(cuantos).also { SecureRandom().nextBytes(it) }
 /** Tarda a propósito: fuera de la pantalla. */
-fun derivar(contrasena: String, sal: ByteArray, iteraciones: Int): Llave {
-    val letras = normal(contrasena).toCharArray(); val datos = PBEKeySpec(letras, sal, iteraciones, LLAVE * 8)
-    try { return Llave(sal, iteraciones, SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(datos).encoded) }
-    finally { datos.clearPassword(); letras.fill('\u0000') }
-}
-fun nuevaLlave(contrasena: String, iteraciones: Int) = derivar(contrasena, azar(SAL), iteraciones)
+suspend fun derivar(contrasena: String, sal: ByteArray, iteraciones: Int): Llave = Llave(sal, iteraciones, pbkdf2(normal(contrasena), sal, iteraciones, LLAVE))
+suspend fun nuevaLlave(contrasena: String, iteraciones: Int) = derivar(contrasena, azar(SAL), iteraciones)
 
 private fun base64(b: ByteArray) = Base64.getEncoder().encodeToString(b)
-private fun autenticado(iteraciones: Int, sal: ByteArray, iv: ByteArray) = "$FORMATO|$KDF|$iteraciones|${base64(sal)}|${base64(iv)}".toByteArray()
-private fun cifra(modo: Int, llave: Llave, iv: ByteArray) = Cipher.getInstance("AES/GCM/NoPadding").apply {
-    init(modo, SecretKeySpec(llave.bytes, "AES"), GCMParameterSpec(ETIQUETA * 8, iv)); updateAAD(autenticado(llave.iteraciones, llave.sal, iv))
-}
-
+private fun autenticado(iteraciones: Int, sal: ByteArray, iv: ByteArray) = "$FORMATO|$KDF|$iteraciones|${base64(sal)}|${base64(iv)}".encodeToByteArray()
 class Sobre(val iteraciones: Int, val sal: ByteArray, private val iv: ByteArray, private val datos: ByteArray) {
-    fun abrir(llave: Llave): String {
+    suspend fun abrir(llave: Llave): String {
         if (!llave.sirve(this)) throw FalloSobre(Rotura.NO_ABRE)
-        return try { String(cifra(Cipher.DECRYPT_MODE, llave, iv).doFinal(datos)) } catch (_: GeneralSecurityException) { throw FalloSobre(Rotura.NO_ABRE) }
+        return descifrarGcm(llave.bytes, iv, autenticado(llave.iteraciones, llave.sal, iv), datos)?.decodeToString() ?: throw FalloSobre(Rotura.NO_ABRE)
     }
 }
 /** Cada vez con otro iv: repetirlo con la misma clave rompería el cifrado. */
-fun cerrar(claro: String, llave: Llave): String {
-    val iv = azar(IV); val datos = cifra(Cipher.ENCRYPT_MODE, llave, iv).doFinal(claro.toByteArray())
+suspend fun cerrar(claro: String, llave: Llave): String {
+    val iv = azar(IV); val datos = cifrarGcm(llave.bytes, iv, autenticado(llave.iteraciones, llave.sal, iv), claro.encodeToByteArray())
     return buildJsonObject { put("format", FORMATO); put("kdf", KDF); put("iterations", llave.iteraciones); put("salt", base64(llave.sal)); put("iv", base64(iv)); put("data", base64(datos)) }.toString()
 }
 fun leerSobre(texto: String): Sobre {

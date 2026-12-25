@@ -26,9 +26,12 @@ import com.suscripciones.calendario.cobros.TIPO_EXCEL
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.toqueDe
+import java.io.File
+import java.io.IOException
 
 class MainActivity : ComponentActivity(), Movil {
-    private val modelo: Modelo by viewModels()
+    private val dueno: Dueno by viewModels()
+    private val modelo get() = dueno.modelo
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,9 +93,14 @@ class MainActivity : ComponentActivity(), Movil {
     private val cuenta = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { modelo.alConectar(Google.respuestaDe(this, it.resultCode, it.data)) }
     override fun pedirGoogle() = Google.pedir(this, { cuenta.launch(IntentSenderRequest.Builder(it).build()) }, modelo::alConectar)
 
-    private val elegirSitio = registerForActivityResult(ActivityResultContracts.CreateDocument(TIPO_EXCEL)) { if (it != null) modelo.guardarExcel(it) }
+    private val elegirSitio = registerForActivityResult(ActivityResultContracts.CreateDocument(TIPO_EXCEL)) { donde -> if (donde != null) modelo.exportar(Excel.GUARDADO, { b -> (contentResolver.openOutputStream(donde, "wt") ?: throw IOException("sin salida")).use { it.write(b) } }) }
     override fun guardarExcel() { try { elegirSitio.launch(modelo.nombreExcel) } catch (e: ActivityNotFoundException) { compartirExcel() } }
-    override fun compartirExcel() = modelo.compartirExcel { archivo ->
+    override fun compartirExcel() {
+        // solo se conserva el último: la app que lo recibe puede tardar en leerlo
+        val carpeta = File(applicationContext.cacheDir, "export"); val archivo = File(carpeta, modelo.nombreExcel)
+        modelo.exportar(Excel.NADA, { b -> carpeta.listFiles()?.forEach { it.delete() }; carpeta.mkdirs(); archivo.writeBytes(b) }) { enviar(archivo) }
+    }
+    private fun enviar(archivo: File) {
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
         val enviar = Intent(Intent.ACTION_SEND).setType(TIPO_EXCEL).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
         startActivity(Intent.createChooser(enviar, null))

@@ -1,7 +1,5 @@
 package com.suscripciones.calendario.pantallas
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -27,6 +24,7 @@ import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.pantallas.patrimonio.CopiaPatrimonio
+import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
@@ -43,7 +41,7 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(
 
 @Composable
 fun Ajustes(m: Modelo, movil: Movil) {
-    val contexto = LocalContext.current; val datos = m.datos; val alCambiar = m::cambiar
+    val sistema = sistema(); val datos = m.datos; val alCambiar = m::cambiar
     Texto("Ajustes", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
     Seccion("Avisos") {
@@ -54,7 +52,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
             }
             Permiso.NO -> {
                 Suave("Android los tiene bloqueados. Actívalos en los ajustes del móvil.", tamano = 14.sp)
-                Boton("Abrir ajustes del móvil") { contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)) }
+                Boton("Abrir ajustes del móvil", alTocar = sistema::ajustesDeAvisos)
             }
             Permiso.PREGUNTAR -> { Suave("Recibe un aviso antes de cada cobro.", tamano = 14.sp); Boton("Activar avisos", alTocar = movil::pedirPermiso) }
         }

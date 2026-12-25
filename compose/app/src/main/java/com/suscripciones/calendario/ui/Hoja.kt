@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -64,7 +63,7 @@ fun Hoja(titulo: String, llave: Any, cerrando: Boolean, alCerrar: () -> Unit, al
     val baja = remember { Animatable(1f) }
     val foco = LocalFocusManager.current
     LaunchedEffect(cerrando) { if (cerrando) { foco.clearFocus(); baja.animateTo(1f, tween(200, easing = SALE)); ido() } else baja.animateTo(0f, tween(360, easing = ENTRA)) }
-    BackHandler { if (!cerrando) cerrar() }
+    AlVolver { if (!cerrando) cerrar() }
     Box(Modifier.fillMaxSize().drawBehind { drawRect(color.sombraHoja, alpha = 1 - baja.value.coerceIn(0f, 1f)) }.pointerInput(Unit) { detectTapGestures { cerrar() } }, Alignment.BottomCenter) {
         var alto = remember { 1 }
         Column(

@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -151,7 +150,7 @@ fun Pliego(titulo: String, vivo: Color, cerrando: Boolean, alCerrar: () -> Unit,
     val color = LocalPaleta.current; val origen = LocalOrigen.current; val ido by rememberUpdatedState(alIrse)
     val desde = remember { origen.tomar() }; val abierto = remember { Animatable(0f) }; val foco = LocalFocusManager.current
     LaunchedEffect(cerrando) { if (cerrando) { foco.clearFocus(); abierto.animateTo(0f, tween(460, easing = CRECE)); ido() } else abierto.animateTo(1f, tween(600, easing = CRECE)) }
-    BackHandler { if (!cerrando) alCerrar() }
+    AlVolver { if (!cerrando) alCerrar() }
     val silueta = remember { Path() }; 
     // nada se mueve hasta que el color ha tapado lo de debajo: si no, se verían letras dobles
     val vuelo = remember { Vuelo({ ((abierto.value - FUNDE) / (1 - FUNDE)).coerceIn(0f, 1f) }, desde?.partes.orEmpty()) }

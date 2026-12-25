@@ -108,7 +108,7 @@ class CopiaCifradaTest {
         val t = Telefono(e, listOf(a), this).conectar(); t.cambia(b); t.cambia(c); val antes = t.todas(); e.atascado = "DELETE"; assertEquals(Contrasena.BIEN, t.poner()); assertTrue(t.nube.candado.repasar); assertTrue(e.textos.any { "Nombre" in it })
         t.cambia(d); e.atascado = ""; t.mirar(); assertFalse(t.nube.candado.repasar); e.nadaALaVista(); assertEquals(listOf(listOf(c)) + antes, t.todas()); assertEquals(listOf(d), t.subs)
     }
-    @Test fun enCadaCorteNoSePierdeNadaNiQuedaNadaAlaVista() {
+    @Test fun enCadaCorteNoSePierdeNadaNiQuedaNadaAlaVista(): Unit = runBlocking<Unit> {
         // se corta la red en cada petición, una por una, y luego se sigue
         for (corte in 1..25) for (llega in listOf(false, true)) prueba { e ->
             val t = Telefono(e, listOf(a), this).conectar(); t.cambia(b); t.cambia(c); val antes = t.todas(); var n = 0
@@ -137,7 +137,7 @@ class CopiaCifradaTest {
         dos.nube.borrarDeDrive(); dos.dejar(); assertEquals(listOf(c, d), e.copia); assertEquals(Candado(), dos.nube.candado)
     }
 
-    @Test fun lasLlavesSeGuardanCifradasEnElMovil() {
+    @Test fun lasLlavesSeGuardanCifradasEnElMovil(): Unit = runBlocking<Unit> {
         val m = object : Caja { val m = HashMap<String, String?>(); override fun leer(clave: String) = m[clave]; override fun escribir(clave: String, valor: String?): Boolean { m[clave] = valor; return true } }
         val cifrador = CifradorDePrueba(); val una = nuevaLlave(BUENA, 1000); val vieja = nuevaLlave(OTRA, 1000); val x = Enlace("ana@ejemplo.es", "s", "[]", "d", Candado(true, una, listOf(vieja), null, true))
         Almacen(m, cifrador).enlace = x; for (l in listOf(una, vieja)) assertFalse(java.util.Base64.getEncoder().encodeToString(l.bytes) in m.m["cloud"]!!)

@@ -22,7 +22,6 @@ import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.lineasWidget
 import com.suscripciones.calendario.datos.Almacen
-import com.suscripciones.calendario.datos.CajaDelMovil
 import com.suscripciones.calendario.fuera.abrirCobro
 import com.suscripciones.calendario.ui.SIN_COLOR
 import com.suscripciones.calendario.ui.pintarFicha
