@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.3: Reparto que quieres
+
+Prueba de una sola función.
+
+### Añadido
+
+- Di qué porcentaje quieres en cada inversión: verás cuánto se desvía cada una y, al escribir cuánto vas a meter, en cuáles ponerlo para acercarte sin vender nada.
+- Dónde está: Patrimonio, sección «Tu reparto» de la pantalla principal («Dónde meter dinero»).
+
 ## 3.0-alpha.1: Patrimonio
 
 ### Añadido
