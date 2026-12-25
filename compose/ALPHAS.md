@@ -2,6 +2,16 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.20: Patrimonio en tres apartados
+
+Todo lo de la alpha.19, con Patrimonio reordenado.
+
+### Mejorado
+
+- Patrimonio ya no es una página larga: el total arriba y, debajo, tres apartados: Resumen, Lo que tengo (el mapa de inversiones o la lista, y los bancos) y Analizar.
+- Las dos gráficas son ahora una, con «Todo» o «Solo inversiones».
+- Las barras de tu reparto se ven al tocar «Tu reparto», en Analizar.
+
 ## 4.0-alpha.19: Todo junto, con la inflación
 
 Las 17 funciones juntas, sobre la 3.13.
