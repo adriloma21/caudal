@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.9: El gráfico, de mayor a menor
+
+25 de diciembre de 2026
+
+### Mejorado
+
+- En el gráfico de Patrimonio, las inversiones van ordenadas de mayor a menor, y una que vale menos ya no sale igual de grande que otra que vale más, ni con más datos.
+- El gráfico de Suscripciones se ordena igual, y caben más nombres e importes.
+
 ## 3.8: Traspasos, regalos y dónde está cada cripto
 
 25 de diciembre de 2026
