@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -86,15 +89,18 @@ private enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo 
 
 /** La pestaña. Va dentro de la columna que ya se desplaza. */
 @Composable
-fun PestanaPatrimonio(m: Mesa) {
+fun PestanaPatrimonio(m: Mesa, rollo: ScrollState) {
     if (m.patrimonio.vacio) return Vacia(m)
     val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
     var apartado by rememberSaveable { mutableStateOf(Apartado.RESUMEN) }
+    // al cambiar de apartado lo de arriba no se mueve: si el otro es más corto, se le deja justo el hueco que falta para no saltar
+    var alto by remember { mutableIntStateOf(0) }; var minimo by rememberSaveable { mutableIntStateOf(0) }
+    fun ir(a: Apartado) { minimo = if (rollo.value == 0) 0 else alto - (rollo.maxValue - rollo.value); apartado = a }
     // «atrás» vuelve primero al resumen
-    AlVolver(apartado != Apartado.RESUMEN) { apartado = Apartado.RESUMEN }
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-        Cabecera(r, m, apartado == Apartado.RESUMEN)
-        Apartados(apartado) { apartado = it }
+    AlVolver(apartado != Apartado.RESUMEN) { ir(Apartado.RESUMEN) }
+    Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { minimo.toDp() }).onSizeChanged { alto = it.height }, Arrangement.spacedBy(20.dp)) {
+        Cabecera(r, m)
+        Apartados(apartado, ::ir)
         when (apartado) {
             Apartado.RESUMEN -> ApartadoResumen(r, m)
             Apartado.TENGO -> ApartadoTengo(r, m)
@@ -208,22 +214,22 @@ private fun Vacia(m: Mesa) {
 }
 
 @Composable
-private fun Cabecera(r: Resumen, m: Mesa, entera: Boolean) = Column {
+private fun Cabecera(r: Resumen, m: Mesa) = Column {
     val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
         Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
     }
     if (conPrecio || cuentas.isNotEmpty()) BasicText(
-            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(if (entera) 52.sp else 36.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(52.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
             // con la letra del móvil grande, el mínimo también tiene que caber
-            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, if (entera) 52.sp else 36.sp, 1.sp),
+            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 52.sp, 1.sp),
         )
-    if (entera && cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
+    if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
     if (conPrecio) {
         Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
         // un sábado, el último cambio es el del viernes
-        if (entera) r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
+        r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
     } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
 }
