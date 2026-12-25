@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.4: Aportación cada mes
+
+Prueba de una sola función.
+
+### Añadido
+
+- Aportación cada mes: en la ficha de una inversión pones cuánto y qué día; cuando toca, sale un aviso en Patrimonio y la compra se abre ya rellena para corregirla con la orden del banco.
+- Dónde está: Patrimonio, toca una inversión y busca «Aportación cada mes».
+
 ## 3.0-alpha.1: Patrimonio
 
 ### Añadido
