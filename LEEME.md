@@ -12,6 +12,12 @@ Hasta la 2.5 se llamaba Suscripciones. El calendario es una adaptación de
 
 Necesita Android 8 o posterior. Si ya tienes una versión anterior, instálala encima sin desinstalar: conserva tus datos.
 
+## Usarla en el ordenador
+
+Instala el programa de Windows (`.msi`) de la versión. Para usarla en el navegador, pulsa con el botón derecho el icono
+de Caudal junto al reloj y elige **Abrir en el navegador**. Funciona solo en ese ordenador y mientras Caudal esté encendido;
+para ver los mismos datos que en el móvil, conéctala a la copia de Google Drive.
+
 ## Activar la copia en Google Drive
 
 Es opcional y gratis. Se hace una sola vez, en [Google Cloud](https://console.cloud.google.com/) y con tu cuenta.
