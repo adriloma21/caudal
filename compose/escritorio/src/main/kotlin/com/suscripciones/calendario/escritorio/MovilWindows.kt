@@ -4,6 +4,8 @@ import com.suscripciones.calendario.Excel
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.Respuesta
+import com.suscripciones.calendario.datos.TOPE_COPIA
+import com.suscripciones.calendario.datos.leerHasta
 import com.suscripciones.calendario.fuera.Permiso
 import java.awt.Desktop
 import java.awt.FileDialog
@@ -37,6 +39,18 @@ class MovilWindows(
     override fun compartirExcel() {
         val archivo = Path.of(System.getProperty("java.io.tmpdir"), "Caudal", modelo.nombreExcel)
         modelo.exportar(Excel.NADA, { Files.createDirectories(archivo.parent); Files.write(archivo, it) }) { runCatching { Desktop.getDesktop().open(archivo.toFile()) } }
+    }
+
+    override fun guardarCopia() {
+        val dialogo = FileDialog(ventana(), "Guardar la copia", FileDialog.SAVE).apply { file = modelo.nombreCopia; isVisible = true }
+        val elegido = Path.of(dialogo.directory ?: return, dialogo.file?.let { if (it.endsWith(".caudal", true)) it else "$it.caudal" } ?: return)
+        modelo.guardarCopiaEn({ Files.write(elegido, it) })
+    }
+    override fun compartirCopia() = guardarCopia()
+    override fun abrirCopia() {
+        val dialogo = FileDialog(ventana(), "Restaurar desde un archivo", FileDialog.LOAD).apply { isVisible = true }
+        val elegido = Path.of(dialogo.directory ?: return, dialogo.file ?: return)
+        modelo.elegirCopia { Files.newInputStream(elegido).use { leerHasta(it, TOPE_COPIA) } }
     }
 
     private var intento = 0

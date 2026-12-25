@@ -38,9 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.datos.FalloNube
 import com.suscripciones.calendario.datos.Motivo
-import com.suscripciones.calendario.patrimonio.ConContrasena
-import com.suscripciones.calendario.patrimonio.Contrasena
-import com.suscripciones.calendario.patrimonio.Mesa
+import com.suscripciones.calendario.datos.ConContrasena
+import com.suscripciones.calendario.datos.Contrasena
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Enlace
@@ -55,8 +54,6 @@ import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.suscripciones.calendario.ui.APARATO
-import com.suscripciones.calendario.ui.OTRO_APARATO
-import com.suscripciones.calendario.ui.OTROS_APARATOS
 
 /** Hace algo con la copia y devuelve qué ha fallado, dicho para la persona; null si ha ido bien. */
 internal suspend fun probar(ilegible: String = Motivo.ILEGIBLE.texto, f: suspend () -> String?): String? =
@@ -64,23 +61,12 @@ internal suspend fun probar(ilegible: String = Motivo.ILEGIBLE.texto, f: suspend
 
 private enum class Paso { MIRANDO, PRIMERA, ABRIR, CAMBIAR }
 
-/** Lo que se explica en cada paso. `olvido`: qué se pierde al borrar la copia que no se puede abrir. */
-internal class TextosContrasena(val primera: String, val abrir: String, val cambiar: String, val olvido: String)
-
-@Composable
-internal fun PonerContrasena(m: Mesa) {
-    if (m.cuenta == null) return Suave("Conecta antes tu cuenta de Google en Ajustes.", tamano = 16.sp)
-    PonerContrasena(m.nube, TextosContrasena(
-        "Con ella se cifra tu patrimonio antes de subirlo a tu Drive. Te la pedirá al recuperarlo en ${OTRO_APARATO}.",
-        "En tu Drive ya hay una copia de tu patrimonio. Escribe la contraseña que le pusiste.",
-        "La copia se volverá a cifrar con la nueva. En tus ${OTROS_APARATOS} te la pedirá.",
-        "Sin la contraseña nadie puede abrir esa copia. Si la borras, se perderá para siempre con sus versiones anteriores y podrás empezar otra. Lo de este ${APARATO} no se toca.",
-    ), m::cerrar)
-}
+/** Lo que se explica en cada paso. `olvido` y `olvidar`: qué pasa al seguir sin la que no se puede abrir, y su botón. */
+internal class TextosContrasena(val primera: String, val abrir: String, val cambiar: String, val olvido: String, val olvidar: String)
 
 /** Poner la contraseña de una copia por primera vez, abrir la que ya hay o cambiarla. */
 @Composable
-internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerrar: () -> Unit) {
+internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerrar: () -> Unit, alOlvidar: () -> Unit = {}) {
     val ambito = rememberCoroutineScope()
     // con `remember` y no `rememberSaveable`: Android guardaría la contraseña fuera de la app
     val una = remember { TextFieldState() }; val otra = remember { TextFieldState() }; var ver by remember { mutableStateOf(false) }
@@ -130,14 +116,14 @@ internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerra
     Fallo(fallo)
     Principal(if (trabajando) "Espera…" else when (paso) { Paso.ABRIR -> "Abrir la copia"; Paso.CAMBIAR -> "Cambiar contraseña"; else -> "Poner contraseña" }, Modifier.fillMaxWidth(), puede = !trabajando, alTocar = ::guardar)
     if (paso == Paso.ABRIR) {
-        if (olvido) Confirmar(textos.olvido, "Borrar la copia", puede = !trabajando, alNo = { olvido = false }) {
-            hacer { if (n.borrarDeDrive()) { olvido = false; probado = false; una.clearText(); null } else "No se ha podido borrar. Inténtalo de nuevo." }
+        if (olvido) Confirmar(textos.olvido, textos.olvidar, puede = !trabajando, alNo = { olvido = false }) {
+            hacer { if (n.borrarDeDrive()) { olvido = false; probado = false; una.clearText(); alOlvidar(); null } else "No se ha podido. Inténtalo de nuevo." }
         } else Enlace("He olvidado la contraseña", puede = !trabajando) { olvido = true }
     }
 }
 
 @Composable
-private fun Aviso() = LocalPaleta.current.let { color ->
+internal fun Aviso() = LocalPaleta.current.let { color ->
     Row(Modifier.fillMaxWidth().clip(CONTROL).background(lerp(color.tarjeta, color.mal, .1f)).padding(16.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(12.dp)) {
         Icono("llave", color.texto, Modifier.padding(top = 2.dp))
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Texto("Si la olvidas, nadie puede recuperarla", peso = 700); Texto("Ni Google ni esta app la saben. Perderías la copia. Guárdala en un gestor de contraseñas o apúntala en un sitio seguro.", tamano = 15.sp) }
@@ -146,7 +132,7 @@ private fun Aviso() = LocalPaleta.current.let { color ->
 
 /** Donde se escribe una contraseña: no se ve, no se copia y el teclado no la aprende. */
 @Composable
-private fun Secreto(nombre: String, estado: TextFieldState, ver: Boolean, mal: Boolean, alAcabar: (() -> Unit)?) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun Secreto(nombre: String, estado: TextFieldState, ver: Boolean, mal: Boolean, alAcabar: (() -> Unit)?) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val color = LocalPaleta.current; Suave(nombre, Modifier.clearAndSetSemantics { }, 14.sp)
     BasicSecureTextField(
         estado, Modifier.fillMaxWidth().semantics { contentDescription = nombre }, textStyle = estiloDe(17.sp),

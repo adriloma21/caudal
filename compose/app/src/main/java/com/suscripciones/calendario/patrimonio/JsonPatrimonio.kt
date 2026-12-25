@@ -1,6 +1,9 @@
 package com.suscripciones.calendario.patrimonio
 
+import com.suscripciones.calendario.datos.Contenido
 import com.suscripciones.calendario.datos.analizar
+import com.suscripciones.calendario.datos.escribirSubs
+import com.suscripciones.calendario.datos.leerSubs
 import com.suscripciones.calendario.datos.dia
 import com.suscripciones.calendario.datos.entero
 import com.suscripciones.calendario.datos.lista
@@ -136,11 +139,17 @@ fun leerMercado(texto: String?): Mercado? = leyendo(texto) { raiz ->
     )
 }
 
-/** Lo que va dentro del sobre de Drive. `sello` cambia cada vez que se guarda. */
-internal class Contenido(val sello: String, val guardada: String, val patrimonio: Patrimonio)
-internal fun escribirContenido(c: Contenido): String = buildJsonObject { put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada); put("wealth", objetoDe(c.patrimonio)) }.toString()
+/** Lo que va dentro del sobre. Las de antes de juntarlas tienen esta misma forma, con una sola de las dos partes. */
+internal fun escribirContenido(c: Contenido): String = buildJsonObject {
+    put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada)
+    c.subs?.let { put("subs", escribirSubs(it)) }; c.patrimonio?.let { put("wealth", objetoDe(it)) }
+}.toString()
+/** null si no se entiende entera: mejor parar que guardar encima. */
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, patrimonioDe(o.exige("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_NOVEDADES } } }))
+    val subs = o.opcional("subs") { leerSubs(it) }
+    val patrimonio = o.opcional("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_NOVEDADES } } }?.let(::patrimonioDe)
+    if (subs == null && patrimonio == null) falla()
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio)
 }
 
 /**
@@ -148,7 +157,7 @@ internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
  * `viejas`: las de antes, mientras quede alguna versión anterior cifrada con ellas.
  * `pendiente`: la de un cambio de contraseña que no se sabe si llegó a Drive.
  */
-internal data class EnlacePatrimonio(
+data class EnlacePatrimonio(
     val llave: Llave? = null, val viejas: List<Llave> = emptyList(), val pendiente: Llave? = null,
     val sello: String? = null, val base: Patrimonio? = null, val guardada: String? = null,
 )

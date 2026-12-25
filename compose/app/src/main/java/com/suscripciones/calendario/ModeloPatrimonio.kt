@@ -10,9 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.cobros.Cambios
-import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.patrimonio.Activo
-import com.suscripciones.calendario.patrimonio.AquiPatrimonio
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.FormularioInversion
@@ -22,7 +20,6 @@ import com.suscripciones.calendario.patrimonio.Mercado
 import com.suscripciones.calendario.patrimonio.Mercados
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Movimiento
-import com.suscripciones.calendario.patrimonio.NubePatrimonio
 import com.suscripciones.calendario.patrimonio.Operacion
 import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.PrecioAMano
@@ -53,7 +50,13 @@ import java.util.UUID
 /** Lo que Patrimonio necesita del modelo de la app. */
 interface Casa {
     val hoy: LocalDate; val cambios: Cambios?; val cuenta: String?
-    fun drive(): Drive?
+    /** En Drive hay una copia que este aparato aún no sabe abrir. */
+    val copiaPorRecuperar: Boolean
+    fun recuperarCopia()
+    /** El patrimonio ha cambiado: la copia tiene que recogerlo. */
+    fun alCambiar()
+    /** Se está mirando el patrimonio: conviene ver si hay algo nuevo en Drive. */
+    fun alMirar()
     fun pedirCambios()
     fun abrir(h: HojaPatrimonio); fun cerrar()
     /** Una hoja ya está bajando: otro toque la repetiría. */
@@ -62,7 +65,7 @@ interface Casa {
 }
 
 /** Lo que hay al abrir la bóveda. Se lee fuera de la pantalla. */
-class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?, val tapado: Boolean)
+class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val tapado: Boolean)
 
 /** El patrimonio en marcha. Solo existe una vez abierta la bóveda, para que nunca se guarde ni se suba uno vacío por no haber leído todavía. */
 class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val aparato: Aparato, private val mercados: Mercados = Mercados(), private val consultas: Mercados = Mercados()) : Mesa {
@@ -79,32 +82,30 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override var ipc by mutableStateOf<Ipc?>(null); private set
     private var pidiendoIpc: Job? = null
 
-    override val nube = NubePatrimonio(object : AquiPatrimonio {
-        override val patrimonio get() = this@ModeloPatrimonio.patrimonio
-        override suspend fun poner(p: Patrimonio) {
-            val antes = this@ModeloPatrimonio.patrimonio; this@ModeloPatrimonio.patrimonio = p
-            if (!withContext(aparato.disco) { boveda.guardar(p) }) {
-                // si se quedara aquí pero no en el móvil, al volver a abrir lo viejo parecería un cambio y se subiría encima
-                if (this@ModeloPatrimonio.patrimonio === p) this@ModeloPatrimonio.patrimonio = antes
-                throw IOException("no se ha podido guardar")
-            }
-            actualizar()
+    override val copiaPorRecuperar get() = casa.copiaPorRecuperar
+    override fun recuperarCopia() = casa.recuperarCopia()
+    /** Lo que llega de una copia: se guarda y, si no se puede, se deja lo de antes. */
+    suspend fun poner(p: Patrimonio) {
+        val antes = patrimonio; patrimonio = p
+        if (!withContext(aparato.disco) { boveda.guardar(p) }) {
+            // si se quedara aquí pero no en el móvil, al volver a abrir lo viejo parecería un cambio y se subiría encima
+            if (patrimonio === p) patrimonio = antes
+            throw IOException("no se ha podido guardar")
         }
-        override fun recordar(enlace: String?) { aparato.enDisco { boveda.guardarEnlace(enlace) } }
-        override fun drive() = casa.drive()
-    }, abierto.enlace, ambito, aparato.red)
+        limpiar(); actualizar()
+    }
 
     private fun cambiar(p: Patrimonio) {
         if (p == patrimonio) return
         patrimonio = p
         // directo al hilo que guarda: una corrutina se cancelaría al cerrar la app
-        aparato.enDisco { if (boveda.guardar(p)) ambito.launch { nube.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
+        aparato.enDisco { if (boveda.guardar(p)) ambito.launch { casa.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
     }
     private fun cambiar(a: Activo) = cambiar(patrimonio.copy(activos = patrimonio.activos.map { if (it.id == a.id) a else it }))
     private fun nuevoId() = UUID.randomUUID().toString()
 
     /** Al entrar en la pestaña. */
-    fun alMirar() { if (caducado(mercado, System.currentTimeMillis()) || faltan()) actualizar(); nube.sincronizar() }
+    fun alMirar() { if (caducado(mercado, System.currentTimeMillis()) || faltan()) actualizar(); casa.alMirar() }
     private fun faltan() = patrimonio.activos.any { a -> a.clave.let { it != null && it !in mercado.cotizaciones } }
     private var otra = false
     /** Ya se ha abierto la comparación con el índice mundial: desde entonces se pregunta también por él. */

@@ -30,7 +30,10 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
     /** Vacío si no se entiende: los precios se pueden volver a pedir. */
     fun leerMercado(): Mercado = leerMercado(abrir(MERCADO)) ?: Mercado()
     fun guardarMercado(m: Mercado): Boolean = meter(MERCADO, escribirMercado(m))
-    /** Lo que este móvil recuerda de la copia de Drive, con la clave ya derivada de la contraseña. null: no hay copia. */
+    /** El patrimonio que tenía la copia de Drive la última vez, para saber quién ha cambiado desde entonces. */
+    fun leerBase(): Patrimonio? = leerPatrimonio(abrir(BASE))
+    fun guardarBase(p: Patrimonio?): Boolean = if (p == null) caja.escribir(BASE, null) else meter(BASE, escribirPatrimonio(p))
+    /** Lo que recordaban hasta la 4.0 de la copia del patrimonio, con su llave. null: no había. */
     fun leerEnlace(): String? = abrir(ENLACE)
     fun guardarEnlace(texto: String?): Boolean = if (texto == null) caja.escribir(ENLACE, null) else meter(ENLACE, texto)
 
@@ -47,8 +50,8 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
         if (!leer().ilegible) return false
         var ms = System.currentTimeMillis(); while (caja.leer("$PATRIMONIO-damaged-$ms") != null) ms++
         // el enlace antes que el patrimonio: si se corta a medias, no parecerá que se ha borrado todo a propósito y hay que subirlo
-        return caja.escribir("$PATRIMONIO-damaged-$ms", texto) && caja.escribir(ENLACE, null) && caja.escribir(MERCADO, null) && caja.escribir(PATRIMONIO, null)
+        return caja.escribir("$PATRIMONIO-damaged-$ms", texto) && caja.escribir(ENLACE, null) && caja.escribir(BASE, null) && caja.escribir(MERCADO, null) && caja.escribir(PATRIMONIO, null)
     }
 
-    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val ENLACE = "wealth-cloud"; const val TAPADOS = "wealth-hidden" }
+    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val ENLACE = "wealth-cloud"; const val BASE = "wealth-base"; const val TAPADOS = "wealth-hidden" }
 }

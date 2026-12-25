@@ -1,5 +1,8 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.TIPO_COPIA
+import com.suscripciones.calendario.datos.TOPE_COPIA
+import java.io.IOException
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.suscripciones.calendario.cobros.Respuesta
@@ -36,6 +39,12 @@ private fun compartir(nombre: String, tipo: String, contenido: String): Boolean 
     """(() => { const b = Uint8Array.from(atob(contenido), c => c.charCodeAt(0)); const f = new File([b], nombre, { type: tipo });
         if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false; navigator.share({ files: [f] }).catch(() => {}); return true; })()""",
 )
+/** El navegador deja elegir un archivo y entrega su texto; nulo si es demasiado grande para ser una copia. */
+private fun elegirArchivo(tope: Int, alLeer: (String?) -> Unit): Unit = js(
+    """{ const i = document.createElement('input'); i.type = 'file';
+        i.onchange = () => { const f = i.files && i.files[0]; if (!f) return; if (f.size > tope) { alLeer(null); return; } f.text().then(alLeer, () => alLeer(null)); };
+        i.click(); }""",
+)
 private fun colorDeFondo(oscuro: Boolean): Unit = js("{ document.documentElement.classList.toggle('oscuro', oscuro); }")
 private fun quitarEspera(): Unit = js("{ const e = document.getElementById('espera'); if (e) e.remove(); }")
 private fun noSePuede(texto: String): Unit = js("{ const e = document.getElementById('espera'); if (e) e.textContent = texto; }")
@@ -57,6 +66,12 @@ private class MovilWeb(private val modelo: Modelo, private val aparato: AparatoW
         var bytes: ByteArray? = null
         modelo.exportar(Excel.NADA, { b -> bytes = b }) { bytes?.let { val c = Base64.Default.encode(it); if (!compartir(modelo.nombreExcel, TIPO_EXCEL, c)) descargar(modelo.nombreExcel, TIPO_EXCEL, c) } }
     }
+    override fun guardarCopia() = modelo.guardarCopiaEn({ b -> descargar(modelo.nombreCopia, TIPO_COPIA, Base64.Default.encode(b)) })
+    override fun compartirCopia() {
+        var bytes: ByteArray? = null
+        modelo.guardarCopiaEn({ b -> bytes = b }, { bytes?.let { val c = Base64.Default.encode(it); if (!compartir(modelo.nombreCopia, TIPO_COPIA, c)) descargar(modelo.nombreCopia, TIPO_COPIA, c) } }, aviso = null)
+    }
+    override fun abrirCopia() = elegirArchivo(TOPE_COPIA) { t -> modelo.elegirCopia { t ?: throw IOException("no se ha podido leer") } }
     override fun pedirGoogle() {
         ambito.launch {
             val r = try { Result.success(aparato.pedirCuenta()) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) }

@@ -4,12 +4,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.cobros.Suscripcion
-import com.suscripciones.calendario.patrimonio.ConContrasena
-import com.suscripciones.calendario.patrimonio.Contrasena
+import com.suscripciones.calendario.patrimonio.EnlacePatrimonio
 import com.suscripciones.calendario.patrimonio.FalloSobre
 import com.suscripciones.calendario.patrimonio.Llave
+import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.Sobre
+import com.suscripciones.calendario.patrimonio.cerrar
 import com.suscripciones.calendario.patrimonio.derivar
 import com.suscripciones.calendario.patrimonio.esCorta
+import com.suscripciones.calendario.patrimonio.escribirContenido
+import com.suscripciones.calendario.patrimonio.igual
+import com.suscripciones.calendario.patrimonio.leerContenido
+import com.suscripciones.calendario.patrimonio.leerSobre
 import com.suscripciones.calendario.patrimonio.nuevaLlave
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,14 +24,28 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.time.Instant
+import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 import com.suscripciones.calendario.ui.APARATO
 
-/** Lo que la copia necesita del resto de la app. */
+/** Lo que la copia necesita del resto de la app. Todo se llama desde el hilo de la pantalla. */
 interface Aqui {
     val subs: List<Suscripcion>
     /** Cambia las suscripciones y espera a que estén guardadas; falla si no se puede. */
     suspend fun poner(subs: List<Suscripcion>)
+    /** El patrimonio, abriendo la bóveda si hace falta. null: hay uno guardado que no se puede abrir. */
+    suspend fun patrimonio(): Patrimonio?
+    /** El de ahora, si ya está abierto; para ver si ha cambiado mientras se esperaba a la red. */
+    val patrimonioAbierto: Patrimonio?
+    suspend fun ponerPatrimonio(p: Patrimonio)
+    /** El patrimonio que tenía la copia la última vez, que se guarda cifrado. */
+    suspend fun baseDelPatrimonio(): Patrimonio?
+    fun recordarBase(p: Patrimonio?)
+    /** Lo que recordaban las versiones de antes de la copia del patrimonio, hasta que se olvide. */
+    suspend fun herencia(): EnlacePatrimonio?
+    fun olvidarHerencia()
     fun recordar(enlace: Enlace?)
     /** Sin preguntar nada, y siempre con la cuenta que se eligió. */
     fun drive(correo: String): Drive
@@ -34,26 +54,61 @@ interface Aqui {
     fun alAcabar()
 }
 
-/** Cómo está la copia que hay en Drive. */
-enum class EnDrive { NADA, CLARA, CIFRADA }
+/** NO_ES: la contraseña no abre la copia. */
+enum class Contrasena { BIEN, CORTA, NO_ES }
+/** Una copia que se abre o se cierra con contraseña, como la ve la hoja donde se escribe. */
+interface ConContrasena {
+    /** Este aparato tiene la contraseña. */
+    val puesta: Boolean
+    /** Hay una copia hecha con una contraseña que este aparato tiene que escribir. null: no se ha mirado. */
+    val hayEnDrive: Boolean?
+    val ocupada: Boolean; val problema: Motivo?
+    fun mirar()
+    suspend fun poner(contrasena: String): Contrasena
+    suspend fun cambiar(nueva: String): Contrasena
+    suspend fun borrarDeDrive(): Boolean
+}
+
+/** La copia de Drive y lo de aquí han cambiado los dos en `partes`, y hay que elegir. */
+class Choque(val remota: Contenido, val partes: Set<Parte>)
+/** Lo que hay a cada lado. `unica`: el archivo de la copia, si ya existe. */
+private class Lados(val unica: String?, val remota: Contenido?, val subs: List<Suscripcion>, val patrimonio: Patrimonio?, var deSubs: Decision, var dePatrimonio: Decision) {
+    val dudas get() = setOfNotNull(Parte.SUSCRIPCIONES.takeIf { deSubs == Decision.PREGUNTAR }, Parte.PATRIMONIO.takeIf { dePatrimonio == Decision.PREGUNTAR })
+}
+/** Un archivo principal de antes. `dentro`: null si no se puede abrir con lo que se recuerda. */
+private class Antigua(val fichero: Fichero, val parte: Parte, val sobre: Sobre?, val dentro: Contenido?)
+/** Se ha desconectado a mitad de un trabajo: lo que faltaba ya no se hace. */
+private class Dejado : Exception()
+
+private fun ilegible(): Nothing = throw FalloNube(Motivo.ILEGIBLE)
+/** null: el texto va en claro. */
+private fun sobreSiCifrado(texto: String): Sobre? =
+    if (analizar(texto).objeto()?.containsKey("kdf") == true) try { leerSobre(texto) } catch (_: FalloSobre) { ilegible() } else null
+private suspend fun Sobre.contenido(llave: Llave): Contenido = try { leerContenido(abrir(llave)) } catch (_: FalloSobre) { null } ?: ilegible()
+/** La llave de esta contraseña para este sobre, o null si no es. */
+private suspend fun Sobre.llaveDe(contrasena: String): Llave? = derivar(contrasena, sal, iteraciones).takeIf { l -> try { abrir(l); true } catch (_: FalloSobre) { false } }
 
 /**
- * Mantiene iguales este móvil y Drive. Se usa desde un solo hilo, el de la pantalla; lo que espera a la red va en `red`.
- * Las copias pueden ir cifradas con una contraseña, con el mismo sobre que el patrimonio. `iteraciones`: menos en los tests, para que no tarden.
+ * Mantiene iguales este aparato y Drive, con un solo archivo cifrado que lleva las suscripciones y el patrimonio.
+ * Se usa desde un solo hilo, el de la pantalla; lo que espera a la red va en `red`. `iteraciones`: menos en los tests, para que no tarden.
  */
 class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000) : ConContrasena {
     var enlace by mutableStateOf(inicial); private set
     override var ocupada by mutableStateOf(false); private set
     override var problema by mutableStateOf<Motivo?>(null); private set
-    /** La copia de Drive, cuando no coincide con lo de aquí y hay que elegir. */
-    var choque by mutableStateOf<Copia?>(null); private set
-    /** null: no se ha mirado. */
-    var enDrive by mutableStateOf<EnDrive?>(null); private set
-    val candado get() = enlace?.candado ?: Candado()
-    override val puesta get() = candado.puesto && candado.llave != null
-    override val hayEnDrive get() = if (!candado.puesto) false else enDrive?.let { it == EnDrive.CIFRADA }
+    var choque by mutableStateOf<Choque?>(null); private set
+    override var hayEnDrive by mutableStateOf<Boolean?>(null); private set
+    /** Qué copia de antes no se puede abrir, y por eso aún no se han juntado. */
+    var antiguaCerrada by mutableStateOf<Parte?>(null); private set
+    /** Quedan en Drive copias de antes de juntarlas. */
+    var antiguas by mutableStateOf(false); private set
+    override val puesta get() = enlace?.llave != null
+    /** Cuándo se guardó la última copia (ISO). */
+    val guardada get() = enlace?.guardada
     private var hecha = false; private var otra = false; private var espera: Job? = null
-    /** Ya se ha comparado con Drive, o no hay cuenta: se puede cambiar algo sin que choque con otro móvil. */
+    /** Cambia al desconectar, para que un trabajo a medias no lo vuelva a poner. */
+    private var turno = 0
+    /** Ya se ha comparado con Drive, o no hay cuenta: se puede cambiar algo sin que choque con otro aparato. */
     val asentada get() = enlace == null || (hecha && choque == null)
 
     /** Un trabajo cada vez; si llega otro mientras tanto, se repite la comprobación al acabar. */
@@ -61,174 +116,411 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         if (ocupada) { otra = true; return }
         ocupada = true; hecha = false
         try { trabajo(); problema = null }
-        catch (e: CancellationException) { throw e }
+        catch (e: CancellationException) { ocupada = false; throw e }
+        catch (_: Dejado) { otra = false }
         catch (e: FalloNube) { problema = e.motivo; otra = false }
         catch (e: Exception) { problema = Motivo.OTRO; otra = false }
         ocupada = false
         if (otra) { otra = false; hacer(::comprobar) } else { hecha = true; aqui.alAcabar() }
     }
-    private fun recordar(e: Enlace?) { enlace = e; aqui.recordar(e); alCambiar() }
-    // primero los datos: si la app se cierra a medias, nunca parecerá que lo viejo de aquí es un cambio nuevo
-    private suspend fun traer(copia: Copia) { aqui.poner(copia.subs); recordar(copia) }
-    private fun recordar(copia: Copia) { enlace?.let { recordar(enlazar(it, copia)) } }
-    private fun recordar(c: Candado) { enlace?.let { if (it.candado != c) recordar(it.copy(candado = c)) } }
-    private suspend fun <T> enRed(f: suspend () -> T): T = withContext(red) { f() }
     /** Lo que pide la persona espera su vez. Va en `ambito`: cerrar la hoja no lo corta a la mitad. */
     private suspend fun pedir(trabajo: suspend () -> Unit) = ambito.async { while (ocupada) delay(20); hacer(trabajo) }.await()
+    private suspend fun <T> siSigue(f: suspend () -> T): T { val mio = turno; val r = f(); if (mio != turno) throw Dejado(); return r }
+    private suspend fun <T> enRed(f: suspend () -> T): T = siSigue { withContext(red) { f() } }
 
-    /** La copia de Drive, aún cerrada. Si está cifrada con una llave que no es la que se usa, busca entre las que se recuerdan. */
-    private suspend fun hallar(drive: Drive): Bulto? {
-        val b = enRed { drive.hallar() }; val sobre = b?.sobre; val c = candado
-        enDrive = if (b == null) EnDrive.NADA else if (sobre == null) EnDrive.CLARA else EnDrive.CIFRADA
-        if (sobre == null || (c.puesto && c.llave?.sirve(sobre) == true)) return b
-        val otra = c.llaves.find { it.sirve(sobre) }
-        // la contraseña se puso o se cambió en otro móvil: hay que pedirla, y mientras no se sube nada
-        if (otra == null) choque = null
-        if (otra != null || !c.puesto || c.llave != null) recordar(c.con(otra, puesto = true))
-        return b
-    }
-    /** La copia abierta; null si no hay. Falla si no se puede seguir sin que la persona haga algo. */
-    private suspend fun leer(drive: Drive): Copia? {
-        val b = hallar(drive); val c = candado
-        val copia = b?.let { enRed { it.copia(listOfNotNull(c.llave)) } }
-        if (c.puesto && copia != null && copia.llave == null) { choque = null; throw FalloNube(Motivo.DESCIFRADA) }
-        cierre()
-        return copia
-    }
-    /** Con qué se cierra lo que se sube. Si va cifrado y no se tiene la llave, falla: nunca se sube en claro sin querer. */
-    private fun cierre(): Llave? = conectada().candado.let { if (it.puesto && it.llave == null) throw FalloNube(Motivo.CIFRADA) else it.llave }
+    private fun recordar(e: Enlace?) { enlace = e; aqui.recordar(e); alCambiar() }
+    private fun conectada() = enlace ?: throw FalloNube(Motivo.SIN_PERMISO)
+    private fun driveDeAhora() = aqui.drive(conectada().correo)
+    private fun cierre() = conectada().llave ?: throw FalloNube(Motivo.CIFRADA)
 
-    private suspend fun comprobar() { enlace?.let { arreglar(it) } }
-    private suspend fun arreglar(inicio: Enlace) {
-        val subs = aqui.subs; val drive = aqui.drive(inicio.correo); val remota = leer(drive); val llave = cierre()
-        // si ha cambiado algo mientras se leía, se vuelve a mirar con lo nuevo
-        if (aqui.subs != subs) { otra = true; return }
-        val que = decidir(remota, subs, enlace ?: return)
-        choque = if (que == Decision.PREGUNTAR) remota else null
-        when (que) {
-            Decision.SUBIR -> recordar(enRed { drive.guardar(remota, subs, llave) })
-            Decision.BAJAR -> traer(remota!!)
-            Decision.IGUAL -> if (enlace?.sello != remota!!.sello) recordar(remota)
-            Decision.PREGUNTAR -> {}
+    /** La primera vez tras actualizar, recoge la contraseña y el recuerdo de la copia del patrimonio. */
+    private suspend fun heredar() {
+        if (enlace == null) return
+        val h = siSigue { aqui.herencia() } ?: return
+        val e = conectada()
+        // si aún no hay copia única, manda la contraseña del patrimonio
+        val llave = if (e.sello == null) h.llave ?: e.llave else e.llave ?: h.llave
+        val viejas = (listOfNotNull(e.llave, h.llave, h.pendiente) + e.viejas + h.viejas).filter { it !== llave }.distinctBy { it.sal.toList() to it.iteraciones }.takeLast(5)
+        if (aqui.baseDelPatrimonio() == null) h.base?.let(aqui::recordarBase)
+        recordar(e.copy(llave = llave, viejas = viejas))
+        aqui.olvidarHerencia()
+    }
+
+    private suspend fun antiguas(drive: Drive, ficheros: List<Fichero>): List<Antigua> = ANTIGUAS.mapNotNull { (nombre, parte) ->
+        val f = ficheros.firstOrNull { it.nombre == nombre } ?: return@mapNotNull null
+        val llaves = conectada().llaves
+        enRed {
+            val texto = drive.leerTexto(f.id)
+            try {
+                val sobre = sobreSiCifrado(texto)
+                val dentro = if (sobre == null) leerContenido(texto) else llaves.find { it.sirve(sobre) }?.let { sobre.contenido(it) }
+                Antigua(f, parte, sobre, dentro)
+            } catch (e: FalloNube) { if (e.motivo == Motivo.ILEGIBLE) Antigua(f, parte, null, null) else throw e }
         }
+    }
+
+    /** La llave que abre este sobre, entre las que se recuerdan. null: la contraseña se cambió o se puso en otro aparato. */
+    private fun llavePara(sobre: Sobre): Llave? {
+        val e = conectada()
+        if (e.llave?.sirve(sobre) == true) return e.llave
+        val otra = e.llaves.find { it.sirve(sobre) }
+        if (otra != null || e.llave != null) recordar(e.con(otra))
+        return otra
+    }
+
+    /** Lee lo de Drive y lo de aquí. Falla si no se puede seguir sin que la persona haga algo. */
+    private suspend fun leer(drive: Drive): Lados {
+        heredar()
+        val subs = aqui.subs; val patrimonio = siSigue { aqui.patrimonio() }
+        val ficheros = enRed { drive.todos() }
+        antiguas = ficheros.any { f -> versionDe(f)?.let { it.trae != Trae.TODO } == true }
+        val unicas = ficheros.filter { it.nombre == UNICA }
+        val remota: Contenido?
+        if (unicas.isNotEmpty()) {
+            val sobre = enRed { sobreSiCifrado(drive.leerTexto(unicas[0].id)) } ?: ilegible()
+            antiguaCerrada = null
+            val llave = llavePara(sobre) ?: run { hayEnDrive = true; choque = null; throw FalloNube(Motivo.CIFRADA) }
+            remota = enRed { sobre.contenido(llave) }
+            hayEnDrive = false
+            sobran(drive, unicas.drop(1), llave)
+        } else {
+            val antes = antiguas(drive, ficheros)
+            if (conectada().llave == null) {
+                hayEnDrive = antes.any { it.sobre != null } && !conectada().sinAntiguas; choque = null; antiguaCerrada = null
+                throw FalloNube(if (hayEnDrive == true) Motivo.CIFRADA else Motivo.SIN_CONTRASENA)
+            }
+            hayEnDrive = false
+            antiguaCerrada = antes.firstOrNull { it.dentro == null }?.parte?.takeIf { !conectada().sinAntiguas }
+            if (antiguaCerrada != null) { choque = null; throw FalloNube(Motivo.ANTIGUA) }
+            val hay = antes.mapNotNull { it.dentro }
+            remota = if (hay.isEmpty()) null else Contenido("antes", hay.maxOf { it.guardada }, hay.firstNotNullOfOrNull { it.subs }, hay.firstNotNullOfOrNull { it.patrimonio })
+        }
+        val e = conectada()
+        return Lados(
+            unicas.firstOrNull()?.id, remota, subs, patrimonio,
+            decidir(remota?.subs, subs, e.base?.let { leerSubs(analizar(it)) }, List<Suscripcion>::isEmpty) { x, y -> x == y },
+            decidir(remota?.patrimonio, patrimonio, siSigue { aqui.baseDelPatrimonio() }, Patrimonio::vacio, ::igual),
+        )
+    }
+    /** Si dos aparatos la crearon a la vez, las demás se guardan como versiones. */
+    private suspend fun sobran(drive: Drive, repetidas: List<Fichero>, llave: Llave) {
+        for (f in repetidas) try {
+            enRed {
+                val sobre = sobreSiCifrado(drive.leerTexto(f.id)) ?: ilegible()
+                apartar(drive, sobre.contenido(conectada().llaves.find { it.sirve(sobre) } ?: ilegible()), llave)
+                drive.borrarTexto(f.id)
+            }
+        } catch (e: FalloNube) { if (e.motivo != Motivo.ILEGIBLE) throw e }
+    }
+    private fun haCambiado(l: Lados) = aqui.subs != l.subs || !mismos(aqui.patrimonioAbierto ?: l.patrimonio, l.patrimonio)
+
+    private suspend fun versionesDe(drive: Drive) = drive.todos().mapNotNull(::versionDe).sortedByDescending { it.guardada }
+    /** Aparta un contenido como versión anterior y quita las que sobran. Lo vacío no merece guardarse. */
+    private suspend fun apartar(drive: Drive, c: Contenido, llave: Llave) {
+        if (c.subs.isNullOrEmpty() && c.patrimonio?.vacio != false) return
+        drive.crearTexto("$UNICA_ANTERIOR${c.guardada}_0.json", cerrar(escribirContenido(c), llave))
+        // si la limpieza falla no pasa nada: se repite la próxima vez
+        try { for (v in sobrantes(versionesDe(drive).filter { it.trae == Trae.TODO })) drive.borrarTexto(v.archivo) } catch (_: FalloNube) { }
+    }
+    private suspend fun subir(drive: Drive, l: Lados, subs: List<Suscripcion>, patrimonio: Patrimonio?, llave: Llave): Contenido {
+        val c = Contenido("${UUID.randomUUID()}", drive.momento(), subs, patrimonio); val texto = cerrar(escribirContenido(c), llave)
+        if (l.unica == null) drive.crearTexto(UNICA, texto)
+        else {
+            if (l.remota != null && !mismo(l.remota, c)) apartar(drive, l.remota, llave)
+            drive.sustituirTexto(l.unica, texto)
+        }
+        return c
+    }
+    private fun anotar(c: Contenido, conPatrimonio: Boolean) {
+        // primero la base: si se corta a medias, nunca parecerá que lo viejo de aquí es un cambio nuevo
+        if (conPatrimonio) aqui.recordarBase(c.patrimonio)
+        val e = enlace ?: throw Dejado()
+        val nuevo = e.copy(sello = c.sello, base = c.subs?.let { escribirSubs(it).toString() }, guardada = c.guardada)
+        if (nuevo != e) recordar(nuevo)
+    }
+    private suspend fun aplicar(drive: Drive, l: Lados) {
+        val llave = cierre()
+        val subs = if (l.deSubs == Decision.BAJAR) l.remota?.subs ?: l.subs else l.subs
+        val patrimonio = if (l.dePatrimonio == Decision.BAJAR) l.remota?.patrimonio else l.patrimonio ?: l.remota?.patrimonio
+        val escrita = if (l.unica != null && l.remota != null && l.remota.subs == subs && mismos(l.remota.patrimonio, patrimonio)) l.remota
+        else enRed { subir(drive, l, subs, patrimonio, llave) }
+        // lo que se haya tocado mientras se subía no se pisa: se vuelve a mirar
+        if (haCambiado(l)) { otra = true; return }
+        if (l.deSubs == Decision.BAJAR) siSigue { aqui.poner(subs) }
+        if (l.dePatrimonio == Decision.BAJAR && patrimonio != null) siSigue { aqui.ponerPatrimonio(patrimonio) }
+        anotar(escrita, l.patrimonio != null)
+    }
+
+    private suspend fun comprobar() { if (enlace != null) arreglar(driveDeAhora()) }
+    private suspend fun arreglar(drive: Drive) {
+        val l = leer(drive)
+        if (haCambiado(l)) { otra = true; return }
+        val dudas = l.dudas
+        choque = if (dudas.isEmpty()) null else l.remota?.let { Choque(it, dudas) }
+        if (dudas.isNotEmpty()) return
+        aplicar(drive, l)
         repasar(drive)
     }
-    /** Las versiones anteriores, cerradas como la actual. Lo que falle se intenta otra vez en la siguiente. */
+    /** Tras cambiar la contraseña, las versiones anteriores pasan a la nueva. Lo que falle se intenta otra vez en la siguiente. */
     private suspend fun repasar(drive: Drive) {
-        val c = candado
-        if (!c.repasar) return
-        try { enRed { drive.repasar(c.llave, c.llaves) }; recordar(Candado(c.puesto, c.llave)) } catch (_: FalloNube) { }
+        val e = enlace ?: return; val llave = e.llave ?: return
+        if (!e.repasar) return
+        try {
+            enRed {
+                for (v in versionesDe(drive).filter { it.trae == Trae.TODO }) try {
+                    val sobre = sobreSiCifrado(drive.leerTexto(v.archivo)) ?: continue
+                    if (llave.sirve(sobre)) continue
+                    e.llaves.find { it.sirve(sobre) }?.let { drive.sustituirTexto(v.archivo, cerrar(sobre.abrir(it), llave)) }
+                } catch (_: FalloSobre) { /* una que no se puede abrir se queda como está */ } catch (x: FalloNube) { if (x.motivo != Motivo.ILEGIBLE) throw x }
+            }
+            enlace?.let { recordar(it.copy(repasar = false)) }
+        } catch (_: FalloNube) { }
     }
-    /** Vuelve a cerrar lo que hay en Drive, no lo de aquí: lo que haya cambiado se compara después como siempre. */
-    private suspend fun cerrarCon(drive: Drive, remota: Copia?, llave: Llave?) {
-        // antes de subir: si se pierde la respuesta, este móvil aún sabrá abrir lo que quedó en Drive
-        if (llave != null) recordar(candado.copy(pendiente = llave))
-        if (remota != null && remota.llave !== llave) enRed { drive.recerrar(remota, llave) }
-        recordar(candado.con(llave))
-        enDrive = if (remota == null) EnDrive.NADA else if (llave == null) EnDrive.CLARA else EnDrive.CIFRADA
-    }
-    private fun conectada() = enlace ?: throw FalloNube(Motivo.SIN_PERMISO)
 
     override fun mirar() { sincronizar() }
-    /** Abre la copia cifrada que haya o, si este móvil ya la abre o está en claro, la cierra con esta. FalloNube si no se ha podido saber. */
-    override suspend fun poner(contrasena: String): Contrasena {
-        if (esCorta(contrasena)) return Contrasena.CORTA
-        var r: Contrasena? = null
-        pedir {
-            val e = conectada(); val drive = aqui.drive(e.correo); val b = hallar(drive); val sobre = b?.sobre
-            if (sobre != null && candado.llave == null) {
-                val llave = enRed { derivar(contrasena, sobre.sal, sobre.iteraciones).takeIf { l -> try { sobre.abrir(l); true } catch (_: FalloSobre) { false } } }
-                if (llave == null) { r = Contrasena.NO_ES; throw FalloNube(Motivo.CIFRADA) }
-                recordar(candado.con(llave))
-            } else {
-                val remota = b?.let { enRed { it.copia(listOfNotNull(candado.llave)) } }
-                cerrarCon(drive, remota, enRed { nuevaLlave(contrasena, iteraciones) })
-            }
-            // ya está puesta: si la copia falla ahora, se ve en `problema` y se reintenta sola
-            r = Contrasena.BIEN
-            arreglar(conectada())
-        }
-        return r ?: throw FalloNube(problema ?: Motivo.OTRO)
-    }
-    override suspend fun cambiar(nueva: String) = poner(nueva)
-    /** Se quitó en otro móvil: la vuelve a poner con la contraseña que este recuerda. */
-    fun volverACifrar() = ambito.launch { pedir {
-        val e = conectada(); val drive = aqui.drive(e.correo); val b = hallar(drive); val llave = cierre()
-        cerrarCon(drive, b?.let { enRed { it.copia(listOfNotNull(llave)) } }, llave)
-        arreglar(conectada())
-    } }
-    /** Las copias vuelven a ir en claro, también las versiones anteriores. Si no se puede abrir lo que hay, no cambia nada. */
-    fun dejarDeCifrar() = ambito.launch { pedir {
-        val e = conectada(); val drive = aqui.drive(e.correo); val b = hallar(drive)
-        cerrarCon(drive, b?.let { enRed { it.copia(listOfNotNull(candado.llave)) } }, null)
-        arreglar(conectada())
-    } }
-    /** Borra lo de Drive cuando se ha olvidado la contraseña. Sigue puesto el cifrado: no se sube nada hasta poner otra o decir que no. */
-    override suspend fun borrarDeDrive(): Boolean {
-        var bien = false
-        pedir {
-            val e = conectada(); val drive = aqui.drive(e.correo)
-            enRed { drive.borrarTodo() }
-            choque = null; enDrive = EnDrive.NADA; recordar(Enlace(e.correo, null, null, null, Candado(puesto = true))); bien = true
-        }
-        return bien
-    }
-
     fun sincronizar() { if (enlace != null) ambito.launch { hacer(::comprobar) } }
     /** Tras un cambio espera un poco, para no subir una copia por cada toque. */
     fun alCambiar() {
         espera?.cancel()
-        val e = enlace ?: return
+        if (!puesta) return
         // en otro trabajo: el que sube la copia no debe cortarse por un cambio nuevo
-        espera = ambito.launch { delay(2500); if (leerSubs(analizar(e.base)) != aqui.subs) sincronizar() }
-    }
-    fun conectar(pedir: suspend () -> String) = ambito.launch {
-        hacer {
-            val permiso = pedir(); val correo = enRed { aqui.driveCon(permiso).correo() }
-            // otra cuenta es otra copia: lo recordado de la anterior no vale, salvo que se quería cifrar
-            val inicio = enlace?.takeIf { it.correo == correo } ?: Enlace(correo, null, null, null, candado.let { if (it.puesto) Candado(true, it.llave) else Candado() })
-            recordar(inicio)
-            arreglar(inicio)
-        }
-    }
-    fun desconectar() { choque = null; problema = null; enDrive = null; recordar(null as Enlace?) }
-    /** Decide el choque: con la copia de Drive o con lo de este móvil. */
-    fun conservar(laDeDrive: Boolean) = ambito.launch {
-        hacer {
-            val correo = enlace?.correo ?: return@hacer; val vista = choque ?: return@hacer; val subs = aqui.subs
-            val drive = aqui.drive(correo); val remota = leer(drive); val llave = cierre()
-            // la copia ha vuelto a cambiar mientras se decidía: se pregunta otra vez con la nueva
-            if (remota != null && remota.sello != vista.sello) { choque = remota; return@hacer }
-            if (laDeDrive && remota != null) { enRed { drive.apartar(subs, llave) }; traer(remota) }
-            else recordar(enRed { drive.guardar(remota, subs, llave) })
-            choque = null
+        espera = ambito.launch {
+            delay(2500)
+            val e = enlace ?: return@launch
+            val deSubs = leerSubs(analizar(e.base)) != aqui.subs
+            val delPatrimonio = aqui.patrimonioAbierto?.let { p -> aqui.baseDelPatrimonio()?.let { igual(it, p) } != true } == true
+            if (deSubs || delPatrimonio) sincronizar()
         }
     }
 
-    suspend fun versiones(): List<Version> = enlace?.let { e -> enRed { aqui.drive(e.correo).versiones() } }.orEmpty()
-    suspend fun abrir(v: Version): List<Suscripcion> = (enlace ?: throw FalloNube(Motivo.SIN_PERMISO)).let { e -> enRed { aqui.drive(e.correo).abrir(v.archivo, e.candado.llaves) }.subs }
-    /** Pone aquí y en Drive las suscripciones de una versión anterior. false si no se ha llegado a cambiar nada. */
-    suspend fun recuperar(viejas: List<Suscripcion>): Boolean {
-        var bien = false
+    fun conectar(pedir: suspend () -> String) = ambito.launch {
         hacer {
-            val correo = enlace?.correo ?: return@hacer; val subs = aqui.subs
-            val drive = aqui.drive(correo); val remota = leer(drive); val llave = cierre()
-            // lo de aquí que aún no estuviera en Drive también se aparta
-            if (remota == null || remota.subs != subs) enRed { drive.apartar(subs, llave) }
-            aqui.poner(viejas)
+            val permiso = siSigue { pedir() }; val correo = enRed { aqui.driveCon(permiso).correo() }
+            // otra cuenta es otra copia: de la anterior solo vale la contraseña
+            val inicio = enlace?.takeIf { it.correo == correo } ?: Enlace(correo, llave = enlace?.llave, viejas = enlace?.viejas.orEmpty())
+            if (inicio.correo != enlace?.correo && enlace != null) aqui.recordarBase(null)
+            recordar(inicio)
+            arreglar(driveDeAhora())
+        }
+    }
+    fun desconectar() {
+        turno++; espera?.cancel(); choque = null; problema = null; hayEnDrive = null; antiguaCerrada = null; antiguas = false
+        aqui.recordarBase(null); aqui.olvidarHerencia(); recordar(null)
+    }
+
+    /** Prueba la contraseña en las copias de antes cifradas; devuelve las llaves que abren alguna. */
+    private suspend fun llavesDeAntes(antes: List<Antigua>, contrasena: String): List<Llave> =
+        antes.mapNotNull { a -> a.sobre?.let { s -> enRed { s.llaveDe(contrasena) } } }
+
+    /** Abre la copia que haya o, si no la hay, pone la contraseña con la que se creará. FalloNube si no se ha podido saber. */
+    override suspend fun poner(contrasena: String): Contrasena {
+        if (esCorta(contrasena)) return Contrasena.CORTA
+        var r: Contrasena? = null
+        pedir {
+            heredar()
+            val drive = driveDeAhora(); val ficheros = enRed { drive.todos() }
+            val unica = ficheros.firstOrNull { it.nombre == UNICA }
+            val llaves: List<Llave>
+            if (unica != null) {
+                val sobre = enRed { sobreSiCifrado(drive.leerTexto(unica.id)) } ?: ilegible()
+                llaves = listOfNotNull(enRed { sobre.llaveDe(contrasena) })
+            } else {
+                val antes = antiguas(drive, ficheros); val deAntes = llavesDeAntes(antes, contrasena)
+                val hayCifradas = antes.any { it.sobre != null } && !conectada().sinAntiguas
+                llaves = if (deAntes.isNotEmpty() || (hayCifradas && !puesta)) deAntes else listOf(enRed { nuevaLlave(contrasena, iteraciones) })
+            }
+            if (llaves.isEmpty()) { hayEnDrive = true; r = Contrasena.NO_ES; throw FalloNube(Motivo.CIFRADA) }
+            val e = conectada().con(llaves[0])
+            recordar(e.copy(viejas = (e.viejas + llaves.drop(1)).takeLast(5), repasar = true))
+            // ya está puesta: si la copia falla ahora, se ve en `problema` y se reintenta sola
+            hayEnDrive = false; r = Contrasena.BIEN
+            arreglar(drive)
+        }
+        return r ?: throw FalloNube(problema ?: Motivo.OTRO)
+    }
+    /** NO_ES: se cambió antes en otro aparato, y primero hay que poner aquella. FalloNube si no se ha podido saber. */
+    override suspend fun cambiar(nueva: String): Contrasena {
+        if (esCorta(nueva)) return Contrasena.CORTA
+        if (!puesta) return poner(nueva)
+        var r: Contrasena? = null
+        pedir {
+            val drive = driveDeAhora(); val unica = enRed { drive.todos() }.firstOrNull { it.nombre == UNICA }
+            var sobre: Sobre? = null; var dentro: Contenido? = null
+            if (unica != null) {
+                val s = enRed { sobreSiCifrado(drive.leerTexto(unica.id)) } ?: ilegible()
+                val vieja = llavePara(s) ?: run { hayEnDrive = true; r = Contrasena.NO_ES; return@pedir }
+                sobre = s; dentro = enRed { s.contenido(vieja) }
+            }
+            val llave = enRed { nuevaLlave(nueva, iteraciones) }
+            // antes de subir: si se pierde la respuesta, este aparato aún sabrá abrir lo que quedó en Drive
+            recordar(conectada().copy(pendiente = llave))
+            // se vuelve a cerrar lo que hay en Drive, no lo de aquí: lo que haya cambiado se compara después como siempre
+            if (sobre != null) enRed { drive.sustituirTexto(unica!!.id, cerrar(escribirContenido(dentro!!), llave)) }
+            recordar(conectada().con(llave).copy(repasar = true))
+            r = Contrasena.BIEN
+            arreglar(drive)
+        }
+        return r ?: throw FalloNube(problema ?: Motivo.OTRO)
+    }
+    /** La contraseña de la copia de antes que no se podía abrir. */
+    suspend fun abrirAntigua(contrasena: String): Contrasena {
+        var r: Contrasena? = null
+        pedir {
+            val drive = driveDeAhora(); val antes = antiguas(drive, enRed { drive.todos() })
+            val llaves = llavesDeAntes(antes.filter { it.dentro == null }, contrasena)
+            if (llaves.isEmpty()) { r = Contrasena.NO_ES; throw FalloNube(Motivo.ANTIGUA) }
+            recordar(conectada().let { it.copy(viejas = (it.viejas + llaves).takeLast(5)) })
+            r = Contrasena.BIEN
+            arreglar(drive)
+        }
+        return r ?: throw FalloNube(problema ?: Motivo.OTRO)
+    }
+    /** Junta lo que se pueda abrir. La que no, se queda en Drive como está. */
+    fun seguirSinAntiguas() = ambito.launch {
+        while (ocupada) delay(20)
+        hacer { recordar(conectada().copy(sinAntiguas = true)); antiguaCerrada = null; arreglar(driveDeAhora()) }
+    }
+
+    /** Decide el choque: con la copia de Drive o con lo de este aparato. */
+    fun conservar(laDeDrive: Boolean) {
+        ambito.launch {
+            pedir {
+                val vista = choque ?: return@pedir
+                val drive = driveDeAhora(); val l = leer(drive)
+                // la copia ha vuelto a cambiar mientras se decidía: se pregunta otra vez con la nueva
+                if (l.remota != null && l.remota.sello != vista.remota.sello && l.dudas.isNotEmpty()) { choque = Choque(l.remota, l.dudas); return@pedir }
+                if (l.deSubs == Decision.PREGUNTAR) l.deSubs = if (laDeDrive) Decision.BAJAR else Decision.SUBIR
+                if (l.dePatrimonio == Decision.PREGUNTAR) l.dePatrimonio = if (laDeDrive) Decision.BAJAR else Decision.SUBIR
+                if (laDeDrive) enRed { apartar(drive, Contenido("", drive.momento(), l.subs, l.patrimonio), cierre()) }
+                if (haCambiado(l)) { otra = true; return@pedir }
+                aplicar(drive, l)
+                choque = null
+            }
+        }
+    }
+    /** Borra la copia de Drive y sus versiones, por si se ha olvidado la contraseña. Las de antes no se tocan. */
+    override suspend fun borrarDeDrive(): Boolean {
+        var bien = false
+        pedir {
+            val e = conectada(); val drive = driveDeAhora()
+            enRed {
+                val todos = drive.todos()
+                // la principal, la última: si se corta a medias se sigue viendo que queda algo por borrar
+                for (f in todos.filter { versionDe(it)?.trae == Trae.TODO } + todos.filter { it.nombre == UNICA }) drive.borrarTexto(f.id)
+            }
+            choque = null; antiguaCerrada = null; hayEnDrive = false; aqui.recordarBase(null); recordar(Enlace(e.correo, sinAntiguas = true)); bien = true
+        }
+        return bien
+    }
+    /**
+     * Quita las copias de antes, y solo tras bajar la nueva y abrirla. Lo que alguna tenga distinto se guarda como versión,
+     * y la que no se pueda abrir se queda.
+     */
+    suspend fun borrarAntiguas(): Boolean {
+        var bien = false
+        pedir {
+            val drive = driveDeAhora(); val llave = cierre(); val llaves = conectada().llaves
+            antiguas = enRed {
+                val todos = drive.todos(); val unica = todos.firstOrNull { it.nombre == UNICA } ?: ilegible()
+                val buena = (sobreSiCifrado(drive.leerTexto(unica.id)) ?: ilegible()).contenido(llave)
+                var quedan = false
+                for (f in todos) {
+                    val v = versionDe(f)?.takeIf { it.trae != Trae.TODO } ?: continue
+                    val dentro = try {
+                        val texto = drive.leerTexto(f.id); val sobre = sobreSiCifrado(texto)
+                        if (sobre == null) leerContenido(texto) else llaves.find { it.sirve(sobre) }?.let { sobre.contenido(it) }
+                    } catch (e: FalloNube) { if (e.motivo != Motivo.ILEGIBLE) throw e; null }
+                    if (dentro == null) { quedan = true; continue }
+                    if (v.antigua && !((dentro.subs == null || dentro.subs == buena.subs) && (dentro.patrimonio == null || mismos(dentro.patrimonio, buena.patrimonio)))) apartar(drive, dentro, llave)
+                    drive.borrarTexto(f.id)
+                }
+                quedan
+            }
             bien = true
-            recordar(enRed { drive.guardar(remota, viejas, llave) })
+        }
+        return bien
+    }
+
+    suspend fun versiones(): List<Version> = enlace?.let { e -> withContext(red) { versionesDe(aqui.drive(e.correo)) } }.orEmpty()
+    private suspend fun texto(v: Version): Pair<String, Sobre?> = driveDeAhora().let { d -> withContext(red) { d.leerTexto(v.archivo).let { it to sobreSiCifrado(it) } } }
+    /** Una parte vacía junto a otra que trae algo es que allí no se usaba: restaurar no debe borrar la de aquí. */
+    private fun Contenido.sinLoVacio(): Contenido {
+        val s = subs?.takeIf { it.isNotEmpty() }; val p = patrimonio?.takeIf { it != Patrimonio() }
+        return if (s == null && p == null) this else copy(subs = s, patrimonio = p)
+    }
+    /** FalloNube CIFRADA: hace falta su contraseña. */
+    suspend fun abrir(v: Version): Contenido {
+        val (texto, sobre) = texto(v); val llaves = conectada().llaves
+        return withContext(red) { if (sobre == null) leerContenido(texto) ?: ilegible() else sobre.contenido(llaves.find { it.sirve(sobre) } ?: throw FalloNube(Motivo.CIFRADA)) }.sinLoVacio()
+    }
+    /** null: la contraseña no es. */
+    suspend fun abrir(v: Version, contrasena: String): Contenido? {
+        val (texto, sobre) = texto(v)
+        return withContext(red) { if (sobre == null) leerContenido(texto) ?: ilegible() else sobre.llaveDe(contrasena)?.let { sobre.contenido(it) } }?.sinLoVacio()
+    }
+
+    private suspend fun poner(c: Contenido) {
+        c.subs?.let { aqui.poner(it) }; c.patrimonio?.let { aqui.ponerPatrimonio(it) }
+    }
+    /** Pone aquí y en Drive lo de una versión anterior. false si no se ha llegado a cambiar nada. */
+    suspend fun recuperar(c: Contenido): Boolean {
+        var bien = false
+        pedir {
+            val drive = driveDeAhora(); val l = leer(drive); val llave = cierre()
+            if (c.patrimonio != null && l.patrimonio == null) throw FalloNube(Motivo.OTRO, "el patrimonio de aquí no se puede abrir")
+            // lo de aquí que aún no estuviera en Drive también se aparta
+            val antes = Contenido("", drive.momento(), l.subs, l.patrimonio)
+            if (l.remota == null || !mismo(l.remota, antes)) enRed { apartar(drive, antes, llave) }
+            if (haCambiado(l)) { otra = true; return@pedir }
+            siSigue { poner(c) }
+            bien = true
+            val subs = c.subs ?: l.subs; val patrimonio = c.patrimonio ?: l.patrimonio ?: l.remota?.patrimonio
+            anotar(enRed { subir(drive, l, subs, patrimonio, llave) }, l.patrimonio != null)
             choque = null
         }
         return bien
+    }
+
+    /**
+     * El texto de un archivo de copia: cifrado con la contraseña que se dé o, con null, con la de la copia.
+     * null si no hay con qué cifrarlo. Sin el patrimonio si aquí no se puede abrir.
+     */
+    suspend fun archivo(contrasena: String?): String? {
+        if (contrasena != null && esCorta(contrasena)) return null
+        val subs = aqui.subs; val patrimonio = aqui.patrimonio()
+        return withContext(red) {
+            val llave = if (contrasena == null) enlace?.llave else nuevaLlave(contrasena, iteraciones)
+            llave?.let { cerrar(escribirContenido(Contenido("${UUID.randomUUID()}", momentoDe(Instant.now()), subs, patrimonio)), it) }
+        }
+    }
+    /** Lo que hay en un archivo de copia. null: hace falta su contraseña, o la escrita no es. FalloNube ILEGIBLE: no es una copia. */
+    suspend fun leerArchivo(texto: String, contrasena: String?): Contenido? {
+        val llaves = enlace?.llaves.orEmpty()
+        return withContext(red) {
+            val sobre = sobreSiCifrado(texto) ?: ilegible()
+            val llave = llaves.find { it.sirve(sobre) } ?: contrasena?.let { sobre.llaveDe(it) }
+            llave?.let { sobre.contenido(it) }
+        }?.sinLoVacio()
+    }
+    /** Pone aquí lo de un archivo, y la copia de Drive lo recoge. false si no se ha podido. */
+    suspend fun restaurar(c: Contenido): Boolean {
+        // antes se sube lo que falte, para que quede entre las versiones anteriores
+        if (puesta) pedir(::comprobar)
+        while (ocupada) delay(20)
+        if (c.patrimonio != null && aqui.patrimonio() == null) return false
+        try { poner(c) } catch (_: IOException) { return false }
+        sincronizar()
+        return true
     }
 }
 
 /** La pantalla «Versiones anteriores»: la lista y la que se está mirando. */
 class Historial(private val nube: Nube, private val ambito: CoroutineScope) {
-    class Elegida(val version: Version, val subs: List<Suscripcion>)
+    class Elegida(val version: Version, val dentro: Contenido)
     var lista by mutableStateOf<List<Version>?>(null); private set
     var elegida by mutableStateOf<Elegida?>(null); private set
+    /** La que no se abre sin escribir su contraseña. */
+    var cerrada by mutableStateOf<Version?>(null); private set
     /** El archivo que se está abriendo. */
     var abriendo by mutableStateOf<String?>(null); private set
     var fallo by mutableStateOf<String?>(null); private set
@@ -236,16 +528,29 @@ class Historial(private val nube: Nube, private val ambito: CoroutineScope) {
 
     private fun intentar(alFinal: () -> Unit = {}, f: suspend () -> Unit) = ambito.launch {
         fallo = null
-        try { f() } catch (e: FalloNube) {
-            fallo = when (e.motivo) { Motivo.ILEGIBLE -> "Esta versión no se puede leer. Prueba con otra."; Motivo.CIFRADA -> "Esta versión está cifrada con una contraseña que este ${APARATO} no tiene."; else -> e.motivo.texto }
-        }
+        try { f() } catch (e: FalloNube) { fallo = if (e.motivo == Motivo.ILEGIBLE) "Esta versión no se puede leer. Prueba con otra." else e.motivo.texto }
         alFinal()
     }
     fun buscar() { intentar { lista = nube.versiones() } }
-    fun abrir(v: Version) { if (abriendo == null) { abriendo = v.archivo; intentar({ abriendo = null }) { elegida = Elegida(v, nube.abrir(v)) } } }
-    fun volver() { elegida = null; fallo = null }
+    fun abrir(v: Version) {
+        if (abriendo != null) return
+        abriendo = v.archivo
+        intentar({ abriendo = null }) {
+            try { elegida = Elegida(v, nube.abrir(v)) } catch (e: FalloNube) { if (e.motivo == Motivo.CIFRADA) cerrada = v else throw e }
+        }
+    }
+    fun abrirCon(contrasena: String) {
+        val v = cerrada ?: return
+        if (abriendo != null) return
+        abriendo = v.archivo
+        intentar({ abriendo = null }) {
+            val dentro = nube.abrir(v, contrasena)
+            if (dentro == null) fallo = "Esa contraseña no abre esta copia." else { elegida = Elegida(v, dentro); cerrada = null }
+        }
+    }
+    fun volver() { elegida = null; cerrada = null; fallo = null }
     fun recuperar(alAcabar: () -> Unit) {
         val e = elegida ?: return
-        intentar { if (nube.recuperar(e.subs)) alAcabar() else fallo = "No se ha podido recuperar. No se ha cambiado nada; inténtalo de nuevo." }
+        intentar { if (nube.recuperar(e.dentro)) alAcabar() else fallo = "No se ha podido recuperar. No se ha cambiado nada; inténtalo de nuevo." }
     }
 }

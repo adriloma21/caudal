@@ -53,8 +53,17 @@ Para el ordenador hace falta, además, un cliente **App de escritorio** en ese m
 
 En el móvil no hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
-Al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 5 más recientes.
-Se recuperan en Ajustes > Copia de las suscripciones en Google Drive > Versiones anteriores.
+## La copia de seguridad
+
+Es una sola, con las suscripciones y el patrimonio, y siempre cifrada con la contraseña que le pongas en
+Ajustes > Copia de seguridad. **Si la olvidas, nadie puede abrirla.** Guárdala en un gestor de contraseñas.
+
+- En Google Drive: al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 10 más
+  recientes. Se recuperan en Ajustes > Copia de seguridad > Versiones anteriores.
+- En un archivo (`.caudal`): «Guardar en un archivo» y «Restaurar desde un archivo». No hace falta Google.
+- El Excel solo sirve para mirar los datos: no lo lleva todo y no se puede volver a meter.
+- Las copias de antes de la 4.1 (dos archivos) se juntan al escribir la contraseña. No se borran solas: hay un botón
+  para borrarlas, y conviene haber actualizado antes todos los aparatos.
 
 La copia está en una carpeta oculta de tu Drive. Puedes borrarla desde la web de Drive, en
 Configuración > Gestionar aplicaciones.
@@ -62,15 +71,11 @@ Configuración > Gestionar aplicaciones.
 ## Patrimonio y privacidad
 
 - En el móvil se guarda cifrado con AES-256 y una clave de Android que no sale de él. La pestaña pide siempre huella o PIN.
-- A Drive solo sube si pones una contraseña en Ajustes > Copia del patrimonio, y sube ya cifrado.
-  **Si la olvidas y pierdes el móvil, nadie puede recuperarlo.** Guárdala en un gestor de contraseñas.
+- Fuera del móvil solo sale dentro de la copia de seguridad, ya cifrado.
 - Los precios salen de Yahoo Finance (un acceso no oficial, que podría fallar) y de CoinGecko, y el cambio de moneda, del
   Banco Central Europeo. Ven qué producto se consulta y tu IP, nunca cuánto tienes. Siempre puedes poner el precio a mano.
 - Las cuentas de ventas van primero con lo más antiguo (FIFO) y son orientativas. No se apuntan dividendos.
-- Las suscripciones se guardan sin cifrar en el móvil. En Drive también, salvo que pongas una contraseña en
-  Ajustes > Copia de las suscripciones en Google Drive > Cifrar con contraseña. Se cifran entonces la copia y sus versiones
-  anteriores, y se borran las que estaban en claro. **Si la olvidas, nadie puede recuperar esas copias.**
-  Tus otros móviles necesitan una versión de la app que sepa abrirlas; las anteriores avisan de que no pueden leerlas y no las tocan.
+- Las suscripciones se guardan sin cifrar en el móvil. En Drive y en los archivos de copia van cifradas.
 
 ## Cambiar la app
 

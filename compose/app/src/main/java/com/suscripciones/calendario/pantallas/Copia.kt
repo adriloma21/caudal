@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,17 +29,30 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.cobros.Suscripcion
+import com.suscripciones.calendario.Abierta
+import com.suscripciones.calendario.Modelo
+import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.cuando
-import com.suscripciones.calendario.datos.EnDrive
+import com.suscripciones.calendario.datos.ConContrasena
+import com.suscripciones.calendario.datos.Contenido
+import com.suscripciones.calendario.datos.Contrasena
 import com.suscripciones.calendario.datos.Historial
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Nube
+import com.suscripciones.calendario.datos.Parte
+import com.suscripciones.calendario.datos.Trae
 import com.suscripciones.calendario.datos.VERSIONES
+import com.suscripciones.calendario.datos.Version
 import com.suscripciones.calendario.datos.comparar
+import com.suscripciones.calendario.pantallas.patrimonio.Aviso
 import com.suscripciones.calendario.pantallas.patrimonio.Confirmar
 import com.suscripciones.calendario.pantallas.patrimonio.PonerContrasena
+import com.suscripciones.calendario.pantallas.patrimonio.Secreto
 import com.suscripciones.calendario.pantallas.patrimonio.TextosContrasena
+import com.suscripciones.calendario.pantallas.patrimonio.comparar as compararPatrimonio
+import com.suscripciones.calendario.pantallas.patrimonio.contenidoDe
+import com.suscripciones.calendario.pantallas.patrimonio.probar
+import com.suscripciones.calendario.patrimonio.esCorta
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Enlace
@@ -49,90 +67,227 @@ import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.OTRO_APARATO
 import com.suscripciones.calendario.ui.OTROS_APARATOS
+import kotlinx.coroutines.launch
 
 private fun cuantas(n: Int) = if (n == 1) "1 suscripción" else "$n suscripciones"
+/** Lo que trae una copia, dicho corto. */
+private fun resumen(c: Contenido) = listOfNotNull(c.subs?.let { cuantas(it.size) }, c.patrimonio?.let { "patrimonio: ${contenidoDe(it)}" }).joinToString(" · ")
+private fun deQue(p: Parte) = if (p == Parte.SUSCRIPCIONES) "las suscripciones" else "el patrimonio"
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Botones(contenido: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { contenido() }
 
 /** El apartado de Ajustes. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Copia(nube: Nube, hay: Int, alConectar: () -> Unit, alVersiones: () -> Unit, alContrasena: () -> Unit) {
-    val e = nube.enlace; val choque = nube.choque; val libre = !nube.ocupada; val problema = nube.problema
-    if (e == null) Suave("Ahora tus datos están solo en este ${APARATO}. Conecta tu cuenta para guardar una copia en tu Drive y recuperarla en ${OTRO_APARATO}. La app no puede ver tus demás archivos.", tamano = 14.sp)
-    else if (choque == null) Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-        Texto(e.correo); Suave(if (!libre) "Copiando…" else e.guardada?.let { "Última copia: ${cuando(it)}" } ?: "Todavía sin copia")
-    }
-    Fallo(problema?.texto)
-    if (choque != null) {
-        Suave("La copia de Drive y este ${APARATO} tienen datos distintos. Elige cuál conservar. La otra quedará en las versiones anteriores.", tamano = 14.sp)
-        Lado("La de Drive", "${cuantas(choque.subs.size)}, guardada el ${cuando(choque.guardada)}", libre) { nube.conservar(true) }
-        Lado("La de este ${APARATO}", cuantas(hay), libre) { nube.conservar(false) }
-    } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (e == null || problema == Motivo.SIN_PERMISO || problema == Motivo.RECHAZADO) Boton(if (!libre) "Conectando…" else if (e != null) "Volver a conectar" else "Conectar con Google", puede = libre, alTocar = alConectar)
-        else Boton("Copiar ahora", puede = libre, alTocar = nube::sincronizar)
-        if (e != null) Boton("Versiones anteriores", alTocar = alVersiones)
-    }
-    if (e != null && choque == null) Cifrado(nube, libre, alContrasena)
-    if (e != null) Enlace("Desconectar y conservar la copia en Drive", puede = libre, alTocar = nube::desconectar)
-}
-/** Si las copias van cifradas, y qué hacer cuando falta la contraseña o en otro móvil se ha quitado. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Cifrado(nube: Nube, libre: Boolean, alContrasena: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val c = nube.candado; var seguro by remember { mutableStateOf(false) }
-    @Composable fun botones(vararg cuales: Pair<String, () -> Unit>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for ((texto, hacer) in cuales) Boton(texto, puede = libre, alTocar = hacer) }
-    if (!c.puesto) {
-        Texto("Copias sin cifrar", peso = 500)
-        Suave("Quien consiguiera estas copias podría leer tus suscripciones. Puedes cifrarlas con una contraseña que solo sepas tú.", tamano = 14.sp)
-        if (c.repasar) Suave("Alguna versión anterior sigue cifrada en tu Drive. Se le quitará en la próxima copia.", tamano = 14.sp)
-        return@Column botones("Cifrar con contraseña" to alContrasena)
-    }
-    if (nube.problema == Motivo.DESCIFRADA) {
-        Suave("La contraseña se ha quitado en ${OTRO_APARATO}, o las copias son de antes de ponerla. Si vuelves a cifrarlas, te pedirá la contraseña en los demás.", tamano = 14.sp)
-        return@Column botones("Volver a cifrar" to { if (c.llave != null) nube.volverACifrar() else alContrasena() }, "Dejar sin cifrar" to { nube.dejarDeCifrar() })
-    }
-    if (c.llave == null) {
-        if (nube.enDrive == EnDrive.NADA) {
-            Suave("Ya no hay ninguna copia en tu Drive. Pon una contraseña para volver a copiar, o sigue sin cifrar.", tamano = 14.sp)
-            botones("Poner contraseña" to alContrasena, "Seguir sin cifrar" to { nube.dejarDeCifrar() })
-        } else {
-            Suave("Escribe la contraseña de tus copias para seguir copiando desde este ${APARATO}. Mientras tanto no se cambia nada, ni aquí ni en tu Drive.", tamano = 14.sp)
-            botones("Escribir la contraseña" to alContrasena)
-        }
-        return@Column
-    }
-    Texto("Copias cifradas con tu contraseña", peso = 500)
-    Suave("Si la olvidas, nadie puede recuperar las copias. En este ${APARATO} tus suscripciones siguen guardadas sin cifrar.", tamano = 14.sp)
-    if (c.repasar) Suave("Alguna versión anterior aún no está cifrada con esta contraseña. Se intentará de nuevo en la próxima copia.", tamano = 14.sp)
-    if (seguro) Confirmar("La copia de tu Drive y sus versiones anteriores volverán a guardarse sin cifrar, y quien las consiguiera podría leerlas.", "Dejar de cifrar", "Seguir cifrando", libre, { seguro = false }) { seguro = false; nube.dejarDeCifrar() }
-    else { botones("Cambiar contraseña" to alContrasena); Enlace("Dejar de cifrar las copias", puede = libre) { seguro = true } }
-}
-/** La hoja donde se pone, se escribe o se cambia. */
-@Composable
-fun ContrasenaDeCopias(nube: Nube, alCerrar: () -> Unit) = PonerContrasena(nube, TextosContrasena(
-    "Con ella se cifran tus suscripciones antes de subirlas a tu Drive. Las versiones anteriores que ya hay allí, hasta $VERSIONES, también se cifran, y las que se podían leer se borran. Te la pedirá en tus ${OTROS_APARATOS}, que necesitarán esta versión de la app o una posterior. Es aparte de la del patrimonio.",
-    "Las copias de tu Drive están cifradas. Escribe la contraseña que les pusiste. Si no es la correcta, no se cambia nada.",
-    "La copia y sus versiones anteriores se volverán a cifrar con la nueva. En tus ${OTROS_APARATOS} te la pedirá.",
-    "Sin la contraseña nadie puede abrir esas copias. Si las borras, se perderán para siempre con sus versiones anteriores. Lo de este ${APARATO} no se toca, y podrás volver a copiarlo con otra contraseña.",
-), alCerrar)
-@Composable
-private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
-    Column(Modifier.fillMaxWidth().alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CONTROL).background(color.tarjeta).border(1.dp, color.borde, CONTROL).heightIn(min = 64.dp).padding(16.dp, 12.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-        Texto(titulo, peso = 500); Suave(detalle)
-    }
+fun Copia(m: Modelo, movil: Movil) {
+    Suave("Una sola copia con tus suscripciones y tu patrimonio, siempre cifrada.", tamano = 14.sp)
+    if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que la copia no lo recoge. Míralo en su pestaña.")
+    Texto("En Google Drive", peso = 700)
+    EnDrive(m, movil)
+    Raya()
+    Texto("En un archivo", peso = 700)
+    Suave("La misma copia en un archivo, para guardarlo donde quieras y traerlo de vuelta sin Google.", tamano = 14.sp)
+    Botones { Boton("Guardar en un archivo") { m.abrir(Abierta.GuardarCopia) }; Boton("Restaurar desde un archivo", alTocar = movil::abrirCopia) }
+    m.avisoCopia?.let { Suave(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, 14.sp) }
 }
 
 @Composable
-fun Versiones(h: Historial, subs: List<Suscripcion>, ocupada: Boolean, alAcabar: () -> Unit) {
-    val e = h.elegida; val lista = h.lista
-    if (e != null) {
-        val d = remember(subs, e) { comparar(subs, e.subs) }; val igual = d.vuelven.isEmpty() && d.seVan.isEmpty() && d.cambian.isEmpty()
-        Column { Texto(cuando(e.version.guardada), peso = 500); Suave(cuantas(e.subs.size)) }
-        if (igual) Suave("Es igual que lo que tienes ahora.", tamano = 14.sp)
-        else for ((titulo, cuales) in listOf("Volverán" to d.vuelven, "Desaparecerán" to d.seVan, "Volverán a como estaban" to d.cambian)) if (cuales.isNotEmpty())
-            Column(Modifier.semantics(mergeDescendants = true) { }) { Suave(titulo, tamano = 14.sp); Texto(cuales.joinToString(", ") { it.nombre }, peso = 500) }
-        if (!igual) Suave("Lo que tienes ahora se guarda también como versión anterior, por si te arrepientes.", tamano = 14.sp)
+private fun EnDrive(m: Modelo, movil: Movil) {
+    val nube = m.nube; val e = nube.enlace; val choque = nube.choque; val libre = !nube.ocupada; val problema = nube.problema
+    if (e == null) {
+        Suave("Conecta tu cuenta para guardar la copia en tu Drive y recuperarla en ${OTRO_APARATO}. La app no puede ver tus demás archivos.", tamano = 14.sp)
+        Fallo(problema?.texto)
+        return Botones { Boton(if (!libre) "Conectando…" else "Conectar con Google", puede = libre) { m.conectar(movil) } }
+    }
+    val sinPermiso = problema == Motivo.SIN_PERMISO || problema == Motivo.RECHAZADO
+    // lo que falta de contraseñas se explica abajo, con su botón
+    val explicado = problema == Motivo.CIFRADA || problema == Motivo.SIN_CONTRASENA || problema == Motivo.ANTIGUA
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Texto(e.correo); Suave(if (!libre) "Copiando…" else nube.guardada?.let { "Última copia: ${cuando(it)}" } ?: "Todavía sin copia")
+    }
+    if (!explicado) Fallo(problema?.texto)
+    val cerrada = nube.antiguaCerrada
+    val contrasena = { m.abrir(Abierta.Contrasena) }
+    if (sinPermiso) Botones { Boton(if (!libre) "Conectando…" else "Volver a conectar", puede = libre) { m.conectar(movil) } }
+    else if (choque != null) {
+        val delPatrimonio = m.patrimonio?.patrimonio
+        Suave("La copia de Drive y este ${APARATO} tienen ${choque.partes.joinToString(" y ") { deQue(it) }} distintos. Elige cuál conservar. Lo otro quedará en las versiones anteriores.", tamano = 14.sp)
+        fun de(subs: Int?, patrimonio: String?) = listOfNotNull(subs?.takeIf { Parte.SUSCRIPCIONES in choque.partes }?.let(::cuantas), patrimonio?.takeIf { Parte.PATRIMONIO in choque.partes }).joinToString(" · ")
+        Lado("Lo de Drive", de(choque.remota.subs?.size, choque.remota.patrimonio?.let(::contenidoDe)) + ", guardado el ${cuando(choque.remota.guardada)}", libre) { nube.conservar(true) }
+        Lado("Lo de este ${APARATO}", de(m.datos.subs.size, delPatrimonio?.let(::contenidoDe)), libre) { nube.conservar(false) }
+    } else if (!nube.puesta) {
+        LaunchedEffect(e.correo, nube.ocupada) { if (nube.hayEnDrive == null && !nube.ocupada && nube.problema == null) nube.mirar() }
+        when (nube.hayEnDrive) {
+            true -> { Suave("En tu Drive ya hay una copia. Escribe su contraseña para seguir copiando desde este ${APARATO}. Mientras tanto no se cambia nada.", tamano = 14.sp); Botones { Boton("Escribir la contraseña", puede = libre, alTocar = contrasena) } }
+            false -> { Suave("La copia está parada hasta que le pongas una contraseña.", tamano = 14.sp); Botones { Boton("Poner contraseña", puede = libre, alTocar = contrasena) } }
+            null -> Suave("Mirando tu Drive…", tamano = 14.sp)
+        }
+    } else if (cerrada != null) {
+        Suave("La copia de antes de ${deQue(cerrada)} tiene otra contraseña. Escríbela para juntarla con lo demás, o sigue sin ella: se quedará en tu Drive como está.", tamano = 14.sp)
+        Botones { Boton("Escribirla", puede = libre) { m.abrir(Abierta.ContrasenaAntigua) }; Boton("Seguir sin ella", puede = libre) { nube.seguirSinAntiguas() } }
+    } else {
+        Botones { Boton("Copiar ahora", puede = libre, alTocar = nube::sincronizar); Boton("Cambiar contraseña", puede = libre, alTocar = contrasena) }
+        Suave("Si olvidas la contraseña, nadie puede abrir la copia.", tamano = 14.sp)
+    }
+    Botones { Boton("Versiones anteriores", alTocar = m::verVersiones) }
+    if (nube.antiguas && nube.puesta && choque == null && cerrada == null) Antiguas(nube, libre)
+    Enlace("Desconectar y conservar la copia en Drive", puede = libre, alTocar = nube::desconectar)
+}
+
+/** Las que quedan de cuando había dos. */
+@Composable
+private fun Antiguas(nube: Nube, libre: Boolean) {
+    var seguro by remember { mutableStateOf(false) }; var mal by remember { mutableStateOf(false) }; val ambito = rememberCoroutineScope()
+    Suave("En tu Drive siguen las copias de antes de juntarlas, y alguna puede estar sin cifrar. Actualiza antes todos tus aparatos: uno sin actualizar seguiría guardando en ellas.", tamano = 14.sp)
+    if (seguro) Confirmar("Se borrarán de tu Drive las copias de antes y sus versiones anteriores. Antes se comprueba que la nueva se abre.", "Borrarlas", "Conservarlas", libre, { seguro = false }) {
+        seguro = false; ambito.launch { mal = !nube.borrarAntiguas() }
+    } else Botones { Boton("Borrar las copias de antes", puede = libre) { seguro = true; mal = false } }
+    if (mal) Fallo("No se han podido borrar. No se ha perdido nada; inténtalo de nuevo.")
+}
+
+/** La hoja donde se pone, se escribe o se cambia. */
+@Composable
+fun ContrasenaDeCopias(m: Modelo, alCerrar: () -> Unit) {
+    if (m.nube.enlace == null) return Suave("Conecta antes tu cuenta de Google en Ajustes.", tamano = 16.sp)
+    PonerContrasena(m.nube, TextosContrasena(
+        "Con ella se cifran tus suscripciones y tu patrimonio antes de subirlos a tu Drive. Te la pedirá en tus ${OTROS_APARATOS}, que necesitarán esta versión de la app o una posterior.",
+        "En tu Drive ya hay una copia. Escribe la contraseña que le pusiste (si tenías dos, la del patrimonio). Si no es la correcta, no se cambia nada.",
+        "La copia y sus versiones anteriores se volverán a cifrar con la nueva. En tus ${OTROS_APARATOS} te la pedirá.",
+        "Sin la contraseña nadie puede abrir esa copia. Puedes empezar otra: la copia única de Drive, si la hay, se borrará con sus versiones, y las de antes de juntarlas se quedan como están. Lo de este ${APARATO} no se toca.",
+        "Empezar otra",
+    ), alCerrar)
+}
+/** La de una copia de antes, que tenía otra contraseña. */
+@Composable
+fun ContrasenaDeAntes(nube: Nube, alCerrar: () -> Unit) {
+    val antes = remember(nube) {
+        object : ConContrasena {
+            override val puesta get() = false; override val hayEnDrive get() = true
+            override val ocupada get() = nube.ocupada; override val problema get() = null
+            override fun mirar() {}
+            override suspend fun poner(contrasena: String): Contrasena = nube.abrirAntigua(contrasena)
+            override suspend fun cambiar(nueva: String) = poner(nueva)
+            override suspend fun borrarDeDrive(): Boolean { nube.seguirSinAntiguas(); return true }
+        }
+    }
+    PonerContrasena(antes, TextosContrasena("", "Escribe la contraseña que le pusiste a esa copia. Si no es la correcta, no se cambia nada.", "",
+        "Se juntará lo demás. Esa copia se queda en tu Drive como está y podrás abrirla desde las versiones anteriores cuando la recuerdes.", "Seguir sin ella",
+    ), alCerrar, alOlvidar = alCerrar)
+}
+
+/** Dos campos para una contraseña nueva. */
+@Composable
+private fun Nueva(una: TextFieldState, otra: TextFieldState, probado: Boolean, alAcabar: () -> Unit) {
+    var ver by remember { mutableStateOf(false) }
+    Aviso()
+    Secreto("Contraseña nueva", una, ver, probado && una.text.isEmpty(), null)
+    Secreto("Repítela", otra, ver, probado && una.text.toString() != otra.text.toString(), alAcabar)
+    Enlace(if (ver) "Ocultar lo escrito" else "Ver lo escrito") { ver = !ver }
+}
+
+/** La hoja de «Guardar en un archivo». */
+@Composable
+fun GuardarCopia(m: Modelo, movil: Movil, alCerrar: () -> Unit) {
+    val puesta = m.nube.puesta; val ambito = rememberCoroutineScope()
+    // con `remember`: Android guardaría la contraseña fuera de la app
+    val una = remember { TextFieldState() }; val otra = remember { TextFieldState() }
+    var probado by remember { mutableStateOf(false) }; var trabajando by remember { mutableStateOf(false) }; var fallo by remember { mutableStateOf<String?>(null) }
+    fun hacer(compartir: Boolean) {
+        probado = true; fallo = null
+        val clave = if (puesta) null else una.text.toString()
+        if (clave != null) {
+            if (clave != otra.text.toString()) { fallo = "Las contraseñas no coinciden."; return }
+            if (esCorta(clave)) { fallo = "Es demasiado corta. Usa al menos 10 caracteres."; return }
+        }
+        if (trabajando) return
+        trabajando = true
+        ambito.launch {
+            fallo = probar {
+                if (!m.prepararCopia(clave)) "No se ha podido crear el archivo." else {
+                    una.clearText(); otra.clearText(); if (compartir) movil.compartirCopia() else movil.guardarCopia(); alCerrar(); null
+                }
+            }
+            trabajando = false
+        }
+    }
+    Suave("Lleva tus suscripciones y tu patrimonio, cifrados." + if (puesta) " Se abre con la contraseña de tu copia de Drive." else "", tamano = 16.sp)
+    if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que el archivo no lo llevará.")
+    if (!puesta) Nueva(una, otra, probado) { hacer(false) }
+    Fallo(fallo)
+    Principal(if (trabajando) "Espera…" else "Guardar archivo", Modifier.fillMaxWidth(), puede = !trabajando) { hacer(false) }
+    Botones { Boton("Compartir", puede = !trabajando) { hacer(true) } }
+}
+
+/** La hoja de «Restaurar desde un archivo»: pide la contraseña si hace falta y enseña lo que trae antes de cambiar nada. */
+@Composable
+fun RestaurarCopia(m: Modelo, alCerrar: () -> Unit) {
+    val ambito = rememberCoroutineScope(); val clave = remember { TextFieldState() }
+    var trabajando by remember { mutableStateOf(false) }; var fallo by remember { mutableStateOf<String?>(null) }; var ver by remember { mutableStateOf(false) }
+    fun hacer(f: suspend () -> String?) { if (trabajando) return; trabajando = true; fallo = null; ambito.launch { fallo = probar(f = f); trabajando = false } }
+    val dentro = m.contenidoElegido
+    if (dentro == null) {
+        fun abrir() { if (clave.text.isNotEmpty()) hacer { if (m.abrirElegido(clave.text.toString())) { clave.clearText(); null } else "Esa contraseña no abre este archivo." } }
+        Suave("Escribe la contraseña con la que se guardó este archivo.", tamano = 16.sp)
+        Secreto("Contraseña", clave, ver, false, ::abrir)
+        Enlace(if (ver) "Ocultar lo escrito" else "Ver lo escrito") { ver = !ver }
+        Fallo(fallo)
+        Principal(if (trabajando) "Espera…" else "Abrir el archivo", Modifier.fillMaxWidth(), puede = !trabajando, alTocar = ::abrir)
+        return
+    }
+    Column { Texto("Copia del ${cuando(dentro.guardada)}", peso = 500); Suave(resumen(dentro)) }
+    Cambios(m, dentro)
+    Fallo(fallo)
+    Principal(if (trabajando) "Espera…" else "Restaurar", Modifier.fillMaxWidth(), puede = !trabajando && !m.nube.ocupada) {
+        hacer { if (m.restaurarElegido()) { alCerrar(); null } else "No se ha podido restaurar. Inténtalo de nuevo." }
+    }
+}
+
+/** Qué cambiaría al poner esto. */
+@Composable
+private fun Cambios(m: Modelo, c: Contenido) {
+    val grupos = ArrayList<Pair<String, String>>()
+    c.subs?.let { subs ->
+        val d = comparar(m.datos.subs, subs)
+        for ((titulo, cuales) in listOf("Volverán" to d.vuelven, "Desaparecerán" to d.seVan, "Volverán a como estaban" to d.cambian)) if (cuales.isNotEmpty()) grupos += titulo to cuales.joinToString(", ") { it.nombre }
+    }
+    val ahora = m.patrimonio?.patrimonio
+    if (c.patrimonio != null && ahora != null) {
+        val d = compararPatrimonio(ahora, c.patrimonio)
+        for ((titulo, cuales) in listOf("Volverán, del patrimonio" to d.vuelven, "Desaparecerán, del patrimonio" to d.seVan, "Volverán a como estaban, del patrimonio" to d.cambian)) if (cuales.isNotEmpty()) grupos += titulo to cuales.joinToString(", ") { it.nombre }
+    }
+    if (grupos.isEmpty()) Suave("Es igual que lo que tienes ahora.", tamano = 14.sp)
+    for ((titulo, cuales) in grupos) Column(Modifier.semantics(mergeDescendants = true) { }) { Suave(titulo, tamano = 14.sp); Texto(cuales, peso = 500) }
+    if (c.subs == null) Suave("Solo trae el patrimonio: tus suscripciones no se tocan.", tamano = 14.sp)
+    if (c.patrimonio == null) Suave("Solo trae las suscripciones: tu patrimonio no se toca.", tamano = 14.sp)
+}
+
+private fun traeDe(v: Version) = (if (v.antigua) "De antes de juntarlas · " else "") + when (v.trae) { Trae.TODO -> "Suscripciones y patrimonio"; Trae.SUSCRIPCIONES -> "Solo suscripciones"; Trae.PATRIMONIO -> "Solo patrimonio" }
+private fun cuandoDe(v: Version) = v.guardada.takeIf { it.isNotEmpty() }?.let(::cuando) ?: "Copia de antes"
+
+@Composable
+fun Versiones(h: Historial, m: Modelo, alAcabar: () -> Unit) {
+    val e = h.elegida; val lista = h.lista; val ocupada = m.nube.ocupada
+    DisposableEffect(h) { onDispose { h.volver() } }
+    val cerrada = h.cerrada
+    if (cerrada != null) {
+        val clave = remember(cerrada) { TextFieldState() }; var ver by remember { mutableStateOf(false) }
+        fun abrir() { if (clave.text.isNotEmpty()) h.abrirCon(clave.text.toString()) }
+        Suave("${cuandoDe(cerrada)} tiene otra contraseña. Escríbela para verla.", tamano = 16.sp)
+        Secreto("Contraseña", clave, ver, false, ::abrir)
+        Enlace(if (ver) "Ocultar lo escrito" else "Ver lo escrito") { ver = !ver }
         Fallo(h.fallo)
-        if (!igual) Principal(if (ocupada) "Espera…" else "Volver a esta versión", Modifier.fillMaxWidth(), puede = !ocupada) { h.recuperar(alAcabar) }
+        Principal(if (h.abriendo != null) "Espera…" else "Abrir la copia", Modifier.fillMaxWidth(), puede = h.abriendo == null, alTocar = ::abrir)
+        Enlace("Ver las demás versiones", alTocar = h::volver)
+        return
+    }
+    if (e != null) {
+        Column { Texto(cuandoDe(e.version), peso = 500); Suave(resumen(e.dentro)) }
+        Cambios(m, e.dentro)
+        Suave("Lo que tienes ahora se guarda también como versión anterior, por si te arrepientes.", tamano = 14.sp)
+        Fallo(h.fallo)
+        if (!m.nube.puesta) Suave("Para volver a ella, pon antes la contraseña de la copia en Ajustes.", tamano = 14.sp)
+        else Principal(if (ocupada) "Espera…" else "Volver a esta versión", Modifier.fillMaxWidth(), puede = !ocupada) { h.recuperar(alAcabar) }
         Enlace("Ver las demás versiones", alTocar = h::volver)
         return
     }
@@ -143,10 +298,17 @@ fun Versiones(h: Historial, subs: List<Suscripcion>, ocupada: Boolean, alAcabar:
         Suave("Se conservan las $VERSIONES más recientes.", tamano = 14.sp)
         for (v in lista) {
             Row(Modifier.fillMaxWidth().tocable(puede = h.abriendo == null) { h.abrir(v) }.heightIn(min = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Texto(cuando(v.guardada), peso = 500); Suave(if (h.abriendo == v.archivo) "Abriendo…" else if (v.cuantas == 0) "Cifrada" else cuantas(v.cuantas)) }
+                Column(Modifier.weight(1f)) { Texto(cuandoDe(v), peso = 500); Suave(if (h.abriendo == v.archivo) "Abriendo…" else traeDe(v)) }
                 Icono("seguir", LocalPaleta.current.textoSuave)
             }
             Raya()
         }
+    }
+}
+
+@Composable
+private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
+    Column(Modifier.fillMaxWidth().alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CONTROL).background(color.tarjeta).border(1.dp, color.borde, CONTROL).heightIn(min = 64.dp).padding(16.dp, 12.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+        Texto(titulo, peso = 500); Suave(detalle)
     }
 }
