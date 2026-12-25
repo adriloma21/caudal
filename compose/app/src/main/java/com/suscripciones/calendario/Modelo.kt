@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Cuotas", "lista"), PATRIMONIO("Patrimonio", "patrimonio"), AJUSTES("Ajustes", "ajustes") }
+/** La prueba de esta función estrena sus datos inventados: los de otra alpha podrían llevar cosas que aquí no se entienden. */
+private const val MUESTRA = "4.0-inflacion"
+
 /** Lo que hay en la hoja de abajo. */
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
@@ -60,7 +63,7 @@ class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
     var cerrando by mutableStateOf(false); private set
 
     private fun empezar(): Datos {
-        if (prueba && almacen.sinEstrenar) return Datos(ejemplo(hoy)).also { almacen.guardar(it) }
+        if (prueba && (almacen.sinEstrenar || caja.leer("muestra") != MUESTRA)) return Datos(ejemplo(hoy)).also { almacen.guardar(it); caja.escribir("muestra", MUESTRA) }
         val l = almacen.leer()
         if (l.danados) problema = "Parte de los datos guardados estaba dañada y no se ha podido leer."
         return l.datos
@@ -159,7 +162,7 @@ class Modelo(private val aparato: Aparato, private val ambito: CoroutineScope) {
         if (patrimonio != null || abriendo) return
         abriendo = true
         aparato.enDisco {
-            if (prueba && caja.leer("wealth") == null) boveda.guardar(patrimonioDeEjemplo(hoy))
+            if (prueba && (caja.leer("wealth") == null || caja.leer("muestra-patrimonio") != MUESTRA)) { boveda.guardar(patrimonioDeEjemplo(hoy)); caja.escribir("muestra-patrimonio", MUESTRA) }
             val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
             aparato.enPantalla {
                 abriendo = false; if (ida) return@enPantalla
