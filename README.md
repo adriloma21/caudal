@@ -1,19 +1,60 @@
-# control-suscripciones
+<div align="center">
 
-**Caudal**, una app Android para llevar al día las suscripciones y el patrimonio (fondos, ETF, acciones y criptos).
+<img src="docs/capturas/logo.png" width="96" alt="">
 
-- Instalación, copia en Google Drive y cómo cambiar la app: [LEEME.md](LEEME.md).
-- Qué cambió en cada versión: [CHANGELOG.md](CHANGELOG.md). Los APK están en [Releases](https://github.com/adriloma21/control-suscripciones/releases).
-- La clave de firma no está en el repositorio. Hay que ponerla en `android/signing/` para generar el APK.
+# Caudal
 
-## Ramas y versiones
+**Tus suscripciones y tu patrimonio, en el móvil y en el ordenador.**
 
-Cada función se hace en su rama (`feature/...` o `fix/...`). Cuando se genera su APK, se fusiona en `main` y se etiqueta con la versión.
+Android · Windows · navegador
 
-Desde la 2.0 la app está hecha en Kotlin con Jetpack Compose, en [compose/](compose/LEEME.md). Se preparó por etapas en la rama `compose`, cada una con su alpha (`v2.0-alpha.N`): [compose/ALPHAS.md](compose/ALPHAS.md).
+[**Descargar**](https://github.com/adriloma21/control-suscripciones/releases/latest) · [**Wiki**](https://github.com/adriloma21/control-suscripciones/wiki) · [Novedades](CHANGELOG.md)
 
-La 2.1 estrenó la interfaz de color, preparada en la rama `interfaz-color` con sus alphas (`v2.1-alpha.N`). La anterior, con aspecto de papel, se conserva en la rama `interfaz-papel`, que es la 2.0.
+<img src="docs/capturas/mes.png" width="240" alt="Calendario de diciembre con los cobros de cada día"> <img src="docs/capturas/cuotas.png" width="240" alt="Lo que se paga al mes, con un mapa del gasto"> <img src="docs/capturas/patrimonio.png" width="240" alt="Patrimonio total y la evolución de las inversiones">
 
-La 3.0 añadió Patrimonio y el nombre Caudal. Se hizo en `feature/patrimonio`, con una rama por pieza (`-cuentas`, `-boveda`, `-precios`, `-pantallas`) y la alpha `v3.0-alpha.1`.
+<sub>Capturas con datos inventados.</sub>
 
-Hasta la 1.16 era una app web con Capacitor (`src/` y `android/`). Ya no se publica: se conserva para comprobar que la nueva da los mismos resultados.
+</div>
+
+## Qué hace
+
+- **Calendario de cobros** con el próximo arriba, avisos antes de cada uno y widget en el móvil.
+- **Cuánto gastas** al mes y al año, con estadísticas, tope mensual y cuotas compartidas.
+- **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes.
+- **Privada**: sin servidor propio. Patrimonio va cifrado y con huella o PIN.
+- **Copia opcional en tu Google Drive**, con contraseña si quieres, para tener lo mismo en todos tus aparatos.
+
+## Instalar
+
+| Dónde | Cómo |
+|---|---|
+| **Android** 8 o posterior | Descarga el `.apk` y ábrelo. Para actualizar, instálalo encima. |
+| **Windows** 10 u 11 (desde la 3.12) | Descarga el `.msi` y ábrelo. Si avisa de «editor desconocido»: **Más información > Ejecutar de todas formas**. |
+| **Navegador** | Con el programa de Windows: botón derecho en su icono junto al reloj, **Abrir en el navegador**. |
+
+> [!WARNING]
+> No desinstales la app del móvil para actualizarla: al desinstalarla **se borran sus datos**.
+
+## Más en la wiki
+
+[Instalar y actualizar](https://github.com/adriloma21/control-suscripciones/wiki/Instalar-y-actualizar) ·
+[Suscripciones](https://github.com/adriloma21/control-suscripciones/wiki/Suscripciones) ·
+[Patrimonio](https://github.com/adriloma21/control-suscripciones/wiki/Patrimonio) ·
+[Copia en Google Drive](https://github.com/adriloma21/control-suscripciones/wiki/Copia-en-Google-Drive) ·
+[Privacidad](https://github.com/adriloma21/control-suscripciones/wiki/Privacidad-y-seguridad) ·
+[Preguntas frecuentes](https://github.com/adriloma21/control-suscripciones/wiki/Preguntas-frecuentes)
+
+## Para desarrollar
+
+Kotlin y Jetpack Compose, en [`compose/`](compose/LEEME.md). En Windows, con Git Bash:
+
+```sh
+sh build-apk.sh       # tests y Caudal.apk
+sh build-windows.sh   # tests y Caudal.msi
+```
+
+La clave de firma no está en el repositorio. Los detalles están en [Compilar y publicar](https://github.com/adriloma21/control-suscripciones/wiki/Compilar-y-publicar).
+
+---
+
+El calendario es una adaptación de [Payment calendar de Curve UI](https://curveui.com/components/payment-calendar) (licencia MIT). Los logos pertenecen a sus marcas.
