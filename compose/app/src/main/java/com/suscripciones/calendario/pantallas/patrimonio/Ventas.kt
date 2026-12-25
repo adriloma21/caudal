@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.diaYMes
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.ventasDe
+import com.suscripciones.calendario.patrimonio.dividendosDe
+import com.suscripciones.calendario.patrimonio.primerAnoConDividendos
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Icono
@@ -46,7 +48,7 @@ import com.suscripciones.calendario.ui.tocable
 /** Lo vendido y lo regalado cada año, con lo que se ganó o se perdió. */
 @Composable
 internal fun VentasPorAno(m: Mesa) {
-    val anos = remember(m.patrimonio, m.hoy) { anosDeVentas(m.patrimonio, m.hoy) }; var ano by rememberSaveable { mutableIntStateOf(m.hoy.year) }
+    val anos = remember(m.patrimonio, m.hoy) { anosDeVentas(m.patrimonio, m.hoy).let { minOf(it.first, primerAnoConDividendos(m.patrimonio) ?: it.first)..it.last } }; var ano by rememberSaveable { mutableIntStateOf(m.hoy.year) }
     val ventas = remember(m.patrimonio, ano) { ventasDe(m.patrimonio, ano).sortedByDescending { it.dia } }; val total = ventas.sumOf { it.ganancia }
     val regalos = remember(m.patrimonio, ano) { regalosDe(m.patrimonio, ano).sortedByDescending { it.dia } }
     Column {
@@ -83,7 +85,21 @@ internal fun VentasPorAno(m: Mesa) {
         for (r in regalos) Dato(r.activo.nombre, euros(r.valor, m.tapado), "${diaYMes(r.dia).replaceFirstChar(Char::uppercase)}, ${cantidadDe(r.cantidad, m.tapado)}")
         Suave("Es lo que valían el día que llegaron, y no se suma a las ventas. Si vendes criptos regaladas, aquí salen con coste cero. En la declaración, lo recibido puede contar ya el año en que llega: consúltalo para no contarlo dos veces.", Modifier.padding(top = 12.dp), 14.sp)
     }
+    DividendosDelAno(m, ano)
     Suave("Orientativo: cuenta como vendido primero lo más antiguo (FIFO). No es asesoramiento fiscal; compruébalo con los datos de tu entidad.", tamano = 14.sp)
+}
+@Composable
+private fun DividendosDelAno(m: Mesa, ano: Int) {
+    val cobrado = remember(m.patrimonio, ano) { dividendosDe(m.patrimonio, ano) }
+    if (cobrado.isEmpty()) return
+    val neto = cobrado.sumOf { it.neto }; val retenido = cobrado.sumOf { it.retencion }
+    Column {
+        Titulo("Dividendos e intereses", Modifier.padding(bottom = 4.dp))
+        Dato("Te ha llegado", euros(neto, m.tapado))
+        if (retenido > 0) { Dato("Retención", euros(retenido, m.tapado)); Dato("Antes de la retención", euros(neto + retenido, m.tapado)) }
+        Titulo("De dónde", Modifier.padding(top = 20.dp, bottom = 4.dp))
+        for (c in cobrado) Dato(c.activo.nombre, euros(c.neto, m.tapado), if (c.cobros == 1) "1 cobro" else "${c.cobros} cobros")
+    }
 }
 @Composable
 private fun Flecha(icono: String, nombre: String, puede: Boolean, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
