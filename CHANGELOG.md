@@ -2,6 +2,14 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 3.13: El ojo se acuerda
+
+25 de diciembre de 2026
+
+### Mejorado
+
+- Si ocultas los importes de Patrimonio con el ojo, siguen ocultos la próxima vez que abras la app, hasta que vuelvas a tocarlo.
+
 ## 3.12: Caudal en el ordenador
 
 25 de diciembre de 2026
