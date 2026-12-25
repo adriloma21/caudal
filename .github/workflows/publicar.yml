@@ -23,7 +23,7 @@ on:
         default: auto
 
 concurrency:
-  group: publicar
+  group: publicar-prueba
 
 permissions:
   contents: read
@@ -115,8 +115,8 @@ jobs:
   pc:
     name: En tu PC
     needs: que
-    if: needs.que.outputs.lista != '[]' && inputs.donde != 'github'
-    runs-on: [self-hosted, windows, caudal-pc-prueba]
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
+    runs-on: [self-hosted, windows, caudal-pc]
     # si el PC se apaga a medias, GitHub lo da por fallido y se compila allí
     timeout-minutes: 60
     steps:
@@ -171,7 +171,7 @@ jobs:
   vigila:
     name: ¿Está encendido el PC?
     needs: que
-    if: needs.que.outputs.lista != '[]' && inputs.donde != 'github'
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: ubuntu-latest
     permissions:
       actions: write
