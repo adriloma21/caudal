@@ -119,10 +119,12 @@ fun GraficaInversiones(dias: List<Dia>, plazo: Plazo, tapado: Boolean, cambio: C
                 Span({ classes("suave") }) { Text(if (cambio.entero) "Desde el principio" else when (plazo) { Plazo.MES -> "En el último mes"; Plazo.MEDIO -> "En los últimos 6 meses"; else -> "En el último año" }) }
                 Variacion(cambio.centimos, cambio.parte, tapado)
             }
-            Div({ classes("suave", "menor") }) { Text(listOfNotNull(if (tapado) null else rango, cambio?.let { if (it.movido) "sin contar lo que has metido o sacado" else "no has metido ni sacado dinero" }).joinToString(", ")) }
+            if (cambio != null) Div({ classes("suave", "menor") }) { Text(if (cambio.movido) "Sin contar lo que has metido o sacado" else "No has metido ni sacado dinero") }
+            Div({ classes("suave", "menor", "periodo") }) { Text("Del ${diaCorto(dias.first().dia)} ${dias.first().dia.year} al ${diaCorto(dias.last().dia)} ${dias.last().dia.year}") }
+            Div({ classes("fuerte") }) { Text(if (tapado) "Pasa el ratón o el dedo para ver cada día" else rango) }
         } else Div {
+            Div({ classes("suave", "menor") }) { Text(fechaCompleta(d.dia)) }
             Span({ classes("fila") }) { Span({ classes("fuerte") }) { Text(euros(d.valor, tapado)) }; Variacion(null, gananciaDe(d), tapado) }
-            Div({ classes("suave", "menor") }) { Text("${fechaCompleta(d.dia)}, puestos ${euros(d.puesto, tapado)}") }
         }
     }
     val x = d ?: dias.last()
@@ -160,11 +162,16 @@ fun GraficaTotal(dias: List<DiaTotal>, cuentas: List<Cuenta>, plazo: Plazo, tapa
     }
     Div({ classes("lectura") }) {
         if (d == null) Div {
-            if (completo != null) Variacion(dias.last().total - completo.total, null, tapado, "desde el ${diaCorto(completo.dia)} ${completo.dia.year}")
-            Div({ classes("suave", "menor") }) { Text(listOfNotNull(if (tapado) null else rango, "cuenta lo ahorrado y lo que suben o bajan tus inversiones").joinToString(", ")) }
+            if (completo != null) {
+                Variacion(dias.last().total - completo.total, null, tapado, "desde el ${diaCorto(completo.dia)} ${completo.dia.year}")
+                Div({ classes("suave", "menor") }) { Text("Cuenta lo ahorrado y lo que suben o bajan tus inversiones") }
+            }
+            Div({ classes("suave", "menor", "periodo") }) { Text("Del ${diaCorto(dias.first().dia)} ${dias.first().dia.year} al ${diaCorto(dias.last().dia)} ${dias.last().dia.year}") }
+            Div({ classes("fuerte") }) { Text(if (tapado) "Pasa el ratón o el dedo para ver cada día" else rango) }
         } else Div {
+            Div({ classes("suave", "menor") }) { Text(fechaCompleta(d.dia)) }
             Div({ classes("fuerte") }) { Text(euros(d.total, tapado)) }
-            Div({ classes("suave", "menor") }) { Text("${fechaCompleta(d.dia)}: ${parteDe(d, tapado)}") }
+            Div({ classes("suave", "menor") }) { Text(parteDe(d, tapado)) }
         }
     }
     val x = d ?: dias.last()
@@ -201,4 +208,5 @@ fun Curva(anos: List<Futuro>, hoy: LocalDate, tapado: Boolean) {
     ) { elegido = it }
     Div({ classes("fila", "entre", "suave", "menor") }) { Span { Text("Hoy") }; Span { Text("En ${fin.anos} años") } }
     Leyenda("Lo que tendrías" to "entera", "Lo que habrías puesto" to "trazos")
+    Div({ classes("suave", "menor") }) { Text("Pasa el ratón o el dedo por la gráfica para ver cada año.") }
 }

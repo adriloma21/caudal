@@ -20,5 +20,4 @@ class Vista(hoy: LocalDate) {
     var soloInversiones by mutableStateOf(false)
     var plazo by mutableStateOf(Plazo.ANO)
     var vendidas by mutableStateOf(false)
-    var exportando by mutableStateOf(false)
 }

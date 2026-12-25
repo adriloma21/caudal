@@ -232,6 +232,7 @@ private fun SeccionMudanzas(p: ModeloPatrimonio, a: Activo) {
     var aBorrar by remember(a.id) { mutableStateOf<String?>(null) }
     Div({ classes("bloque") }) {
         H3 { Text("Cambios de sitio") }
+        if (a.mudanzas.isNotEmpty()) Div({ classes("suave", "menor") }) { Text("Toca uno para corregirlo.") }
         for (t in a.mudanzas.sortedByDescending { it.dia }) key(t.id) {
             Div({ classes("linea") }) {
                 Boton("linea-texto", "Corregir el cambio de sitio del ${fechaCompleta(t.dia)}", { p.abrir(HojaPatrimonio.Mudanza(a.id, t.id)) }) {

@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.datos.Motivo
+import com.suscripciones.calendario.ui.APARATO
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,12 +49,13 @@ fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
             Main({ classes("centro") }) {
                 if (m.prueba) Div({ classes("cinta") }) { Text("Versión de prueba con datos inventados") }
                 if (m.problema.isNotEmpty()) Div({ classes("cinta", "mal") }) { Text(m.problema) }
+                if (!m.tapada && m.pestana != Pestana.AJUSTES) CopiaParada(m)
                 // sin bloqueo puesto, solo se tapa lo de Patrimonio: el menú sigue a mano
                 if (m.tapada) Candado(m, movil)
                 else when (m.pestana) {
                     Pestana.CALENDARIO -> Mes(m, v)
                     Pestana.LISTA -> Cuotas(m, movil, v)
-                    Pestana.PATRIMONIO -> Patrimonio(m, movil, v)
+                    Pestana.PATRIMONIO -> Patrimonio(m, v)
                     Pestana.AJUSTES -> Ajustes(m, movil, google)
                 }
             }
@@ -72,6 +75,20 @@ fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
             }
         }
     }
+}
+
+/** La copia de Drive parada o en conflicto se avisa en las otras pestañas, como en el móvil, y lleva a Ajustes. */
+@Composable
+private fun CopiaParada(m: Modelo) {
+    if (m.nube.enlace == null) return
+    val texto = when {
+        m.nube.choque != null -> "La copia de Drive no coincide con este $APARATO. Elige cuál conservar."
+        m.nube.problema == Motivo.SIN_PERMISO -> "La copia en Drive está parada. Vuelve a conectar tu cuenta."
+        m.nube.problema == Motivo.CIFRADA -> "La copia en Drive está parada. Falta su contraseña."
+        m.nube.problema == Motivo.DESCIFRADA -> "La copia en Drive está parada, porque ahora está sin cifrar. Elige qué hacer."
+        else -> return
+    }
+    Boton("cinta mal parada", alTocar = { m.pestana = Pestana.AJUSTES }) { Text(texto) }
 }
 
 @Composable
@@ -117,7 +134,7 @@ private fun Lado(m: Modelo) = Aside({ classes("lado") }) {
 @Composable
 private fun Abajo(m: Modelo) = Nav({ classes("abajo") }) {
     for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", alTocar = { m.pestana = p }) { Icono(ICONO.getValue(p), 21); Span { Text(p.nombre) } }
-    Boton("boton negro mas", if (m.enPatrimonio) "Añadir inversión" else "Añadir suscripción", { anadir(m) }) { Icono("mas", 22, 2.5) }
+    Boton("boton negro mas", if (m.enPatrimonio) "Apuntar una compra" else "Añadir suscripción", { anadir(m) }) { Icono("mas", 22, 2.5) }
 }
 
 /** N añade, Ctrl K busca, las flechas cambian de mes y Esc cierra lo de arriba. */
