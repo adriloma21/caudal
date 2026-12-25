@@ -75,7 +75,8 @@ private class Lote(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigD
 }
 private class Vendida(val op: Operacion, val coste: BigDecimal) { val cobrado get() = op.importe }
 /** Lo que se tenía después de una operación. */
-private class Foto(val dia: LocalDate, val cantidad: BigDecimal, val puesto: BigDecimal, val precio: BigDecimal)
+/** `apuntado`: el día de la operación de la que es `precio`. */
+private class Foto(val dia: LocalDate, val cantidad: BigDecimal, val puesto: BigDecimal, val precio: BigDecimal, val apuntado: LocalDate = dia)
 
 /** Lo que llega se reparte entre sus compras como estaban repartidas en el fondo de origen, sin que se pierda ni un decimal. */
 private fun lotesDe(o: Operacion): List<Lote> {
@@ -99,7 +100,33 @@ private class Historia(a: Activo) {
     init {
         val lotes = ArrayDeque<Lote>(); var enteros = BigDecimal.ZERO // lo que costaron los lotes a los que les queda algo
         fun entra(l: Lote) { lotes.add(lotes.indexOfLast { it.dia <= l.dia } + 1, l); enteros += l.coste; cantidad += l.cantidad }
+        fun foto(dia: LocalDate, precio: BigDecimal, apuntado: LocalDate = dia) {
+            // casi siempre solo el primero está empezado; un traspaso puede poner delante otro más antiguo
+            puesto = if (lotes.isEmpty()) BigDecimal.ZERO else lotes.fold(enteros) { s, l -> if (l.queda === l.cantidad) s else s - l.coste + l.coste(l.queda) }
+            fotos += Foto(dia, cantidad, puesto, precio, apuntado)
+        }
+        /** Las que se quedan por el camino al moverlas salen de lo más antiguo, pero lo que costaron se queda en las demás: no es una venta. */
+        fun seQueda(comision: BigDecimal) {
+            var falta = comision; var suelto = BigDecimal.ZERO // lo que costaron los lotes que se han ido enteros
+            fun cambiaElPrimero(queda: BigDecimal, coste: BigDecimal) { lotes.addFirst(Lote(lotes.removeFirst().also { enteros -= it.coste }.dia, queda, coste)); enteros += coste }
+            while (falta.signum() > 0 && lotes.isNotEmpty()) {
+                val l = lotes.first(); val parte = falta.min(l.queda); val coste = l.coste(l.queda) + suelto
+                falta -= parte; cantidad -= parte
+                if (parte.compareTo(l.queda) == 0) { lotes.removeFirst(); enteros -= l.coste; suelto = coste }
+                else { cambiaElPrimero(l.queda - parte, coste); suelto = BigDecimal.ZERO }
+            }
+            if (suelto.signum() != 0) lotes.firstOrNull()?.let { cambiaElPrimero(it.queda, it.coste(it.queda) + suelto) }
+        }
+        val porElCamino = ArrayDeque(a.mudanzas.filter { it.comision.signum() > 0 }.sortedBy { it.dia })
+        fun mover(toca: (Mudanza) -> Boolean) {
+            while (porElCamino.firstOrNull()?.let(toca) == true) {
+                val m = porElCamino.removeFirst(); seQueda(m.comision); val antes = fotos.lastOrNull()
+                foto(m.dia, antes?.precio ?: BigDecimal.ZERO, antes?.apuntado ?: m.dia)
+            }
+        }
         for (o in ops) {
+            // el mismo día, lo que llega va antes de moverlo, y lo que sale, después
+            mover { it.dia < o.dia || it.dia == o.dia && !o.tipo.suma }
             if (o.tipo.suma) { if (o.tipo == Movimiento.ENTRADA && o.origen.isNotEmpty()) lotesDe(o).forEach(::entra) else entra(Lote(o.dia, o.cantidad, o.importe)) }
             else {
                 // el formulario no deja vender de más; si aun así llegara, lo que sobra se cuenta sin coste
@@ -111,10 +138,9 @@ private class Historia(a: Activo) {
                 }
                 if (o.tipo == Movimiento.VENTA) ventas += Vendida(o, coste) else traspasado[o.id] = partes.filter { it.cantidad.signum() > 0 }
             }
-            // casi siempre solo el primero está empezado; un traspaso puede poner delante otro más antiguo
-            puesto = if (lotes.isEmpty()) BigDecimal.ZERO else lotes.fold(enteros) { s, l -> if (l.queda === l.cantidad) s else s - l.coste + l.coste(l.queda) }
-            fotos += Foto(o.dia, cantidad, puesto, o.precio)
+            foto(o.dia, o.precio)
         }
+        mover { true }
     }
 }
 
@@ -254,7 +280,7 @@ private class Linea(a: Activo, mercado: Mercado, cambios: Cambios?) {
     fun valor(d: LocalDate): Long {
         val f = foto(d)?.takeIf { it.cantidad.signum() > 0 } ?: return 0
         // sin serie, lo último que se sabe: lo que se pagó o lo que se escribió a mano
-        val precio = ultimo(d)?.let { aEuros(it.precio, divisor!!) } ?: aMano?.takeIf { puntos.isEmpty() && it.dia <= d && it.dia >= f.dia }?.precio ?: f.precio
+        val precio = ultimo(d)?.let { aEuros(it.precio, divisor!!) } ?: aMano?.takeIf { puntos.isEmpty() && it.dia <= d && it.dia >= f.apuntado }?.precio ?: f.precio
         return enCentimos(f.cantidad * precio)
     }
     private fun ultimo(d: LocalDate): Punto? { val i = puntos.binarySearchBy(d) { it.dia }; return puntos.getOrNull(if (i >= 0) i else -i - 2) }
@@ -268,9 +294,9 @@ fun regalosDe(p: Patrimonio, ano: Int): List<Regalo> = p.activos.flatMap { a ->
 
 /** `descuadra`: de algún sitio salió más de lo que había apuntado en él. `lugar` null: sin indicar. */
 data class PorLugar(val partes: List<Pair<Lugar?, BigDecimal>>, val descuadra: Boolean)
-/** Cuántas hay en cada sitio, de más a menos. Lo que se vendió de más en uno se descuenta de lo que no dice dónde está. */
+/** Cuántas hay en cada sitio, de más a menos. Lo que se vendió o se movió de más en uno se descuenta de lo que no dice dónde está. */
 fun porLugar(a: Activo): PorLugar {
-    val saldos = a.operaciones.groupBy { it.lugar }.mapValues { (_, l) -> l.fold(BigDecimal.ZERO) { s, o -> if (o.tipo.suma) s + o.cantidad else s - o.cantidad } }
+    val saldos = saldosPorSitio(a.operaciones, a.mudanzas)
     val faltan = saldos.filterKeys { it != null }.values.filter { it.signum() < 0 }.fold(BigDecimal.ZERO, BigDecimal::add)
     val sueltas = (saldos[null] ?: BigDecimal.ZERO) + faltan
     val partes = saldos.filter { (l, n) -> l != null && n.signum() > 0 }.toList<Lugar?, BigDecimal>() + listOf(null to sueltas).filter { it.second.signum() > 0 }

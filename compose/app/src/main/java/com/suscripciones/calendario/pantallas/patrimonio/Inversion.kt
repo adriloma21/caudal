@@ -178,11 +178,11 @@ private fun Datos(p: Posicion, m: Mesa) = Column {
 @Composable
 private fun Lugares(p: Posicion, m: Mesa) {
     val r = remember(p.activo) { porLugar(p.activo) }; val precio = p.precio
-    if (p.cerrada || p.activo.operaciones.none { it.lugar != null }) return
+    if (p.cerrada || p.activo.mudanzas.isEmpty() && p.activo.operaciones.none { it.lugar != null }) return
     Column {
         Titulo("Dónde están", Modifier.padding(bottom = 4.dp))
         for ((lugar, cuantas) in r.partes) Dato(lugar?.let(::nombreDe) ?: "Sin indicar", if (precio == null) cantidadDe(cuantas, m.tapado) else euros(enCentimos(cuantas * precio.precio), m.tapado), listOfNotNull(lugar?.let(::claseDe)?.nombre, precio?.let { cantidadDe(cuantas, m.tapado) }).joinToString(" · ").ifEmpty { null })
-        if (r.descuadra) Suave("No cuadra: de algún sitio vendiste más de lo que tienes apuntado en él. Revisa dónde está cada una.", Modifier.padding(top = 8.dp), 14.sp)
+        if (r.descuadra) Suave("No cuadra: de algún sitio vendiste o moviste más de lo que tienes apuntado en él. Revisa dónde está cada una.", Modifier.padding(top = 8.dp), 14.sp)
     }
 }
 
@@ -213,7 +213,7 @@ private fun Historial(a: Activo, m: Mesa) = Column {
             Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar $esta del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
         }
         if (aBorrar == o.id) Column(Modifier.padding(bottom = 12.dp)) {
-            Confirmar(if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (o.tipo == Movimiento.REGALO) "¿Borrar este regalo?" else if (o.tipo == Movimiento.COMPRA) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes ${if (traspaso) "lo que salió después" else "la venta"}." }
+            Confirmar(if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (o.tipo == Movimiento.REGALO) "¿Borrar este regalo?" else if (o.tipo == Movimiento.COMPRA) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes ${if (traspaso) "lo que salió después" else if (a.mudanzas.isEmpty()) "la venta" else "la venta o el cambio de sitio"}." }
             Fallo(fallo)
         }
         Raya()
