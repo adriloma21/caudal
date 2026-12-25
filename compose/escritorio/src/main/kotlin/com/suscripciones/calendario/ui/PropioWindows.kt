@@ -90,7 +90,8 @@ interface Sistema {
 fun sistema(): Sistema = SistemaWindows
 
 object SistemaWindows : Sistema {
-    override fun abrirWeb(web: String) { runCatching { Desktop.getDesktop().browse(URI(web)) } }
+    fun abrir(web: URI) = Desktop.getDesktop().browse(web)
+    override fun abrirWeb(web: String) { runCatching { abrir(URI(web)) } }
     override fun copiar(texto: String) = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(texto), null) }.isSuccess
     override fun ajustesDeAvisos() { runCatching { ProcessBuilder("explorer.exe", "ms-settings:notifications").start() } }
 }
