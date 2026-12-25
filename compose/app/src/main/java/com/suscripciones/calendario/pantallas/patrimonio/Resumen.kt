@@ -110,6 +110,7 @@ fun PestanaPatrimonio(m: Mesa) {
     Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
     if (invertido) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { m.abrir(HojaPatrimonio.Ventas) }
     AccesoComparar(r, m)
+    AccesoInflacion(m)
     AccesoProyeccion(r, m)
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
 }

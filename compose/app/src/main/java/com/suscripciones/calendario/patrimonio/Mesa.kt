@@ -33,6 +33,8 @@ sealed interface HojaPatrimonio {
     data object Proyeccion : HojaPatrimonio
     /** Cuánto se ganaría y se pagaría vendiendo hoy `activo`. */
     data class Simular(val activo: String) : HojaPatrimonio
+    /** Cuánto pierde al año el dinero quieto. */
+    data object Inflacion : HojaPatrimonio
 }
 
 /** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
@@ -52,6 +54,8 @@ interface Mesa {
     /** null: aún no se ha buscado. */
     val hallazgos: List<Hallazgo>?
     val buscando: Boolean; val sinBusqueda: Boolean
+    /** El último dato de inflación que ha dado el INE; null si no se ha podido traer. */
+    val ipc: Ipc?
 
     fun actualizar(); fun tapar(si: Boolean)
     fun abrir(h: HojaPatrimonio); fun cerrar()
