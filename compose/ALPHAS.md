@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.13: Intereses de las cuentas
+
+Prueba de una sola función.
+
+### Añadido
+
+- Intereses de las cuentas remuneradas: apunta la TAE al poner el saldo y verás cuánto te dan.
+- Dónde está: Patrimonio, sección de bancos, al tocar una cuenta.
+
 ## 4.0-alpha.12: Cuotas de los próximos 12 meses
 
 Prueba de una sola función.
