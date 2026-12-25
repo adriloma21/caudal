@@ -38,7 +38,6 @@ fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     // aquí no se pide la llave sola al entrar: varios navegadores solo la dan al pulsar un botón
     LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
-    LaunchedEffect(m.pestana) { if (m.pestana == Pestana.AJUSTES) google.preparar() }
     Atajos(m, v)
     if (v.relevada) Aviso("Caudal está abierto en otra pestaña", "Para no perder cambios, solo guarda una.", "Usar esta") { window.location.reload() }
     else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
@@ -54,7 +53,7 @@ fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
                     Pestana.CALENDARIO -> Mes(m, v)
                     Pestana.LISTA -> Cuotas(m, movil, v)
                     Pestana.PATRIMONIO -> Patrimonio(m, movil, v)
-                    Pestana.AJUSTES -> Ajustes(m, movil, google.disponible)
+                    Pestana.AJUSTES -> Ajustes(m, movil, google)
                 }
             }
             Abajo(m)

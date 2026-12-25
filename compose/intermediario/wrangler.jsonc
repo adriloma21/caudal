@@ -1,0 +1,9 @@
+// La web de Caudal y su intermediario en Cloudflare. Antes, compilar la web:
+//   cd compose && sh ./gradlew -p sitio jsBrowserDistribution
+//   cd intermediario && npx wrangler deploy
+{
+  "name": "caudal",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../sitio/build/dist/js/productionExecutable", "binding": "ASSETS" }
+}

@@ -2,59 +2,59 @@ package com.suscripciones.calendario
 
 import com.suscripciones.calendario.datos.FalloNube
 import com.suscripciones.calendario.datos.Motivo
-import kotlinx.browser.document
-import org.w3c.dom.HTMLMetaElement
+import com.suscripciones.calendario.web.enDireccion
+import com.suscripciones.calendario.web.pedirHttp
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.browser.window
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /*
- * El permiso de Drive en la web, con la biblioteca de Google. Dura una hora, se guarda solo en la memoria
- * de la página y, al caducar, hay que volver a pulsar. Solo llega a la carpeta propia de Caudal en Drive.
+ * El permiso de Drive en la web. Lo da el intermediario, que guarda la llave duradera en una galleta que esta
+ * página no puede leer. Aquí solo vive el permiso de una hora. Solo llega a la carpeta propia de Caudal en Drive.
  */
 
-private fun cargarBiblioteca(listo: () -> Unit, fallo: () -> Unit) {
-    js(
-        """if (window.google && google.accounts && google.accounts.oauth2) listo();
-           else { var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
-                  s.onload = function () { listo(); }; s.onerror = function () { s.remove(); fallo(); }; document.head.appendChild(s); }""",
-    )
-}
+private val CABECERAS = mapOf("X-Caudal" to "1")
 
-private fun pedirTestigo(cliente: String, cuenta: String?, bien: (String, Int) -> Unit, mal: (String) -> Unit) {
-    js(
-        """google.accounts.oauth2.initTokenClient({
-               client_id: cliente, scope: 'https://www.googleapis.com/auth/drive.appdata', login_hint: cuenta || undefined,
-               callback: function (r) { if (r.access_token) bien(r.access_token, Number(r.expires_in) || 3600); else mal(r.error || ''); },
-               error_callback: function (e) { mal((e && e.type) || ''); }
-           }).requestAccessToken();""",
-    )
-}
-
-/** `cliente`: el identificador de la web en Google Cloud, escrito en `index.html`. Vacío mientras no lo haya. */
+/** `disponible`: hay intermediario y tiene puesta la cuenta de Google. */
 class Google(private val ahora: () -> Long) {
-    private val cliente = (document.querySelector("meta[name=google-cliente]") as? HTMLMetaElement)?.content?.trim().orEmpty()
-    val disponible get() = cliente.isNotEmpty()
+    var disponible = false
     private var testigo: String? = null
     private var caduca = 0L
 
-    /** Antes de que se pulse: si hubiera que descargarla al pulsar, el navegador podría no dejar abrir la ventana. */
-    fun preparar() { if (disponible) cargarBiblioteca({}, {}) }
-
-    fun pedir(cuenta: String?, alAcabar: (Result<String>) -> Unit) {
-        fun falla(motivo: Motivo, detalle: String = "") = alAcabar(Result.failure(FalloNube(motivo, detalle)))
-        if (!disponible) return falla(Motivo.SIN_ALTA)
-        cargarBiblioteca({
-            try {
-                pedirTestigo(cliente, cuenta, { nuevo, segundos ->
-                    testigo = nuevo; caduca = ahora() + (segundos - 60) * 1000L
-                    alAcabar(Result.success(nuevo))
-                }) { error -> falla(when (error) { "popup_closed" -> Motivo.CANCELADO; "access_denied" -> Motivo.RECHAZADO; else -> Motivo.OTRO }, error) }
-            } catch (e: Throwable) { falla(Motivo.OTRO, "$e") }
-        }) { falla(Motivo.SIN_RED) }
-    }
-
-    /** El que hay, si aún vale y no es el que Google acaba de rechazar. */
-    fun vigente(caducado: String?): String {
+    /** El que hay, o uno nuevo. `caducado`: el que Google acaba de rechazar. */
+    suspend fun permiso(caducado: String?): String {
         if (caducado != null && caducado == testigo) testigo = null
-        return testigo?.takeIf { ahora() < caduca } ?: throw FalloNube(Motivo.SIN_PERMISO)
+        testigo?.takeIf { ahora() < caduca }?.let { return it }
+        if (!disponible) throw FalloNube(Motivo.SIN_ALTA)
+        val r = try { pedirHttp("api/google/permiso", "POST", CABECERAS) } catch (e: CancellationException) { throw e } catch (e: Throwable) { throw FalloNube(Motivo.SIN_RED) }
+        if (r.codigo == 401) throw FalloNube(Motivo.SIN_PERMISO)
+        if (r.codigo != 200) throw FalloNube(Motivo.OTRO, "intermediario ${r.codigo}")
+        val o = Json.parseToJsonElement(r.texto).jsonObject
+        val nuevo = o.getValue("permiso").jsonPrimitive.content
+        testigo = nuevo; caduca = ahora() + (o.getValue("segundos").jsonPrimitive.content.toLong() - 60) * 1000
+        return nuevo
     }
-    fun olvidar() { testigo = null }
+
+    /**
+     * Si el navegador ya está conectado, lo da sin más; si no, se va a Google y la página vuelve con `?google=`.
+     * `irse` en falso al volver de allí: si aun así no hay permiso, se dice en vez de ir otra vez y no parar.
+     */
+    fun pedir(cuenta: String?, prueba: Boolean, irse: Boolean, alAcabar: (Result<String>) -> Unit) {
+        MainScope().launch {
+            try { alAcabar(Result.success(permiso(testigo))) } catch (e: FalloNube) {
+                if (e.motivo != Motivo.SIN_PERMISO || !irse) return@launch alAcabar(Result.failure(e))
+                val extras = listOfNotNull(if (prueba) "prueba" else null, cuenta?.let { "cuenta=${enDireccion(it)}" })
+                window.location.assign("api/google/entrar" + if (extras.isEmpty()) "" else "?" + extras.joinToString("&"))
+            }
+        }
+    }
+
+    fun salir() {
+        testigo = null
+        if (disponible) MainScope().launch { try { pedirHttp("api/google/salir", "POST", CABECERAS) } catch (_: Throwable) {} }
+    }
 }

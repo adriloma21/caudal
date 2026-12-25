@@ -64,9 +64,9 @@ private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () ->
     classes("eleccion"); type(ButtonType.Button); if (!puede) attr("disabled", ""); onClick { alTocar() }
 }) { Span({ classes("fuerte") }) { Text(titulo) }; Span({ classes("suave", "menor") }) { Text(detalle) } }
 
-/** El apartado de las suscripciones en Ajustes. */
+/** El apartado de las suscripciones en Ajustes. `alDesconectar`: para que el navegador olvide también su llave. */
 @Composable
-fun CopiaSuscripciones(m: Modelo, movil: Movil, disponible: Boolean) {
+fun CopiaSuscripciones(m: Modelo, movil: Movil, disponible: Boolean, alDesconectar: () -> Unit) {
     val nube = m.nube; val e = nube.enlace; val choque = nube.choque; val libre = !nube.ocupada; val problema = nube.problema
     if (!disponible) {
         Pista("Todavía no se puede conectar con Google desde la web. Tus datos están solo en este navegador.")
@@ -88,7 +88,7 @@ fun CopiaSuscripciones(m: Modelo, movil: Movil, disponible: Boolean) {
         if (e != null) Si("Versiones anteriores") { m.verVersiones() }
     }
     if (e != null && choque == null) Cifrado(m, libre)
-    if (e != null) Enlazado("Desconectar y conservar la copia en Drive", libre, nube::desconectar)
+    if (e != null) Enlazado("Desconectar y conservar la copia en Drive", libre) { nube.desconectar(); alDesconectar() }
 }
 
 /** Si las copias van cifradas, y qué hacer cuando falta la contraseña o en otro aparato se ha quitado. */

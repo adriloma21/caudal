@@ -6,8 +6,9 @@ self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) 
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const pedido = e.request;
-  // lo de fuera (precios, Google) no pasa por aquí
-  if (pedido.method !== 'GET' || new URL(pedido.url).origin !== self.location.origin) return;
+  // lo de fuera (precios, Google) no pasa por aquí, ni lo que se le pide al intermediario
+  const url = new URL(pedido.url);
+  if (pedido.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(fetch(pedido).then((r) => {
     if (r.ok) { const copia = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(pedido, copia))); }
     return r;

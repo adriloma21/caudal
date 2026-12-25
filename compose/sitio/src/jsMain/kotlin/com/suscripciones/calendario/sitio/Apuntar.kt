@@ -97,7 +97,7 @@ fun BuscarInversion(p: ModeloPatrimonio) {
         if (nombre.isEmpty() && !p.traspasando) Ir("banco", "Dinero en un banco", "Su saldo lo escribes tú") { p.abrir(HojaPatrimonio.Bancos) }
         // la última: con un ISIN escrito, arriba parecería el resultado
         Ir("mas", if (nombre.isEmpty()) "Crear una propia" else "Crear «$nombre»", "Su precio lo pones tú") { p.elegirPropio(texto.trim()) }
-        Div({ classes("suave", "menor") }) { Text("Al buscar se envía ese texto a Yahoo Finance y CoinGecko, nunca lo que tienes.") }
+        Div({ classes("suave", "menor") }) { Text("Al buscar se envía ese texto a Yahoo Finance (a través del intermediario de Caudal) y a CoinGecko, nunca cuánto tienes.") }
     }
 }
 

@@ -80,7 +80,7 @@ class AparatoSitio(override val prueba: Boolean, override val version: String, p
     init { aparte.launch { while (true) { delay(30_000); runCatching { avisosDeAhora() } } } }
     override fun quitarAviso(id: Int) { avisosPuestos.remove(id)?.close() }
 
-    override fun permisoDrive(correo: String): suspend (String?) -> String = { google.vigente(it) }
+    override fun permisoDrive(correo: String): suspend (String?) -> String = { google.permiso(it) }
     override fun drive(permiso: suspend (String?) -> String) = Drive(permiso, prefijo = if (prueba) "prueba-" else "")
 
     override fun alVolverLaRed(hacer: () -> Unit) { window.addEventListener("online", { hacer() }) }

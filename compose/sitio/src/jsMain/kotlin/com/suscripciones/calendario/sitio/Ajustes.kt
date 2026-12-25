@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Excel
+import com.suscripciones.calendario.Google
 import com.suscripciones.calendario.Instalar
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
@@ -43,9 +44,8 @@ private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro",
 @Composable
 private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Section({ classes("apartado") }) { H2 { Text(titulo) }; contenido() }
 
-/** `google`: si la web ya puede conectar con una cuenta. */
 @Composable
-fun Ajustes(m: Modelo, movil: Movil, google: Boolean) {
+fun Ajustes(m: Modelo, movil: Movil, google: Google) {
     val datos = m.datos
     Div({ classes("ajustes") }) {
         H1 { Text("Ajustes") }
@@ -68,10 +68,10 @@ fun Ajustes(m: Modelo, movil: Movil, google: Boolean) {
                 }
             }
             Seccion("Bloqueo") { Bloqueo(m, movil) }
-            Seccion("Copia de las suscripciones en Google Drive") { CopiaSuscripciones(m, movil, google) }
+            Seccion("Copia de las suscripciones en Google Drive") { CopiaSuscripciones(m, movil, google.disponible, google::salir) }
             val patrimonio = m.patrimonio
             Seccion("Copia del patrimonio") {
-                if (patrimonio != null) CopiaPatrimonio(patrimonio, google)
+                if (patrimonio != null) CopiaPatrimonio(patrimonio, google.disponible)
                 else Pista(if (m.patrimonioIlegible) "No se puede abrir el patrimonio guardado en este navegador. Míralo en su apartado." else "Abriendo…")
             }
             Seccion("Exportar a Excel") { ExportarSuscripciones(m, movil) }
