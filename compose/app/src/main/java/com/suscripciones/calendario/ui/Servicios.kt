@@ -9,5 +9,5 @@ val SERVICIOS: List<Inicio> = COMUNES + MARCAS.map { (clave, m) -> Inicio(m.nomb
 
 private val TILDES = Regex("[\u0300-\u036f]")
 /** Sin tildes ni mayúsculas: «movil» encuentra «Móvil». */
-private fun simple(texto: String) = Normalizer.normalize(texto, Normalizer.Form.NFD).replace(TILDES, "").lowercase().trim()
+internal fun simple(texto: String) = Normalizer.normalize(texto, Normalizer.Form.NFD).replace(TILDES, "").lowercase().trim()
 fun buscarServicios(texto: String): List<Inicio> = simple(texto).let { t -> SERVICIOS.filter { t in simple(it.nombre) } }
