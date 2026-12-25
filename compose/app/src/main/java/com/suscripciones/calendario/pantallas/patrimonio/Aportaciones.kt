@@ -106,7 +106,7 @@ private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es h
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for ((a, toca) in pendientes) key(a.id) {
             val plan = a.plan!! // sin plan no hay nada pendiente
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LocalPaleta.current.superficie).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LocalPaleta.current.superficie).padding(14.dp), Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Insignia(remember(a) { logoDe(a) }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, colorDe(a))
                     Column(Modifier.weight(1f)) {
@@ -118,7 +118,7 @@ private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es h
                     Boton("Apuntar compra", fondo = LocalPaleta.current.marcador, tinta = LocalPaleta.current.sobreMarcador) { m.apuntarAportacion(a, plan, toca) }
                     Boton("Este mes no", fondo = LocalPaleta.current.tarjeta) { m.cambiarActivo(a.id) { it.copy(plan = it.plan?.copy(saltado = toca)) } }
                 }
-                Suave("La compra sale rellena aproximada: compruébala con la orden de tu banco antes de guardarla.")
+                Suave("Sale rellena aproximada: compruébala antes de guardar.")
             }
         }
     }

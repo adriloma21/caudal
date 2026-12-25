@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.diaCorto
@@ -94,7 +95,7 @@ private val LADO = 6.dp
 
 /** La evolución: lo que vale y, a trazos, lo que se ha puesto. Al arrastrar el dedo enseña cada día. */
 @Composable
-internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Color, cambio: CambioPlazo?, alPlazo: (Plazo) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Color, cambio: CambioPlazo?, alto: Dp = 180.dp, alPlazo: (Plazo) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
     if (dias.size < 2) Suave("Aún no hay precios de bastantes días para dibujar este plazo.", tamano = 14.sp)
     else {
         var elegido by remember(dias) { mutableStateOf<Int?>(null) }; val d = elegido?.let(dias::getOrNull); val color = LocalPaleta.current
@@ -106,7 +107,7 @@ internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Colo
             if (d == null) Texto(if (tapado) "Desliza el dedo para ver cada día" else rango, tamano = 15.sp, peso = 600, cifras = true)
             else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Texto(euros(d.valor, tapado), tamano = 17.sp, peso = 700, cifras = true, alto = 1.3f); Variacion(null, gananciaDe(d), tapado, Modifier.weight(1f, false)) }
         }
-        Lienzo(dias, plazo, linea, elegido, "Evolución" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.valor)}, ") + variacionLeida(null, gananciaDe(x), tapado) }) { elegido = it }
+        Lienzo(dias, plazo, linea, elegido, "Evolución" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.valor)}, ") + variacionLeida(null, gananciaDe(x), tapado) }, alto) { elegido = it }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) { Clave("Lo que vale", linea, false); Clave("Lo que has puesto", color.textoSuave, true) }
     }
     Plazos(plazo, alPlazo)
@@ -121,13 +122,13 @@ private fun Cambio(c: CambioPlazo, plazo: Plazo, tapado: Boolean) = Column(Modif
 }
 
 @Composable
-private fun Lienzo(dias: List<Dia>, plazo: Plazo, linea: Color, elegido: Int?, nombre: String, leer: (Dia) -> String, alElegir: (Int?) -> Unit) {
+private fun Lienzo(dias: List<Dia>, plazo: Plazo, linea: Color, elegido: Int?, nombre: String, leer: (Dia) -> String, alto: Dp, alElegir: (Int?) -> Unit) {
     val color = LocalPaleta.current; val escala = remember(dias) { escalaDe(dias) }
     // al cambiar de plazo se dibuja de izquierda a derecha
     val sale = remember(plazo) { Animatable(0f) }; LaunchedEffect(sale) { sale.animateTo(1f, tween(600, easing = CRECE)) }
     val cual by rememberUpdatedState(elegido); val elegir by rememberUpdatedState(alElegir)
     Box(
-        Modifier.fillMaxWidth().height(180.dp).semantics {
+        Modifier.fillMaxWidth().height(alto).semantics {
             // para quien no ve la gráfica es un control que se sube y se baja, y dice cada día
             contentDescription = nombre; stateDescription = leer(dias[elegido ?: dias.lastIndex])
             progressBarRangeInfo = ProgressBarRangeInfo((elegido ?: dias.lastIndex).toFloat(), 0f..dias.lastIndex.toFloat())
@@ -172,7 +173,7 @@ private fun RowScope.Clave(texto: String, tono: Color, trazos: Boolean) = Row(Mo
 
 /** Los cuatro en una línea; con la letra grande no caben y se reparten en varias. */
 @Composable
-private fun Plazos(elegido: Plazo, alElegir: (Plazo) -> Unit) {
+internal fun Plazos(elegido: Plazo, alElegir: (Plazo) -> Unit) {
     val color = LocalPaleta.current
     if (letraGrande()) return Opciones(Plazo.entries.map { it to it.nombre }, elegido, alElegir)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
