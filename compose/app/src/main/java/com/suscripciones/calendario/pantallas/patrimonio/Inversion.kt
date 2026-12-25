@@ -55,12 +55,16 @@ import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Movimiento
 import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Venta
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.otroLado
 import com.suscripciones.calendario.patrimonio.posicionDe
+import com.suscripciones.calendario.patrimonio.dividendos
+import com.suscripciones.calendario.patrimonio.gananciaConDividendos
+import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.textoCantidad
 import com.suscripciones.calendario.patrimonio.textoPrecio
 import com.suscripciones.calendario.ui.Ancha
@@ -99,10 +103,14 @@ fun DetalleInversion(a: Activo, m: Mesa) {
             if (!p.cerrada) {
                 var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }
-                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto)) { plazo = it } }
+                val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, dias) }
+                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto), cambio) { plazo = it } }
             }
             Datos(p, m)
-            if (a.clase == Clase.CRIPTO) Lugares(p, m)
+            SeccionPlan(a, m)
+            SeccionSimular(p, m)
+            SeccionDividendos(a, m)
+            if (a.clase == Clase.CRIPTO) { Lugares(p, m); SeccionMudanzas(a, m) }
             Historial(a, m)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 a.nota?.let { Suave(it, tamano = 14.sp) }
@@ -127,16 +135,17 @@ private fun Portada(p: Posicion, m: Mesa, fondo: Color, tinta: Color) {
                 Texto(a.nombre, Modifier.weight(1f).viajar("nombre", nombre).semantics { heading() }, 24.sp, tinta, peso = 700, familia = Ancha, lineas = 5, alto = 1.15f, juntar = -.02f, alMedir = nombre.alMedir)
             }
             val traspasada = p.cerrada && soloTraspasada(a)
-            val grande = when { traspasada -> "Traspasado"; p.cerrada -> eurosConSigno(p.realizado, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
+            val vendida = p.realizado + p.dividendos
+            val grande = when { traspasada -> "Traspasado"; p.cerrada -> eurosConSigno(vendida, m.tapado); valor == null -> "Sin precio"; else -> euros(valor, m.tapado) }
             BasicText(
                 grande, Modifier.padding(top = 16.dp, bottom = 4.dp).viajar("precio", precio), estiloDe(60.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.04f), precio.alMedir,
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 60.sp, 1.sp),
             )
             Column(Modifier.asomar(tarde = true), Arrangement.spacedBy(2.dp)) {
-                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (traspasada) "Su fecha y su coste siguen en el fondo al que fue." else if (p.realizado < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
+                if (p.cerrada) Texto(if (a.operaciones.isEmpty()) "Sin compras apuntadas" else if (traspasada) "Su fecha y su coste siguen en el fondo al que fue." else if (vendida < 0) "Es lo que perdiste. Ya no te queda nada." else "Es lo que ganaste. Ya no te queda nada.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else if (valor == null) Texto(if (m.actualizando && a.clave != null) "Buscando su precio…" else "Ponlo tú para saber cuánto vale.", tamano = 17.sp, color = tinta, alto = 1.35f)
                 else {
-                    Variacion(p.ganancia, p.rentabilidad, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
+                    Variacion(p.gananciaConDividendos, p.rentabilidadConDividendos, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
                     p.hoy?.let { Variacion(it, parteDeHoy(valor, it), m.tapado, cuando = if (p.precio?.dia == m.hoy) "hoy" else "el último día", tamano = 15.sp, peso = 500, tinta = tinta) }
                 }
             }
@@ -171,11 +180,11 @@ private fun Datos(p: Posicion, m: Mesa) = Column {
 @Composable
 private fun Lugares(p: Posicion, m: Mesa) {
     val r = remember(p.activo) { porLugar(p.activo) }; val precio = p.precio
-    if (p.cerrada || p.activo.operaciones.none { it.lugar != null }) return
+    if (p.cerrada || p.activo.mudanzas.isEmpty() && p.activo.operaciones.none { it.lugar != null }) return
     Column {
         Titulo("Dónde están", Modifier.padding(bottom = 4.dp))
         for ((lugar, cuantas) in r.partes) Dato(lugar?.let(::nombreDe) ?: "Sin indicar", if (precio == null) cantidadDe(cuantas, m.tapado) else euros(enCentimos(cuantas * precio.precio), m.tapado), listOfNotNull(lugar?.let(::claseDe)?.nombre, precio?.let { cantidadDe(cuantas, m.tapado) }).joinToString(" · ").ifEmpty { null })
-        if (r.descuadra) Suave("No cuadra: de algún sitio vendiste más de lo que tienes apuntado en él. Revisa dónde está cada una.", Modifier.padding(top = 8.dp), 14.sp)
+        if (r.descuadra) Suave("No cuadra: de algún sitio vendiste o moviste más de lo que tienes apuntado en él. Revisa dónde está cada una.", Modifier.padding(top = 8.dp), 14.sp)
     }
 }
 
@@ -206,7 +215,7 @@ private fun Historial(a: Activo, m: Mesa) = Column {
             Box(Modifier.tocable { fallo = null; aBorrar = o.id }.size(48.dp).semantics { contentDescription = "Borrar $esta del ${fechaCompleta(o.dia)}" }, Alignment.Center) { Icono("borrar", color.textoSuave, lado = 19.dp) }
         }
         if (aBorrar == o.id) Column(Modifier.padding(bottom = 12.dp)) {
-            Confirmar(if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (o.tipo == Movimiento.REGALO) "¿Borrar este regalo?" else if (o.tipo == Movimiento.COMPRA) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes ${if (traspaso) "lo que salió después" else "la venta"}." }
+            Confirmar(if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (o.tipo == Movimiento.REGALO) "¿Borrar este regalo?" else if (o.tipo == Movimiento.COMPRA) "¿Borrar esta compra?" else "¿Borrar esta venta?", "Borrar", alNo = { aBorrar = null; fallo = null }) { if (m.borrar(a, o)) aBorrar = null else fallo = "No se puede: habrías vendido más de lo que tenías. Borra antes ${if (traspaso) "lo que salió después" else if (a.mudanzas.isEmpty()) "la venta" else "la venta o el cambio de sitio"}." }
             Fallo(fallo)
         }
         Raya()

@@ -23,8 +23,11 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.cobros.TIPO_EXCEL
+import com.suscripciones.calendario.fuera.accesoDe
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Google
+import com.suscripciones.calendario.fuera.ir
+import com.suscripciones.calendario.fuera.ponerAccesos
 import com.suscripciones.calendario.fuera.toqueDe
 import java.io.File
 import java.io.IOException
@@ -37,6 +40,7 @@ class MainActivity : ComponentActivity(), Movil {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ocultar(modelo.datos.bloqueo)
+        ponerAccesos(this)
         if (savedInstanceState == null) atender(intent)
         setContent { App(modelo, this) }
     }
@@ -50,7 +54,7 @@ class MainActivity : ComponentActivity(), Movil {
     // girar el móvil no es salir
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) modelo.alSalir() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); atender(intent) }
-    private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender) }
+    private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender); accesoDe(i)?.let(modelo::ir) }
     override fun irse() { moveTaskToBack(true) }
 
     override fun pintarBarras(arriba: Boolean, abajo: Boolean) {

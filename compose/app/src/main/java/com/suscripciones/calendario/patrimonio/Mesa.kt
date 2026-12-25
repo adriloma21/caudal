@@ -19,6 +19,22 @@ sealed interface HojaPatrimonio {
     data class Saldo(val banco: String?, val id: String? = null) : HojaPatrimonio
     data object Contrasena : HojaPatrimonio
     data object Versiones : HojaPatrimonio
+    /** Apuntar o corregir un dividendo de `activo`. */
+    data class Dividendo(val activo: String, val id: String? = null) : HojaPatrimonio
+    /** Pasar criptos de `activo` de un sitio a otro. */
+    data class Mudanza(val activo: String, val id: String? = null) : HojaPatrimonio
+    /** La aportación de cada mes a `activo`. */
+    data class Plan(val activo: String) : HojaPatrimonio
+    /** Cuánto se quiere que pese cada inversión y dónde meter lo siguiente. */
+    data object Objetivo : HojaPatrimonio
+    data object Meta : HojaPatrimonio
+    /** Lo que habría pasado metiendo lo mismo en un índice. */
+    data object Comparar : HojaPatrimonio
+    data object Proyeccion : HojaPatrimonio
+    /** Cuánto se ganaría y se pagaría vendiendo hoy `activo`. */
+    data class Simular(val activo: String) : HojaPatrimonio
+    /** Cuánto pierde al año el dinero quieto. */
+    data object Inflacion : HojaPatrimonio
 }
 
 /** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
@@ -38,6 +54,8 @@ interface Mesa {
     /** null: aún no se ha buscado. */
     val hallazgos: List<Hallazgo>?
     val buscando: Boolean; val sinBusqueda: Boolean
+    /** El último dato de inflación que ha dado el INE; null si no se ha podido traer. */
+    val ipc: Ipc?
 
     fun actualizar(); fun tapar(si: Boolean)
     fun abrir(h: HojaPatrimonio); fun cerrar()
@@ -56,6 +74,8 @@ interface Mesa {
     fun borrar(a: Activo)
     fun ponerPrecio(a: Activo, precio: BigDecimal)
     /** Guarda el saldo con la fecha de hoy. `id`: la cuenta que ya hay, o null si es nueva. */
-    fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long)
+    fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal? = null)
+    /** Cambia el patrimonio y lo guarda; para lo que no tiene su propia orden. No cierra la hoja. */
+    fun guardar(cambio: (Patrimonio) -> Patrimonio)
     fun borrar(c: Cuenta)
 }

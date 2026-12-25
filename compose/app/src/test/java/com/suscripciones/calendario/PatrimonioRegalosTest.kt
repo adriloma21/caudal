@@ -90,7 +90,7 @@ class PatrimonioRegalosTest {
         val p = Patrimonio(listOf(btc(regalo, op("c", 5, Movimiento.COMPRA, "1", "10", Lugar("wallet", "La azul")), op("d", 4, Movimiento.COMPRA, "1", "10")))); val t = escribirPatrimonio(p); assertTrue(t.startsWith("{\"format\":4")); assertEquals(p, leerPatrimonio(t))
         assertEquals(p, leerContenido(escribirContenido(Contenido("s", "2026-12-24T10:00:00Z", p)))!!.patrimonio); assertEquals(p, leerEnlace(escribirEnlace(EnlacePatrimonio(base = p)))!!.base)
         assertTrue("sin nada nuevo se sigue guardando como antes", escribirPatrimonio(Patrimonio(listOf(btc(op("c", 5, Movimiento.COMPRA, "1", "10"))))).let { it.startsWith("{\"format\":1") && "place" !in it })
-        assertNull(leerPatrimonio(t.replaceFirst("\"format\":4", "\"format\":5"))); assertNull(leerPatrimonio(t.replaceFirst("{\"id\":\"bitvavo\"}", "\"bitvavo\"")))
+        assertNull(leerPatrimonio(t.replaceFirst("\"format\":4", "\"format\":6"))); assertNull(leerPatrimonio(t.replaceFirst("{\"id\":\"bitvavo\"}", "\"bitvavo\"")))
     }
 
     @Test fun elTituloDelHistorial() {

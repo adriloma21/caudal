@@ -2,6 +2,29 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.0: Patrimonio, con mucho más y más ordenado
+
+25 de diciembre de 2026
+
+### Añadido
+
+- Meta de ahorro: pon a cuánto quieres llegar y verás cuánto llevas y cuándo llegarás.
+- «Cómo puede crecer»: lo que podrías tener dentro de unos años. Mantén pulsada la gráfica para verlo año a año.
+- «Comparar con el mundo»: lo que tendrías hoy si hubieras metido el mismo dinero en el índice mundial.
+- «Comparar con la inflación»: cuánto poder de compra pierde al año el dinero quieto en el banco.
+- En cada inversión: los dividendos cobrados, la aportación de cada mes, «Si vendes hoy» y, en las criptos, moverlas de sitio.
+- El reparto que quieres para tus inversiones, con dónde meter lo siguiente.
+- El interés de tus cuentas remuneradas y lo que te dan al mes.
+- Tu total en el tiempo, contando los bancos, y cuánto ha cambiado en el plazo que mires.
+- En Cuotas: buscar entre tus suscripciones, lo que llevas pagado en cada una y lo que viene en los próximos 12 meses.
+- Exportar el patrimonio a Excel, desde Ajustes.
+- Accesos directos al mantener pulsado el icono de la app.
+
+### Mejorado
+
+- Patrimonio ya no es una página larga: el total arriba y, debajo, Resumen, Lo que tengo y Analizar. Al volver a la pestaña sigues donde estabas.
+- Si compartes la copia de Drive con Caudal en el ordenador, actualízalo también: una versión anterior no puede leer lo nuevo, aunque no lo borra.
+
 ## 3.13: El ojo se acuerda
 
 25 de diciembre de 2026
