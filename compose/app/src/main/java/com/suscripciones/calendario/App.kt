@@ -35,6 +35,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,7 +130,9 @@ fun App(m: Modelo, movil: Movil) {
     val origen = remember { Origen() }
     CompositionLocalProvider(LocalPaleta provides color, LocalTapada provides m.tapada, LocalOrigen provides origen) {
         val siguiente = remember(subs, hoy) { proximoDeTodas(subs, hoy) }.takeIf { m.pestana == Pestana.CALENDARIO }
-        val rollo = key(m.pestana) { rememberScrollState() }
+        // Patrimonio se queda como estaba al ir a otra pestaña y volver: por dónde iba y lo elegido dentro
+        val rolloPatrimonio = rememberScrollState(); val dePatrimonio = rememberSaveableStateHolder()
+        val rollo = if (m.pestana == Pestana.PATRIMONIO) rolloPatrimonio else key(m.pestana) { rememberScrollState() }
         // mientras el próximo cobro toca el borde de arriba, su color llega hasta la hora
         var altoProximo by remember { mutableIntStateOf(0) }; val altoHora = WindowInsets.safeDrawing.getTop(LocalDensity.current)
         val alBorde by remember(siguiente == null, altoHora) { derivedStateOf { siguiente != null && rollo.value < altoProximo - altoHora } }
@@ -167,7 +170,7 @@ fun App(m: Modelo, movil: Movil) {
                                 Pestana.PATRIMONIO -> {
                                     if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
                                     if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
-                                    else m.patrimonio?.let { PestanaPatrimonio(it) }
+                                    else m.patrimonio?.let { dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it, rollo) } }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m, movil)
                             }

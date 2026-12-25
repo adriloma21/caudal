@@ -22,7 +22,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Las únicas fuentes a las que se pregunta en nombre de la web. */
-private val FUENTES_WEB = setOf("query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.coingecko.com", "api.frankfurter.dev", "www.ecb.europa.eu")
+private val FUENTES_WEB = setOf("query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.coingecko.com", "api.frankfurter.dev", "www.ecb.europa.eu", "servicios.ine.es")
 
 /** El navegador guarda los permisos (avisos, Windows Hello) por dirección: conviene que el puerto sea siempre el mismo. */
 private val PUERTOS = listOf(47821, 47822, 47823)

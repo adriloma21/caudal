@@ -16,6 +16,7 @@ import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.patrimonio.CifradorDelMovil
+import java.io.File
 import java.util.concurrent.Executors
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,8 @@ class AparatoAndroid(private val app: Application) : Aparato {
     override val disco: CoroutineContext = hilo.asCoroutineDispatcher()
     override fun enPantalla(hacer: () -> Unit) { pantalla.post(hacer) }
     override val red: CoroutineContext = Dispatchers.IO
+    // el Excel del patrimonio va sin cifrar: la copia que se hizo para compartirlo no se queda en la app
+    init { hilo.execute { File(app.cacheDir, "export").listFiles()?.filter { it.name.startsWith("Patrimonio") }?.forEach { it.delete() } } }
     // el reloj que no se puede cambiar en los ajustes del móvil
     override fun reloj() = SystemClock.elapsedRealtime()
 
