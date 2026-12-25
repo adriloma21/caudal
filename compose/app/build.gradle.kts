@@ -19,12 +19,12 @@ android {
         minSdk = 26
         targetSdk = 37
         // las alphas de la 4.0 llevan todas el mismo número, para poder instalarlas en cualquier orden; quitar al pasar a la estable
-        versionCode = if (providers.gradleProperty("alpha").isPresent) 35 else 37
+        versionCode = if (providers.gradleProperty("alpha").isPresent) 35 else 38
         // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
         val drive = providers.gradleProperty("drive").getOrElse("")
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
-        versionName = "3.12"
+        versionName = "3.13"
         // «-Palpha=2.1-alpha.1», para las versiones de prueba
         providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }

@@ -165,7 +165,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         abriendo = true
         aparato.enDisco {
             if (prueba && (caja.leer("wealth") == null || caja.leer("muestra-patrimonio") != MUESTRA)) { boveda.guardar(patrimonioDeEjemplo(hoy)); caja.escribir("muestra-patrimonio", MUESTRA) }
-            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
+            val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace(), boveda.leerTapado())
             aparato.enPantalla {
                 abriendo = false; if (ida) return@enPantalla
                 patrimonioIlegible = l.ilegible
