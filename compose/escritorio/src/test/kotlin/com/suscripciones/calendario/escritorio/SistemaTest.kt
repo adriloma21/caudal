@@ -1,0 +1,41 @@
+package com.suscripciones.calendario.escritorio
+
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class SistemaTest {
+    @get:Rule val temporal = TemporaryFolder()
+
+    @Test fun laRespuestaDeWindowsHello() {
+        assertEquals(Hello.SI, leerHello("Verified"))
+        assertEquals(Hello.SI, leerHello("aviso cualquiera\r\nVerified\r\n"))
+        for (sin in listOf("DeviceNotPresent", "NotConfiguredForUser", "DisabledByPolicy")) assertEquals(Hello.SIN_LLAVE, leerHello("SinLlave:$sin"))
+        for (no in listOf("Canceled", "RetriesExhausted", "DeviceBusy", "SinLlave:DeviceBusy", "", "error: algo")) assertEquals(no, Hello.NO, leerHello(no))
+    }
+    @Test fun laSegundaVezAvisaALaPrimeraYNoSeAbre() {
+        val carpeta = temporal.root.toPath(); val llamada = CountDownLatch(1)
+        val primera = UnaSola.tomar(carpeta) { llamada.countDown() }!!
+        assertNull(UnaSola.tomar(carpeta) { })
+        assertTrue(llamada.await(5, TimeUnit.SECONDS))
+        primera.close()
+        UnaSola.tomar(carpeta) { }!!.close()
+    }
+    @Test fun laCarpetaDeDatosNoEsLaDeInstalacion() {
+        // Caudal se instala en %LOCALAPPDATA%\Caudal: desinstalar no debe llevarse los datos
+        assertEquals("C:\\Users\\A\\AppData\\Roaming/Caudal", carpetaDeDatos(mapOf("APPDATA" to "C:\\Users\\A\\AppData\\Roaming"), "/casa").toString())
+        assertEquals("/casa/.caudal", carpetaDeDatos(emptyMap(), "/casa").toString())
+    }
+    @Test fun arrancarConWindows() {
+        val registro = mutableMapOf<String, String>()
+        val a = Arranque("C:\\x\\Caudal.exe", { registro[it] }, { c, v -> if (v == null) registro.remove(c) else registro[c] = v })
+        assertFalse(a.puesto)
+        a.puesto = true
+        assertEquals("\"C:\\x\\Caudal.exe\" --oculto", registro["Caudal"]); assertTrue(a.puesto)
+        a.puesto = false
+        assertTrue(registro.isEmpty())
+    }
+}
