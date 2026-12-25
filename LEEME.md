@@ -84,7 +84,20 @@ Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
 release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 
+## Publicar
+
+Lo hace GitHub (`.github/workflows/publicar.yml`), sin ningún ordenador encendido. Al llegar a `main` un
+`versionName` que no tiene release, compila, firma y publica el APK y el `.msi`. Con las alphas, igual: publica cada
+`## X-alpha.N:` de `compose/ALPHAS.md`, en la rama de las alphas, que no tenga release. Tarda unos minutos; el
+progreso está en la pestaña **Actions**, y ahí el botón **Run workflow** lo repite si algo falló.
+
+La firma está en los secretos del repositorio (*Settings > Secrets and variables > Actions*): `CAUDAL_CLAVE`
+(`release.p12` en base64), `CAUDAL_CLAVE_PASSWORD` y `CAUDAL_GOOGLE` (`google-escritorio.json`). Quien pueda subir
+cambios al repositorio podría llegar a usarlos, así que la cuenta de GitHub necesita verificación en dos pasos.
+`build-apk.sh` y `build-windows.sh` siguen sirviendo para compilar en el ordenador.
+
 ## No pierdas la firma
 
 `android/signing` contiene la clave con la que se firma la app. Sin ella no podrás actualizarla
-sin desinstalarla antes, y al desinstalarla se borran los datos del móvil. No la compartas.
+sin desinstalarla antes, y al desinstalarla se borran los datos del móvil. No la compartas, y conserva tu copia:
+la que guarda GitHub no se puede volver a descargar.
