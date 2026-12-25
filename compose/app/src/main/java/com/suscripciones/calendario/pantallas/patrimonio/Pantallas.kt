@@ -20,6 +20,7 @@ fun ContenidoHoja(h: HojaPatrimonio, m: Mesa) {
         is HojaPatrimonio.Saldo -> PonerSaldo(h, m)
         HojaPatrimonio.Contrasena -> PonerContrasena(m)
         HojaPatrimonio.Versiones -> VersionesPatrimonio(m)
+        HojaPatrimonio.Inflacion -> ContraLaInflacion(m)
     }
 }
 fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
@@ -33,4 +34,5 @@ fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
     is HojaPatrimonio.Saldo -> if (h.id == null) "Dinero en un banco" else "Tu saldo"
     HojaPatrimonio.Contrasena -> "Contraseña de la copia"
     HojaPatrimonio.Versiones -> "Versiones anteriores"
+    HojaPatrimonio.Inflacion -> "Comparar con la inflación"
 }
