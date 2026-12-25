@@ -56,7 +56,7 @@ object Avisador {
         else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, siguiente.cuando.atZone(zona).toInstant().toEpochMilli(), alarma)
     }
     private fun dibujar(c: Context, a: Aviso): Notification = Notification.Builder(c, CANAL)
-        .setSmallIcon(R.drawable.ic_stat_calendar).setColor(0xFF101214.toInt()).setContentTitle(a.titulo).setContentText(a.texto).setStyle(Notification.BigTextStyle().bigText(a.texto))
+        .setSmallIcon(R.drawable.ic_stat_gota).setColor(0xFF101214.toInt()).setContentTitle(a.titulo).setContentText(a.texto).setStyle(Notification.BigTextStyle().bigText(a.texto))
         .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(abrirCobro(c, a.sub, a.dia))
         .apply { if (a.cobro) addAction(Notification.Action.Builder(null as Icon?, "Pagado", abrirCobro(c, a.sub, a.dia, a.id)).build()) }.build()
     /** Android no lo quita solo al tocar uno de sus botones. */
