@@ -51,6 +51,9 @@ sealed interface Abierta {
 
 enum class Excel { NADA, HACIENDO, GUARDADO, FALLO }
 
+/** Cambiarlo al cambiar los datos inventados. Todas las alphas de la 4.0 comparten el mismo, para no perder lo probado al pasar de una a otra. */
+private const val MUESTRA = "4.0"
+
 /** Los datos y por dónde se va. Sobrevive a girar el móvil. */
 class Modelo(app: Application) : AndroidViewModel(app) {
     /** Instalada como «Prueba Compose», aparte de la app de verdad: tiene su propio almacén y empieza con datos inventados. */
@@ -79,7 +82,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var cerrando by mutableStateOf(false); private set
 
     private fun empezar(): Datos {
-        if (prueba && almacen.sinEstrenar) return Datos(ejemplo(hoy)).also { almacen.guardar(it) }
+        // los datos inventados de una prueba anterior se cambian por los de esta, que tienen qué enseñar en cada función
+        if (prueba && (almacen.sinEstrenar || caja.leer("muestra") != MUESTRA)) return Datos(ejemplo(hoy)).also { almacen.guardar(it); caja.escribir("muestra", MUESTRA) }
         val l = almacen.leer()
         if (l.danados) problema = "Parte de los datos guardados estaba dañada y no se ha podido leer."
         return l.datos
@@ -189,7 +193,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         if (patrimonio != null || abriendo) return
         abriendo = true
         hilo.execute {
-            if (prueba && caja.leer("wealth") == null) boveda.guardar(patrimonioDeEjemplo(hoy))
+            if (prueba && (caja.leer("wealth") == null || caja.leer("muestra-patrimonio") != MUESTRA)) { boveda.guardar(patrimonioDeEjemplo(hoy)); caja.escribir("muestra-patrimonio", MUESTRA) }
             val l = boveda.leer(); val guardado = LoGuardado(l.patrimonio, boveda.leerMercado(), boveda.leerEnlace())
             pantalla.post {
                 abriendo = false; if (ida) return@post
