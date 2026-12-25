@@ -55,7 +55,7 @@ import com.suscripciones.calendario.patrimonio.ritmoDeAhorro
 import com.suscripciones.calendario.patrimonio.totalEnElTiempo
 import java.time.Instant
 import kotlin.math.roundToLong
-import org.jetbrains.compose.web.dom.Aside
+import kotlinx.browser.window
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.H2
@@ -112,22 +112,18 @@ private fun Lleno(m: Modelo, p: ModeloPatrimonio, movil: Movil, v: Vista) {
             }
             if (v.exportando) Div({ classes("aviso-aporte", "exportar") }) { ExportarPatrimonio(m, p.patrimonio, movil, avisado = true) { v.exportando = false } }
             else if (m.excelDePatrimonio && m.excel == Excel.FALLO) Mal("No se ha podido hacer el Excel.")
-            when (v.apartado) {
-                Apartado.RESUMEN -> { Cifra(r, p); Evolucion(r, p, v); Mosaico(r, p) }
-                Apartado.TENGO -> { Tengo(r, p, v) }
-                Apartado.ANALIZAR -> { Analizar(r, p, true) }
-            }
-        }
-        Aside({ classes("margen", "ancho-margen") }) {
+            // como en el móvil, cada cosa está en un solo apartado
             when (v.apartado) {
                 Apartado.RESUMEN -> {
-                    Aportaciones(p)
-                    Meta(r, p)
-                    Div({ classes("bloque") }) { H2 { Text("Analizar") }; Analizar(r, p, false) }
-                    Bancos(r, p)
+                    Cifra(r, p)
+                    Div({ classes("avisos-resumen") }) { Aportaciones(p); Meta(r, p) }
+                    Evolucion(r, p, v)
                 }
-                Apartado.TENGO -> { Div({ classes("bloque") }) { Reparto(r, p) }; Precios(r, p) }
-                Apartado.ANALIZAR -> Div({ classes("bloque") }) { Reparto(r, p) }
+                Apartado.TENGO -> { Tengo(r, p, v); Precios(r, p) }
+                Apartado.ANALIZAR -> {
+                    Analizar(r, p)
+                    if (repartoCon(r.reparto, p.patrimonio.enBancos).size > 1) Div({ classes("bloque", "donde") }) { Reparto(r, p) }
+                }
             }
         }
     }
@@ -156,19 +152,20 @@ private fun Cifra(r: Resumen, p: ModeloPatrimonio) {
 private fun Evolucion(r: Resumen, p: ModeloPatrimonio, v: Vista) {
     val hayTotal = p.patrimonio.cuentas.isNotEmpty(); val hayInversiones = r.abiertas.any { (it.valor ?: 0) > 0 }
     if (!hayTotal && !hayInversiones) return
+    val altura = if (window.innerWidth > 760) 300 else 196
     Div({ classes("evolucion") }) {
         if (hayTotal && hayInversiones) Segmentos(listOf(false to "Todo", true to "Solo inversiones"), v.soloInversiones, "Qué enseña la gráfica") { v.soloInversiones = it }
         else H2 { Text("Evolución") }
         if (hayInversiones && (v.soloInversiones || !hayTotal)) {
             val dias = remember(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) { evolucion(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) }
             val cambio = remember(p.patrimonio, dias, v.plazo) { cambioEnPlazo(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo, dias) }
-            key("inversiones") { GraficaInversiones(dias, v.plazo, p.tapado, cambio, 196) { v.plazo = it } }
+            key("inversiones") { GraficaInversiones(dias, v.plazo, p.tapado, cambio, altura) { v.plazo = it } }
             Div({ classes("suave", "menor") }) {
                 Text("Has puesto ${euros(r.puesto, p.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, p.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${com.suscripciones.calendario.pantallas.patrimonio.tanto(it, 1)}" }.orEmpty()))
             }
         } else {
             val dias = remember(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) { totalEnElTiempo(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) }
-            key("total") { GraficaTotal(dias, p.patrimonio.cuentas, v.plazo, p.tapado, 196) { v.plazo = it } }
+            key("total") { GraficaTotal(dias, p.patrimonio.cuentas, v.plazo, p.tapado, altura) { v.plazo = it } }
         }
     }
 }
@@ -227,9 +224,9 @@ private fun Meta(r: Resumen, p: ModeloPatrimonio) {
     }
 }
 
-/** Las cuentas que se miran de vez en cuando. `grande`: en tarjetas, en su apartado. */
+/** Las cuentas que se miran de vez en cuando. */
 @Composable
-private fun Analizar(r: Resumen, p: ModeloPatrimonio, grande: Boolean) = Div({ classes(if (grande) "analisis" else "lista-ir") }) {
+private fun Analizar(r: Resumen, p: ModeloPatrimonio) = Div({ classes("analisis") }) {
     val quiere = porcentajesDe(p.patrimonio)
     // con una sola inversión no hay nada que repartir
     if (quiere.isNotEmpty() || r.abiertas.size >= 2)
@@ -245,19 +242,6 @@ private fun Analizar(r: Resumen, p: ModeloPatrimonio, grande: Boolean) = Div({ c
     Ir("cae", "Comparar con la inflación", "Cuánto pierde al año el dinero quieto en el banco") { p.abrir(HojaPatrimonio.Inflacion) }
     if (p.patrimonio.activos.isNotEmpty()) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { p.abrir(HojaPatrimonio.Ventas) }
     Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (p.patrimonio.activos.any { it.clase == Clase.FONDO }) p.abrir(HojaPatrimonio.Traspaso) else p.traspasarA(null) }
-}
-
-@Composable
-private fun Bancos(r: Resumen, p: ModeloPatrimonio) {
-    val cuentas = p.patrimonio.cuentas; val todo = r.valor + p.patrimonio.enBancos
-    Div({ classes("bloque") }) {
-        if (cuentas.isEmpty()) Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { p.abrir(HojaPatrimonio.Bancos) }
-        else {
-            Div({ classes("fila", "entre") }) { H2 { Text("Bancos") }; Span({ classes("fuerte") }) { Text(euros(p.patrimonio.enBancos, p.tapado)) } }
-            for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(p, c, if (todo > 0) c.saldo.toDouble() / todo else null) }
-            Boton("enlace", alTocar = { p.abrir(HojaPatrimonio.Bancos) }) { Icono("mas", 15); Text("Añadir banco") }
-        }
-    }
 }
 
 @Composable
@@ -282,6 +266,8 @@ private fun Tengo(r: Resumen, p: ModeloPatrimonio, v: Vista) {
         H2 { Text("Inversiones") }
         Boton("boton", alTocar = { p.abrir(HojaPatrimonio.Buscar) }) { Icono("mas", 16); Text("Añadir inversión") }
     }
+    // el mapa se ve de un golpe cuánto pesa cada una; debajo, todas con sus cifras
+    Mosaico(r, p)
     if (r.abiertas.isEmpty()) Div({ classes("suave") }) { Text("Ahora mismo no tienes nada invertido.") }
     else Table({ classes("tabla") }) {
         Thead { Tr { Th { Text("Nombre") }; Th({ classes("n", "ancho") }) { Text("Tienes") }; Th({ classes("n", "ancho") }) { Text("Precio") }; Th({ classes("n") }) { Text("Valor") }; Th({ classes("n", "ancho") }) { Text("Peso") }; Th({ classes("n") }) { Text("Ganancia") } } }

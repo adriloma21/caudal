@@ -15,6 +15,10 @@ import com.suscripciones.calendario.cobros.notaDelTope
 import com.suscripciones.calendario.cobros.topeEscrito
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import kotlinx.browser.document
+import kotlinx.browser.window
+import org.w3c.dom.HTMLElement
+import org.w3c.dom.asList
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.InputType
@@ -28,7 +32,7 @@ import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
-/** Lo abierto encima, de abajo arriba: la ficha al lado y lo demás en el centro. */
+/** Lo abierto encima, de abajo arriba. */
 @Composable
 fun Capas(m: Modelo) {
     // el modelo espera a que la hoja baje; aquí no baja nada
@@ -39,7 +43,7 @@ fun Capas(m: Modelo) {
                 is Abierta.Detalle -> {
                     val sub = m.datos.subs.find { it.id == que.id }
                     if (sub == null) LaunchedEffect(que) { m.cerrada() }
-                    else Div({ classes("cajon"); attr("role", "dialog"); attr("aria-label", sub.nombre) }) { FichaDe(m, sub, que) }
+                    else Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que) }
                 }
                 Abierta.Buscar -> Dialogo("Nueva suscripción", m) { Buscador(m::nueva) }
                 is Abierta.Rellenar -> Dialogo(que.titulo, m) { Rellenar(m) }
@@ -53,7 +57,7 @@ fun Capas(m: Modelo) {
                     else if (hoja is HojaPatrimonio.Inversion) {
                         val a = p.patrimonio.activos.find { it.id == hoja.id }
                         if (a == null) LaunchedEffect(que) { m.cerrada() }
-                        else Div({ classes("cajon"); attr("role", "dialog"); attr("aria-label", a.nombre) }) { FichaInversion(p, a) }
+                        else Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(p, a) }
                     } else Dialogo(tituloDe(hoja, p), m) { HojaDe(p, hoja) }
                 }
                 Abierta.Versiones -> Dialogo("Versiones anteriores", m) { VersionesDeSuscripciones(m) }
@@ -65,17 +69,42 @@ fun Capas(m: Modelo) {
 }
 
 @Composable
-private fun Dialogo(titulo: String, m: Modelo, contenido: @Composable () -> Unit) = Div({
-    classes("velo")
-    // solo al pulsar fuera: soltar ahí tras seleccionar un texto no debe cerrar
-    onMouseDown { if (it.target === it.currentTarget) m.cerrar() }
-}) {
-    Div({ classes("dialogo"); attr("role", "dialog"); attr("aria-modal", "true"); attr("aria-label", titulo) }) {
-        Div({ classes("dialogo-cabeza") }) {
-            H2 { Text(titulo) }
-            Boton("icono-boton", "Cerrar", m::cerrar) { Icono("cerrar", 20, 2.25) }
-        }
-        Div({ classes("dialogo-cuerpo") }) { contenido() }
+private fun Dialogo(titulo: String, m: Modelo, contenido: @Composable () -> Unit) = Ventana(titulo, "dialogo", m::cerrar) {
+    Div({ classes("dialogo-cabeza") }) {
+        H2 { Text(titulo) }
+        Boton("icono-boton", "Cerrar", m::cerrar) { Icono("cerrar", 20, 2.25) }
+    }
+    Div({ classes("dialogo-cuerpo") }) { contenido() }
+}
+
+private const val ENFOCABLES = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]"
+
+/** Una ventana en el centro. El foco entra en ella, no se sale con el tabulador y al cerrarla vuelve a donde estaba. */
+@Composable
+private fun Ventana(titulo: String, clase: String, alCerrar: () -> Unit, contenido: @Composable () -> Unit) {
+    // se mira antes de pintarla: después, el foco ya puede estar dentro
+    val antes = remember { document.activeElement as? HTMLElement }
+    Div({
+        classes("velo")
+        // solo al pulsar fuera: soltar ahí tras seleccionar un texto no debe cerrar
+        onMouseDown { if (it.target === it.currentTarget) { it.preventDefault(); alCerrar() } }
+    }) {
+        Div({
+            classes(clase); attr("role", "dialog"); attr("aria-modal", "true"); attr("aria-label", titulo); attr("tabindex", "-1")
+            onKeyDown { e ->
+                if (e.key != "Tab") return@onKeyDown
+                val ventana = e.currentTarget as HTMLElement
+                val dentro = ventana.querySelectorAll(ENFOCABLES).asList().filterIsInstance<HTMLElement>().filter { it.offsetParent != null }
+                val primero = dentro.firstOrNull() ?: return@onKeyDown
+                val ahora = document.activeElement
+                if (e.shiftKey && (ahora == primero || ahora == ventana)) { e.preventDefault(); dentro.last().focus() }
+                else if (!e.shiftKey && ahora == dentro.last()) { e.preventDefault(); primero.focus() }
+            }
+            ref { ventana ->
+                if (!ventana.contains(document.activeElement)) ventana.focus()
+                onDispose { window.setTimeout({ antes?.takeIf { it.isConnected }?.focus() }, 0) }
+            }
+        }) { contenido() }
     }
 }
 

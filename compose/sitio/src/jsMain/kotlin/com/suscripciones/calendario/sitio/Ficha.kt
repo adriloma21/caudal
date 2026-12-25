@@ -76,51 +76,59 @@ fun FichaDe(m: Modelo, sub: Suscripcion, que: Abierta.Detalle) {
     Div({ classes("ficha-cuerpo") }) {
         // lo que ya se puede hacer arriba no se repite
         val sinRepetir = { x: Movimiento -> if (x.cobro.dia == cobro?.dia && (x.cobro.estado != Estado.PAGADO || antes != null)) x.copy(marcas = x.marcas - Marca.PAGADO - Marca.DESHACER) else x }
-        Div({ classes("acciones") }) { for (a in f.acciones) Boton("accion", alTocar = { hacer(m, sub, a) }) { Icono(ICONO_DE.getValue(a), 18, 1.75); Span { Text(a.texto) } } }
-        f.elegido?.let { Div({ classes("bloque") }) { H3 { Text("Este cobro") }; Linea(m, sub, sinRepetir(it)) } }
-        Div({ classes("bloque") }) {
-            H3 { Text("Lo que llevas pagado") }
-            p.total?.let { Div({ classes("cifra", "media") }) { Text(it) } }
-            Div({ classes("suave", "menor") }) { Text(p.detalle) }
-            p.ahorro?.let { Div({ classes("menor") }) { Text(it) } }
-        }
-        ano?.let { a ->
+        MediaFicha {
+            Div({ classes("acciones") }) { for (a in f.acciones) Boton("accion", alTocar = { hacer(m, sub, a) }) { Icono(ICONO_DE.getValue(a), 18, 1.75); Span { Text(a.texto) } } }
+            f.elegido?.let { Div({ classes("bloque") }) { H3 { Text("Este cobro") }; Linea(m, sub, sinRepetir(it)) } }
             Div({ classes("bloque") }) {
-                H3 { Text(a.titulo) }
-                Div({ classes("doce"); attr("role", "img"); attr("aria-label", a.leido) }) {
-                    for (c in a.casillas) Div {
-                        Div({ classes("casilla"); if (c.estado == Estado.PAGADO) style { property("background", tonoDe(sub.aspecto).fondo) }; if (c.estado == Estado.FALLIDO) classes("fallo") })
-                        Span { Text(c.letra) }
+                H3 { Text("Lo que llevas pagado") }
+                p.total?.let { Div({ classes("cifra", "media") }) { Text(it) } }
+                Div({ classes("suave", "menor") }) { Text(p.detalle) }
+                p.ahorro?.let { Div({ classes("menor") }) { Text(it) } }
+            }
+            ano?.let { a ->
+                Div({ classes("bloque") }) {
+                    H3 { Text(a.titulo) }
+                    Div({ classes("doce"); attr("role", "img"); attr("aria-label", a.leido) }) {
+                        for (c in a.casillas) Div {
+                            Div({ classes("casilla"); if (c.estado == Estado.PAGADO) style { property("background", tonoDe(sub.aspecto).fondo) }; if (c.estado == Estado.FALLIDO) classes("fallo") })
+                            Span { Text(c.letra) }
+                        }
                     }
                 }
             }
-        }
-        if (f.nota != null || f.enlace != null) Div({ classes("bloque") }) {
-            f.nota?.let { Div({ classes("suave", "menor") }) { Text(it) } }
-            f.enlace?.let { (texto, web) -> Boton("boton entre", alTocar = { abrirFuera(web) }) { Span { Text(texto) }; Icono("fuera", 16) } }
-        }
-        if (sub.cuenta != null || sub.notas != null) Div({ classes("bloque") }) {
-            H3 { Text("Tus datos") }
-            sub.cuenta?.let { cuenta ->
-                var copiado by remember(cuenta) { mutableStateOf("Copiar") }
-                Div({ classes("linea") }) {
-                    Span({ classes("linea-texto") }) { Span({ classes("suave", "menor") }) { Text("Cuenta") }; Span { Text(cuenta) } }
-                    Boton("boton chico", alTocar = { copiar(cuenta); copiado = "Copiado" }) { Text(copiado) }
+            if (f.nota != null || f.enlace != null) Div({ classes("bloque") }) {
+                f.nota?.let { Div({ classes("suave", "menor") }) { Text(it) } }
+                f.enlace?.let { (texto, web) -> Boton("boton entre", alTocar = { abrirFuera(web) }) { Span { Text(texto) }; Icono("fuera", 16) } }
+            }
+            if (sub.cuenta != null || sub.notas != null) Div({ classes("bloque") }) {
+                H3 { Text("Tus datos") }
+                sub.cuenta?.let { cuenta ->
+                    var copiado by remember(cuenta) { mutableStateOf("Copiar") }
+                    Div({ classes("linea") }) {
+                        Span({ classes("linea-texto") }) { Span({ classes("suave", "menor") }) { Text("Cuenta") }; Span { Text(cuenta) } }
+                        Boton("boton chico", alTocar = { copiar(cuenta); copiado = "Copiado" }) { Text(copiado) }
+                    }
                 }
+                sub.notas?.let { Div({ classes("suave", "menor") }) { Text("Notas") }; Div({ classes("notas") }) { Text(it) } }
             }
-            sub.notas?.let { Div({ classes("suave", "menor") }) { Text("Notas") }; Div({ classes("notas") }) { Text(it) } }
         }
-        if (f.cobros.isNotEmpty()) Div({ classes("bloque") }) { H3 { Text(f.titulo) }; for (x in f.cobros) Linea(m, sub, sinRepetir(x)) }
-        var seguro by remember(sub.id) { mutableStateOf(false) }
-        if (seguro) Div({ classes("borrar"); attr("role", "alert") }) {
-            Div { Text("Se borrará ${sub.nombre} con todo su historial. No se puede deshacer.") }
-            Div({ classes("fila", "fin") }) {
-                Boton(alTocar = { seguro = false }) { Text("Conservar") }
-                Boton("boton peligro", alTocar = { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() }) { Text("Eliminar") }
-            }
-        } else Boton("enlace mal centro-boton", alTocar = { seguro = true }) { Icono("borrar", 16); Text("Eliminar") }
+        MediaFicha {
+            if (f.cobros.isNotEmpty()) Div({ classes("bloque") }) { H3 { Text(f.titulo) }; for (x in f.cobros) Linea(m, sub, sinRepetir(x)) }
+            var seguro by remember(sub.id) { mutableStateOf(false) }
+            if (seguro) Div({ classes("borrar"); attr("role", "alert") }) {
+                Div { Text("Se borrará ${sub.nombre} con todo su historial. No se puede deshacer.") }
+                Div({ classes("fila", "fin") }) {
+                    Boton(alTocar = { seguro = false }) { Text("Conservar") }
+                    Boton("boton peligro", alTocar = { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() }) { Text("Eliminar") }
+                }
+            } else Boton("enlace mal centro-boton", alTocar = { seguro = true }) { Icono("borrar", 16); Text("Eliminar") }
+        }
     }
 }
+
+/** Media ficha. En el ordenador van una junto a otra; en el móvil, una debajo de otra. */
+@Composable
+fun MediaFicha(contenido: @Composable () -> Unit) = Div({ classes("media-ficha") }) { contenido() }
 
 @Composable
 private fun Linea(m: Modelo, sub: Suscripcion, mov: Movimiento) = Div({ classes("linea") }) {

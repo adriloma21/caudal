@@ -62,36 +62,40 @@ import org.jetbrains.compose.web.dom.H3
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
-/** La ficha de una inversión, al lado. */
+/** La ficha de una inversión. */
 @Composable
 fun FichaInversion(p: ModeloPatrimonio, a: Activo) {
     val pos = remember(a, p.mercado, p.cambios, p.hoy) { posicionDe(a, p.mercado, p.cambios, p.hoy) }
     Portada(p, pos)
     Div({ classes("ficha-cuerpo") }) {
-        Div({ classes("acciones") }) {
-            Hacer("mas", "Comprar") { p.apuntarEn(a, Movimiento.COMPRA) }
-            if (a.clase == Clase.CRIPTO) Hacer("regalo", "Regalo") { p.apuntarEn(a, Movimiento.REGALO) }
-            if (!pos.cerrada) { Hacer("moneda", "Vender") { p.apuntarEn(a, Movimiento.VENTA) }; Hacer("editar", "Poner precio") { p.abrir(HojaPatrimonio.Precio(a.id)) } }
+        MediaFicha {
+            Div({ classes("acciones") }) {
+                Hacer("mas", "Comprar") { p.apuntarEn(a, Movimiento.COMPRA) }
+                if (a.clase == Clase.CRIPTO) Hacer("regalo", "Regalo") { p.apuntarEn(a, Movimiento.REGALO) }
+                if (!pos.cerrada) { Hacer("moneda", "Vender") { p.apuntarEn(a, Movimiento.VENTA) }; Hacer("editar", "Poner precio") { p.abrir(HojaPatrimonio.Precio(a.id)) } }
+            }
+            if (!pos.cerrada) {
+                var plazo by remember(a.id) { mutableStateOf(com.suscripciones.calendario.patrimonio.Plazo.ANO) }
+                val dias = remember(a, p.mercado, p.cambios, p.hoy, plazo) { evolucion(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, a.id) }
+                val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, dias) }
+                Div({ classes("bloque") }) { H3 { Text("Evolución") }; GraficaInversiones(dias, plazo, p.tapado, cambio, 150) { plazo = it } }
+            }
+            ComoVa(p, pos)
+            SeccionPlan(p, a)
+            SeccionSimular(p, pos)
         }
-        if (!pos.cerrada) {
-            var plazo by remember(a.id) { mutableStateOf(com.suscripciones.calendario.patrimonio.Plazo.ANO) }
-            val dias = remember(a, p.mercado, p.cambios, p.hoy, plazo) { evolucion(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, a.id) }
-            val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, dias) }
-            Div({ classes("bloque") }) { H3 { Text("Evolución") }; GraficaInversiones(dias, plazo, p.tapado, cambio, 150) { plazo = it } }
+        MediaFicha {
+            SeccionDividendos(p, a)
+            if (a.clase == Clase.CRIPTO) { Lugares(p, pos); SeccionMudanzas(p, a) }
+            Historial(p, a)
+            Div({ classes("bloque") }) {
+                a.nota?.let { Div({ classes("suave", "menor") }) { Text(it) } }
+                a.isin?.let { Div({ classes("suave", "menor") }) { Text("ISIN $it") } }
+                a.clave?.let { Div({ classes("suave", "menor") }) { Text("Precio de ${if (it.fuente == Fuente.YAHOO) "Yahoo Finance" else "CoinGecko"} (${it.codigo})") } }
+            }
+            val conTraspasos = if (a.operaciones.any { otroLado(p.patrimonio, a, it) != null }) " Los traspasos con otros fondos se quedan en ellos, con su fecha y su coste." else ""
+            Borrable("Eliminar", "Se borrará ${a.nombre} con todo lo que has apuntado en ella.$conTraspasos No se puede deshacer.") { p.borrar(a) }
         }
-        ComoVa(p, pos)
-        SeccionPlan(p, a)
-        SeccionSimular(p, pos)
-        SeccionDividendos(p, a)
-        if (a.clase == Clase.CRIPTO) { Lugares(p, pos); SeccionMudanzas(p, a) }
-        Historial(p, a)
-        Div({ classes("bloque") }) {
-            a.nota?.let { Div({ classes("suave", "menor") }) { Text(it) } }
-            a.isin?.let { Div({ classes("suave", "menor") }) { Text("ISIN $it") } }
-            a.clave?.let { Div({ classes("suave", "menor") }) { Text("Precio de ${if (it.fuente == Fuente.YAHOO) "Yahoo Finance" else "CoinGecko"} (${it.codigo})") } }
-        }
-        val conTraspasos = if (a.operaciones.any { otroLado(p.patrimonio, a, it) != null }) " Los traspasos con otros fondos se quedan en ellos, con su fecha y su coste." else ""
-        Borrable("Eliminar", "Se borrará ${a.nombre} con todo lo que has apuntado en ella.$conTraspasos No se puede deshacer.") { p.borrar(a) }
     }
 }
 
@@ -99,8 +103,10 @@ fun FichaInversion(p: ModeloPatrimonio, a: Activo) {
 private fun Portada(p: ModeloPatrimonio, pos: Posicion) {
     val a = pos.activo; val tono = tonoDe(colorNumero(a)); val valor = pos.valor
     Div({ classes("ficha-cabeza"); style { property("background", tono.fondo); property("color", tono.tinta) } }) {
-        Boton("icono-boton", "Cerrar", p::cerrar) { Icono("cerrar", 20, 2.25) }
-        Div({ classes("fila", "titulo-ficha") }) { Sello(logoDe(a), selloDe(a.sigla, a.nombre), 38); H2 { Text(a.nombre) } }
+        Div({ classes("fila", "entre") }) {
+            Span({ classes("fila", "titulo-ficha") }) { Sello(logoDe(a), selloDe(a.sigla, a.nombre), 38); H2 { Text(a.nombre) } }
+            Boton("icono-boton", "Cerrar", p::cerrar) { Icono("cerrar", 20, 2.25) }
+        }
         val traspasada = pos.cerrada && soloTraspasada(a)
         val vendida = pos.realizado + pos.dividendos
         val grande = when { traspasada -> "Traspasado"; pos.cerrada -> eurosConSigno(vendida, p.tapado); valor == null -> "Sin precio"; else -> euros(valor, p.tapado) }
