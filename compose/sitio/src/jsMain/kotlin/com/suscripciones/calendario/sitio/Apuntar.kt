@@ -88,7 +88,7 @@ fun BuscarInversion(p: ModeloPatrimonio) {
                     Span({ classes("renglon-texto") }) {
                         Span({ classes("fuerte") }) { Text(h.nombre) }
                         Span({ classes("suave", "menor") }) { Text(listOfNotNull(h.clase.nombre, h.sigla, h.mercado).joinToString(" · ")) }
-                        if (suya != null) Span({ classes("suave", "menor") }) { Text(if (p.traspasando) "Ya la tienes: llegará a ella" else "Ya la tienes: se sumará otra compra") }
+                        if (suya != null) Span({ classes("suave", "menor") }) { Text(if (p.traspasando && suya.clase == Clase.FONDO) "Ya lo tienes: apunta aquí el traspaso" else "Ya la tienes: apunta otra compra") }
                     }
                     Icono("seguir", 16)
                 }
@@ -162,7 +162,7 @@ fun ApuntarInversion(p: ModeloPatrimonio) {
         val fondo = f.clase == Clase.FONDO && !venta
         Campo(
             if (fondo) when (f.modo) { Modo.PRECIO -> "Valor liquidativo"; Modo.TOTAL -> "Importe neto en euros"; Modo.CALCULADA -> if (traspaso) "Importe del traspaso" else "Lo que pediste invertir" }
-            else if (f.modo == Modo.PRECIO) "Precio en euros" else if (venta) "Total que cobraste, en euros" else if (regalo) "Lo que valían, en euros" else "Total en euros",
+            else if (f.modo == Modo.PRECIO) "Precio en euros" else if (regalo) "Lo que valía en euros" else "Total en euros",
             f.importe, "0,00", fallo(v.falloImporte) != null, 24, "decimal",
         ) { x -> cambiar { it.copy(importe = x) } }
         Mal(fallo(v.falloImporte))

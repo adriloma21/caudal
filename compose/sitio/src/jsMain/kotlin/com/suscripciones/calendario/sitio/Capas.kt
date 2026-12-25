@@ -119,9 +119,9 @@ private fun Topar(m: Modelo) {
             Input(InputType.Text) { value(texto); placeholder("0,00"); attr("inputmode", "decimal"); attr("maxlength", "16"); attr("aria-label", "Tope al mes en euros"); onInput { texto = it.value }; ref { it.focus(); onDispose { } } }
             Span({ classes("suave") }) { Text("€ al mes") }
         }
-        if (probado && valor() == null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text("Escribe un importe, por ejemplo 200") }
+        if (probado && valor() == null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text("Escribe un importe, por ejemplo 50") }
         Div({ classes("suave", "menor") }) { Text(notaDelTope(gastoMensual(m.datos.subs, m.hoy))) }
-        Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar") }
-        if (m.datos.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar el tope") }
+        Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar tope") }
+        if (m.datos.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar tope") }
     }
 }

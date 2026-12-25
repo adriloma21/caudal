@@ -26,6 +26,5 @@ class Vista(hoy: LocalDate) {
     var soloInversiones by mutableStateOf(false)
     var plazo by mutableStateOf(Plazo.ANO)
     var vendidas by mutableStateOf(false)
-    var exportando by mutableStateOf(false)
     fun ordenar(por: Orden) { if (orden == por) alReves = !alReves else { orden = por; alReves = por == Orden.IMPORTE } }
 }
