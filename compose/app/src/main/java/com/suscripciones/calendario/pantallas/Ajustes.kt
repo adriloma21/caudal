@@ -27,6 +27,7 @@ import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.pantallas.patrimonio.CopiaPatrimonio
+import com.suscripciones.calendario.pantallas.patrimonio.ExportarPatrimonio
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
@@ -65,6 +66,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
     if (patrimonio != null) CopiaPatrimonio(patrimonio)
     else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este móvil no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
+    patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
     if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)
@@ -94,9 +96,9 @@ private fun Exportar(m: Modelo, movil: Movil) {
     DisposableEffect(m) { onDispose { m.olvidarExcel() } }
     val hay = m.datos.subs.isNotEmpty(); val libre = m.excel != Excel.HACIENDO
     Suave(if (hay) "Un archivo con tus suscripciones y todos los pagos hasta hoy. Incluye tus cuentas y notas: tenlo en cuenta si lo compartes." else "Cuando tengas alguna suscripción podrás llevártela a un archivo de Excel.", tamano = 14.sp)
-    if (m.excel == Excel.FALLO) Fallo("No se ha podido crear el archivo. Prueba en otra carpeta.")
-    if (m.excel == Excel.GUARDADO) Suave("Archivo guardado.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, 14.sp)
+    if (!m.excelDePatrimonio && m.excel == Excel.FALLO) Fallo("No se ha podido crear el archivo. Prueba en otra carpeta.")
+    if (!m.excelDePatrimonio && m.excel == Excel.GUARDADO) Suave("Archivo guardado.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, 14.sp)
     if (hay) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Boton("Guardar archivo", puede = libre, alTocar = movil::guardarExcel); Boton("Compartir", puede = libre, alTocar = movil::compartirExcel)
+        Boton("Guardar archivo", puede = libre) { m.elegirExcel(false); movil.guardarExcel() }; Boton("Compartir", puede = libre) { m.elegirExcel(false); movil.compartirExcel() }
     }
 }
