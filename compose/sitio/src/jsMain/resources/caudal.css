@@ -436,6 +436,7 @@ button.linea:hover { background: var(--sup); }
 .apartado .campo input { width: 160px; }
 .apartado .botones, .exportar .botones { margin-top: 0; flex-wrap: wrap; }
 .apartado .enlace { align-self: flex-start; }
+.solo-web { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 16px; border: 1px dashed var(--borde); border-radius: 12px; }
 .eleccion { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 10px; }
 .eleccion:hover { background: var(--sup); }
 .eleccion:disabled, .version:disabled, .enlace:disabled { opacity: .5; cursor: default; }

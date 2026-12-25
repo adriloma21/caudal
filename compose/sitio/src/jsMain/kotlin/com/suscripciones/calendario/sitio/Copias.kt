@@ -58,6 +58,16 @@ private fun Si(texto: String, puede: Boolean = true, clases: String = "boton", a
 @Composable
 private fun Enlazado(texto: String, puede: Boolean = true, alTocar: () -> Unit) = Div { Si(texto, puede, "enlace", alTocar) }
 
+/** Pregunta en el sitio antes de dejar de proteger o de copiar, con los dos botones que dice el móvil. */
+@Composable
+private fun Seguro(texto: String, no: String, si: String, puede: Boolean, alNo: () -> Unit, alSi: () -> Unit) = Div({ classes("borrar"); attr("role", "alert") }) {
+    Span { Text(texto) }
+    Div({ classes("fila", "fin") }) {
+        Si(no, puede) { alNo() }
+        Si(si, puede, "boton peligro", alSi)
+    }
+}
+
 /** Una de las dos copias entre las que hay que elegir. */
 @Composable
 private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) = Button({
@@ -120,13 +130,8 @@ private fun Cifrado(m: Modelo, libre: Boolean) {
     Div({ classes("fuerte") }) { Text("Copias cifradas con tu contraseña") }
     Pista("Si la olvidas, nadie puede recuperar las copias. En este $APARATO tus suscripciones siguen guardadas sin cifrar.")
     if (c.repasar) Pista("Alguna versión anterior aún no está cifrada con esta contraseña. Se intentará de nuevo en la próxima copia.")
-    if (seguro) Div({ classes("borrar"); attr("role", "alert") }) {
-        Span { Text("La copia de tu Drive y sus versiones anteriores volverán a guardarse sin cifrar, y quien las consiguiera podría leerlas.") }
-        Div({ classes("fila", "fin") }) {
-            Si("Seguir cifrando") { seguro = false }
-            Si("Dejar de cifrar", libre, "boton peligro") { seguro = false; nube.dejarDeCifrar() }
-        }
-    } else {
+    if (seguro) Seguro("La copia de tu Drive y sus versiones anteriores volverán a guardarse sin cifrar, y quien las consiguiera podría leerlas.", "Seguir cifrando", "Dejar de cifrar", libre, { seguro = false }) { seguro = false; nube.dejarDeCifrar() }
+    else {
         botones("Cambiar contraseña" to abrir)
         Enlazado("Dejar de cifrar las copias", libre) { seguro = true }
     }
@@ -167,7 +172,7 @@ fun CopiaPatrimonio(p: ModeloPatrimonio, disponible: Boolean) {
         Si("Cambiar contraseña", libre, alTocar = poner)
     }
     var seguro by remember { mutableStateOf(false) }
-    if (seguro) Confirmar("Este $APARATO dejará de copiar tu patrimonio. La copia se queda en tu Drive y, para volver a usarla, necesitarás la contraseña.", "Dejar de copiar", { seguro = false }) { seguro = false; n.quitar() }
+    if (seguro) Seguro("Este $APARATO dejará de copiar tu patrimonio. La copia se queda en tu Drive y, para volver a usarla, necesitarás la contraseña.", "Seguir copiando", "Dejar de copiar", libre, { seguro = false }) { seguro = false; n.quitar() }
     else Enlazado("Dejar de copiar desde este $APARATO", libre) { seguro = true }
 }
 

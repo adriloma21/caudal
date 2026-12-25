@@ -33,9 +33,16 @@ internal fun descargar(nombre: String, tipo: String, contenido: ByteArray) {
     window.setTimeout({ js("URL.revokeObjectURL(u)") }, 60_000)
 }
 
-/** false si este navegador no sabe compartir archivos. */
-internal fun compartir(nombre: String, tipo: String, contenido: ByteArray): Boolean = js(
-    "(function () { var f = new File([contenido], nombre, { type: tipo }); if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false; navigator.share({ files: [f] }).catch(function () {}); return true; })()",
+/** Si este navegador dice que sabe compartir un archivo así. */
+internal fun puedeCompartir(nombre: String, tipo: String): Boolean =
+    js("!!(window.File && navigator.canShare && navigator.canShare({ files: [new File(['x'], nombre, { type: tipo })] }))") as Boolean
+
+/** false si este navegador no sabe compartir archivos. Si luego se niega a compartirlo, se descarga. */
+internal fun compartir(nombre: String, tipo: String, contenido: ByteArray): Boolean =
+    lanzarCompartir(nombre, tipo, contenido) { descargar(nombre, tipo, contenido) }
+
+private fun lanzarCompartir(nombre: String, tipo: String, contenido: ByteArray, alNegarse: () -> Unit): Boolean = js(
+    "(function () { var f = new File([contenido], nombre, { type: tipo }); if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false; navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') alNegarse(); }); return true; })()",
 ) as Boolean
 
 internal fun copiar(texto: String) { window.navigator.asDynamic().clipboard?.writeText(texto) }

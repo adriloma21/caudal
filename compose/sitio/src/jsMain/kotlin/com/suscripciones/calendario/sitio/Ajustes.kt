@@ -14,6 +14,7 @@ import com.suscripciones.calendario.Instalar
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.Respuesta
+import com.suscripciones.calendario.cobros.TIPO_EXCEL
 import com.suscripciones.calendario.cobros.abre
 import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.datos.Nota
@@ -25,6 +26,8 @@ import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.AVISOS_BLOQUEADOS
 import com.suscripciones.calendario.ui.AVISOS_CUANDO
 import com.suscripciones.calendario.ui.LO_DE_FUERA
+import com.suscripciones.calendario.web.puedeCompartir
+import kotlinx.browser.window
 import java.time.LocalTime
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
@@ -41,6 +44,12 @@ import org.jetbrains.compose.web.dom.Text
 
 private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
 
+/** El navegador no tiene avisos, o es de móvil o tableta, donde una página no puede sacarlos como los saca Caudal. */
+private fun sinAvisos(): Boolean = js("!('Notification' in window)") as Boolean || Instalar.apple || "Android" in window.navigator.userAgent
+
+/** El botón de compartir solo sale donde el navegador sabe compartir un Excel; en los demás repetiría el de guardar. */
+private fun sabeCompartir() = puedeCompartir("caudal.xlsx", TIPO_EXCEL)
+
 @Composable
 private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Section({ classes("apartado") }) { H2 { Text(titulo) }; contenido() }
 
@@ -52,7 +61,8 @@ fun Ajustes(m: Modelo, movil: Movil, google: Google) {
         Div({ classes("apartados") }) {
             Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> m.cambiar { it.copy(tema = t) } } }
             Seccion("Avisos") {
-                when (m.permiso) {
+                if (sinAvisos()) Pista("Este navegador no puede avisarte antes de cada cobro.")
+                else when (m.permiso) {
                     Permiso.SI -> {
                         Label(attrs = { classes("campo") }) {
                             Span { Text("Hora") }
@@ -76,8 +86,12 @@ fun Ajustes(m: Modelo, movil: Movil, google: Google) {
             }
             Seccion("Exportar a Excel") { ExportarSuscripciones(m, movil) }
             patrimonio?.let { p -> Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, p.patrimonio, movil) } }
-            if (!Instalar.puesta) Seccion("Tenerla como una app") { ComoApp() }
             Seccion("Notas de versión") { Pista("Tienes la versión ${m.version}."); Div { Boton(alTocar = { m.abrir(Abierta.Notas) }) { Text("Ver qué ha cambiado") } } }
+        }
+        if (!Instalar.puesta) Section({ classes("solo-web") }) {
+            Div({ classes("suave", "menor") }) { Text("Solo en la web") }
+            H2 { Text("Tenerla como una app") }
+            ComoApp()
         }
         Pista("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.")
         if (m.prueba) Pista("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los tuyos.")
@@ -121,10 +135,10 @@ private fun ExportarSuscripciones(m: Modelo, movil: Movil) {
     val hay = m.datos.subs.isNotEmpty(); val libre = m.excel != Excel.HACIENDO
     Pista(if (hay) "Un archivo con tus suscripciones y todos los pagos hasta hoy. Incluye tus cuentas y notas: tenlo en cuenta si lo compartes." else "Cuando tengas alguna suscripción podrás llevártela a un archivo de Excel.")
     if (!m.excelDePatrimonio && m.excel == Excel.FALLO) Mal("No se ha podido crear el archivo.")
-    if (!m.excelDePatrimonio && m.excel == Excel.GUARDADO) Div({ classes("suave", "menor"); attr("aria-live", "polite") }) { Text("Archivo descargado.") }
+    if (!m.excelDePatrimonio && m.excel == Excel.GUARDADO) Div({ classes("suave", "menor"); attr("aria-live", "polite") }) { Text("Archivo guardado.") }
     if (hay) Div({ classes("fila", "botones") }) {
-        Boton(alTocar = { if (libre) { m.elegirExcel(false); movil.guardarExcel() } }) { Text("Descargar archivo") }
-        Boton(alTocar = { if (libre) { m.elegirExcel(false); movil.compartirExcel() } }) { Text("Compartir") }
+        Boton(alTocar = { if (libre) { m.elegirExcel(false); movil.guardarExcel() } }) { Text("Guardar archivo") }
+        if (sabeCompartir()) Boton(alTocar = { if (libre) { m.elegirExcel(false); movil.compartirExcel() } }) { Text("Compartir") }
     }
 }
 
@@ -147,14 +161,14 @@ fun ExportarPatrimonio(m: Modelo, patrimonio: Patrimonio, movil: Movil, avisado:
     }
     if (!avisado) Pista("Un archivo con tus compras, ventas y dividendos.")
     if (m.excelDePatrimonio && m.excel == Excel.FALLO) Mal("No se ha podido crear el archivo.")
-    if (m.excelDePatrimonio && m.excel == Excel.GUARDADO) Div({ classes("suave", "menor"); attr("aria-live", "polite") }) { Text("Archivo descargado.") }
+    if (m.excelDePatrimonio && m.excel == Excel.GUARDADO) Div({ classes("suave", "menor"); attr("aria-live", "polite") }) { Text("Archivo guardado.") }
     Mal(fallo)
     if (!avisando) Div { Boton(alTocar = { if (libre) { fallo = null; m.olvidarExcel(); avisando = true } }) { Text("Exportar patrimonio") } }
     else {
         Div({ classes("menor"); attr("role", "alert") }) { Text("Ojo: el archivo no va cifrado. Quien lo tenga podrá ver tus inversiones sin tu huella ni tu PIN. Guárdalo solo en un sitio de confianza.") }
         Div({ classes("fila", "botones") }) {
-            Boton("boton negro", alTocar = { confirmar(false) }) { Text("Descargar archivo") }
-            Boton(alTocar = { confirmar(true) }) { Text("Compartir") }
+            Boton("boton negro", alTocar = { confirmar(false) }) { Text("Guardar archivo") }
+            if (sabeCompartir()) Boton(alTocar = { confirmar(true) }) { Text("Compartir") }
             Boton(alTocar = { fallo = null; avisando = false; alCerrar() }) { Text("Cancelar") }
         }
     }
