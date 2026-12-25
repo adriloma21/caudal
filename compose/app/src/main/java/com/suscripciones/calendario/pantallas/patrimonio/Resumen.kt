@@ -51,6 +51,7 @@ import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Parte
 import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Resumen
 import com.suscripciones.calendario.patrimonio.clave
@@ -87,7 +88,8 @@ fun PestanaPatrimonio(m: Mesa) {
     if (valoradas.isNotEmpty()) {
         var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
         val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
-        Column { Titulo(if (cuentas.isEmpty()) "Evolución" else "Evolución de tus inversiones", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto) { plazo = it } }
+        val cambio = remember(m.patrimonio, dias, plazo) { cambioEnPlazo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo, dias) }
+        Column { Titulo(if (cuentas.isEmpty()) "Evolución" else "Evolución de tus inversiones", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto, cambio) { plazo = it } }
         Mapa(valoradas, todo, m)
     }
     val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }

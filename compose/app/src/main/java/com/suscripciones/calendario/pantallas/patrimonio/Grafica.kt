@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.fechaCompleta
+import com.suscripciones.calendario.patrimonio.CambioPlazo
 import com.suscripciones.calendario.patrimonio.Dia
 import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.ui.CONTROL
@@ -93,11 +94,12 @@ private val LADO = 6.dp
 
 /** La evolución: lo que vale y, a trazos, lo que se ha puesto. Al arrastrar el dedo enseña cada día. */
 @Composable
-internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Color, alPlazo: (Plazo) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Color, cambio: CambioPlazo?, alPlazo: (Plazo) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
     if (dias.size < 2) Suave("Aún no hay precios de bastantes días para dibujar este plazo.", tamano = 14.sp)
     else {
         var elegido by remember(dias) { mutableStateOf<Int?>(null) }; val d = elegido?.let(dias::getOrNull); val color = LocalPaleta.current
         val rango = remember(dias) { "Entre ${euros(dias.minOf { it.valor })} y ${euros(dias.maxOf { it.valor })}" }
+        if (cambio != null) Cambio(cambio, plazo, tapado)
         // ocupa siempre lo mismo: la gráfica no se mueve bajo el dedo. Lo lee la propia gráfica
         Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { 46.sp.toDp() }).clearAndSetSemantics { }) {
             Suave(if (d != null) fechaCompleta(d.dia) else "Del ${diaCorto(dias.first().dia)} ${dias.first().dia.year} al ${diaCorto(dias.last().dia)} ${dias.last().dia.year}", tamano = 14.sp)
@@ -108,6 +110,14 @@ internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Colo
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) { Clave("Lo que vale", linea, false); Clave("Lo que has puesto", color.textoSuave, true) }
     }
     Plazos(plazo, alPlazo)
+}
+
+/** Lo que han cambiado las inversiones en el plazo, sin contar el dinero que se ha metido o sacado. */
+@Composable
+private fun Cambio(c: CambioPlazo, plazo: Plazo, tapado: Boolean) = Column(Modifier.fillMaxWidth()) {
+    Suave(if (c.entero) "Desde el principio" else when (plazo) { Plazo.MES -> "En el último mes"; Plazo.MEDIO -> "En los últimos 6 meses"; else -> "En el último año" }, tamano = 14.sp)
+    Variacion(c.centimos, c.parte, tapado, tamano = 22.sp, peso = 700)
+    Suave(if (c.movido) "Sin contar lo que has metido o sacado" else "No has metido ni sacado dinero", tamano = 13.sp)
 }
 
 @Composable
