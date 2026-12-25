@@ -28,6 +28,7 @@ import com.suscripciones.calendario.patrimonio.SinPrecios
 import com.suscripciones.calendario.patrimonio.apuntar
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.conSaldo
 import com.suscripciones.calendario.patrimonio.escritoDe
 import com.suscripciones.calendario.patrimonio.formularioDe
 import com.suscripciones.calendario.patrimonio.lugarProbable
@@ -189,9 +190,10 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
         mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
     }
-    override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long) {
+    override fun guardar(cambio: (Patrimonio) -> Patrimonio) { cambiar(cambio(patrimonio)); limpiar() }
+    override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal?) {
         if (casa.cerrando) return
-        val c = Cuenta(id ?: nuevoId(), banco, nombre?.trim()?.ifEmpty { null }, saldo, hoy); val cuentas = patrimonio.cuentas
+        val cuentas = patrimonio.cuentas; val c = conSaldo(cuentas.find { it.id == id }, id ?: nuevoId(), banco, nombre?.trim()?.ifEmpty { null }, saldo, tae, hoy)
         cambiar(patrimonio.copy(cuentas = if (id == null) cuentas + c else cuentas.map { if (it.id == id) c else it })); casa.cerrar()
     }
     override fun borrar(c: Cuenta) { cambiar(patrimonio.copy(cuentas = patrimonio.cuentas.filter { it.id != c.id })); casa.cerrar() }

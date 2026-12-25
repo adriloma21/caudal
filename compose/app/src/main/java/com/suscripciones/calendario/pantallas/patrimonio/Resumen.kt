@@ -81,7 +81,9 @@ fun PestanaPatrimonio(m: Mesa) {
     val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
     val valoradas = remember(r) { r.abiertas.filter { (it.valor ?: 0) > 0 } }
     val todo = r.valor + bancos
+    AvisoAportaciones(m)
     Cabecera(r, m)
+    TarjetaMeta(r, m)
     if (valoradas.isNotEmpty()) {
         var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
         val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { evolucion(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
@@ -89,6 +91,7 @@ fun PestanaPatrimonio(m: Mesa) {
         Mapa(valoradas, todo, m)
     }
     val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
+    TarjetaObjetivo(r, m)
     if (partes.size > 1) Column { Titulo(if (bancos > 0) "Dónde está" else "Por clase", Modifier.padding(bottom = 8.dp)); Reparto(partes, m.tapado) }
     if (r.abiertas.isNotEmpty()) Column { Titulo("Tus inversiones", Modifier.padding(bottom = 4.dp)); for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) } }
     if (cuentas.isNotEmpty()) Column { Titulo("Tus bancos", Modifier.padding(bottom = 4.dp)); for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) } }
@@ -99,6 +102,8 @@ fun PestanaPatrimonio(m: Mesa) {
     }
     Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
     if (invertido) Ir("nota", "Ventas por año", "Lo ganado o perdido al vender") { m.abrir(HojaPatrimonio.Ventas) }
+    AccesoComparar(r, m)
+    AccesoProyeccion(r, m)
     if (m.patrimonio.activos.any { it.clave != null }) Precios(r, m)
 }
 

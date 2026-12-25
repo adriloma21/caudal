@@ -144,7 +144,7 @@ internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
         CampoTexto("Nombre", nombre, ejemplo = if (b == null) "Mi banco" else "Opcional: nómina, ahorro…") { nombre = it }
         if (probado && sinNombre) Fallo("Ponle un nombre")
     }
-    Principal(if (c == null) "Añadir" else "Guardar saldo", Modifier.fillMaxWidth()) { probado = true; if (saldo != null && !sinNombre) m.ponerSaldo(c?.id, h.banco, nombre, saldo) }
+    Principal(if (c == null) "Añadir" else "Guardar saldo", Modifier.fillMaxWidth()) { probado = true; if (saldo != null && !sinNombre) m.ponerSaldo(c?.id, h.banco, nombre, saldo, c?.tae) }
     if (c != null) {
         var seguro by remember { mutableStateOf(false) }
         if (seguro) Confirmar("Se quitará ${nombreDe(c)}${c.nombre?.takeIf { b != null }?.let { " ($it)" }.orEmpty()} de tu patrimonio. No se puede deshacer.", "Quitar", alNo = { seguro = false }) { m.borrar(c) }
