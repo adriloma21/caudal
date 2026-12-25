@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.suscripciones.calendario.patrimonio.libroDelPatrimonio
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Avisador
@@ -250,14 +251,19 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun olvidarExcel() { if (excel != Excel.HACIENDO) excel = Excel.NADA }
     /** `hacer` recibe el archivo fuera de la pantalla; `luego` se llama ya en ella. */
     private fun exportar(alAcabar: Excel, hacer: (ByteArray) -> Unit, luego: () -> Unit = {}) {
-        val subs = datos.subs; val dia = hoy
+        val subs = datos.subs; val dia = hoy; val dePatrimonio = excelDePatrimonio; val suyo = patrimonio?.patrimonio
         excel = Excel.HACIENDO
         hilo.execute {
-            val bien = try { hacer(libroDe(subs, dia)); true } catch (e: IOException) { Log.e("excel", "", e); false } catch (e: RuntimeException) { Log.e("excel", "", e); false }
+            val bien = try { hacer(if (dePatrimonio) libroDelPatrimonio(suyo ?: throw IOException("el patrimonio no está abierto")) else libroDe(subs, dia)); true } catch (e: IOException) { Log.e("excel", "", e); false } catch (e: RuntimeException) { Log.e("excel", "", e); false }
             pantalla.post { excel = if (bien) alAcabar else Excel.FALLO; if (bien) luego() }
         }
     }
-    val nombreExcel get() = "Suscripciones $hoy.xlsx"
+    /** Qué va en el archivo. Se apunta también en el móvil, por si Android cierra la app mientras se elige la carpeta. */
+    var excelDePatrimonio by mutableStateOf(caja.leer("excel-patrimonio") != null); private set
+    fun elegirExcel(dePatrimonio: Boolean) { olvidarExcel(); excelDePatrimonio = dePatrimonio; caja.escribir("excel-patrimonio", if (dePatrimonio) "1" else null) }
+    // el del patrimonio va sin cifrar: la copia que se hizo para compartirlo no se queda en la app
+    init { hilo.execute { File(app.cacheDir, "export").listFiles()?.filter { it.name.startsWith("Patrimonio") }?.forEach { it.delete() } } }
+    val nombreExcel get() = "${if (excelDePatrimonio) "Patrimonio" else "Suscripciones"} $hoy.xlsx"
     fun guardarExcel(donde: Uri) = exportar(Excel.GUARDADO, { b -> (getApplication<Application>().contentResolver.openOutputStream(donde, "wt") ?: throw IOException("sin salida")).use { it.write(b) } })
     fun compartirExcel(enviar: (File) -> Unit) {
         // solo se conserva el último: la app que lo recibe puede tardar en leerlo

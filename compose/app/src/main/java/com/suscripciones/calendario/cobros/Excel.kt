@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Un libro de Excel mínimo: texto (String), fechas (LocalDate) e importes en céntimos (Long). Un .xlsx es un ZIP con XML dentro. */
+/** Un libro de Excel mínimo: texto (String), fechas (LocalDate), importes en céntimos (Long) y números tal cual (BigDecimal). Un .xlsx es un ZIP con XML dentro. */
 class HojaExcel(val nombre: String, val columnas: List<Pair<String, Int>>, val filas: List<List<Any?>>)
 const val TIPO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -42,6 +42,7 @@ private fun celda(donde: String, c: Any?) = when (c) {
     null, "" -> ""
     is LocalDate -> """<c r="$donde" s="2"><v>${numeroDeDia(c)}</v></c>"""
     is Long -> """<c r="$donde" s="3"><v>${if (c == 0L) "0" else BigDecimal.valueOf(c, 2).stripTrailingZeros().toPlainString()}</v></c>"""
+    is BigDecimal -> """<c r="$donde" s="0"><v>${c.stripTrailingZeros().toPlainString()}</v></c>"""
     else -> texto(donde, c.toString(), 0)
 }
 
@@ -72,6 +73,8 @@ internal fun partesDe(hojas: List<HojaExcel>): List<Pair<String, String>> {
         "xl/styles.xml" to ESTILOS,
     ) + hojas.mapIndexed { i, h -> "xl/worksheets/sheet${i + 1}.xml" to xmlDe(h) }
 }
-fun libroDe(subs: List<Suscripcion>, hoy: LocalDate): ByteArray = ByteArrayOutputStream().also { salida ->
-    ZipOutputStream(salida).use { z -> for ((nombre, contenido) in partesDe(hojasDe(subs, hoy))) { z.putNextEntry(ZipEntry(nombre)); z.write(contenido.toByteArray()); z.closeEntry() } }
+fun libroDe(subs: List<Suscripcion>, hoy: LocalDate): ByteArray = empaquetar(hojasDe(subs, hoy))
+/** Esas hojas, ya en un archivo .xlsx. */
+fun empaquetar(hojas: List<HojaExcel>): ByteArray = ByteArrayOutputStream().also { salida ->
+    ZipOutputStream(salida).use { z -> for ((nombre, contenido) in partesDe(hojas)) { z.putNextEntry(ZipEntry(nombre)); z.write(contenido.toByteArray()); z.closeEntry() } }
 }.toByteArray()
