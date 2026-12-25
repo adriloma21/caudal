@@ -56,7 +56,7 @@ interface Casa {
 }
 
 /** Lo que hay al abrir la bóveda. Se lee fuera de la pantalla. */
-class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?)
+class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?, val tapado: Boolean)
 
 /** El patrimonio en marcha. Solo existe una vez abierta la bóveda, para que nunca se guarde ni se suba uno vacío por no haber leído todavía. */
 class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val aparato: Aparato, private val mercados: Mercados = Mercados(), private val consultas: Mercados = Mercados()) : Mesa {
@@ -65,7 +65,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override val cambios get() = casa.cambios; override val hoy get() = casa.hoy; override val cuenta get() = casa.cuenta
     override var actualizando by mutableStateOf(false); private set
     override var sinPrecios by mutableStateOf(false); private set
-    override var tapado by mutableStateOf(false); private set
+    override var tapado by mutableStateOf(abierto.tapado); private set
     override var formulario by mutableStateOf<FormularioInversion?>(null); private set
     override var hallazgos by mutableStateOf<List<Hallazgo>?>(null); private set
     override var buscando by mutableStateOf(false); private set
@@ -115,7 +115,10 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
             if (otra) { otra = false; actualizar() }
         }
     }
-    override fun tapar(si: Boolean) { tapado = si }
+    override fun tapar(si: Boolean) {
+        tapado = si
+        aparato.enDisco { if (!boveda.guardarTapado(si)) casa.fallo("No se ha podido recordar si los importes están ocultos.") }
+    }
 
     override var traspasando by mutableStateOf(false); private set
     override fun traspasarA(a: Activo?) { if (a != null) apuntarEn(a, Movimiento.ENTRADA) else { abrir(HojaPatrimonio.Buscar); traspasando = true } }
