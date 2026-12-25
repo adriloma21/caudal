@@ -99,9 +99,6 @@ fun Rellenar(m: Modelo) {
         if (v.faltaCambio && m.sinCambios) { Mal("No se ha podido consultar el cambio. Revisa la conexión."); Boton(alTocar = m::pedirCambios) { Text("Reintentar") } }
         Mal(error(Fallo.IMPORTE))
 
-        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
-        Mal(error(Fallo.NOMBRE))
-
         H3 { Text("Tipo") }
         Opciones(TIPOS, f.tipo) { x -> cambiar { it.con(x, hoy) } }
         H3 { Text(v.etiquetaPeriodo) }
@@ -121,6 +118,9 @@ fun Rellenar(m: Modelo) {
             Span({ classes("suave") }) { Text(v.signo) }
         }
         Mal(error(Fallo.PARTE)); Pista(v.tuParte)
+
+        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
+        Mal(error(Fallo.NOMBRE))
 
         Div({ classes("pareja") }) {
             Label(attrs = { classes("campo") }) {

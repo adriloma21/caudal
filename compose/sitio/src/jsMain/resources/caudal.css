@@ -77,8 +77,6 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .margen { width: 336px; flex: none; border-left: 1px solid var(--linea); overflow: auto; }
 .cabecera { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cabecera h1 { margin-right: 4px; }
-.buscar { margin-left: auto; width: 260px; justify-content: space-between; font-weight: 500; color: var(--suave); }
-.buscar .fila { gap: 8px; }
 
 /* ── el mes ── */
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 6px; margin-top: 20px; font-size: 12px; font-weight: 600; color: var(--suave); }
@@ -92,13 +90,29 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .ficha-dia { display: block; width: 100%; }
 .pinta { display: block; border-radius: 9px; padding: 6px 8px; background: var(--sup); }
 .ficha-dia:hover .pinta { filter: brightness(.95); }
-.pagado .pinta { color: var(--suave); }
-.fallido .pinta { box-shadow: inset 0 0 0 2px var(--mal); }
+.pagado .pinta { background: color-mix(in srgb, var(--vivo) 17%, var(--fondo)); color: var(--suave); }
+.pagado .pinta .icono, .pagado .pinta .inicial { color: color-mix(in srgb, var(--tinta) 30%, var(--vivo)); }
+.fallido .pinta { background: var(--fondo); box-shadow: inset 0 0 0 2px var(--mal); }
+.fallido .pinta .icono, .fallido .pinta .inicial { color: var(--mal); }
+.caduca .pinta { box-shadow: inset 0 0 0 2px var(--suave); }
 .que { display: block; font-weight: 700; font-size: 12px; line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cuanto { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 3px; white-space: nowrap; }
 .varios .que { display: none; }
 .varios .cuanto { margin-top: 0; }
-.vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 0; }
+.vacio { display: flex; flex-direction: column; align-items: center; padding: 24px 0; }
+.vacio .principal { min-height: 46px; padding: 0 24px; }
+/* un día se elige, y arrastrando, varios */
+.calendario { user-select: none; touch-action: pan-y; }
+.dia[data-dia] { cursor: pointer; }
+.calendario.eligiendo .dia:not(.elegido) { opacity: .3; }
+.clave { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 6px 0; font-size: 12.5px; color: var(--suave); }
+.clave .fila { gap: 7px; }
+.cuadro { width: 14px; height: 14px; border-radius: 4px; }
+.cuadro.pendiente { background: var(--tinta); }
+.cuadro.pagado { background: color-mix(in srgb, var(--tinta) 17%, var(--fondo)); }
+.cuadro.fallido { box-shadow: inset 0 0 0 2px var(--mal); }
+.cuadro.caduca { background: var(--sup); box-shadow: inset 0 0 0 2px var(--suave); }
+.tandas .nada { padding: 8px 0 0; }
 
 .proximo { padding: 24px; }
 .proximo-que { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; }
@@ -218,8 +232,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 
 /* ── ventanas estrechas ── */
 @media (max-width: 1180px) {
-    .buscar { width: auto; }
-    .buscar .tecla { display: none; }
     .margen { width: 300px; }
     .tabla .ancho { display: none; }
     .que { display: none; }
@@ -248,7 +260,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
     .proximo-que .cifra { font-size: 40px; }
     .tandas { padding: 0 20px 20px; }
     .cabecera h1 { font-size: 22px; margin-right: auto; }
-    .buscar { display: none; }
     .cabecera .filtro { order: 2; width: 100%; margin-left: 0; }
     .semana { column-gap: 3px; margin-top: 12px; text-align: center; }
     .semana div { padding: 0 0 4px; }

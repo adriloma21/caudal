@@ -16,9 +16,9 @@ import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.anoDe
 import com.suscripciones.calendario.cobros.cobrosEntre
 import com.suscripciones.calendario.cobros.desmarcar
-import com.suscripciones.calendario.cobros.diaLargo
 import com.suscripciones.calendario.cobros.diaPorPagar
 import com.suscripciones.calendario.cobros.fichaDe
+import com.suscripciones.calendario.cobros.largo
 import com.suscripciones.calendario.cobros.loPagadoDe
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.proximoCobro
@@ -64,7 +64,7 @@ fun FichaDe(m: Modelo, sub: Suscripcion, que: Abierta.Detalle) {
         Div({ classes("precio-ficha") }) { Span({ classes("cifra") }) { Text(f.precio) }; Span { Text(f.cadencia) } }
         for (linea in f.lineas) Div { Text(linea) }
         if (cobro != null) {
-            val pagado = cobro.estado == Estado.PAGADO; val previo = antes; val cual = diaLargo(cobro.dia)
+            val pagado = cobro.estado == Estado.PAGADO; val previo = antes; val cual = largo(cobro.dia, hoy)
             // el botón es de este cobro: se dice cuál si no es el que ya pone arriba
             if (cobro.estado == Estado.FALLIDO) Div({ classes("fuerte") }) { Text("El cobro del $cual falló") }
             else if ((!pagado || previo != null) && cobro.dia != remember(sub, hoy) { proximoCobro(sub, hoy)?.dia }) Div { Text("Cobro del $cual") }
