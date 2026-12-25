@@ -9,7 +9,12 @@
 
 <img src="docs/capturas/demo.gif" width="31%" alt="Recorrido por la app: el calendario de cobros, lo que se paga al mes y el patrimonio"> <img src="docs/capturas/patrimonio.png" width="31%" alt="Patrimonio, con cada inversión en un mapa de colores"> <img src="docs/capturas/futuro.png" width="31%" alt="Cálculo de cuánto podrían crecer las inversiones en 10 años">
 
-<sub>Capturas con datos inventados.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/web-oscura.png">
+  <img src="docs/capturas/web-clara.png" alt="Muy pronto, Caudal en la web para iPhone, Mac, Linux y Windows: el calendario de cobros en el ordenador y el patrimonio en el iPhone">
+</picture>
+
+<sub>Capturas con datos inventados. La web todavía no está publicada.</sub>
 
 </div>
 
@@ -29,6 +34,7 @@
 | **Android** 8 o posterior | Descarga el `.apk` y ábrelo. Para actualizar, instálalo encima. |
 | **Windows** 10 u 11 (desde la 3.12) | Descarga el `.msi` y ábrelo. Si avisa de «editor desconocido»: **Más información > Ejecutar de todas formas**. |
 | **Navegador** | Con el programa de Windows: botón derecho en su icono junto al reloj, **Abrir en el navegador**. |
+| **iPhone, Mac y Linux** | Muy pronto, en la web. [Qué tendrá](https://github.com/adriloma21/control-suscripciones/wiki/Caudal-en-la-web). |
 
 > [!WARNING]
 > No desinstales la app del móvil para actualizarla: al desinstalarla **se borran sus datos**.
@@ -40,6 +46,7 @@
 [Patrimonio](https://github.com/adriloma21/control-suscripciones/wiki/Patrimonio) ·
 [Copia en Google Drive](https://github.com/adriloma21/control-suscripciones/wiki/Copia-en-Google-Drive) ·
 [Privacidad](https://github.com/adriloma21/control-suscripciones/wiki/Privacidad-y-seguridad) ·
+[Caudal en la web](https://github.com/adriloma21/control-suscripciones/wiki/Caudal-en-la-web) ·
 [Preguntas frecuentes](https://github.com/adriloma21/control-suscripciones/wiki/Preguntas-frecuentes)
 
 ## Para desarrollar
