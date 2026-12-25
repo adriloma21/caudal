@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Excel
+import com.suscripciones.calendario.Instalar
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.Respuesta
@@ -75,11 +76,23 @@ fun Ajustes(m: Modelo, movil: Movil, google: Boolean) {
             }
             Seccion("Exportar a Excel") { ExportarSuscripciones(m, movil) }
             patrimonio?.let { p -> Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, p.patrimonio, movil) } }
+            if (!Instalar.puesta) Seccion("Tenerla como una app") { ComoApp() }
             Seccion("Notas de versión") { Pista("Tienes la versión ${m.version}."); Div { Boton(alTocar = { m.abrir(Abierta.Notas) }) { Text("Ver qué ha cambiado") } } }
         }
         Pista("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.")
         if (m.prueba) Pista("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los tuyos.")
     }
+}
+
+@Composable
+private fun ComoApp() {
+    if (Instalar.apple) {
+        Pista("En Safari, pulsa Compartir y después «Añadir a pantalla de inicio». Se abre como una app, también sin internet, y Safari no borra sus datos aunque pases días sin usarla.")
+        Pista("La app instalada empieza vacía, porque guarda sus datos aparte de Safari. Instálala antes de apuntar nada.")
+    } else if (Instalar.conBoton) {
+        Pista("Se abre en su propia ventana, como una app, y también sin internet.")
+        Div { Boton(alTocar = Instalar::pedir) { Text("Instalar Caudal") } }
+    } else Pista("Si tu navegador lo permite, verás «Instalar» en la barra de direcciones o en su menú. En Safari para Mac está en el menú Archivo, «Añadir al Dock».")
 }
 
 @Composable

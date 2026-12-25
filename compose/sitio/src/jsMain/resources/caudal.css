@@ -270,6 +270,11 @@ input[aria-invalid="true"] { border-color: var(--mal); }
     .flota { bottom: calc(76px + env(safe-area-inset-bottom)); }
     .pareja { grid-template-columns: minmax(0, 1fr); }
     input, select, textarea { font-size: 16px; }
+    /* en el iPhone, las fechas y las horas no se ajustan al hueco por sí solas */
+    input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+    input::-webkit-date-and-time-value { text-align: left; }
+    html, body { overscroll-behavior: none; }
+    button { touch-action: manipulation; }
     .tabla th, .tabla td { padding-left: 6px; padding-right: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

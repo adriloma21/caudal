@@ -51,6 +51,7 @@ private fun vigilarPestanas(canal: String, alRelevar: () -> Unit) {
 }
 
 fun main() {
+    Instalar.preparar()
     MainScope().launch {
         try {
             val prueba = "prueba" in window.location.search

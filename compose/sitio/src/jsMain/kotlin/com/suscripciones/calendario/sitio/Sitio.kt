@@ -12,6 +12,8 @@ import com.suscripciones.calendario.Pestana
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
+import org.w3c.dom.HTMLMetaElement
+import org.w3c.dom.asList
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.web.dom.Aside
@@ -28,6 +30,11 @@ private const val GOTA = "gota.svg"
 @Composable
 fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
     LaunchedEffect(m.datos.tema) { document.documentElement?.setAttribute("data-tema", when (m.datos.tema) { Tema.CLARO -> "claro"; Tema.OSCURO -> "oscuro"; Tema.SISTEMA -> "sistema" }) }
+    // la barra del navegador y la de la app instalada siguen el aspecto elegido
+    LaunchedEffect(m.datos.tema) {
+        val barras = document.querySelectorAll("meta[name=theme-color]").asList().filterIsInstance<HTMLMetaElement>()
+        for ((i, barra) in barras.withIndex()) barra.content = when (m.datos.tema) { Tema.CLARO -> "#ffffff"; Tema.OSCURO -> "#0E0F11"; Tema.SISTEMA -> if (i == 0) "#ffffff" else "#0E0F11" }
+    }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     // aquí no se pide la llave sola al entrar: varios navegadores solo la dan al pulsar un botón
     LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
