@@ -170,7 +170,7 @@ fun App(m: Modelo, movil: Movil) {
                                 Pestana.PATRIMONIO -> {
                                     if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
                                     if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
-                                    else m.patrimonio?.let { dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it) } }
+                                    else m.patrimonio?.let { dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it, rollo) } }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m, movil)
                             }
