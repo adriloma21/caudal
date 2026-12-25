@@ -34,7 +34,7 @@ private class MovilSitio(private val modelo: Modelo, private val aparato: Aparat
         var bytes: ByteArray? = null
         modelo.exportar(Excel.NADA, { b -> bytes = b }) { bytes?.let { if (!compartir(modelo.nombreExcel, TIPO_EXCEL, it)) descargar(modelo.nombreExcel, TIPO_EXCEL, it) } }
     }
-    override fun pedirGoogle() = modelo.alConectar(Result.failure(IllegalStateException("Google todavía no está puesto en la web")))
+    override fun pedirGoogle() = aparato.google.pedir(modelo.nube.enlace?.correo) { modelo.alConectar(it) }
     override fun irse() {}
 }
 
@@ -62,7 +62,7 @@ fun main() {
             aparato.alTocarAviso = { sub, dia -> modelo.atender(Toque(sub, dia, null)) }
             vigilarPestanas(if (prueba) "caudal-prueba" else "caudal") { aparato.caja.relevada = true; vista.relevada = true }
             document.getElementById("espera")?.remove()
-            renderComposable("raiz") { Sitio(modelo, movil, vista) }
+            renderComposable("raiz") { Sitio(modelo, movil, vista, aparato.google) }
             modelo.alEntrar(); modelo.alVolver(permisoDeAvisos())
             document.addEventListener("visibilitychange", {
                 if (document.asDynamic().visibilityState == "visible") { modelo.alEntrar(); modelo.alVolver(permisoDeAvisos()) } else modelo.alSalir()

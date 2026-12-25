@@ -416,3 +416,26 @@ button.linea:hover { background: var(--sup); }
     .total { margin-top: 14px; }
     .tabla .nombre-tabla .insignia, .tabla .nombre-tabla > span:first-child:not(.linea-texto) { display: none; }
 }
+
+/* ── Ajustes ── */
+.ajustes { flex: 1; min-height: 0; overflow: auto; padding: 24px 30px; }
+.ajustes > * { max-width: 1040px; }
+.ajustes > .suave { margin-top: 10px; }
+.apartados { columns: 2 360px; column-gap: 40px; margin-top: 18px; }
+.apartado { display: flex; flex-direction: column; gap: 10px; break-inside: avoid; border-top: 1px solid var(--tinta); padding: 14px 0 28px; }
+.apartado .chips { margin: 0; }
+.apartado .campo input { width: 160px; }
+.apartado .botones, .exportar .botones { margin-top: 0; flex-wrap: wrap; }
+.apartado .enlace { align-self: flex-start; }
+.eleccion { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 10px; }
+.eleccion:hover { background: var(--sup); }
+.eleccion:disabled, .version:disabled, .enlace:disabled { opacity: .5; cursor: default; }
+.exportar { margin-top: 16px; flex: none; }
+.marca-tuya { padding: 2px 10px; border-radius: 8px; background: var(--sup); font-size: 12.5px; }
+.nota-version + .nota-version { border-top: 1px solid var(--linea); padding-top: 18px; margin-top: 18px; }
+.cambios { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cambio { padding-left: 26px; }
+@media (max-width: 760px) {
+    .ajustes { flex: none; overflow: visible; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
+    .apartados { columns: auto; }
+}

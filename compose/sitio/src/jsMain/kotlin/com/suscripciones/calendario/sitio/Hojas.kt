@@ -139,8 +139,8 @@ fun HojaDe(p: ModeloPatrimonio, h: HojaPatrimonio) {
         HojaPatrimonio.Proyeccion -> HojaProyeccion(p)
         is HojaPatrimonio.Simular -> activo(h.activo)?.let { HojaSimular(p, it) }
         HojaPatrimonio.Inflacion -> HojaInflacion(p)
-        // la copia de Drive: aún no está en la web
-        HojaPatrimonio.Contrasena, HojaPatrimonio.Versiones -> Div({ classes("suave") }) { Text("Esta parte se está construyendo.") }
+        HojaPatrimonio.Contrasena -> ContrasenaDePatrimonio(p)
+        HojaPatrimonio.Versiones -> VersionesDePatrimonio(p)
     }
 }
 

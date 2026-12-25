@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import com.suscripciones.calendario.Abierta
+import com.suscripciones.calendario.Google
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.Pestana
@@ -25,11 +26,12 @@ import org.w3c.dom.events.KeyboardEvent
 private const val GOTA = "gota.svg"
 
 @Composable
-fun Sitio(m: Modelo, movil: Movil, v: Vista) {
+fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google) {
     LaunchedEffect(m.datos.tema) { document.documentElement?.setAttribute("data-tema", when (m.datos.tema) { Tema.CLARO -> "claro"; Tema.OSCURO -> "oscuro"; Tema.SISTEMA -> "sistema" }) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     // aquí no se pide la llave sola al entrar: varios navegadores solo la dan al pulsar un botón
     LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
+    LaunchedEffect(m.pestana) { if (m.pestana == Pestana.AJUSTES) google.preparar() }
     Atajos(m, v)
     if (v.relevada) Aviso("Caudal está abierto en otra pestaña", "Para no perder cambios, solo guarda una.", "Usar esta") { window.location.reload() }
     else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
@@ -45,7 +47,7 @@ fun Sitio(m: Modelo, movil: Movil, v: Vista) {
                     Pestana.CALENDARIO -> Mes(m, v)
                     Pestana.LISTA -> Cuotas(m, movil, v)
                     Pestana.PATRIMONIO -> Patrimonio(m, movil, v)
-                    Pestana.AJUSTES -> Pronto("Ajustes")
+                    Pestana.AJUSTES -> Ajustes(m, movil, google.disponible)
                 }
             }
             Abajo(m)
@@ -91,12 +93,6 @@ private fun Candado(m: Modelo, movil: Movil) = Div({ classes("tapa") }) {
 private fun anadir(m: Modelo) {
     val p = m.patrimonio
     if (m.enPatrimonio && p != null) p.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar)
-}
-
-@Composable
-private fun Pronto(que: String) = Div({ classes("pronto") }) {
-    org.jetbrains.compose.web.dom.H1 { Text(que) }
-    Div({ classes("suave") }) { Text("Esta parte todavía se está construyendo.") }
 }
 
 private val ICONO = mapOf(Pestana.CALENDARIO to "calendario", Pestana.LISTA to "lista", Pestana.PATRIMONIO to "patrimonio", Pestana.AJUSTES to "ajustes")

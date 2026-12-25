@@ -107,10 +107,11 @@ private fun Lleno(m: Modelo, p: ModeloPatrimonio, movil: Movil, v: Vista) {
                 Segmentos(Apartado.entries.map { it to it.nombre }, v.apartado, "Apartado") { v.apartado = it }
                 Div({ classes("cabecera-fin") }) {
                     Boton("boton cuadrado", if (p.tapado) "Mostrar los importes" else "Ocultar los importes", { p.tapar(!p.tapado) }) { Icono(if (p.tapado) "ocultar" else "ver") }
-                    Boton("boton", "Exportar a Excel", { m.elegirExcel(true); movil.guardarExcel() }) { Icono("nota", 16); Span({ classes("con-letra") }) { Text("Excel") } }
+                    Boton("boton", "Exportar a Excel", { m.olvidarExcel(); v.exportando = !v.exportando }) { Icono("nota", 16); Span({ classes("con-letra") }) { Text("Excel") } }
                 }
             }
-            if (m.excel == Excel.FALLO) Mal("No se ha podido hacer el Excel.")
+            if (v.exportando) Div({ classes("aviso-aporte", "exportar") }) { ExportarPatrimonio(m, p.patrimonio, movil, avisado = true) { v.exportando = false } }
+            else if (m.excelDePatrimonio && m.excel == Excel.FALLO) Mal("No se ha podido hacer el Excel.")
             when (v.apartado) {
                 Apartado.RESUMEN -> { Cifra(r, p); Evolucion(r, p, v); Mosaico(r, p) }
                 Apartado.TENGO -> { Tengo(r, p, v) }

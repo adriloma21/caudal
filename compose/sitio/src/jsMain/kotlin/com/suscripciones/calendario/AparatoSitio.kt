@@ -4,8 +4,6 @@ import com.suscripciones.calendario.cobros.avisosPorDar
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Drive
-import com.suscripciones.calendario.datos.FalloNube
-import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.patrimonio.Cifrador
 import java.time.LocalDate
@@ -49,6 +47,7 @@ internal fun pedirPermisoDeAvisos(hecho: () -> Unit) = pedirAvisos(hecho)
 
 class AparatoSitio(override val prueba: Boolean, override val version: String, private val novedades: String) : Aparato {
     override val caja = CajaDelNavegador(if (prueba) "caudal-prueba:" else "caudal:")
+    val google = Google(::reloj)
     override fun cifrador(nombre: String): Cifrador = SinCifrar
 
     private val aparte = CoroutineScope(Dispatchers.Default)
@@ -81,7 +80,7 @@ class AparatoSitio(override val prueba: Boolean, override val version: String, p
     init { aparte.launch { while (true) { delay(30_000); runCatching { avisosDeAhora() } } } }
     override fun quitarAviso(id: Int) { avisosPuestos.remove(id)?.close() }
 
-    override fun permisoDrive(correo: String): suspend (String?) -> String = { throw FalloNube(Motivo.SIN_PERMISO) }
+    override fun permisoDrive(correo: String): suspend (String?) -> String = { google.vigente(it) }
     override fun drive(permiso: suspend (String?) -> String) = Drive(permiso, prefijo = if (prueba) "prueba-" else "")
 
     override fun alVolverLaRed(hacer: () -> Unit) { window.addEventListener("online", { hacer() }) }

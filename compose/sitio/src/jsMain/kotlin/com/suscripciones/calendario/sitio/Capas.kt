@@ -56,7 +56,9 @@ fun Capas(m: Modelo) {
                         else Div({ classes("cajon"); attr("role", "dialog"); attr("aria-label", a.nombre) }) { FichaInversion(p, a) }
                     } else Dialogo(tituloDe(hoja, p), m) { HojaDe(p, hoja) }
                 }
-                else -> Dialogo("Todavía no está", m) { Div({ classes("suave") }) { Text("Esta parte se está construyendo.") } }
+                Abierta.Versiones -> Dialogo("Versiones anteriores", m) { VersionesDeSuscripciones(m) }
+                Abierta.Contrasena -> Dialogo("Contraseña de las copias", m) { ContrasenaDeSuscripciones(m) }
+                Abierta.Notas -> Dialogo("Notas de versión", m) { Notas(m.notas, m.version) }
             }
         }
     }
