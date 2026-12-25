@@ -279,3 +279,11 @@ fun porLugar(a: Activo): PorLugar {
 fun ventasDe(p: Patrimonio, ano: Int): List<Venta> = p.activos.flatMap { a ->
     Historia(a).ventas.filter { it.op.dia.year == ano }.map { Venta(a, it.op.dia, it.op.cantidad, enCentimos(it.cobrado), enCentimos(it.coste)) }
 }.sortedBy { it.dia }
+
+/** Los días de saldos que se guardan de cada cuenta. */
+private const val SALDOS = 400
+/** La cuenta con su saldo de hoy; el que tenía, si era de otro día, se guarda para la gráfica. */
+fun conSaldo(vieja: Cuenta?, id: String, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal?, hoy: LocalDate): Cuenta {
+    val antes = vieja?.let { v -> (v.antes + Saldo(v.dia, v.saldo)).filter { it.dia < hoy }.takeLast(SALDOS) }.orEmpty()
+    return Cuenta(id, banco, nombre, saldo, hoy, tae, antes)
+}

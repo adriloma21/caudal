@@ -102,7 +102,10 @@ fun DetalleInversion(a: Activo, m: Mesa) {
                 Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto)) { plazo = it } }
             }
             Datos(p, m)
-            if (a.clase == Clase.CRIPTO) Lugares(p, m)
+            SeccionPlan(a, m)
+            SeccionSimular(p, m)
+            SeccionDividendos(a, m)
+            if (a.clase == Clase.CRIPTO) { Lugares(p, m); SeccionMudanzas(a, m) }
             Historial(a, m)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 a.nota?.let { Suave(it, tamano = 14.sp) }
