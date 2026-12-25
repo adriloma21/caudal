@@ -37,6 +37,7 @@ import com.suscripciones.calendario.ui.recurso
 import java.awt.GraphicsEnvironment
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
+import java.net.URI
 import java.time.YearMonth
 import javax.swing.SwingUtilities
 import javax.swing.Timer
@@ -47,21 +48,24 @@ import kotlinx.coroutines.delay
  * El programa de Windows: la misma app del móvil en una ventana, y un icono junto al reloj que sigue ahí al cerrarla, para
  * avisar de los cobros y enseñar los próximos (lo que en el móvil hace el widget).
  *
- * `--oculto`: sin ventana, como al encender el ordenador. `-Dcaudal.prueba=true`: datos inventados, aparte de los de verdad.
+ * `--oculto`: sin ventana, como al encender el ordenador. `--web`: abre además la versión del navegador.
+ * `-Dcaudal.prueba=true`: datos inventados, aparte de los de verdad.
  */
 fun main(args: Array<String>) {
     val prueba = System.getProperty("caudal.prueba") == "true"
     val carpeta = carpetaDeDatos().let { if (prueba) it.resolveSibling("${it.fileName}-prueba") else it }
-    var ver by mutableStateOf("--oculto" !in args)
+    var ver by mutableStateOf("--oculto" !in args && "--web" !in args)
     var alFrente by mutableStateOf(0)
     fun enseñar() { ver = true; alFrente++ }
     val unica = UnaSola.tomar(carpeta) { SwingUtilities.invokeLater(::enseñar) } ?: return
 
+    var bandejaDice: ((String) -> Unit)? = null
     var porDar by mutableStateOf(emptyList<Aviso>())
     var ultimo: Pair<Aviso, Long>? = null
     val cuenta = CajaDeArchivos(carpeta, CifradorDeWindows("caja"))
+    val cliente = leerClienteGoogle(runCatching { String(recurso("google-escritorio.json")) }.getOrNull())
     val google = Google(
-        leerClienteGoogle(runCatching { String(recurso("google-escritorio.json")) }.getOrNull()),
+        cliente,
         { cuenta.leer("google") }, { cuenta.escribir("google", it) }, { SistemaWindows.abrir(it) },
     )
     val avisar: (Aviso) -> Unit = { a -> SwingUtilities.invokeLater { porDar = porDar + a } }
@@ -77,6 +81,21 @@ fun main(args: Array<String>) {
         if (++minutos % 60 == 0) modelo.nube.sincronizar()
     }.start()
 
+    // la versión del navegador: queda atendiendo desde el principio, para que valga un marcador guardado
+    val secretosWeb = CajaDeArchivos(carpeta.resolve("web-cuenta"), CifradorDeWindows("web-cuenta"))
+    val ayudante = AyudanteWeb(
+        CajaDeArchivos(carpeta.resolve("web"), CifradorDeWindows("web")), secretosWeb,
+        { n -> runCatching { recurso("web/$n") }.getOrNull() },
+        Google(cliente, { secretosWeb.leer("google") }, { secretosWeb.escribir("google", it) }, { SistemaWindows.abrir(it) }),
+        prueba,
+    )
+    fun abrirEnElNavegador() {
+        try { SistemaWindows.abrir(URI(ayudante.arrancar())) }
+        catch (e: Exception) { e.printStackTrace(); bandejaDice?.invoke("No se ha podido abrir Caudal en el navegador.") }
+    }
+    runCatching { ayudante.arrancar() }.onFailure { it.printStackTrace() }
+    if ("--web" in args) abrirEnElNavegador()
+
     // con datos inventados no se toca el arranque de Windows
     val arranque = System.getProperty("jpackage.app-path")?.takeIf { enWindows && !prueba }?.let { Arranque(it) }
     // la primera vez se deja puesto, que sin él no hay avisos; si se quita, no vuelve
@@ -85,13 +104,14 @@ fun main(args: Array<String>) {
     application {
         val icono = remember { BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(recurso("caudal.png")).toComposeImageBitmap()) }
         val bandeja = rememberTrayState()
+        bandejaDice = { bandeja.sendNotification(Notification("Caudal", it)) }
         LaunchedEffect(porDar) {
             val a = porDar.firstOrNull() ?: return@LaunchedEffect
             bandeja.sendNotification(Notification(a.titulo, a.texto))
             ultimo = a to System.currentTimeMillis()
             delay(4_000); porDar = porDar.drop(1)
         }
-        fun salir() { modelo.soltar(); unica.close(); exitApplication() }
+        fun salir() { ayudante.close(); modelo.soltar(); unica.close(); exitApplication() }
 
         Tray(icono, bandeja, tooltip = "Caudal", onAction = {
             enseñar()
@@ -100,6 +120,7 @@ fun main(args: Array<String>) {
             ultimo = null
         }) {
             Item("Abrir Caudal", onClick = ::enseñar)
+            Item("Abrir en el navegador", onClick = ::abrirEnElNavegador)
             val lineas = lineasWidget(modelo.datos.subs, modelo.hoy)
             if (lineas.isNotEmpty()) {
                 Separator()

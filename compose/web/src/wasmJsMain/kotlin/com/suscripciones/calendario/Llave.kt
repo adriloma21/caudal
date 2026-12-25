@@ -28,12 +28,21 @@ private fun usarLlave(id: String): Promise<JsAny> = js(
 
 private const val LLAVE = "llave-hello"
 
-internal suspend fun llaveDelPC(caja: Caja): Respuesta = try {
-    val hay: JsAny = hayHello().await()
-    if (hay.toString() != "si") Respuesta.SIN_LLAVE else {
+private suspend fun contesta(p: Promise<JsAny>): String { val r: JsAny = p.await(); return r.toString() }
+
+private var fallos = 0
+
+internal suspend fun llaveDelPC(caja: Caja): Respuesta {
+    try {
+        if (contesta(hayHello()) != "si") return Respuesta.SIN_LLAVE
         val hecha = caja.leer(LLAVE)
-        if (hecha == null) { val nueva: JsAny = crearLlave().await(); caja.escribir(LLAVE, nueva.toString()) }
-        else { val ignorada: JsAny = usarLlave(hecha).await() }
-        Respuesta.SI
+        if (hecha == null) caja.escribir(LLAVE, contesta(crearLlave())) else contesta(usarLlave(hecha))
+        fallos = 0
+        return Respuesta.SI
+    } catch (_: Throwable) {
+        // Si la llave se ha borrado (al restablecer el PIN de Windows, o en otro navegador), no se distingue de cancelar:
+        // al segundo intento fallido se olvida y el siguiente crea otra, que Windows Hello también comprueba.
+        if (++fallos >= 2) { fallos = 0; caja.escribir(LLAVE, null) }
+        return Respuesta.NO
     }
-} catch (_: Throwable) { Respuesta.NO }
+}

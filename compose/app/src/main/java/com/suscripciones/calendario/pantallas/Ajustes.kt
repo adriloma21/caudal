@@ -34,6 +34,8 @@ import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.AVISOS_AJUSTES
+import com.suscripciones.calendario.ui.AVISOS_BLOQUEADOS
 import com.suscripciones.calendario.ui.AVISOS_CUANDO
 import com.suscripciones.calendario.ui.LO_DE_FUERA
 
@@ -54,8 +56,8 @@ fun Ajustes(m: Modelo, movil: Movil) {
                 Suave("${AVISOS_CUANDO} Los días de antelación se eligen en cada suscripción.", tamano = 14.sp)
             }
             Permiso.NO -> {
-                Suave("Android los tiene bloqueados. Actívalos en los ajustes del ${APARATO}.", tamano = 14.sp)
-                Boton("Abrir ajustes del ${APARATO}", alTocar = sistema::ajustesDeAvisos)
+                Suave(AVISOS_BLOQUEADOS, tamano = 14.sp)
+                Boton(AVISOS_AJUSTES, alTocar = sistema::ajustesDeAvisos)
             }
             Permiso.PREGUNTAR -> { Suave("Recibe un aviso antes de cada cobro.", tamano = 14.sp); Boton("Activar avisos", alTocar = movil::pedirPermiso) }
         }

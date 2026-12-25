@@ -34,6 +34,8 @@ const val APARATO = "móvil"
 const val OTRO_APARATO = "otro móvil"
 const val OTROS_APARATOS = "otros móviles"
 const val AVISOS_CUANDO = "Android puede retrasarlos hasta una hora para ahorrar batería."
+const val AVISOS_BLOQUEADOS = "Android los tiene bloqueados. Actívalos en los ajustes del móvil."
+const val AVISOS_AJUSTES = "Abrir ajustes del móvil"
 const val LO_DE_FUERA = "Los avisos y el widget"
 const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."
 

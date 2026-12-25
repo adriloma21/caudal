@@ -8,6 +8,9 @@ const add = (name, body) => { files.set(`f${++n}`, { name, body, at: ++turn }); 
 createServer(async (q, r) => {
   let sent = ""; for await (const part of q.setEncoding("utf8")) sent += part;
   const { pathname, searchParams } = new URL(q.url, "http://x"), id = pathname.split("/").at(-1);
+  // para probar también la versión web, que pregunta desde un navegador
+  r.setHeader("Access-Control-Allow-Origin", "*"); r.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type"); r.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
+  if (q.method === "OPTIONS") return r.writeHead(204).end();
   const json = (x) => r.setHeader("Content-Type", "application/json").end(JSON.stringify(x));
   if (pathname === "/_ver") return json([...files].map(([k, f]) => ({ id: k, name: f.name, subs: JSON.parse(f.body).subs?.map((s) => s.name), cifrado: JSON.parse(f.body).kdf ? f.body : undefined })));
   if (pathname === "/_falla") { fail = Number(searchParams.get("n")); return json({ fail }); }

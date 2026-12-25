@@ -14,11 +14,22 @@ kotlin { jvmToolchain(21) }
 // El cliente de Google para ordenador no está en el repositorio: va junto a la firma. Sin él se compila, pero no conecta con Drive.
 val google = rootProject.file("../android/signing/google-escritorio.json")
 val recursos = layout.buildDirectory.dir("recursos-privados")
+
+// La versión web va dentro del programa, que la sirve a este ordenador. Es un proyecto de Gradle aparte (compose/web).
+val compilarWeb = tasks.register<Exec>("compilarWeb") {
+    workingDir = rootProject.projectDir
+    val enWindows = System.getProperty("os.name").startsWith("Windows")
+    commandLine((if (enWindows) listOf("cmd", "/c", "gradlew.bat") else listOf("sh", "gradlew")) + listOf("-p", "web", "-q", "wasmJsBrowserDistribution"))
+    inputs.files(rootProject.fileTree("web/src"), rootProject.fileTree("app/src/main/java"), rootProject.fileTree("app/src/main/res"), rootProject.fileTree("app/src/main/assets"), rootProject.fileTree("skia/src"), rootProject.file("web/build.gradle.kts"))
+    inputs.property("version", numero)
+    outputs.dir(rootProject.file("web/build/dist/wasmJs/productionExecutable"))
+}
 val copiarRecursos = tasks.register<Sync>("copiarRecursos") {
     into(recursos)
     from(google)
     // lo mismo que lleva el móvil: la letra, el logo que es una imagen y las notas de versión
     from(rootProject.file("app/src/main/res/font/archivo.ttf"), rootProject.file("app/src/main/res/drawable-nodpi/synergym.png"), rootProject.file("app/src/main/assets/notas.json"), file("iconos/caudal.png"))
+    from(compilarWeb) { into("web"); exclude("**/*.map") }
     val v = numero
     inputs.property("version", v)
     doLast { destinationDir.resolve("version.txt").writeText(v) }
@@ -52,7 +63,7 @@ compose.desktop {
             description = "Suscripciones y patrimonio"
             vendor = "Caudal"
             // lo que jpackage no ve solo: el servidor que recibe la respuesta de Google, lo que usa JNA y las curvas de HTTPS
-            modules("java.instrument", "jdk.httpserver", "jdk.unsupported", "jdk.crypto.ec")
+            modules("java.instrument", "jdk.httpserver", "jdk.unsupported", "jdk.crypto.ec", "jdk.localedata")
             windows {
                 iconFile.set(project.file("iconos/caudal.ico"))
                 // sin permisos de administrador; el mismo identificador siempre, para que una versión nueva sustituya a la anterior

@@ -51,6 +51,8 @@ const val APARATO = "ordenador"
 const val OTRO_APARATO = "otro aparato"
 const val OTROS_APARATOS = "otros aparatos"
 const val AVISOS_CUANDO = "Llegan mientras Caudal siga junto al reloj, aunque cierres la ventana."
+const val AVISOS_BLOQUEADOS = "Windows los tiene bloqueados. Actívalos en los ajustes del ordenador."
+const val AVISOS_AJUSTES = "Abrir ajustes del ordenador"
 const val LO_DE_FUERA = "Los avisos y el icono junto al reloj"
 const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el cliente «App de escritorio» y que la API de Drive esté activada en Google Cloud."
 
