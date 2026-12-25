@@ -1,7 +1,5 @@
 package com.suscripciones.calendario.datos
 
-import android.content.Context
-import android.content.SharedPreferences
 import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.cobros.HORA
 import com.suscripciones.calendario.cobros.Suscripcion
@@ -22,14 +20,6 @@ class Lectura(val datos: Datos, val danados: Boolean)
 
 /** Lo mínimo que hace falta del almacén del móvil, para poder probarlo. */
 interface Caja { fun leer(clave: String): String?; fun escribir(clave: String, valor: String?): Boolean }
-
-/** Donde guardaba la app web (el complemento Preferences de Capacitor): al actualizar, los datos siguen ahí. */
-class CajaDelMovil(contexto: Context) : Caja {
-    private val prefs: SharedPreferences = contexto.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE)
-    override fun leer(clave: String): String? = prefs.getString(clave, null)
-    /** commit y no apply: hay que saber si de verdad se ha guardado. */
-    override fun escribir(clave: String, valor: String?): Boolean = prefs.edit().putString(clave, valor).commit()
-}
 
 /** `cifrador`: para las llaves de la copia de Drive, que no se guardan a la vista. */
 class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {

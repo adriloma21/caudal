@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.ui
 
-import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -43,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -198,17 +195,13 @@ fun CampoDia(nombre: String, dia: LocalDate?, hoy: LocalDate, posibles: ClosedRa
     if (abierto && !LocalTapada.current) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
 }
 
-/** La hora se elige con el reloj de Android. */
+/** La hora se elige con el reloj de cada sistema. */
 @Composable
 fun CampoHora(nombre: String, hora: LocalTime, alElegir: (LocalTime) -> Unit) = Column {
-    var abierto by remember { mutableStateOf(false) }; val texto = hora.toString(); val contexto = LocalContext.current; val oscura = LocalPaleta.current.oscura
+    var abierto by remember { mutableStateOf(false) }; val texto = hora.toString()
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
     Raya()
-    if (abierto && !LocalTapada.current) DisposableEffect(Unit) {
-        val reloj = TimePickerDialog(contexto, if (oscura) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, { _, h, m -> alElegir(LocalTime.of(h, m)) }, hora.hour, hora.minute, true)
-        reloj.setOnDismissListener { abierto = false }; reloj.show()
-        onDispose { reloj.dismiss() }
-    }
+    if (abierto && !LocalTapada.current) RelojDeHora(hora, alElegir) { abierto = false }
 }
 
 /** Un calendario pequeño: las flechas dobles van de año en año. */

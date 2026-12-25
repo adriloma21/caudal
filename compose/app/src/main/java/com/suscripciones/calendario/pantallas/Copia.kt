@@ -46,6 +46,9 @@ import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.OTRO_APARATO
+import com.suscripciones.calendario.ui.OTROS_APARATOS
 
 private fun cuantas(n: Int) = if (n == 1) "1 suscripción" else "$n suscripciones"
 
@@ -54,15 +57,15 @@ private fun cuantas(n: Int) = if (n == 1) "1 suscripción" else "$n suscripcione
 @Composable
 fun Copia(nube: Nube, hay: Int, alConectar: () -> Unit, alVersiones: () -> Unit, alContrasena: () -> Unit) {
     val e = nube.enlace; val choque = nube.choque; val libre = !nube.ocupada; val problema = nube.problema
-    if (e == null) Suave("Ahora tus datos están solo en este móvil. Conecta tu cuenta para guardar una copia en tu Drive y recuperarla en otro teléfono. La app no puede ver tus demás archivos.", tamano = 14.sp)
+    if (e == null) Suave("Ahora tus datos están solo en este ${APARATO}. Conecta tu cuenta para guardar una copia en tu Drive y recuperarla en ${OTRO_APARATO}. La app no puede ver tus demás archivos.", tamano = 14.sp)
     else if (choque == null) Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Texto(e.correo); Suave(if (!libre) "Copiando…" else e.guardada?.let { "Última copia: ${cuando(it)}" } ?: "Todavía sin copia")
     }
     Fallo(problema?.texto)
     if (choque != null) {
-        Suave("La copia de Drive y este móvil tienen datos distintos. Elige cuál conservar. La otra quedará en las versiones anteriores.", tamano = 14.sp)
+        Suave("La copia de Drive y este ${APARATO} tienen datos distintos. Elige cuál conservar. La otra quedará en las versiones anteriores.", tamano = 14.sp)
         Lado("La de Drive", "${cuantas(choque.subs.size)}, guardada el ${cuando(choque.guardada)}", libre) { nube.conservar(true) }
-        Lado("La de este móvil", cuantas(hay), libre) { nube.conservar(false) }
+        Lado("La de este ${APARATO}", cuantas(hay), libre) { nube.conservar(false) }
     } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (e == null || problema == Motivo.SIN_PERMISO || problema == Motivo.RECHAZADO) Boton(if (!libre) "Conectando…" else if (e != null) "Volver a conectar" else "Conectar con Google", puede = libre, alTocar = alConectar)
         else Boton("Copiar ahora", puede = libre, alTocar = nube::sincronizar)
@@ -84,7 +87,7 @@ private fun Cifrado(nube: Nube, libre: Boolean, alContrasena: () -> Unit) = Colu
         return@Column botones("Cifrar con contraseña" to alContrasena)
     }
     if (nube.problema == Motivo.DESCIFRADA) {
-        Suave("La contraseña se ha quitado en otro móvil, o las copias son de antes de ponerla. Si vuelves a cifrarlas, te pedirá la contraseña en los demás.", tamano = 14.sp)
+        Suave("La contraseña se ha quitado en ${OTRO_APARATO}, o las copias son de antes de ponerla. Si vuelves a cifrarlas, te pedirá la contraseña en los demás.", tamano = 14.sp)
         return@Column botones("Volver a cifrar" to { if (c.llave != null) nube.volverACifrar() else alContrasena() }, "Dejar sin cifrar" to { nube.dejarDeCifrar() })
     }
     if (c.llave == null) {
@@ -92,13 +95,13 @@ private fun Cifrado(nube: Nube, libre: Boolean, alContrasena: () -> Unit) = Colu
             Suave("Ya no hay ninguna copia en tu Drive. Pon una contraseña para volver a copiar, o sigue sin cifrar.", tamano = 14.sp)
             botones("Poner contraseña" to alContrasena, "Seguir sin cifrar" to { nube.dejarDeCifrar() })
         } else {
-            Suave("Escribe la contraseña de tus copias para seguir copiando desde este móvil. Mientras tanto no se cambia nada, ni aquí ni en tu Drive.", tamano = 14.sp)
+            Suave("Escribe la contraseña de tus copias para seguir copiando desde este ${APARATO}. Mientras tanto no se cambia nada, ni aquí ni en tu Drive.", tamano = 14.sp)
             botones("Escribir la contraseña" to alContrasena)
         }
         return@Column
     }
     Texto("Copias cifradas con tu contraseña", peso = 500)
-    Suave("Si la olvidas, nadie puede recuperar las copias. En este móvil tus suscripciones siguen guardadas sin cifrar.", tamano = 14.sp)
+    Suave("Si la olvidas, nadie puede recuperar las copias. En este ${APARATO} tus suscripciones siguen guardadas sin cifrar.", tamano = 14.sp)
     if (c.repasar) Suave("Alguna versión anterior aún no está cifrada con esta contraseña. Se intentará de nuevo en la próxima copia.", tamano = 14.sp)
     if (seguro) Confirmar("La copia de tu Drive y sus versiones anteriores volverán a guardarse sin cifrar, y quien las consiguiera podría leerlas.", "Dejar de cifrar", "Seguir cifrando", libre, { seguro = false }) { seguro = false; nube.dejarDeCifrar() }
     else { botones("Cambiar contraseña" to alContrasena); Enlace("Dejar de cifrar las copias", puede = libre) { seguro = true } }
@@ -106,10 +109,10 @@ private fun Cifrado(nube: Nube, libre: Boolean, alContrasena: () -> Unit) = Colu
 /** La hoja donde se pone, se escribe o se cambia. */
 @Composable
 fun ContrasenaDeCopias(nube: Nube, alCerrar: () -> Unit) = PonerContrasena(nube, TextosContrasena(
-    "Con ella se cifran tus suscripciones antes de subirlas a tu Drive. Las versiones anteriores que ya hay allí, hasta $VERSIONES, también se cifran, y las que se podían leer se borran. Te la pedirá en tus otros móviles, que necesitarán esta versión de la app o una posterior. Es aparte de la del patrimonio.",
+    "Con ella se cifran tus suscripciones antes de subirlas a tu Drive. Las versiones anteriores que ya hay allí, hasta $VERSIONES, también se cifran, y las que se podían leer se borran. Te la pedirá en tus ${OTROS_APARATOS}, que necesitarán esta versión de la app o una posterior. Es aparte de la del patrimonio.",
     "Las copias de tu Drive están cifradas. Escribe la contraseña que les pusiste. Si no es la correcta, no se cambia nada.",
-    "La copia y sus versiones anteriores se volverán a cifrar con la nueva. En tus otros móviles te la pedirá.",
-    "Sin la contraseña nadie puede abrir esas copias. Si las borras, se perderán para siempre con sus versiones anteriores. Lo de este móvil no se toca, y podrás volver a copiarlo con otra contraseña.",
+    "La copia y sus versiones anteriores se volverán a cifrar con la nueva. En tus ${OTROS_APARATOS} te la pedirá.",
+    "Sin la contraseña nadie puede abrir esas copias. Si las borras, se perderán para siempre con sus versiones anteriores. Lo de este ${APARATO} no se toca, y podrás volver a copiarlo con otra contraseña.",
 ), alCerrar)
 @Composable
 private fun Lado(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) = LocalPaleta.current.let { color ->

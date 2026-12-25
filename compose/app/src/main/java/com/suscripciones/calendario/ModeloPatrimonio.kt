@@ -28,6 +28,7 @@ import com.suscripciones.calendario.patrimonio.SinPrecios
 import com.suscripciones.calendario.patrimonio.apuntar
 import com.suscripciones.calendario.patrimonio.INDICE
 import com.suscripciones.calendario.patrimonio.conIndice
+import com.suscripciones.calendario.patrimonio.faltaIndice
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.conSaldo
@@ -38,8 +39,6 @@ import com.suscripciones.calendario.patrimonio.modoDe
 import com.suscripciones.calendario.patrimonio.sinOperacion
 import com.suscripciones.calendario.patrimonio.vistaDe
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -48,7 +47,6 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
-import java.util.concurrent.Executor
 
 /** Lo que Patrimonio necesita del modelo de la app. */
 interface Casa {
@@ -65,7 +63,7 @@ interface Casa {
 class LoGuardado(val patrimonio: Patrimonio, val mercado: Mercado, val enlace: String?)
 
 /** El patrimonio en marcha. Solo existe una vez abierta la bóveda, para que nunca se guarde ni se suba uno vacío por no haber leído todavía. */
-class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val disco: Executor, private val mercados: Mercados = Mercados(), private val consultas: Mercados = Mercados()) : Mesa {
+class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abierto: LoGuardado, private val ambito: CoroutineScope, private val aparato: Aparato, private val mercados: Mercados = Mercados(), private val consultas: Mercados = Mercados()) : Mesa {
     override var patrimonio by mutableStateOf(abierto.patrimonio); private set
     override var mercado by mutableStateOf(abierto.mercado); private set
     override val cambios get() = casa.cambios; override val hoy get() = casa.hoy; override val cuenta get() = casa.cuenta
@@ -81,22 +79,22 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         override val patrimonio get() = this@ModeloPatrimonio.patrimonio
         override suspend fun poner(p: Patrimonio) {
             val antes = this@ModeloPatrimonio.patrimonio; this@ModeloPatrimonio.patrimonio = p
-            if (!withContext(disco.asCoroutineDispatcher()) { boveda.guardar(p) }) {
+            if (!withContext(aparato.disco) { boveda.guardar(p) }) {
                 // si se quedara aquí pero no en el móvil, al volver a abrir lo viejo parecería un cambio y se subiría encima
                 if (this@ModeloPatrimonio.patrimonio === p) this@ModeloPatrimonio.patrimonio = antes
                 throw IOException("no se ha podido guardar")
             }
             actualizar()
         }
-        override fun recordar(enlace: String?) { disco.execute { boveda.guardarEnlace(enlace) } }
+        override fun recordar(enlace: String?) { aparato.enDisco { boveda.guardarEnlace(enlace) } }
         override fun drive() = casa.drive()
-    }, abierto.enlace, ambito, Dispatchers.IO)
+    }, abierto.enlace, ambito, aparato.red)
 
     private fun cambiar(p: Patrimonio) {
         if (p == patrimonio) return
         patrimonio = p
         // directo al hilo que guarda: una corrutina se cancelaría al cerrar la app
-        disco.execute { if (boveda.guardar(p)) ambito.launch { nube.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
+        aparato.enDisco { if (boveda.guardar(p)) ambito.launch { nube.alCambiar() } else casa.fallo("No se ha podido guardar el último cambio de Patrimonio.") }
     }
     private fun cambiar(a: Activo) = cambiar(patrimonio.copy(activos = patrimonio.activos.map { if (it.id == a.id) a else it }))
     private fun nuevoId() = UUID.randomUUID().toString()
@@ -116,9 +114,9 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         actualizando = true
         ambito.launch {
             try {
-                val viejo = mercado; val nuevo = withContext(Dispatchers.IO) { mercados.poner(claves, viejo) }
+                val viejo = mercado; val nuevo = withContext(aparato.red) { mercados.poner(claves, viejo) }
                 mercado = nuevo; sinPrecios = false
-                disco.execute { boveda.guardarMercado(nuevo) }; limpiar()
+                aparato.enDisco { boveda.guardarMercado(nuevo) }; limpiar()
                 if (nuevo.cotizaciones.values.any { it.divisa != "EUR" }) casa.pedirCambios()
             } catch (_: SinPrecios) { sinPrecios = true } finally { actualizando = false }
             if (otra) { otra = false; actualizar() }
@@ -131,7 +129,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun abrir(h: HojaPatrimonio) {
         if (h == HojaPatrimonio.Buscar) { traspasando = false; espera?.cancel(); hallazgos = null; buscando = false; sinBusqueda = false }
         casa.abrir(h)
-        if (h == HojaPatrimonio.Comparar) { compara = true; if (INDICE !in mercado.series || caducado(mercado, System.currentTimeMillis())) actualizar() }
+        if (h == HojaPatrimonio.Comparar) { compara = true; if (faltaIndice(patrimonio, mercado) || caducado(mercado, System.currentTimeMillis())) actualizar() }
     }
     override fun cerrar() = casa.cerrar()
 
@@ -144,7 +142,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         espera = ambito.launch {
             delay(450)
             // si entre tanto se ha escrito otra cosa, esto se cancela y lo encontrado ya no cuenta
-            val r = withContext(Dispatchers.IO) { try { mercados.buscar(q) } catch (_: SinPrecios) { null } }
+            val r = withContext(aparato.red) { try { mercados.buscar(q) } catch (_: SinPrecios) { null } }
             if (r == null) sinBusqueda = true
             hallazgos = r; buscando = false
         }
@@ -161,7 +159,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         mirando = ambito.launch {
             delay(400)
             // con otro `Mercados`: el de siempre creería que esos días ya están guardados
-            val s = withContext(Dispatchers.IO) { try { consultas.poner(mapOf(clave to f.dia), Mercado()).series[clave] } catch (_: SinPrecios) { null } }
+            val s = withContext(aparato.red) { try { consultas.poner(mapOf(clave to f.dia), Mercado()).series[clave] } catch (_: SinPrecios) { null } }
             if (s != null) aparte = aparte + (clave to s)
         }
     }
@@ -197,7 +195,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet() + listOfNotNull(INDICE.takeIf { patrimonio.activos.isNotEmpty() }); val m = mercado
         if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return
         val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
-        mercado = limpio; disco.execute { boveda.guardarMercado(limpio) }
+        mercado = limpio; aparato.enDisco { boveda.guardarMercado(limpio) }
     }
     override fun guardar(cambio: (Patrimonio) -> Patrimonio) { cambiar(cambio(patrimonio)); limpiar() }
     override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal?) {

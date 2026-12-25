@@ -1,6 +1,5 @@
 package com.suscripciones.calendario
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -92,6 +90,7 @@ import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.ui.Boton
+import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.CLARA
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Hoja
@@ -107,12 +106,14 @@ import com.suscripciones.calendario.ui.Problema
 import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.anchoDePantalla
 import com.suscripciones.calendario.ui.recordarDedo
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
 import java.time.YearMonth
 import kotlinx.coroutines.delay
+import com.suscripciones.calendario.ui.APARATO
 
 @Composable
 fun App(m: Modelo, movil: Movil) {
@@ -140,7 +141,7 @@ fun App(m: Modelo, movil: Movil) {
         // el candado invierte los colores
         LaunchedEffect(arriba, oscura, m.cerrada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba, oscura) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
-        BackHandler(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
+        AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
         Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
             Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
                 key(m.pestana) {
@@ -152,7 +153,7 @@ fun App(m: Modelo, movil: Movil) {
                         Column(Modifier.windowInsetsPadding(lados).padding(if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp, if (siguiente != null) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (m.pestana == Pestana.CALENDARIO) 16.dp else 32.dp)) {
                             if (m.problema.isNotEmpty()) Problema(m.problema)
                             if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
-                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este móvil. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
+                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este ${APARATO}. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.CIFRADA) Problema("La copia en Drive está parada. Falta su contraseña.") { m.pestana = Pestana.AJUSTES }
                                 else if (m.nube.problema == Motivo.DESCIFRADA) Problema("La copia en Drive está parada, porque ahora está sin cifrar. Elige qué hacer.") { m.pestana = Pestana.AJUSTES }
@@ -164,8 +165,8 @@ fun App(m: Modelo, movil: Movil) {
                                 }
                                 Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
                                 Pestana.PATRIMONIO -> {
-                                    if (m.sinLlave) Suave("Tu móvil no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
-                                    if (m.patrimonioIlegible) { Problema("Este móvil no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
+                                    if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
+                                    if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
                                     else m.patrimonio?.let { PestanaPatrimonio(it) }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m, movil)
@@ -257,7 +258,7 @@ private fun Hecho(texto: String, llave: Any, alAcabar: () -> Unit, alDeshacer: (
 private fun Barra(m: Modelo) {
     val color = LocalPaleta.current
     // con la letra del móvil muy grande, los cuatro nombres no cabrían
-    val cabe = (((minOf(LocalConfiguration.current.screenWidthDp, 520) - 88) / 4f) / 73).coerceIn(.8f, 1.15f)
+    val cabe = (((minOf(anchoDePantalla(), 520) - 88) / 4f) / 73).coerceIn(.8f, 1.15f)
     val letra = 13.sp * minOf(1f, cabe / LocalDensity.current.fontScale)
     Column(Modifier.fillMaxWidth().background(color.fondo), horizontalAlignment = Alignment.CenterHorizontally) {
         Raya()

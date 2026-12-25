@@ -17,15 +17,12 @@ import com.suscripciones.calendario.cobros.Aviso
 import com.suscripciones.calendario.cobros.avisosPorDar
 import com.suscripciones.calendario.cobros.planearAvisos
 import com.suscripciones.calendario.datos.Almacen
-import com.suscripciones.calendario.datos.CajaDelMovil
+import com.suscripciones.calendario.CajaDelMovil
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.concurrent.thread
-
-/** PREGUNTAR: todavía se puede pedir. NO: Android ya no deja preguntar, solo cambiarlo en sus ajustes. */
-enum class Permiso { SI, NO, PREGUNTAR }
 
 /** Da los avisos que tocan y deja puesta una sola alarma, la del siguiente. */
 object Avisador {
@@ -75,8 +72,6 @@ class ReceptorAvisos : BroadcastReceiver() {
 }
 
 /** Lo que se tocó fuera de la app. `pagado`: el aviso cuyo botón se tocó. */
-class Toque(val sub: String, val dia: LocalDate, val pagado: Int?)
-
 /** Abre la app en la ficha de ese cobro, si se indica. La acción distingue un toque de otro. */
 fun abrirCobro(c: Context, sub: String? = null, dia: LocalDate? = null, pagado: Int? = null): PendingIntent {
     val i = Intent(c, MainActivity::class.java).setAction("cobro:$sub|$dia|${pagado != null}").setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

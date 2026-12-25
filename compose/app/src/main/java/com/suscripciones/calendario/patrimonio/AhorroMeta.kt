@@ -1,6 +1,7 @@
 package com.suscripciones.calendario.patrimonio
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -51,7 +52,7 @@ private fun repartido(total: Long, entre: Long) = total / entre + if (total % en
 /** `total`: todo el patrimonio de ahora, en céntimos. */
 fun avanceDe(meta: Meta, total: Long, ritmo: Ritmo?, hoy: LocalDate): Avance {
     val falta = (meta.euros - total).coerceAtLeast(0)
-    val tanto = if (falta == 0L) 100 else BigDecimal.valueOf(total.coerceAtLeast(0)).movePointRight(2).divideToIntegralValue(BigDecimal.valueOf(meta.euros)).toInt()
+    val tanto = if (falta == 0L) 100 else BigDecimal.valueOf(total.coerceAtLeast(0)).movePointRight(2).divide(BigDecimal.valueOf(meta.euros), 0, RoundingMode.DOWN).toInt()
     val meses = ritmo?.alMes?.takeIf { it > 0 && falta > 0 }?.let { repartido(falta, it) }
     val prevista = meses?.takeIf { it <= MESES_MAXIMOS }?.let { hoy.plusMonths(it) }
     val fecha = meta.fecha?.takeIf { falta > 0 && it > hoy }

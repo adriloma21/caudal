@@ -57,7 +57,7 @@ private class Dejado : Exception()
 
 private fun ilegible(): Nothing = throw FalloNube(Motivo.ILEGIBLE)
 private fun leerSobreDe(texto: String) = try { leerSobre(texto) } catch (_: FalloSobre) { ilegible() }
-private fun Sobre.contenido(llave: Llave) = try { leerContenido(abrir(llave)) } catch (_: FalloSobre) { null } ?: ilegible()
+private suspend fun Sobre.contenido(llave: Llave) = try { leerContenido(abrir(llave)) } catch (_: FalloSobre) { null } ?: ilegible()
 
 /** Como `decidir` con las suscripciones: PREGUNTAR si los dos lados han cambiado. */
 private fun decidir(remota: Contenido?, p: Patrimonio, e: EnlacePatrimonio): Decision = when {
@@ -112,7 +112,7 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
     /** Lo que pide la persona espera su vez. Va en `ambito`: cerrar la hoja no lo corta a la mitad. */
     private suspend fun pedir(trabajo: suspend () -> Unit) = ambito.async { while (ocupada) delay(20); hacer(trabajo) }.await()
     private suspend fun <T> siSigue(f: suspend () -> T): T { val mio = turno; val r = f(); if (mio != turno) throw Dejado(); return r }
-    private suspend fun <T> enRed(f: () -> T): T = siSigue { withContext(red) { f() } }
+    private suspend fun <T> enRed(f: suspend () -> T): T = siSigue { withContext(red) { f() } }
 
     private fun recordar(e: EnlacePatrimonio?) { enlace = e; aqui.recordar(e?.let(::escribirEnlace)); alCambiar() }
     private fun recordar(c: Contenido) = recordar((enlace ?: throw Dejado()).copy(sello = c.sello, base = c.patrimonio, guardada = c.guardada))
@@ -132,22 +132,22 @@ class NubePatrimonio(private val aqui: AquiPatrimonio, inicial: String?, private
         return nueva
     }
 
-    private fun escribir(drive: Drive, archivo: String?, p: Patrimonio, llave: Llave): Contenido {
+    private suspend fun escribir(drive: Drive, archivo: String?, p: Patrimonio, llave: Llave): Contenido {
         val c = Contenido("${UUID.randomUUID()}", drive.momento(), p); val texto = cerrar(escribirContenido(c), llave)
         if (archivo != null) drive.sustituirTexto(archivo, texto) else drive.crearTexto(PRINCIPAL, texto)
         return c
     }
-    private fun listar(drive: Drive): List<Version> = drive.textosQueEmpiezan(ANTERIOR).mapNotNull { (id, nombre) ->
+    private suspend fun listar(drive: Drive): List<Version> = drive.textosQueEmpiezan(ANTERIOR).mapNotNull { (id, nombre) ->
         NOMBRE.matchEntire(nombre)?.groupValues?.get(1)?.takeIf { runCatching { Instant.parse(it) }.isSuccess }?.let { Version(id, it, 0) }
     }.sortedByDescending { it.guardada }
     /** Aparta como versión anterior y quita las que sobran. El nombre no dice cuántas inversiones hay: siempre 0. */
-    private fun apartar(drive: Drive, p: Patrimonio, llave: Llave, guardada: String = drive.momento()) {
+    private suspend fun apartar(drive: Drive, p: Patrimonio, llave: Llave, guardada: String = drive.momento()) {
         if (p.vacio) return
         drive.crearTexto("$ANTERIOR${guardada}_0.json", cerrar(escribirContenido(Contenido("${UUID.randomUUID()}", guardada, p)), llave))
         // si la limpieza falla no pasa nada: se repite la próxima vez
         try { for (v in sobrantes(listar(drive))) drive.borrarTexto(v.archivo) } catch (_: FalloNube) { }
     }
-    private fun subir(drive: Drive, vieja: Abierta?, p: Patrimonio, llave: Llave): Contenido {
+    private suspend fun subir(drive: Drive, vieja: Abierta?, p: Patrimonio, llave: Llave): Contenido {
         if (vieja != null && !igual(vieja.que.patrimonio, p)) apartar(drive, vieja.que.patrimonio, llave, vieja.que.guardada)
         return escribir(drive, vieja?.archivo, p, llave)
     }
