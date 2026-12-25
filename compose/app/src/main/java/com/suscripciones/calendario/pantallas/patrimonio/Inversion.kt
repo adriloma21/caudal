@@ -55,6 +55,7 @@ import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Movimiento
 import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Venta
 import com.suscripciones.calendario.patrimonio.clave
@@ -99,7 +100,8 @@ fun DetalleInversion(a: Activo, m: Mesa) {
             if (!p.cerrada) {
                 var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }
-                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto)) { plazo = it } }
+                val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, dias) }
+                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto), cambio) { plazo = it } }
             }
             Datos(p, m)
             SeccionPlan(a, m)
