@@ -2,6 +2,15 @@
 
 Las versiones de prueba. Se instalan como otra app («Prueba Compose»; desde la 3.0, «Caudal (prueba)»), con datos inventados, y no tocan la de verdad ni sus datos. Las 2.0 son del paso a Jetpack Compose; las 2.1, de la interfaz de color; las 3.0, de Patrimonio.
 
+## 4.0-alpha.7: Cuánto ha cambiado en el plazo
+
+Prueba de una sola función.
+
+### Añadido
+
+- Cuánto ha cambiado en el plazo: encima de la gráfica sale lo que han ganado o perdido tus inversiones en el plazo elegido (euros y porcentaje), sin contar como ganancia lo que metes ni como pérdida lo que sacas. Los dividendos cobrados sí cuentan.
+- Dónde está: Patrimonio, encima de la gráfica, y en la ficha de cada inversión.
+
 ## 3.0-alpha.1: Patrimonio
 
 ### Añadido
