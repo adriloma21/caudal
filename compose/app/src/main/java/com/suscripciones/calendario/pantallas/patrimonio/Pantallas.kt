@@ -1,7 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
 import androidx.compose.runtime.Composable
-import com.suscripciones.calendario.patrimonio.Contrasena
 import com.suscripciones.calendario.patrimonio.FormularioInversion
 import com.suscripciones.calendario.patrimonio.Movimiento
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
@@ -20,8 +19,6 @@ fun ContenidoHoja(h: HojaPatrimonio, m: Mesa) {
         HojaPatrimonio.Traspaso -> ElegirDestino(m)
         HojaPatrimonio.Bancos -> ElegirBanco(m)
         is HojaPatrimonio.Saldo -> PonerSaldo(h, m)
-        HojaPatrimonio.Contrasena -> PonerContrasena(m)
-        HojaPatrimonio.Versiones -> VersionesPatrimonio(m)
         is HojaPatrimonio.Dividendo -> activo(h.activo)?.let { HojaDividendo(it, h.id, m) }
         is HojaPatrimonio.Mudanza -> activo(h.activo)?.let { HojaMudanza(it, h.id, m) }
         is HojaPatrimonio.Plan -> activo(h.activo)?.let { HojaPlan(it, m) }
@@ -42,8 +39,6 @@ fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
     HojaPatrimonio.Traspaso -> "¿A qué fondo llegó?"
     HojaPatrimonio.Bancos -> "Elige tu banco"
     is HojaPatrimonio.Saldo -> if (h.id == null) "Dinero en un banco" else "Tu saldo"
-    HojaPatrimonio.Contrasena -> "Contraseña de la copia"
-    HojaPatrimonio.Versiones -> "Versiones anteriores"
     is HojaPatrimonio.Dividendo -> "Dividendo"
     is HojaPatrimonio.Mudanza -> "Mover de sitio"
     is HojaPatrimonio.Plan -> "Aportación cada mes"

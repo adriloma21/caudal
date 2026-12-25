@@ -28,7 +28,7 @@
 - **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes, repartido en Resumen, Lo que tengo y Analizar.
 - **Para decidir**: meta de ahorro, cómo puede crecer tu dinero y comparación con el mundo y con la inflación.
 - **Privada**: sin servidor propio. Patrimonio va cifrado y con huella o PIN.
-- **Copia opcional en tu Google Drive**, con contraseña si quieres, para tener lo mismo en todos tus aparatos.
+- **Una sola copia de seguridad, siempre cifrada** con tu contraseña: en tu Google Drive, para tener lo mismo en todos tus aparatos, o en un archivo que guardas donde quieras.
 
 ## Instalar
 

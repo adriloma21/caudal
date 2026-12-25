@@ -23,7 +23,6 @@ import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
-import com.suscripciones.calendario.pantallas.patrimonio.CopiaPatrimonio
 import com.suscripciones.calendario.pantallas.patrimonio.ExportarPatrimonio
 import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
@@ -64,11 +63,9 @@ fun Ajustes(m: Modelo, movil: Movil) {
         }
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
-    Seccion("Copia de las suscripciones en Google Drive") { Copia(m.nube, datos.subs.size, { m.conectar(movil) }, m::verVersiones) { m.abrir(Abierta.Contrasena) } }
-    val patrimonio = m.patrimonio
-    if (patrimonio != null) CopiaPatrimonio(patrimonio)
-    else Seccion("Copia del patrimonio") { Suave(if (m.patrimonioIlegible) "Este ${APARATO} no puede descifrar el patrimonio guardado. Míralo en su pestaña." else "Abriendo…", tamano = 14.sp) }
+    Seccion("Copia de seguridad") { Copia(m, movil) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
+    val patrimonio = m.patrimonio
     patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
@@ -97,6 +94,7 @@ private fun Bloqueo(m: Modelo, movil: Movil) {
 @Composable
 private fun Exportar(m: Modelo, movil: Movil) {
     DisposableEffect(m) { onDispose { m.olvidarExcel() } }
+    Suave("El Excel es para mirar y hacer cuentas, no para recuperar tus datos: para eso está la copia de seguridad.", tamano = 14.sp)
     val hay = m.datos.subs.isNotEmpty(); val libre = m.excel != Excel.HACIENDO
     Suave(if (hay) "Un archivo con tus suscripciones y todos los pagos hasta hoy. Incluye tus cuentas y notas: tenlo en cuenta si lo compartes." else "Cuando tengas alguna suscripción podrás llevártela a un archivo de Excel.", tamano = 14.sp)
     if (!m.excelDePatrimonio && m.excel == Excel.FALLO) Fallo("No se ha podido crear el archivo. Prueba en otra carpeta.")
