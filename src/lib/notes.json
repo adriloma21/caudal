@@ -1,5 +1,23 @@
 [
   {
+    "version": "4.4",
+    "day": "2026-12-26",
+    "title": "Un tour para conocer la app",
+    "added": [
+      "La primera vez que abres Caudal, un tour de un minuto señala lo importante de cada pestaña, con datos inventados. Se puede saltar en cualquier momento.",
+      "Se repite cuando quieras desde Ajustes > Tour por la app. Si ya usabas Caudal, no te saldrá solo al actualizar."
+    ]
+  },
+  {
+    "version": "4.3",
+    "day": "2026-12-26",
+    "title": "Mira un ejemplo y añade varias de golpe",
+    "added": [
+      "«Ver un ejemplo»: la app llena de datos inventados, para ver lo que hace antes de apuntar nada. Lo tuyo no se toca ni se guarda nada de lo que hagas dentro. Está en las pantallas vacías y en Ajustes.",
+      "En el buscador, «Añadir varias de golpe»: marca las que tengas y pon el importe y el día de todas en una sola pantalla."
+    ]
+  },
+  {
     "version": "4.2",
     "day": "2026-12-26",
     "title": "Tus saldos, al día",

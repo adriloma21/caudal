@@ -48,13 +48,13 @@ fun suscripcionesParaVer(hoy: LocalDate): List<Suscripcion> {
 }
 
 /** Lo guardado del ejemplo: solo mientras está abierto. */
-private class CajaDeMentira : Caja {
+private class CajaDelEjemplo : Caja {
     private val cosas = LinkedHashMap<String, String>()
     override fun leer(clave: String) = cosas[clave]
     override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
 }
 /** No hace falta cifrar lo inventado, y así no se piden llaves al sistema. */
-private object SinCifrar : Cifrador {
+private object SinCifrarElEjemplo : Cifrador {
     override fun cifrar(claro: ByteArray) = claro
     override fun descifrar(cifrado: ByteArray) = cifrado
 }
@@ -67,14 +67,14 @@ class AparatoEjemplo(private val real: Aparato, hoy: LocalDate, tema: Tema) : Ap
     override val ejemplo = true
     override val prueba = false
     override val version get() = real.version
-    override val caja: Caja = CajaDeMentira()
+    override val caja: Caja = CajaDelEjemplo()
     private val mercado = mercadoParaVer(hoy)
     override val preciosFijos: Set<Clave> = mercado.cotizaciones.keys
     init {
         Almacen(caja).guardar(Datos(suscripcionesParaVer(hoy), tema, tope = 20_000))
-        Boveda(caja, SinCifrar).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) }
+        Boveda(caja, SinCifrarElEjemplo).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) }
     }
-    override fun cifrador(nombre: String): Cifrador = SinCifrar
+    override fun cifrador(nombre: String): Cifrador = SinCifrarElEjemplo
     override fun enDisco(hacer: () -> Unit) = real.enDisco(hacer)
     override val disco: CoroutineContext get() = real.disco
     override fun enPantalla(hacer: () -> Unit) = real.enPantalla(hacer)
