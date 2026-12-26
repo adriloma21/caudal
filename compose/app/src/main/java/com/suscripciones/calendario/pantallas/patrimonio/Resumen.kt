@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,7 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.ui.LocalHitos
 import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.Ancha
@@ -93,9 +95,11 @@ fun PestanaPatrimonio(m: Mesa, rollo: ScrollState) {
     if (m.patrimonio.vacio) return Vacia(m)
     val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
     var apartado by rememberSaveable { mutableStateOf(Apartado.RESUMEN) }
+    val delTour = LocalHitos.current?.dentro
     // al cambiar de apartado lo de arriba no se mueve: si el otro es más corto, se le deja justo el hueco que falta para no saltar
     var alto by remember { mutableIntStateOf(0) }; var minimo by rememberSaveable { mutableIntStateOf(0) }
     fun ir(a: Apartado) { minimo = if (rollo.value == 0) 0 else alto - (rollo.maxValue - rollo.value); apartado = a }
+    LaunchedEffect(delTour) { delTour?.let { ir(Apartado.entries[it]) } }
     // «atrás» vuelve primero al resumen
     AlVolver(apartado != Apartado.RESUMEN) { ir(Apartado.RESUMEN) }
     Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { minimo.toDp() }).onSizeChanged { alto = it.height }, Arrangement.spacedBy(20.dp)) {
@@ -129,7 +133,7 @@ private fun ApartadoResumen(r: Resumen, m: Mesa) {
     AvisoSaldos(m)
     AvisoAportaciones(m)
     Evolucion(r, m)
-    TarjetaMeta(r, m)
+    Box(Modifier.hito("meta")) { TarjetaMeta(r, m) }
     if (m.sinPrecios && !m.actualizando) Fallo("No se han podido actualizar los precios. Se usan los últimos que se saben.")
 }
 
@@ -140,7 +144,7 @@ private fun Evolucion(r: Resumen, m: Mesa) {
     if (!hayTotal && !hayInversiones) return
     var soloInversiones by rememberSaveable { mutableStateOf(false) }
     var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().hito("evolucion"), Arrangement.spacedBy(12.dp)) {
         if (hayTotal && hayInversiones) Opciones(listOf(false to "Todo", true to "Solo inversiones"), soloInversiones, { soloInversiones = it })
         else Titulo("Evolución")
         if (hayInversiones && (soloInversiones || !hayTotal)) {
@@ -161,11 +165,11 @@ private fun ApartadoTengo(r: Resumen, m: Mesa) {
     if (r.abiertas.isNotEmpty()) Column {
         Titulo("Inversiones", Modifier.padding(bottom = 8.dp))
         // el mapa se ve de un golpe cuánto pesa cada una; debajo, todas con sus cifras
-        if (valoradas.isNotEmpty()) Box(Modifier.padding(bottom = 12.dp)) { Mapa(valoradas, todo, m) }
+        if (valoradas.isNotEmpty()) Box(Modifier.padding(bottom = 12.dp).hito("mapa")) { Mapa(valoradas, todo, m) }
         for (p in r.abiertas) key(p.activo.id) { FilaInversion(p, p.valor?.takeIf { todo > 0 }?.let { it.toDouble() / todo }, m) }
     }
     if (cuentas.isEmpty()) Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
-    else Column {
+    else Column(Modifier.hito("bancos")) {
         Encabezado("Bancos") {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 // con uno solo basta con tocarlo
@@ -196,7 +200,7 @@ private fun Encabezado(titulo: String, control: @Composable () -> Unit) =
 @Composable
 private fun ApartadoAnalizar(r: Resumen, m: Mesa) {
     val bancos = m.patrimonio.enBancos; val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.hito("analizar"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AccesoObjetivo(r, m)
         AccesoProyeccion(r, m)
         AccesoComparar(r, m)

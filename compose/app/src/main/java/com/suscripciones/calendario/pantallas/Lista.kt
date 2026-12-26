@@ -80,7 +80,7 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
     }
     if (l.activas.isNotEmpty()) {
         if (gastos.isNotEmpty()) Mapa(gastos, alAbrir)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.hito("cuotas-mas"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
             Estadisticas(alEstadisticas)
             PrevisionDelAno(subs, hoy)

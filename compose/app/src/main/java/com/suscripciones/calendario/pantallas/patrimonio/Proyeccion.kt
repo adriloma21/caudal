@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,7 @@ private fun origenDe(a: AlMes) = when (a.de) {
     val anos = remember(m.patrimonio, r, alMes, alAno, plazo) { alAno?.let { proyectar(r.valor, m.patrimonio.cuentas, alMes, it, plazo) } }
     val fin = anos?.last()
 
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().hito("proyeccion").semantics(mergeDescendants = true) { }, Arrangement.spacedBy(6.dp)) {
         Suave(if (alAno == null) "Escribe cuánto crees que ganarán al año para verlo." else "Si tus inversiones ganaran un ${porCiento(alAno)} cada año, ${dentroDe(plazo)} podrías tener", tamano = 15.sp)
         BasicText(
             fin?.let { euros(it.total, m.tapado) } ?: "—", Modifier.fillMaxWidth(), estiloDe(48.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.03f),

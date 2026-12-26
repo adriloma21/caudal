@@ -59,8 +59,8 @@ fun Ajustes(m: Modelo, movil: Movil) {
         Principal("Salir del ejemplo", Modifier.fillMaxWidth()) { m.salirDelEjemplo() }
         return
     }
-    Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
-    Seccion("Avisos") {
+    Seccion("Aspecto", Modifier.hito("aspecto")) { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
+    Seccion("Avisos", Modifier.hito("avisos")) {
         when (m.permiso) {
             Permiso.SI -> {
                 CampoHora("Hora", datos.hora) { h -> alCambiar { it.copy(hora = h) } }
@@ -76,13 +76,13 @@ fun Ajustes(m: Modelo, movil: Movil) {
         Opciones(listOf(true to "Recordar cada mes", false to "No recordar"), datos.avisarSaldos) { si -> alCambiar { it.copy(avisarSaldos = si) } }
         if (datos.avisarSaldos) Suave(AVISO_DE_SALDOS, tamano = 14.sp)
     }
-    Seccion("Bloqueo") { Bloqueo(m, movil) }
+    Seccion("Bloqueo", Modifier.hito("bloqueo")) { Bloqueo(m, movil) }
     Seccion("Copia de seguridad", Modifier.hito("copia")) { Copia(m, movil) }
-    Seccion("Exportar a Excel") { Exportar(m, movil) }
+    Seccion("Exportar a Excel", Modifier.hito("excel")) { Exportar(m, movil) }
     val patrimonio = m.patrimonio
     patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }
     Seccion("Ejemplo") { Suave("La app llena de datos inventados, para ver todo lo que hace. Lo tuyo no se toca.", tamano = 14.sp); Boton("Ver un ejemplo") { m.verEjemplo() } }
-    Seccion("Tour por la app") { Suave("Un recorrido de un minuto por las pestañas, con datos inventados.", tamano = 14.sp); Boton("Repetir el tour") { m.empezarTour() } }
+    Seccion("Tour por la app") { Suave("Un paseo por toda la app, por apartados, con datos inventados.", tamano = 14.sp); Boton("Repetir el tour") { m.empezarTour() } }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
     if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)

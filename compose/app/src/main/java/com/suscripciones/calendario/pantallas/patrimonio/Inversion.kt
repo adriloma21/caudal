@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.patrimonio.enCentimos
 import com.suscripciones.calendario.patrimonio.porLugar
 import com.suscripciones.calendario.patrimonio.nombreDe
@@ -98,8 +99,8 @@ fun DetalleInversion(a: Activo, m: Mesa) {
                 if (a.clase == Clase.CRIPTO) Hacer("regalo", "Regalo", cada) { m.apuntarEn(a, Movimiento.REGALO) }
                 if (!p.cerrada) { Hacer("moneda", "Vender", cada) { m.apuntarEn(a, Movimiento.VENTA) }; Hacer("editar", "Poner precio", cada) { m.abrir(HojaPatrimonio.Precio(a.id)) } }
             }
-            if (letraGrande()) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { botones(Modifier.fillMaxWidth()) }
-            else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { botones(Modifier.weight(1f).fillMaxHeight()) }
+            if (letraGrande()) Column(Modifier.fillMaxWidth().hito("inversion"), Arrangement.spacedBy(8.dp)) { botones(Modifier.fillMaxWidth()) }
+            else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).hito("inversion"), Arrangement.spacedBy(8.dp)) { botones(Modifier.weight(1f).fillMaxHeight()) }
             if (!p.cerrada) {
                 var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }

@@ -133,14 +133,16 @@ fun App(m: Modelo, movil: Movil) {
     val paso = m.tour?.takeIf { !m.tapada }
     val hitos = remember { Hitos() }
     LaunchedEffect(m) { m.estrenar() }
+    // acabado el tour, Patrimonio vuelve a ir por donde se deje
+    LaunchedEffect(m.tour == null) { if (m.tour == null) hitos.dentro = null }
     CompositionLocalProvider(LocalHitos provides hitos) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.detras(paso != null)) { key(visto) { Pantalla(visto, movil, velada = paso != null) } }
             if (paso != null) {
                 val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-                fun ir(i: Int) = m.irEnElTour(i, PARADAS[i].pestana, PARADAS[i].deVerdad)
+                fun ir(i: Int) = with(PARADAS[i]) { hitos.dentro = dentro; m.irEnElTour(i, pestana, deVerdad, abre) }
                 CompositionLocalProvider(LocalPaleta provides if (oscura) OSCURA else CLARA) {
-                    Tour(paso, visto, hitos, ::ir, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
+                    Tour(paso, listOf(visto, visto.pila, visto.patrimonio), visto.abierta != null, hitos, ::ir, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
                 }
             }
         }
@@ -183,7 +185,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
             Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
                 key(m.pestana) {
                     Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = if (m.ejemplo) 164.dp else 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }, { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
+                        if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }.hito("proximo"), { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
                             m.cambiarSub(c.sub.id) { marcar(it, c.dia, Estado.PAGADO) }; pagado = c
                         }
                         val lados = if (siguiente != null) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing
