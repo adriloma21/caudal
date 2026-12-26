@@ -126,6 +126,7 @@ private fun Apartados(elegido: Apartado, alElegir: (Apartado) -> Unit) {
 /** Lo de un vistazo: lo que toca hacer, cómo va y la meta. */
 @Composable
 private fun ApartadoResumen(r: Resumen, m: Mesa) {
+    AvisoSaldos(m)
     AvisoAportaciones(m)
     Evolucion(r, m)
     TarjetaMeta(r, m)
@@ -165,7 +166,13 @@ private fun ApartadoTengo(r: Resumen, m: Mesa) {
     }
     if (cuentas.isEmpty()) Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     else Column {
-        Encabezado("Bancos") { Enlace("Añadir banco") { m.abrir(HojaPatrimonio.Bancos) } }
+        Encabezado("Bancos") {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                // con uno solo basta con tocarlo
+                if (cuentas.size > 1) Enlace("Actualizar saldos") { m.abrir(HojaPatrimonio.Saldos) }
+                Enlace("Añadir banco") { m.abrir(HojaPatrimonio.Bancos) }
+            }
+        }
         for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) }
     }
     if (r.cerradas.isNotEmpty()) Column {
