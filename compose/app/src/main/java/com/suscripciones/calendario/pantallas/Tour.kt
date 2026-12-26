@@ -121,6 +121,7 @@ val PARADAS: List<Parada> = listOf(
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("mapa"), "Lo que tengo", "Fondos, ETF, acciones y criptos: más grande cuanto más vale. Los precios se ponen al día solos.", dentro = 1),
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("inversion"), "Cada inversión", "Apunta compras y ventas. Debajo: cómo va, dividendos, la aportación de cada mes y cuánto sacarías si vendes hoy.", dentro = 1) { ensenar(HojaPatrimonio.Inversion("e1")) },
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("bancos"), "Bancos", "El dinero de tus cuentas. El saldo lo pones tú, y una vez al mes te lo puede recordar.", dentro = 1),
+    Parada(Capitulo.PATRIMONIO, TIENES, listOf("deudas"), "Lo que debes", "Apunta tu hipoteca o tus préstamos y se restan del total. Sin deudas, todo se queda igual.", dentro = 1),
 
     Parada(Capitulo.ANALIZAR, TIENES, listOf("analizar"), "Analizar", "Las cuentas que se miran de vez en cuando. Aquí están también las ventas por año y los traspasos entre fondos.", dentro = 2),
     Parada(Capitulo.ANALIZAR, TIENES, listOf("reparto"), "Tu reparto", "Di cuánto quieres en cada inversión y te dice dónde meter el próximo dinero.", dentro = 2) { ensenar(HojaPatrimonio.Objetivo) },

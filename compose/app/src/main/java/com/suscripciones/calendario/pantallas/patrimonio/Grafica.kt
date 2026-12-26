@@ -77,8 +77,9 @@ class Escala(val abajo: Long, val arriba: Long) {
 fun escalaDe(dias: List<Dia>): Escala {
     val menor = dias.minOf { minOf(it.valor, it.puesto) }; val mayor = dias.maxOf { maxOf(it.valor, it.puesto) }
     // con todo igual, la línea va por el medio y no se divide entre cero
-    val aire = maxOf((mayor - menor) / 12, mayor / 200, 1L)
-    return Escala(maxOf(0L, menor - aire), mayor + aire)
+    val aire = maxOf((mayor - menor) / 12, maxOf(mayor, -mayor) / 200, 1L)
+    // solo el total con deudas puede quedar por debajo de cero
+    return Escala(if (menor >= 0) maxOf(0L, menor - aire) else menor - aire, mayor + aire)
 }
 /** Dónde cae un día, de 0 a 1. Por fecha y no por orden: puede faltar alguno. */
 fun lugarDe(dia: LocalDate, dias: List<Dia>): Float {

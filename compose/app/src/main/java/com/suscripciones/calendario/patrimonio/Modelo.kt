@@ -74,8 +74,20 @@ data class Cuenta(
     /** Los saldos que se escribieron antes, del más antiguo al más nuevo. */
     val antes: List<Saldo> = emptyList(),
 )
-data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList(), val meta: Meta? = null) {
-    val vacio get() = activos.isEmpty() && cuentas.isEmpty()
+enum class TipoDeuda(val clave: String, val nombre: String) { HIPOTECA("mortgage", "Hipoteca"), PRESTAMO("loan", "Préstamo"), OTRA("other", "Otra deuda") }
+/**
+ * Dinero que se debe: se resta del total. `pendiente`: lo que quedaba por pagar, en céntimos, el que escribió la persona `dia`; 0 si ya está pagada.
+ * No es una inversión que pierde: no entra en las ganancias ni en la rentabilidad.
+ */
+data class Deuda(
+    val id: String, val tipo: TipoDeuda, val nombre: String?, val pendiente: Long, val dia: LocalDate,
+    /** Lo que quedaba antes, de lo más antiguo a lo más nuevo. */
+    val antes: List<Saldo> = emptyList(),
+)
+data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList(), val meta: Meta? = null, val deudas: List<Deuda> = emptyList()) {
+    val vacio get() = activos.isEmpty() && cuentas.isEmpty() && deudas.isEmpty()
+    /** Lo que se debe, en céntimos. */
+    val debe get() = deudas.sumOf { it.pendiente }
     /** Lleva algo que las versiones hasta la 3.10 no entienden. */
     val conNovedades get() = meta != null || cuentas.any { it.tae != null || it.antes.isNotEmpty() } || activos.any { it.dividendos.isNotEmpty() || it.mudanzas.isNotEmpty() || it.plan != null || it.objetivo != null }
     /** Lo que hay en los bancos, en céntimos. */

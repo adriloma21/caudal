@@ -57,5 +57,8 @@ fun patrimonioParaVer(hoy: LocalDate): Patrimonio {
         cuenta("b1", "Cuenta nómina", 245_030, listOf(120_000, 164_000, 138_000, 190_000, 172_000, 214_000, 180_000, 236_000, 205_000, 228_000, 199_000, 232_000)),
         cuenta("b2", "Cuenta de ahorro", 620_000, listOf(150_000, 185_000, 222_000, 260_000, 300_000, 338_000, 380_000, 424_000, 470_000, 515_000, 545_000, 590_000)).copy(tae = BigDecimal("2.02")),
     )
-    return Patrimonio(activos, cuentas, Meta(4_000_000, hoy.plusYears(3), "Entrada del piso"))
+    // un préstamo que se va pagando, apuntado desde hace tanto como los bancos para que la gráfica siga entera
+    val pagos = listOf(880_000L, 845_000, 810_000, 775_000, 740_000, 705_000, 670_000, 635_000, 600_000, 565_000, 530_000, 495_000)
+    val prestamo = Deuda("p1", TipoDeuda.PRESTAMO, "Coche", 460_000, hoy.minusDays(1), pagos.mapIndexed { i, s -> Saldo(hoy.minusMonths((pagos.size - i).toLong() * 2), s) })
+    return Patrimonio(activos, cuentas, Meta(4_000_000, hoy.plusYears(3), "Entrada del piso"), listOf(prestamo))
 }
