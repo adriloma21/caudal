@@ -35,6 +35,8 @@ sealed interface HojaPatrimonio {
     data object Inflacion : HojaPatrimonio
     /** Poner al día todos los bancos seguidos. */
     data object Saldos : HojaPatrimonio
+    /** Apuntar una deuda, o la que ya hay si viene su `id`. */
+    data class Deuda(val id: String? = null) : HojaPatrimonio
 }
 
 /** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
@@ -86,4 +88,7 @@ interface Mesa {
     /** Cambia el patrimonio y lo guarda; para lo que no tiene su propia orden. No cierra la hoja. */
     fun guardar(cambio: (Patrimonio) -> Patrimonio)
     fun borrar(c: Cuenta)
+    /** Guarda con la fecha de hoy lo que queda por pagar. `id`: la deuda que ya hay, o null si es nueva. */
+    fun ponerDeuda(id: String?, tipo: TipoDeuda, nombre: String?, pendiente: Long)
+    fun borrar(d: Deuda)
 }
