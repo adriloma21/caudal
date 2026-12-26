@@ -24,6 +24,8 @@ data class Formulario(
     val diaTocado: Boolean = false, val avisoTocado: Boolean = false,
     /** Cuántas veces se ha intentado guardar: los errores salen a partir de la primera. */
     val intentos: Int = 0,
+    /** Con quién se comparte; opcional. */
+    val gente: List<Nombrada> = emptyList(),
 ) {
     /** Cada tipo pregunta por una fecha distinta: propone la suya mientras no se haya tocado. */
     fun con(tipo: Tipo, hoy: LocalDate) = copy(
@@ -53,6 +55,7 @@ fun formularioDe(sub: Suscripcion, renueva: Boolean, hoy: LocalDate): Formulario
         if (sub.tipo != Tipo.PRUEBA || enPrueba(sub, hoy)) sub.tipo else Tipo.RENUEVA,
         t.cada.habitual, if (propio) "${t.cada.numero}" else "2", if (propio) t.cada.unidad else Unidad.ANOS,
         if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "",
+        gente = sub.gente.map { Nombrada(it.nombre, it) },
     )
 }
 
@@ -88,6 +91,8 @@ fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambio
 
     val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }) }
     val nueva = borrador?.let { crear(sub?.id ?: "", it) }
+    // a quien se apunta ahora se le cuenta desde el último cobro que ya ha pasado
+    val desde = (sub ?: nueva)?.let { ultimoCobrado(it, hoy) } ?: hoy
     val tarde = f.tipo == Tipo.PRUEBA && f.dia < hoy
     val exceso = if (nueva == null || centimos == null || tarde) 0 else excesoCon(subs, if (sub != null) nueva.copy(pausas = sub.pausas) else nueva, tope, hoy)
 
@@ -116,6 +121,6 @@ fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambio
         nota = if (sub != null && !f.renueva && f.tipo == Tipo.RENUEVA) "Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban." else null,
         exceso = if (exceso > 0) "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(tope!!)}." else null,
         boton = if (f.renueva) "Guardar renovación" else if (sub != null) "Guardar cambios" else "Añadir suscripción",
-        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && centimos != null },
+        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && centimos != null }?.copy(gente = genteDe(f, desde)),
     )
 }

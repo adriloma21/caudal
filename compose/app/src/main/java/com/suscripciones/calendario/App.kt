@@ -62,6 +62,7 @@ import com.suscripciones.calendario.cobros.Estado
 import com.suscripciones.calendario.cobros.Marca
 import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
+import com.suscripciones.calendario.cobros.cobrar
 import com.suscripciones.calendario.cobros.cobrosDelMes
 import com.suscripciones.calendario.cobros.desmarcar
 import com.suscripciones.calendario.cobros.gastoMensual
@@ -288,6 +289,7 @@ private fun ColumnScope.DetalleDe(sub: Suscripcion, que: Abierta.Detalle, m: Mod
             }
         },
         { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
+        { persona, dias, pagado -> m.cambiarSub(sub.id) { cobrar(it, persona, dias, pagado) } },
         { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
     )
 
