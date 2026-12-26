@@ -57,6 +57,8 @@ interface Sistema {
     fun abrirWeb(web: String)
     /** false si no se ha podido. */
     fun copiar(texto: String): Boolean
+    /** Para que lo envíe quien usa la app. Devuelve lo que hay que decir, o null si ya se ha abierto el menú de compartir. */
+    fun compartir(texto: String): String?
     fun ajustesDeAvisos()
 }
 
@@ -72,6 +74,8 @@ private class SistemaAndroid(private val contexto: Context) : Sistema {
         catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "No hay ningún navegador para abrirla", Toast.LENGTH_LONG).show() }
     }
     override fun copiar(texto: String) = try { contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Cuenta", texto)); true } catch (_: RuntimeException) { false }
+    override fun compartir(texto: String): String? = try { contexto.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null)); null }
+        catch (_: ActivityNotFoundException) { "No se ha podido" }
     override fun ajustesDeAvisos() = contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName))
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,8 @@ import com.suscripciones.calendario.cobros.TIPOS
 import com.suscripciones.calendario.cobros.Tipo
 import com.suscripciones.calendario.cobros.Unidad
 import com.suscripciones.calendario.cobros.VistaFormulario
+import com.suscripciones.calendario.cobros.camposDeNombre
+import com.suscripciones.calendario.cobros.conNombre
 import com.suscripciones.calendario.ui.*
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Logo
@@ -112,6 +115,14 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>
             Suave(v.signo, tamano = 14.sp)
         }
         Fallo(error(Fallo.PARTE)); v.tuParte?.let { Pista(it) }
+        val nombres = camposDeNombre(f)
+        if (nombres.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+            Suave("¿Con quién? Es opcional: con nombres, apuntas quién te ha pagado.", tamano = 14.sp)
+            nombres.forEachIndexed { i, nombre ->
+                key(i) { Hueco(Modifier.fillMaxWidth()) { Escribir(nombre, "Persona ${i + 1}", Modifier.fillMaxWidth(), "Nombre", maximo = 30) { alCambiar(f.conNombre(i, it)) } } }
+            }
+            if (f.comparte == Comparte.OTRA) Suave("Lo que no pagas tú se reparte a partes iguales entre quienes apuntes.", tamano = 14.sp)
+        }
     }
 
     Column(Modifier.hito("formulario-mas")) {
