@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -116,14 +117,14 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
     Column(Modifier.asomar().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 480.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(28.dp)) {
         // lo que ya se puede hacer arriba no se repite
         val sinRepetir = { m: Movimiento -> if (m.cobro.dia == cobro?.dia && (m.cobro.estado != Estado.PAGADO || antes != null)) m.copy(marcas = m.marcas - Marca.PAGADO - Marca.DESHACER) else m }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().hito("ficha-acciones"), Arrangement.spacedBy(8.dp)) {
             for (a in f.acciones) Column(Modifier.weight(1f).tocable { alHacer(a) }.clip(CONTROL).background(color.superficie).heightIn(min = 68.dp).padding(4.dp), Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Icono(ICONO_DE.getValue(a), color.texto, grosor = 1.75f); Texto(a.texto, tamano = 14.sp, peso = 600, alinear = TextAlign.Center)
             }
         }
         f.elegido?.let { Column { Titulo("Este cobro", Modifier.padding(bottom = 4.dp)); Fila(sinRepetir(it), alMarcar) } }
         LoQueLlevas(sub, hoy)
-        ano?.let { Ano(it, fondo) }
+        ano?.let { Box(Modifier.hito("ficha-ano")) { Ano(it, fondo) } }
         if (f.nota != null || f.enlace != null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             f.nota?.let { Suave(it, tamano = 14.sp) }
             f.enlace?.let { (texto, web) ->

@@ -125,10 +125,20 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         antesDelTour = pestana; salirDelEjemplo(); verEjemplo(); tour = 0
     }
     /** `deVerdad`: la parada se enseña sobre lo tuyo y no sobre el ejemplo. */
-    fun irEnElTour(parada: Int, donde: Pestana, deVerdad: Boolean) {
+    fun irEnElTour(parada: Int, donde: Pestana, deVerdad: Boolean, abre: Modelo.() -> Unit = {}) {
         if (tour == null) return
         tour = parada
-        if (deVerdad) { salirDelEjemplo(); pestana = donde } else { verEjemplo(); ejemploAbierto?.pestana = donde }
+        if (deVerdad) salirDelEjemplo() else verEjemplo()
+        val visto = if (deVerdad) this else ejemploAbierto ?: return
+        // lo abierto en la parada anterior se quita de golpe, y se abre lo de esta
+        visto.quitarLoAbierto(); visto.pestana = donde; visto.abre()
+    }
+    private var vaciados = 0
+    private fun quitarLoAbierto() = moverse { vaciados++; pila = emptyList(); cerrando = false }
+    /** Una hoja del patrimonio, en cuanto se haya podido leer. Si mientras tanto se ha ido a otra parte, ya no. */
+    fun ensenar(hoja: HojaPatrimonio) {
+        val antes = vaciados
+        ambito.launch { if (abierto() != null && antes == vaciados) abrir(Abierta.DePatrimonio(hoja)) }
     }
     /** Acabado o saltado: no vuelve a salir solo, y se queda donde se estaba. */
     fun acabarTour() {

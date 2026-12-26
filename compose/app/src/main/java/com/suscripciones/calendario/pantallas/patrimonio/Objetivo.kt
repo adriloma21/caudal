@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,7 +121,7 @@ internal fun HojaObjetivo(m: Mesa) {
     val filas = remember(r, guardados) { repartoObjetivo(r, guardados).filas }
 
     Suave("Di cuánto quieres que pese cada inversión en todo lo que tienes invertido. El dinero de los bancos no cuenta.", tamano = 15.sp)
-    val meter = @Composable { DondeMeter(o, dinero, m.tapado) { dinero = it } }
+    val meter = @Composable { Box(Modifier.hito("reparto")) { DondeMeter(o, dinero, m.tapado) { dinero = it } } }
     if (primeroDinero) meter()
     Column {
         Titulo("Tu reparto", Modifier.padding(bottom = 4.dp))

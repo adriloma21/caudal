@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
     LaunchedEffect(f.intentos) { if (probado && v.borrador == null) sitios.getValue(v.fallos.keys.minOrNull() ?: Fallo.IMPORTE).bringIntoView() }
 
     // la cabecera va cambiando con la marca, el color y el nombre que se eligen
-    Column(Modifier.fillMaxWidth().sitio(Fallo.IMPORTE)) {
+    Column(Modifier.fillMaxWidth().sitio(Fallo.IMPORTE).hito("formulario")) {
         val fondo = color.vivo(f.aspecto); val tinta = tintaSobre(fondo)
         CompositionLocalProvider(LocalPaleta provides color.sobre(tinta)) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp), Arrangement.spacedBy(8.dp)) {
@@ -113,7 +114,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
         Fallo(error(Fallo.PARTE)); v.tuParte?.let { Pista(it) }
     }
 
-    Column {
+    Column(Modifier.hito("formulario-mas")) {
         CampoTexto("Nombre", f.nombre, Modifier.sitio(Fallo.NOMBRE), "Mi gimnasio") { alCambiar(f.copy(nombre = it)) }
         Fallo(error(Fallo.NOMBRE))
         CampoDia(v.etiquetaDia, f.dia, hoy, DIAS_POSIBLES, Modifier.sitio(Fallo.DIA)) { alCambiar(f.copy(dia = it, diaTocado = true)) }

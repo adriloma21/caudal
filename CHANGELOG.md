@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.5: El tour, por toda la app
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- El tour ya no enseña solo las pestañas: abre la ficha, el alta, las estadísticas, el tope, cada apartado de Patrimonio, sus herramientas y los ajustes.
+- Va por apartados: puedes saltarte el que no te interese, o ir directo a uno desde la primera pantalla. Se repite desde Ajustes > Tour por la app.
+
 ## 4.4.2: Cada precio, en cuanto llega
 
 26 de diciembre de 2026

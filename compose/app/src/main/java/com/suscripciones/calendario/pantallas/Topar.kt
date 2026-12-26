@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,7 @@ fun Topar(tope: Long?, gastado: Long, alGuardar: (Long?) -> Unit) {
     // al quitarlo, el botón se queda mientras baja la hoja
     val habia by rememberSaveable { mutableStateOf(tope != null) }
     val centimos = leerImporte(importe); val mal = probado && centimos == null
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).hito("tope"), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         ImporteGrande(importe, "Tope al mes en euros", mal, { importe = it }) { Signo("€") }
         Suave("al mes", tamano = 16.sp)
         if (mal) Fallo("Escribe un importe, por ejemplo 50")

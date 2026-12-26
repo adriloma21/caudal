@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +63,7 @@ internal fun ContraLaInflacion(m: Mesa) {
     val escrita = suya ?: delIne; val tasa = leerInflacion(escrita)
     val dinero = if (bancos > 0 && (oculta || cantidad == enCuentas)) bancos else leerSaldo(cantidad)
 
-    Suave("El dinero quieto en el banco vale cada año un poco menos, porque las cosas suben de precio.", tamano = 16.sp)
+    Suave("El dinero quieto en el banco vale cada año un poco menos, porque las cosas suben de precio.", Modifier.hito("inflacion"), 16.sp)
     if (oculta) {
         ImporteOculto("lo que tienes en tus bancos")
         MostrarImportes(m)
