@@ -43,6 +43,7 @@ import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.gastosAlMes
 import com.suscripciones.calendario.cobros.listadoDe
 import com.suscripciones.calendario.cobros.repartir
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.Enlace
@@ -68,7 +69,7 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
         if (alEjemplo != null) Boton("Ver un ejemplo", alTocar = alEjemplo)
         return
     }
-    if (l.activas.isNotEmpty()) Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+    if (l.activas.isNotEmpty()) Column(Modifier.hito("cuotas").semantics(mergeDescendants = true) { heading() }) {
         BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
         Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
     }
@@ -96,7 +97,7 @@ private const val HUECO = 4f
 @Composable
 private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion) -> Unit) {
     val color = LocalPaleta.current; val alto = altoDelMapa(gastos.size); val densidad = LocalDensity.current; val letra = densidad.fontScale; val medidor = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp).hito("cuotas-mapa")) {
         val ancho = maxWidth.value
         val parcelas = remember(gastos, ancho, letra) { repartir(gastos.map { it.second }, ancho + HUECO, alto + HUECO, letra) }; val escritas = conLetras(parcelas, letra)
         // el importe en grande, solo mientras quepa en todas las que valen más

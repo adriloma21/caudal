@@ -71,6 +71,8 @@ import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.cobros.vistaDe
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Tema
+import com.suscripciones.calendario.pantallas.PARADAS
+import com.suscripciones.calendario.pantallas.Tour
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
@@ -94,6 +96,9 @@ import com.suscripciones.calendario.pantallas.patrimonio.colorDe
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.ui.Hitos
+import com.suscripciones.calendario.ui.LocalHitos
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.CLARA
@@ -124,11 +129,26 @@ import com.suscripciones.calendario.ui.APARATO
 fun App(m: Modelo, movil: Movil) {
     // el ejemplo se ve encima de lo tuyo; si la app se ha bloqueado, primero hay que desbloquearla
     val visto = m.ejemploAbierto?.takeIf { !m.tapada } ?: m
-    key(visto) { Pantalla(visto, movil) }
+    // con la app bloqueada, el tour espera detrás del candado
+    val paso = m.tour?.takeIf { !m.tapada }
+    val hitos = remember { Hitos() }
+    LaunchedEffect(m) { m.estrenar() }
+    CompositionLocalProvider(LocalHitos provides hitos) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.detras(paso != null)) { key(visto) { Pantalla(visto, movil, velada = paso != null) } }
+            if (paso != null) {
+                val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
+                fun ir(i: Int) = m.irEnElTour(i, PARADAS[i].pestana, PARADAS[i].deVerdad)
+                CompositionLocalProvider(LocalPaleta provides if (oscura) OSCURA else CLARA) {
+                    Tour(paso, visto, hitos, ::ir, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun Pantalla(m: Modelo, movil: Movil) {
+private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
     val secreto = m.datos.bloqueo || m.privado || m.pila.any { it == Abierta.Contrasena || it == Abierta.ContrasenaAntigua || it == Abierta.GuardarCopia || it == Abierta.Restaurar }
     LaunchedEffect(secreto) { movil.ocultar(secreto) }
@@ -154,7 +174,8 @@ private fun Pantalla(m: Modelo, movil: Movil) {
         }
         val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
         // el candado invierte los colores
-        LaunchedEffect(arriba, oscura, m.cerrada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba, oscura) }
+        // bajo el velo del tour, todo es oscuro
+        LaunchedEffect(arriba, oscura, m.cerrada, velada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba || velada, oscura || velada) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
         AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
         AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
@@ -303,12 +324,12 @@ private fun Barra(m: Modelo) {
         Row(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).bottom()).widthIn(max = 520.dp).fillMaxWidth().padding(8.dp, 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             for (p in Pestana.entries) {
                 val si = m.pestana == p; val tinta = if (si) color.texto else color.textoSuave
-                Column(Modifier.weight(1f).tocable(rol = Role.Tab) { m.pestana = p }.semantics { selected = si }.height(54.dp), Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).hito("pestana-${p.name}").tocable(rol = Role.Tab) { m.pestana = p }.semantics { selected = si }.height(54.dp), Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                     Icono(p.icono, tinta, lado = 23.dp, grosor = if (si) 2.25f else 1.75f); Texto(p.nombre, tamano = letra, color = tinta, peso = if (si) 700 else 500, lineas = 1, alto = 1.2f)
                 }
             }
             val apunta = m.enPatrimonio && m.patrimonio != null
-            Box(Modifier.tocable { if (apunta) m.patrimonio?.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = if (apunta) "Apuntar una compra" else "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
+            Box(Modifier.hito("mas").tocable { if (apunta) m.patrimonio?.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = if (apunta) "Apuntar una compra" else "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
         }
     }
 }
