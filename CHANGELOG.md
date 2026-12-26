@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.4: Un tour para conocer la app
+
+26 de diciembre de 2026
+
+### Añadido
+
+- La primera vez que abres Caudal, un tour de un minuto señala lo importante de cada pestaña, con datos inventados. Se puede saltar en cualquier momento.
+- Se repite cuando quieras desde Ajustes > Tour por la app. Si ya usabas Caudal, no te saldrá solo al actualizar.
+
 ## 4.3.1: Los nombres, enteros en Cuotas
 
 26 de diciembre de 2026

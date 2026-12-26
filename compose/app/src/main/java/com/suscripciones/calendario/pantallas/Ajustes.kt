@@ -26,6 +26,7 @@ import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.pantallas.patrimonio.ExportarPatrimonio
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
@@ -46,7 +47,7 @@ import com.suscripciones.calendario.ui.LO_DE_FUERA
 private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
 
 @Composable
-private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Titulo(titulo); contenido() }
+private fun Seccion(titulo: String, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) = Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { Titulo(titulo); contenido() }
 
 @Composable
 fun Ajustes(m: Modelo, movil: Movil) {
@@ -76,11 +77,12 @@ fun Ajustes(m: Modelo, movil: Movil) {
         if (datos.avisarSaldos) Suave(AVISO_DE_SALDOS, tamano = 14.sp)
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
-    Seccion("Copia de seguridad") { Copia(m, movil) }
+    Seccion("Copia de seguridad", Modifier.hito("copia")) { Copia(m, movil) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     val patrimonio = m.patrimonio
     patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }
     Seccion("Ejemplo") { Suave("La app llena de datos inventados, para ver todo lo que hace. Lo tuyo no se toca.", tamano = 14.sp); Boton("Ver un ejemplo") { m.verEjemplo() } }
+    Seccion("Tour por la app") { Suave("Un recorrido de un minuto por las pestañas, con datos inventados.", tamano = 14.sp); Boton("Repetir el tour") { m.empezarTour() } }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
     if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)

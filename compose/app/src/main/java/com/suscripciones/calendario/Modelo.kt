@@ -111,6 +111,30 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         alSalirDeAqui?.let { return it() }
         vidaDelEjemplo?.cancel(); vidaDelEjemplo = null; ejemploAbierto = null
     }
+
+    /* El tour por la app. Se enseña sobre el ejemplo, así que aquí solo se lleva por dónde va. */
+    /** La parada en la que está, o null si no se está enseñando. */
+    var tour by mutableStateOf<Int?>(null); private set
+    /** Sin nada guardado todavía: quien ya usa la app y la actualiza no la está estrenando. */
+    private val sinEstrenar = !prueba && !ejemplo && caja.leer("tour") == null && almacen.sinEstrenar && caja.leer("wealth") == null
+    private var antesDelTour = Pestana.CALENDARIO
+    /** La primera vez que se abre, sale solo. */
+    fun estrenar() { if (sinEstrenar && tour == null && caja.leer("tour") == null) empezarTour() }
+    fun empezarTour() {
+        if (ejemplo || tour != null) return
+        antesDelTour = pestana; salirDelEjemplo(); verEjemplo(); tour = 0
+    }
+    /** `deVerdad`: la parada se enseña sobre lo tuyo y no sobre el ejemplo. */
+    fun irEnElTour(parada: Int, donde: Pestana, deVerdad: Boolean) {
+        if (tour == null) return
+        tour = parada
+        if (deVerdad) { salirDelEjemplo(); pestana = donde } else { verEjemplo(); ejemploAbierto?.pestana = donde }
+    }
+    /** Acabado o saltado: no vuelve a salir solo, y se queda donde se estaba. */
+    fun acabarTour() {
+        if (tour == null) return
+        tour = null; caja.escribir("tour", "1"); salirDelEjemplo(); pestana = antesDelTour
+    }
     fun cambiar(f: (Datos) -> Datos) {
         // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
         val nuevos = f(datos).let { d -> cambios?.takeIf { nube.asentada }?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
@@ -257,7 +281,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun atender(t: Toque) {
         if (t.pagado != null) aparato.quitarAviso(t.pagado)
         if (datos.subs.none { it.id == t.sub }) return
-        salirDelEjemplo()
+        acabarTour(); salirDelEjemplo()
         mirarFecha()
         // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
         if (privado && !datos.bloqueo) salirDePatrimonio()
@@ -268,7 +292,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
 
     /** Se ha tocado el aviso de los saldos: a Patrimonio y, si hay bancos, a ponerlos al día. */
     fun verSaldos() {
-        salirDelEjemplo()
+        acabarTour(); salirDelEjemplo()
         pestana = Pestana.PATRIMONIO; pila = emptyList(); cerrando = false
         ambito.launch {
             val mesa = abierto() ?: return@launch
