@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ fun Buscador(marcadas: List<Inicio>?, alElegirVarias: (Boolean) -> Unit, alMarca
         val varias = marcadas != null
         LazyVerticalGrid(GridCells.Adaptive((104 * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).dp), Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }, contentType = "varias") {
-                Row(Modifier.fillMaxWidth().tocable { alElegirVarias(!varias) }.heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().hito("varias").tocable { alElegirVarias(!varias) }.heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp), Alignment.Center) { Icono(if (varias) "cerrar" else "lista", color.texto) }
                     Texto(if (varias) "Volver a elegir de una en una" else "Añadir varias de golpe", Modifier.weight(1f), peso = 600, lineas = 2)
                 }

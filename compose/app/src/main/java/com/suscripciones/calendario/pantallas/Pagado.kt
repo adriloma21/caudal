@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,7 @@ import java.time.LocalDate
 fun Pagado(subs: List<Suscripcion>, hoy: LocalDate, alAbrir: (Suscripcion) -> Unit) {
     var ano by rememberSaveable { mutableIntStateOf(hoy.year) }; var mes by rememberSaveable { mutableStateOf<Int?>(null) }
     val e = remember(subs, ano, mes, hoy) { estadisticasDe(subs, ano, mes, hoy) }; val partes = remember(subs, ano, mes, hoy) { pagadoEn(subs, ano, mes, hoy).subs.let { l -> l.map { it.second.toFloat() / l[0].second } } }; val cambios = remember(subs, hoy) { lineasDeCambios(subs, hoy) }
-    Column {
+    Column(Modifier.hito("pagado")) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Texto("$ano", Modifier.weight(1f).semantics { heading() }, 22.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f)
             Flecha("volver", "Año anterior", e.hayAntes) { ano--; mes = null }
