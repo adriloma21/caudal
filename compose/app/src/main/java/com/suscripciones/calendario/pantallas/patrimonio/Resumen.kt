@@ -146,7 +146,7 @@ private fun Evolucion(r: Resumen, m: Mesa) {
             val cambio = remember(m.patrimonio, dias, plazo) { cambioEnPlazo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo, dias) }
             Grafica(dias, plazo, m.tapado, LocalPaleta.current.texto, cambio, 130.dp) { plazo = it }
             Suave("Has puesto ${euros(r.puesto, m.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, m.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" } ?: ""), tamano = 14.sp, cifras = true)
-        } else TotalEnElTiempo(m, plazo) { plazo = it }
+        } else TotalEnElTiempo(m, plazo, hayInversiones) { plazo = it }
     }
 }
 

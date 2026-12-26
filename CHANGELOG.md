@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.1.1: La gráfica de tu total, arreglada
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- En Patrimonio, la gráfica de «Todo» empieza cuando se sabe el saldo de todos tus bancos. Antes pintaba meses en los que solo se sabían las inversiones y, al final, una subida que no había existido.
+- La línea, las fechas y las cifras de encima son de los mismos días.
+- Si apuntas un banco más adelante, la gráfica vuelve a empezar ese día y te lo dice. No se borra nada.
+
 ## 4.1: Una sola copia de seguridad, cifrada
 
 25 de diciembre de 2026
