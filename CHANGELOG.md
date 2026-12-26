@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.1.2: Lo oculto, oculto del todo
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- Con los importes ocultos, al tocar un banco, una operación, la meta o un aviso salen puntos en vez de una casilla vacía, y no se puede escribir. Un botón los vuelve a mostrar.
+- «Vender todo» y «Todas» no salen con los importes ocultos, porque escribían la cantidad.
+- Patrimonio ya no se puede capturar ni grabar, y sale en blanco entre las apps recientes.
+
 ## 4.1.1: La gráfica de tu total, arreglada
 
 26 de diciembre de 2026

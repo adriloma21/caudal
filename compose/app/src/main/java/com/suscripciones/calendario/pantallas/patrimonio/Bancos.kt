@@ -126,21 +126,33 @@ internal fun ElegirBanco(m: Mesa) {
     }
 }
 
-/** Escribir cuánto hay, o ponerlo al día. */
 @Composable
-internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
-    val c = m.patrimonio.cuentas.find { it.id == h.id }; val b = bancoDe(h.banco); val color = LocalPaleta.current
-    var nombre by rememberSaveable(h) { mutableStateOf(c?.nombre.orEmpty()) }
-    var escrito by rememberSaveable(h) { mutableStateOf(if (c == null || m.tapado) "" else if (c.saldo % 100 == 0L) "${c.saldo / 100}" else "${BigDecimal.valueOf(c.saldo, 2)}".replace('.', ',')) }
-    var probado by rememberSaveable(h) { mutableStateOf(false) }
-    val saldo = remember(escrito) { leerSaldo(escrito) }; val sinNombre = b == null && nombre.isBlank()
-    var interes by rememberSaveable(h) { mutableStateOf(c?.tae?.let(::escrita).orEmpty()) }
-    val tae = leerTae(interes); val taeMal = interes.isNotBlank() && tae == null
+private fun CabeceraDelBanco(b: Banco?, nombre: String) {
+    val color = LocalPaleta.current
     val fondo = colorDelBanco(b, color.tarjeta, color.texto); val tinta = tintaDelBanco(b, fondo); val titulo = b?.nombre ?: nombre.ifBlank { "Otro banco" }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(fondo).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Sello(b?.takeIf { it.conLogo }, b?.iniciales ?: selloDe(null, titulo), 42.dp, tinta)
         Texto(titulo, Modifier.weight(1f), 20.sp, tinta, peso = 700, familia = Ancha, lineas = 2, alto = 1.2f)
     }
+}
+
+/** Escribir cuánto hay, o ponerlo al día. */
+@Composable
+internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
+    val c = m.patrimonio.cuentas.find { it.id == h.id }; val b = bancoDe(h.banco); val color = LocalPaleta.current
+    if (c != null && m.tapado) {
+        CabeceraDelBanco(b, c.nombre.orEmpty())
+        ImporteOculto("lo que hay ahora")
+        MostrarImportes(m)
+        return
+    }
+    var nombre by rememberSaveable(h) { mutableStateOf(c?.nombre.orEmpty()) }
+    var escrito by rememberSaveable(h) { mutableStateOf(if (c == null) "" else if (c.saldo % 100 == 0L) "${c.saldo / 100}" else "${BigDecimal.valueOf(c.saldo, 2)}".replace('.', ',')) }
+    var probado by rememberSaveable(h) { mutableStateOf(false) }
+    val saldo = remember(escrito) { leerSaldo(escrito) }; val sinNombre = b == null && nombre.isBlank()
+    var interes by rememberSaveable(h) { mutableStateOf(c?.tae?.let(::escrita).orEmpty()) }
+    val tae = leerTae(interes); val taeMal = interes.isNotBlank() && tae == null
+    CabeceraDelBanco(b, nombre)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         ImporteGrande(escrito, "Saldo en euros", probado && saldo == null, { escrito = it }) { Signo("€") }
         Suave("lo que hay ahora", tamano = 16.sp)
@@ -151,8 +163,7 @@ internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
         if (probado && sinNombre) Fallo("Ponle un nombre")
         CampoTexto("Interés (TAE %)", interes, ejemplo = "Si da: 2,02", teclado = DECIMAL, maximo = 8) { interes = it }
         if (taeMal) Fallo("Escribe la TAE de 0 a 20, por ejemplo 2,02")
-        // con el ojo cerrado no hay saldo escrito: se calcula con el guardado, que tampoco se enseña
-        interesAlMes(saldo ?: c?.saldo?.takeIf { m.tapado } ?: 0, tae)?.let { Suave("Da unos ${euros(it, m.tapado)} al mes, antes de impuestos. El saldo no cambia solo.", Modifier.padding(top = 8.dp), 14.sp, cifras = true) }
+        interesAlMes(saldo ?: 0, tae)?.let { Suave("Da unos ${euros(it, m.tapado)} al mes, antes de impuestos. El saldo no cambia solo.", Modifier.padding(top = 8.dp), 14.sp, cifras = true) }
     }
     Principal(if (c == null) "Añadir" else "Guardar saldo", Modifier.fillMaxWidth()) { probado = true; if (saldo != null && !sinNombre && !taeMal) m.ponerSaldo(c?.id, h.banco, nombre, saldo, tae?.takeIf { it.signum() > 0 }) }
     if (c != null) {

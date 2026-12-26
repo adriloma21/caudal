@@ -48,22 +48,27 @@ private fun comoSeEscribe(centimos: Long) = "${centimos / 100}" + (centimos % 10
 /** Apuntar un dividendo de `a` o corregir el que tiene ese `id`. */
 @Composable internal fun HojaDividendo(a: Activo, id: String?, m: Mesa) {
     val antes = a.dividendos.find { it.id == id }
+    if (antes != null && m.tapado) {
+        Texto(a.nombre, tamano = 17.sp, peso = 600)
+        ImporteOculto("lo que te llegó el ${fechaCompleta(antes.dia)}")
+        MostrarImportes(m)
+        return
+    }
     val suyo = rememberSaveable(a.id, id) { id ?: "d${Random.nextLong().toULong().toString(36)}" }
-    var neto by rememberSaveable(a.id, id) { mutableStateOf(antes?.takeIf { !m.tapado }?.let { comoSeEscribe(it.neto) }.orEmpty()) }
-    var retencion by rememberSaveable(a.id, id) { mutableStateOf(antes?.takeIf { !m.tapado && it.retencion > 0 }?.let { comoSeEscribe(it.retencion) }.orEmpty()) }
+    var neto by rememberSaveable(a.id, id) { mutableStateOf(antes?.let { comoSeEscribe(it.neto) }.orEmpty()) }
+    var retencion by rememberSaveable(a.id, id) { mutableStateOf(antes?.takeIf { it.retencion > 0 }?.let { comoSeEscribe(it.retencion) }.orEmpty()) }
     var escritoDia by rememberSaveable(a.id, id) { mutableStateOf((antes?.dia ?: m.hoy).toString()) }
     var probado by rememberSaveable(a.id, id) { mutableStateOf(false) }
     val dia = remember(escritoDia) { LocalDate.parse(escritoDia) }
-    val v = vistaDividendo(a, dia, neto, retencion, m.hoy, suyo, antes, m.tapado)
-    val comoEstaba = antes != null && m.tapado
+    val v = vistaDividendo(a, dia, neto, retencion, m.hoy, suyo, antes)
 
     Texto(a.nombre, tamano = 17.sp, peso = 600)
     Column {
         CampoDia("Día en que llegó", dia, m.hoy, DIAS_POSIBLES.start..m.hoy) { escritoDia = it.toString() }
         Fallo(v.falloDia)
-        CampoTexto("Lo que te llegó en euros", neto, ejemplo = if (comoEstaba) TAPADO else "0,00", teclado = DECIMAL, maximo = 16) { neto = it }
+        CampoTexto("Lo que te llegó en euros", neto, ejemplo = "0,00", teclado = DECIMAL, maximo = 16) { neto = it }
         Fallo(v.falloNeto.takeIf { probado })
-        CampoTexto("Retención en euros", retencion, ejemplo = if (comoEstaba) TAPADO else "Opcional", teclado = DECIMAL, maximo = 16) { retencion = it }
+        CampoTexto("Retención en euros", retencion, ejemplo = "Opcional", teclado = DECIMAL, maximo = 16) { retencion = it }
         Fallo(v.falloRetencion.takeIf { probado })
         v.dividendo?.takeIf { it.retencion > 0 && !m.tapado }?.let { Texto("Antes de la retención eran ${euros(it.neto + it.retencion)}", Modifier.padding(top = 12.dp), peso = 600, cifras = true) }
         Suave("La retención es lo que Hacienda se quedó antes de que te llegara el dinero. Si no la sabes, déjala en blanco.", Modifier.padding(top = 8.dp), 14.sp)

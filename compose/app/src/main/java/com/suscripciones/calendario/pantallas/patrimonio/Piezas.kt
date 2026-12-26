@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.Principal
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -161,3 +162,16 @@ internal fun Ir(icono: String, titulo: String, detalle: String, alTocar: () -> U
         Column(Modifier.weight(1f)) { Texto(titulo, peso = 600, alto = 1.3f); Suave(detalle, tamano = 14.sp) }
         Icono("seguir", LocalPaleta.current.textoSuave)
     }
+
+/*
+ * Con los importes ocultos, lo que hay guardado no se enseña ni se cambia: una casilla vacía parecería un cero.
+ * En su sitio van los puntos y el botón para volver a mostrarlos.
+ */
+@Composable
+internal fun ImporteOculto(debajo: String) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+    Texto(TAPADO, Modifier.clearAndSetSemantics { contentDescription = "Importe oculto" }, 44.sp, peso = 700, familia = Ancha, alto = 1.1f)
+    Suave(debajo, tamano = 16.sp)
+}
+
+@Composable
+internal fun MostrarImportes(m: Mesa) = Principal("Mostrar los importes", Modifier.fillMaxWidth()) { m.tapar(false) }
