@@ -117,7 +117,12 @@ jobs:
     needs: que
     if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: [self-hosted, windows, caudal-pc]
-    # si el PC se apaga a medias, GitHub lo da por fallido y se compila allí
+    # Si el PC se apaga a medias, GitHub lo da por fallido y se compila allí. Eso no es un fallo de la
+    # publicación: sin continue-on-error, toda la ejecución saldría en rojo y llegaría un correo.
+    continue-on-error: true
+    # con continue-on-error el resultado puede contar como bueno: lo que vale es si llegó al final
+    outputs:
+      hecho: ${{ steps.hecho.outputs.hecho }}
     timeout-minutes: 60
     steps:
       - name: Usar el bash de Git
@@ -178,6 +183,9 @@ jobs:
           name: pc
           path: ${{ runner.temp }}/salida
           retention-days: 1
+      - id: hecho
+        shell: bash
+        run: echo "hecho=true" >> "$GITHUB_OUTPUT"
 
   vigila:
     name: ¿Está encendido el PC?
@@ -206,7 +214,7 @@ jobs:
   apk:
     name: APK ${{ matrix.v.version }}
     needs: [que, pc]
-    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.lista != '[]' && needs.pc.result != 'success' }}
+    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.lista != '[]' && needs.pc.outputs.hecho != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -216,11 +224,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.v.sha }}
+      # La caché de Gradle se busca por el contenido de estos archivos. Sin quitar el número de versión,
+      # cada versión nueva la tiraba entera y había que volver a bajar todo.
+      - name: Dependencias, sin el número de versión
+        shell: bash
+        run: grep -vE '^[[:space:]]*version(Code|Name) *=' compose/app/build.gradle.kts > compose/dependencias.txt
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
+          cache-dependency-path: |
+            compose/dependencias.txt
+            compose/**/*.gradle.kts
+            !compose/app/build.gradle.kts
+            compose/**/gradle.properties
+            compose/gradle/wrapper/gradle-wrapper.properties
       - name: Herramientas de Android
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" >/dev/null'
       - name: Tests y APK sin firmar
@@ -242,17 +261,28 @@ jobs:
   msi:
     name: Programa de Windows
     needs: [que, pc]
-    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.estable != '' && needs.pc.result != 'success' }}
+    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.estable != '' && needs.pc.outputs.hecho != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.que.outputs.estable }}
+      # La caché de Gradle se busca por el contenido de estos archivos. Sin quitar el número de versión,
+      # cada versión nueva la tiraba entera y había que volver a bajar todo.
+      - name: Dependencias, sin el número de versión
+        shell: bash
+        run: grep -vE '^[[:space:]]*version(Code|Name) *=' compose/app/build.gradle.kts > compose/dependencias.txt
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
+          cache-dependency-path: |
+            compose/dependencias.txt
+            compose/**/*.gradle.kts
+            !compose/app/build.gradle.kts
+            compose/**/gradle.properties
+            compose/gradle/wrapper/gradle-wrapper.properties
       - name: Cliente de Google para el ordenador
         shell: bash
         env:

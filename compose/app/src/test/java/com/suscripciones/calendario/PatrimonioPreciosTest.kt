@@ -153,6 +153,11 @@ class PatrimonioPreciosTest {
         val m = x.poner(claves, Mercado()); assertTrue(pedidas[1], "days=365&" in pedidas[1]); pedidas.clear(); x.poner(claves, m); assertEquals(1, pedidas.size)
         pedidas.clear(); x.poner(mapOf(bitcoin to dia("2019-01-01")), m); assertEquals("una compra más antigua sí la pide", 2, pedidas.size)
     }
+    @Test fun `al volver a abrir, la historia de una cripto no se vuelve a pedir entera`(): Unit = runBlocking<Unit> {
+        val ayer = dia("2026-12-23"); val guardado = Mercado(series = mapOf(bitcoin to Serie("EUR", listOf(Punto(ayer.minusDays(364), n("1")), Punto(ayer, n("2"))))))
+        mercados("/simple/price" to "cripto-precios", "/market_chart" to "cripto-historia").poner(mapOf(bitcoin to dia("2020-01-01")), guardado)
+        assertEquals("solo el precio de ahora", 1, pedidas.size)
+    }
     @Test fun `notacion cientifica y precios imposibles`(): Unit = runBlocking<Unit> {
         suspend fun precio(t: String) = runCatching { mercados("/simple/price" to Consulta(200, """{"bitcoin":{"eur":$t,"last_updated_at":1798144644}}"""), "/market_chart" to 429).poner(mapOf(bitcoin to dia("2026-12-20")), Mercado()).cotizaciones[bitcoin] }.getOrNull()
         assertEquals(n("0.0000036"), precio("3.6e-06")!!.precio); assertEquals(n("45000"), precio("4.5E4")!!.precio); assertNull(precio("1")!!.anterior)
