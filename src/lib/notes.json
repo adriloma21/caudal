@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.6",
+    "day": "2026-12-26",
+    "title": "Repaso, tarjetas, tu parte y deudas",
+    "added": [
+      "Repaso de suscripciones: cada pocos meses, Caudal te pregunta una a una si sigues usándolas, con lo que cuesta cada una al año. Puedes hacerlo cuando quieras desde Cuotas, posponerlo, pasarlo a cada 6 meses o apagarlo en Ajustes > Avisos.",
+      "Al acabar el repaso ves cuánto te ahorras al año con las que diste de baja y cuáles te faltan. La baja la haces tú en cada servicio: la app solo la apunta.",
+      "Cada suscripción puede decir con qué se paga (una tarjeta o cuenta, solo el nombre). En Cuotas, «Tarjetas y cuentas» enseña qué va con cada una y cuánto saldrá en los próximos 30 días.",
+      "Si compartes una suscripción, pon nombre a quienes la comparten: verás quién te debe, marcas quién ha pagado y preparas el mensaje para pedírselo.",
+      "Patrimonio: apunta tu hipoteca o tus préstamos y se restan del total. Verás lo que tienes, lo que debes y el resultado."
+    ],
+    "improved": [
+      "La gráfica «Todo» también resta lo que debes. Al apuntar una deuda vuelve a empezar ese día, porque de antes no se sabe cuánto debías.",
+      "El tour pasa también por todo lo nuevo.",
+      "Si usas la copia de seguridad en varios aparatos, actualízalos todos antes de editar: una versión anterior que guarde la copia puede perder lo nuevo."
+    ]
+  },
+  {
     "version": "4.5",
     "day": "2026-12-26",
     "title": "El tour, por toda la app",
