@@ -61,7 +61,7 @@ import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
 @Composable
-fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit, alEjemplo: (() -> Unit)? = null) {
+fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit, alPagos: () -> Unit, alEjemplo: (() -> Unit)? = null) {
     val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }; val gastos = remember(subs, hoy) { gastosAlMes(subs, hoy) }
     if (l.activas.isEmpty()) Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     if (subs.isEmpty()) {
@@ -83,6 +83,7 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
         Column(Modifier.hito("cuotas-mas"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
             Estadisticas(alEstadisticas)
+            Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días", alPagos)
             PrevisionDelAno(subs, hoy)
         }
         Grupo("Por fecha de cobro", l.activas, alAbrir)
@@ -143,11 +144,15 @@ private fun Limite(t: Tope, alTocar: () -> Unit) {
 }
 
 @Composable
-private fun Estadisticas(alTocar: () -> Unit) {
+private fun Estadisticas(alTocar: () -> Unit) = Acceso("barras", "Estadísticas", "Lo que has pagado cada mes", alTocar)
+
+/** Una línea que abre otra pantalla. */
+@Composable
+private fun Acceso(icono: String, titulo: String, debajo: String, alTocar: () -> Unit) {
     val color = LocalPaleta.current
     Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Icono("barras", color.texto, lado = 24.dp)
-        Column(Modifier.weight(1f)) { Texto("Estadísticas", peso = 600, alto = 1.3f); Suave("Lo que has pagado cada mes", tamano = 14.sp) }
+        Icono(icono, color.texto, lado = 24.dp)
+        Column(Modifier.weight(1f)) { Texto(titulo, peso = 600, alto = 1.3f); Suave(debajo, tamano = 14.sp) }
         Icono("seguir", color.textoSuave)
     }
 }

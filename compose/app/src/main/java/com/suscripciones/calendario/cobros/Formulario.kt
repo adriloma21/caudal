@@ -24,6 +24,7 @@ data class Formulario(
     val diaTocado: Boolean = false, val avisoTocado: Boolean = false,
     /** Cuántas veces se ha intentado guardar: los errores salen a partir de la primera. */
     val intentos: Int = 0,
+    val pago: String = "",
 ) {
     /** Cada tipo pregunta por una fecha distinta: propone la suya mientras no se haya tocado. */
     fun con(tipo: Tipo, hoy: LocalDate) = copy(
@@ -52,7 +53,7 @@ fun formularioDe(sub: Suscripcion, renueva: Boolean, hoy: LocalDate): Formulario
         if (t.reparto != null && Comparte.entries.none { it.personas != null && it.personas == t.reparto.personas }) escrito(t.divisa?.centimos ?: t.centimos) else "",
         if (sub.tipo != Tipo.PRUEBA || enPrueba(sub, hoy)) sub.tipo else Tipo.RENUEVA,
         t.cada.habitual, if (propio) "${t.cada.numero}" else "2", if (propio) t.cada.unidad else Unidad.ANOS,
-        if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "",
+        if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "", pago = sub.pago ?: "",
     )
 }
 
@@ -86,7 +87,7 @@ fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambio
     val convertido = if (tuyo != null && cambio != null) convertir(tuyo, repartido, f.moneda, cambio.first, cambio.second) else null
     val centimos = if (enEuros) tuyo else convertido?.centimos; val reparto = if (enEuros) repartido else convertido?.reparto
 
-    val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }) }
+    val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }, f.pago.trim().ifEmpty { null }) }
     val nueva = borrador?.let { crear(sub?.id ?: "", it) }
     val tarde = f.tipo == Tipo.PRUEBA && f.dia < hoy
     val exceso = if (nueva == null || centimos == null || tarde) 0 else excesoCon(subs, if (sub != null) nueva.copy(pausas = sub.pausas) else nueva, tope, hoy)

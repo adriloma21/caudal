@@ -65,6 +65,8 @@ data class Suscripcion(
     val aviso: Int? = null,
     /** Con qué correo o usuario se contrató, la web para cancelarla y lo que se quiera recordar. */
     val cuenta: String? = null, val web: String? = null, val notas: String? = null,
+    /** De qué tarjeta o cuenta sale: un nombre puesto a mano. */
+    val pago: String? = null,
 ) {
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo
