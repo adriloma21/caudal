@@ -2,6 +2,14 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.1.3: Los nombres, enteros en Cuotas
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse.
+
 ## 4.1.2: Lo oculto, oculto del todo
 
 26 de diciembre de 2026
