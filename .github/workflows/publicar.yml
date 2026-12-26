@@ -13,7 +13,7 @@ name: Publicar versión
 
 on:
   push:
-    branches: [main, claude/project-thread-xxgy39, claude/project-thread-1f4avz]
+    branches: [main, claude/project-thread-xxgy39]
   workflow_dispatch:
     inputs:
       donde:
@@ -23,7 +23,7 @@ on:
         default: auto
 
 concurrency:
-  group: ensayo-cache
+  group: publicar
 
 permissions:
   contents: read
@@ -115,7 +115,7 @@ jobs:
   pc:
     name: En tu PC
     needs: que
-    if: false
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: [self-hosted, windows, caudal-pc]
     # si el PC se apaga a medias, GitHub lo da por fallido y se compila allí
     timeout-minutes: 60
@@ -182,7 +182,7 @@ jobs:
   vigila:
     name: ¿Está encendido el PC?
     needs: que
-    if: false
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -253,7 +253,7 @@ jobs:
   msi:
     name: Programa de Windows
     needs: [que, pc]
-    if: false
+    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.estable != '' && needs.pc.result != 'success' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
