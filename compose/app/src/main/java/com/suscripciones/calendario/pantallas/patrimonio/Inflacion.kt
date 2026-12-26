@@ -54,16 +54,20 @@ private fun hasta(i: Ipc) = "${nombreMes(LocalDate.of(i.anio, i.mes, 1)).lowerca
 internal fun ContraLaInflacion(m: Mesa) {
     val color = LocalPaleta.current; val bancos = m.patrimonio.enBancos
     val enCuentas = if (bancos <= 0) "" else if (bancos % 100 == 0L) "${bancos / 100}" else "${bancos / 100},${(bancos % 100).toString().padStart(2, '0')}"
-    var cantidad by rememberSaveable { mutableStateOf(if (m.tapado) "" else enCuentas) }
+    // null: lo que hay en los bancos
+    var puesta by rememberSaveable { mutableStateOf<String?>(null) }
+    val oculta = m.tapado && bancos > 0; val cantidad = puesta ?: enCuentas
     var suya by rememberSaveable { mutableStateOf<String?>(null) }
     val ipc = m.ipc ?: IPC_CONOCIDO; val delIne = enCifra(ipc.tasa)
     val escrita = suya ?: delIne; val tasa = leerInflacion(escrita)
-    // con el ojo cerrado no se escribe lo que hay en los bancos, pero se cuenta con ello
-    val dinero = if (bancos > 0 && (cantidad == enCuentas || (m.tapado && cantidad.isBlank()))) bancos else leerSaldo(cantidad)
+    val dinero = if (bancos > 0 && (oculta || cantidad == enCuentas)) bancos else leerSaldo(cantidad)
 
     Suave("El dinero quieto en el banco vale cada año un poco menos, porque las cosas suben de precio.", tamano = 16.sp)
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-        ImporteGrande(cantidad, "Dinero quieto en euros", cantidad.isNotBlank() && dinero == null, { cantidad = it }) { Signo("€") }
+    if (oculta) {
+        ImporteOculto("lo que tienes en tus bancos")
+        MostrarImportes(m)
+    } else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        ImporteGrande(cantidad, "Dinero quieto en euros", cantidad.isNotBlank() && dinero == null, { puesta = it }) { Signo("€") }
         Suave(if (bancos > 0 && dinero == bancos) "lo que tienes en tus bancos" else "dinero quieto", tamano = 16.sp)
         if (cantidad.isNotBlank() && dinero == null) Fallo("Escribe la cantidad, por ejemplo 5.000")
     }
