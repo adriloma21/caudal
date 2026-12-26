@@ -6,6 +6,9 @@ import com.suscripciones.calendario.patrimonio.precioDelDia
 import com.suscripciones.calendario.patrimonio.Serie
 import com.suscripciones.calendario.patrimonio.Clave
 import com.suscripciones.calendario.patrimonio.Cuenta
+import com.suscripciones.calendario.patrimonio.Deuda
+import com.suscripciones.calendario.patrimonio.TipoDeuda
+import com.suscripciones.calendario.patrimonio.conDeuda
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -244,5 +247,11 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         if (saldos.isNotEmpty()) casa.alPonerSaldo()
     }
     override fun borrar(c: Cuenta) { cambiar(patrimonio.copy(cuentas = patrimonio.cuentas.filter { it.id != c.id })); casa.cerrar() }
+    override fun ponerDeuda(id: String?, tipo: TipoDeuda, nombre: String?, pendiente: Long) {
+        if (casa.cerrando) return
+        val deudas = patrimonio.deudas; val d = conDeuda(deudas.find { it.id == id }, id ?: nuevoId(), tipo, nombre?.trim()?.ifEmpty { null }, pendiente, hoy)
+        cambiar(patrimonio.copy(deudas = if (id == null) deudas + d else deudas.map { if (it.id == id) d else it })); casa.cerrar()
+    }
+    override fun borrar(d: Deuda) { cambiar(patrimonio.copy(deudas = patrimonio.deudas.filter { it.id != d.id })); casa.cerrar() }
     override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }
 }

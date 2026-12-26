@@ -315,3 +315,9 @@ fun conSaldo(vieja: Cuenta?, id: String, banco: String?, nombre: String?, saldo:
     val antes = vieja?.let { v -> (v.antes + Saldo(v.dia, v.saldo)).filter { it.dia < hoy }.takeLast(SALDOS) }.orEmpty()
     return Cuenta(id, banco, nombre, saldo, hoy, tae, antes)
 }
+
+/** La deuda con lo que queda hoy; lo de antes se recuerda, como con los saldos de un banco. */
+fun conDeuda(vieja: Deuda?, id: String, tipo: TipoDeuda, nombre: String?, pendiente: Long, hoy: LocalDate): Deuda {
+    val antes = vieja?.let { v -> (v.antes + Saldo(v.dia, v.pendiente)).filter { it.dia < hoy }.takeLast(SALDOS) }.orEmpty()
+    return Deuda(id, tipo, nombre, pendiente, hoy, antes)
+}
