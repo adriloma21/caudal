@@ -101,6 +101,7 @@ val PARADAS: List<Parada> = listOf(
     Parada(Capitulo.MES, MES, listOf("proximo"), "Lo próximo", "Arriba, el siguiente cobro y cuándo llega. Con «Ya está pagado» lo apuntas de un toque."),
     Parada(Capitulo.MES, MES, listOf("calendario"), "El calendario", "Cada cobro, en su día. Arrastra sobre varios días para sumarlos."),
     Parada(Capitulo.MES, MES, listOf("ficha-acciones"), "La ficha", "Toca un cobro y se abre. Desde aquí la editas, la pausas o la das de baja.") { abrir(Abierta.Detalle("series")) },
+    Parada(Capitulo.MES, MES, listOf("ficha-gente"), "Si la compartes", "Pon nombre a quienes la comparten: verás quién te debe, lo marcas cuando pague y le preparas el mensaje para pedírselo.") { abrir(Abierta.Detalle("series")) },
     Parada(Capitulo.MES, MES, listOf("ficha-ano"), "Su historial", "El año de un vistazo. También lo que llevas pagado, tus notas y cada cobro, para marcarlo o corregirlo.") { abrir(Abierta.Detalle("series")) },
 
     Parada(Capitulo.ANADIR, MES, listOf("mas"), "El botón +", "Con él apuntas una suscripción. En Patrimonio, una compra."),

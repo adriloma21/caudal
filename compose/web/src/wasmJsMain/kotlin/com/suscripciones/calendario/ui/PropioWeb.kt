@@ -52,6 +52,8 @@ interface Sistema {
     fun abrirWeb(web: String)
     /** false si no se ha podido. */
     fun copiar(texto: String): Boolean
+    /** En el ordenador no hay menú de compartir: se copia, para pegarlo donde se quiera. */
+    fun compartir(texto: String): String?
     fun ajustesDeAvisos()
 }
 
@@ -70,6 +72,7 @@ private fun explicarAvisos(): Unit = js(
 private object SistemaWeb : Sistema {
     override fun abrirWeb(web: String) { if (web.startsWith("http://") || web.startsWith("https://")) enOtraPestana(web) }
     override fun copiar(texto: String) = alPortapapeles(texto)
+    override fun compartir(texto: String): String? = if (copiar(texto)) "Copiado" else "No se ha podido"
     override fun ajustesDeAvisos() = explicarAvisos()
 }
 

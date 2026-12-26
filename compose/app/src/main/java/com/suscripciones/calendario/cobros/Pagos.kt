@@ -31,7 +31,7 @@ fun formasDePago(subs: List<Suscripcion>, hoy: LocalDate): List<String> =
 /** Lo que va con cada una y lo que saldrá en los próximos días; las que más sacan, primero, y lo que no dice con qué, al final. */
 fun salidas(subs: List<Suscripcion>, hoy: LocalDate): List<Salida> = porPago(vivas(subs, hoy)).map { (clave, suyas) ->
     val lineas = suyas.map { s ->
-        val sale = cobrosEntre(s, hoy, hoy.plusDays(DIAS_DE_SALIDA - 1), hoy).filter { it.estado == Estado.PENDIENTE }.sumOf { it.centimos }
+        val sale = cobrosEntre(s, hoy, hoy.plusDays(DIAS_DE_SALIDA - 1), hoy).filter { it.estado == Estado.PENDIENTE }.sumOf(::saleDeTuCuenta)
         LineaDePago(s, proximoCobro(s, hoy)?.dia, sale)
     }.sortedWith(compareBy<LineaDePago> { it.dia ?: LocalDate.MAX }.thenComparing({ it.sub.nombre }, alfabeto))
     Salida(clave?.let { escrito(suyas) }, lineas.sumOf { it.centimos }, lineas)
