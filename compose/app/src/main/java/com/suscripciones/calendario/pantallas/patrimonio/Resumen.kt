@@ -64,6 +64,8 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.patrimonio.netoDe
+import com.suscripciones.calendario.patrimonio.tieneDe
 import com.suscripciones.calendario.ui.LocalHitos
 import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.AlVolver
@@ -137,10 +139,10 @@ private fun ApartadoResumen(r: Resumen, m: Mesa) {
     if (m.sinPrecios && !m.actualizando) Fallo("No se han podido actualizar los precios. Se usan los últimos que se saben.")
 }
 
-/** Una sola gráfica: todo el patrimonio o solo las inversiones. Sin bancos son lo mismo, y no hay que elegir. */
+/** Una sola gráfica: todo el patrimonio o solo las inversiones. Sin bancos ni deudas son lo mismo, y no hay que elegir. */
 @Composable
 private fun Evolucion(r: Resumen, m: Mesa) {
-    val hayTotal = m.patrimonio.cuentas.isNotEmpty(); val hayInversiones = r.abiertas.any { (it.valor ?: 0) > 0 }
+    val hayTotal = m.patrimonio.cuentas.isNotEmpty() || m.patrimonio.deudas.isNotEmpty(); val hayInversiones = r.abiertas.any { (it.valor ?: 0) > 0 }
     if (!hayTotal && !hayInversiones) return
     var soloInversiones by rememberSaveable { mutableStateOf(false) }
     var plazo by rememberSaveable { mutableStateOf(Plazo.ANO) }
@@ -178,6 +180,12 @@ private fun ApartadoTengo(r: Resumen, m: Mesa) {
             }
         }
         for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, m) }
+    }
+    val deudas = m.patrimonio.deudas
+    if (deudas.isEmpty()) Ir("moneda", "Añadir una deuda", "Hipoteca o préstamo: se resta de tu total") { m.abrir(HojaPatrimonio.Deuda()) }
+    else Column(Modifier.hito("deudas")) {
+        Encabezado("Lo que debes") { Enlace("Añadir deuda") { m.abrir(HojaPatrimonio.Deuda()) } }
+        for (d in deudas.sortedByDescending { it.pendiente }) key(d.id) { FilaDeuda(d, m) }
     }
     if (r.cerradas.isNotEmpty()) Column {
         val nombre = if (r.cerradas.any { soloTraspasada(it.activo) }) "ya vendidas o traspasadas" else "ya vendidas"
@@ -226,19 +234,21 @@ private fun Vacia(m: Mesa) {
 
 @Composable
 private fun Cabecera(r: Resumen, m: Mesa) = Column(Modifier.hito("patrimonio")) {
-    val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos
+    val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos; val hayDeudas = m.patrimonio.deudas.isNotEmpty()
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
         Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
     }
-    if (conPrecio || cuentas.isNotEmpty()) BasicText(
-            euros(r.valor + bancos, m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(52.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
+    if (conPrecio || cuentas.isNotEmpty() || hayDeudas) BasicText(
+            euros(netoDe(r, m.patrimonio), m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(52.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
             // con la letra del móvil grande, el mínimo también tiene que caber
             maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 52.sp, 1.sp),
         )
+    // con deudas, lo de arriba es el resultado: aquí, de dónde sale
+    if (hayDeudas) Texto("Tienes ${euros(tieneDe(r, m.patrimonio), m.tapado)} y debes ${euros(m.patrimonio.debe, m.tapado)}", Modifier.padding(top = 4.dp), 15.sp, peso = 600, cifras = true)
     if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
     if (conPrecio) {
-        Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty()) "en total" else "invirtiendo", 17.sp)
+        Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty() && !hayDeudas) "en total" else "invirtiendo", 17.sp)
         // un sábado, el último cambio es el del viernes
         r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
