@@ -2,8 +2,11 @@ package com.suscripciones.calendario
 
 import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Drive
+import com.suscripciones.calendario.pantallas.Capitulo
 import com.suscripciones.calendario.pantallas.PARADAS
+import com.suscripciones.calendario.pantallas.siguienteCapitulo
 import com.suscripciones.calendario.patrimonio.Cifrador
+import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +45,8 @@ private class AparatoDelTour : Aparato {
 class TourTest {
     private val aparato = AparatoDelTour()
     private fun modelo() = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
-    private fun Modelo.ir(i: Int) = irEnElTour(i, PARADAS[i].pestana, PARADAS[i].deVerdad)
+    private fun Modelo.ir(i: Int) = irEnElTour(i, PARADAS[i].pestana, PARADAS[i].deVerdad, PARADAS[i].abre)
+    private fun primeraDe(c: Capitulo) = PARADAS.indexOfFirst { it.capitulo == c }
 
     @Test fun saleSoloSinNadaGuardado() {
         val m = modelo(); m.estrenar()
@@ -74,16 +78,52 @@ class TourTest {
         assertEquals(0, m.tour)
     }
 
-    @Test fun cadaParadaEnSuPestanaYLaUltimaEnLoDeVerdad() {
+    @Test fun cadaParadaEnSuPestanaYLosAjustesEnLoDeVerdad() {
         val m = modelo(); m.estrenar()
-        for (i in 1 until PARADAS.lastIndex) { m.ir(i); assertEquals(PARADAS[i].pestana, m.ejemploAbierto!!.pestana); assertEquals(Pestana.CALENDARIO, m.pestana) }
-        m.ir(PARADAS.lastIndex)
-        assertNull(m.ejemploAbierto); assertEquals(Pestana.AJUSTES, m.pestana)
+        for (i in 1..PARADAS.lastIndex) {
+            val p = PARADAS[i]; m.ir(i)
+            if (p.deVerdad) { assertNull(m.ejemploAbierto); assertEquals(p.pestana, m.pestana) }
+            else { assertEquals(p.pestana, m.ejemploAbierto!!.pestana); assertEquals(Pestana.CALENDARIO, m.pestana) }
+        }
         // y atrás vuelve al ejemplo
-        m.ir(PARADAS.lastIndex - 1)
-        assertEquals(PARADAS[PARADAS.lastIndex - 1].pestana, m.ejemploAbierto!!.pestana)
+        m.ir(primeraDe(Capitulo.AJUSTES) - 1)
+        assertEquals(Pestana.PATRIMONIO, m.ejemploAbierto!!.pestana)
         m.ir(PARADAS.lastIndex); m.acabarTour()
         assertNull(m.tour); assertEquals(Pestana.CALENDARIO, m.pestana)
+    }
+
+    @Test fun cadaParadaAbreLoSuyoYQuitaLoDeAntes() {
+        val m = modelo(); m.estrenar()
+        fun abierto(clave: String): Abierta? {
+            m.ir(PARADAS.indexOfFirst { clave in it.senala })
+            val visto = m.ejemploAbierto ?: m
+            assertTrue(visto.pila.size <= 1)
+            return visto.abierta
+        }
+        assertNull(abierto("calendario"))
+        assertEquals("series", (abierto("ficha-acciones") as Abierta.Detalle).id)
+        assertEquals(Abierta.Buscar, abierto("varias"))
+        assertTrue(abierto("formulario") is Abierta.Rellenar)
+        assertNull(abierto("cuotas"))
+        assertEquals(Abierta.Estadisticas, abierto("pagado"))
+        assertEquals(Abierta.Tope, abierto("tope"))
+        assertNull(abierto("patrimonio"))
+        for ((clave, hoja) in listOf("inversion" to HojaPatrimonio.Inversion("e1"), "reparto" to HojaPatrimonio.Objetivo, "proyeccion" to HojaPatrimonio.Proyeccion, "comparar" to HojaPatrimonio.Comparar, "inflacion" to HojaPatrimonio.Inflacion))
+            assertEquals(Abierta.DePatrimonio(hoja), abierto(clave))
+        // la inversión que se enseña está en el ejemplo
+        assertTrue(m.ejemploAbierto!!.patrimonio!!.patrimonio.activos.any { it.id == "e1" })
+        assertNull(abierto("avisos"))
+    }
+
+    @Test fun saltarUnApartadoVaAlPrincipioDelSiguiente() {
+        for (c in Capitulo.entries) {
+            val siguiente = siguienteCapitulo(primeraDe(c))
+            if (c == Capitulo.entries.last()) assertNull(siguiente)
+            else assertEquals(primeraDe(Capitulo.entries[c.ordinal + 1]), siguiente)
+        }
+        // los apartados van seguidos, sin mezclarse
+        val orden = PARADAS.drop(1).map { it.capitulo!! }
+        assertEquals(orden.sorted(), orden)
     }
 
     @Test fun repetidoDesdeAjustesAcabaEnAjustes() {

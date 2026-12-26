@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
+import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,15 +43,18 @@ import com.suscripciones.calendario.ui.estiloDe
 @Composable
 internal fun HojaComparar(m: Mesa) {
     val f = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { frenteAlIndice(resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy), m.mercado, m.hoy) }
-    Suave("Lo que tendrías hoy si el mismo dinero, los mismos días, lo hubieras metido en el índice mundial.", tamano = 16.sp)
     val c = f.comparacion
+    Column(Modifier.hito("comparar"), Arrangement.spacedBy(24.dp)) {
+        Suave("Lo que tendrías hoy si el mismo dinero, los mismos días, lo hubieras metido en el índice mundial.", tamano = 16.sp)
+        if (c != null) Cuanto(c, m.tapado)
+    }
     if (c != null) Resultado(c, m.tapado) else SinComparacion(f, m)
     Fuera(f, m)
     Indice()
 }
 
 @Composable
-private fun Resultado(c: Comparacion, tapado: Boolean) {
+private fun Cuanto(c: Comparacion, tapado: Boolean) {
     val color = LocalPaleta.current; val d = c.diferencia; val letra = LocalDensity.current.fontScale.coerceAtLeast(1f)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
         BasicText(
@@ -59,6 +63,11 @@ private fun Resultado(c: Comparacion, tapado: Boolean) {
         )
         Suave(if (d > 0) "más de lo que tendrías con el índice" else if (d < 0) "menos de lo que tendrías con el índice" else "que con el índice", tamano = 16.sp)
     }
+}
+
+@Composable
+private fun Resultado(c: Comparacion, tapado: Boolean) {
+    val color = LocalPaleta.current
     val mayor = maxOf(c.tuyo, c.indice, 1)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
         Lado("Lo tuyo", c.tuyo, c.rentabilidadTuya, c.tuyo.toFloat() / mayor, color.marcador, tapado)

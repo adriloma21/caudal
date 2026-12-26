@@ -1,5 +1,14 @@
 [
   {
+    "version": "4.5",
+    "day": "2026-12-26",
+    "title": "El tour, por toda la app",
+    "improved": [
+      "El tour ya no enseña solo las pestañas: abre la ficha, el alta, las estadísticas, el tope, cada apartado de Patrimonio, sus herramientas y los ajustes.",
+      "Va por apartados: puedes saltarte el que no te interese, o ir directo a uno desde la primera pantalla. Se repite desde Ajustes > Tour por la app."
+    ]
+  },
+  {
     "version": "4.4.2",
     "day": "2026-12-26",
     "title": "Cada precio, en cuanto llega",
