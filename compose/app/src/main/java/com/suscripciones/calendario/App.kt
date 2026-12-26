@@ -64,6 +64,7 @@ import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.cobrosDelMes
 import com.suscripciones.calendario.cobros.desmarcar
+import com.suscripciones.calendario.cobros.formasDePago
 import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.proximoDeTodas
@@ -84,6 +85,7 @@ import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Lista
 import com.suscripciones.calendario.pantallas.Notas
 import com.suscripciones.calendario.pantallas.Pagado
+import com.suscripciones.calendario.pantallas.Pagos
 import com.suscripciones.calendario.pantallas.Proximo
 import com.suscripciones.calendario.pantallas.RepasoDeSubs
 import com.suscripciones.calendario.pantallas.Rellenar
@@ -209,7 +211,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                                     }
                                 }
                                 Pestana.LISTA -> Lista(
-                                    subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) }, if (m.ejemplo) null else m::verEjemplo,
+                                    subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) }, { m.abrir(Abierta.Pagos) }, if (m.ejemplo) null else m::verEjemplo,
                                     { m.abrir(Abierta.Repaso) }, if (m.tocaRepaso) m::aplazarRepaso else null,
                                 )
                                 Pestana.PATRIMONIO -> {
@@ -247,7 +249,7 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Repaso -> "Repaso"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Repaso -> "Repaso"; Abierta.Tope -> "Tope al mes"; Abierta.Pagos -> "Tarjetas y cuentas"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
     if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
@@ -257,13 +259,15 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
         else if (que == Abierta.Varias) Varias(m.varias, m.intentosVarias, m.hoy, m::escribirRapida, m::quitarRapida, m::guardarVarias)
         else if (que is Abierta.Rellenar) m.formulario?.let { f ->
             val v = remember(f, subs, m.datos.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.tope, m.cambios, m.hoy) }
-            Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
+            val formas = remember(subs, m.hoy) { formasDePago(subs, m.hoy) }
+            Rellenar(f, v, formas, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
         } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Repaso) {
             // hecho el repaso, el siguiente se cuenta desde hoy
             val proximo = tocaRepaso(subs, m.datos.repasoCada, m.datos.repasoDesde, m.datos.repasoAplazado)
             RepasoDeSubs(subs, m.hoy, m.datos.repasoCada, proximo, m::repasar, m::acabarRepaso) { m.encima(Abierta.Detalle(it.id)) }
         }
+        else if (que == Abierta.Pagos) Pagos(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
         else if (que == Abierta.Tope) Topar(m.datos.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
         else if (que == Abierta.Versiones) m.historial?.let { Versiones(it, m, m::cerrar) }
         else if (que == Abierta.Contrasena) ContrasenaDeCopias(m, m::cerrar)

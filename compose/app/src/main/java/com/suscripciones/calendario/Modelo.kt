@@ -37,6 +37,8 @@ sealed interface Abierta {
     /** Preguntar, una a una, si se siguen usando. */
     data object Repaso : Abierta
     data object Tope : Abierta
+    /** Qué sale de cada tarjeta o cuenta. */
+    data object Pagos : Abierta
     data object Versiones : Abierta
     /** La contraseña de la copia. */
     data object Contrasena : Abierta

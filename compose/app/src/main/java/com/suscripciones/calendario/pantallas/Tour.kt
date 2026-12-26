@@ -106,13 +106,14 @@ val PARADAS: List<Parada> = listOf(
     Parada(Capitulo.ANADIR, MES, listOf("mas"), "El botón +", "Con él apuntas una suscripción. En Patrimonio, una compra."),
     Parada(Capitulo.ANADIR, MES, listOf("varias"), "Elige el servicio", "Búscalo o crea uno propio. Con «Añadir varias de golpe» marcas las que tengas y las rellenas juntas.") { abrir(Abierta.Buscar) },
     Parada(Capitulo.ANADIR, MES, listOf("formulario"), "El precio", "En euros o en otra moneda. Abajo: si se renueva, es un pago único o una prueba gratis, cada cuánto y si la compartes.") { nueva(ejemploDeAlta()) },
-    Parada(Capitulo.ANADIR, MES, listOf("formulario-mas"), "Los detalles", "El día del cobro, cuántos días antes te avisa y la categoría. Más abajo, tu cuenta, la web para cancelar y notas.") { nueva(ejemploDeAlta()) },
+    Parada(Capitulo.ANADIR, MES, listOf("formulario-mas"), "Los detalles", "El día del cobro, cuántos días antes te avisa y la categoría. Más abajo, con qué lo pagas, tu cuenta, la web para cancelar y notas.") { nueva(ejemploDeAlta()) },
 
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("cuotas", "cuotas-mapa"), "Cuánto pagas", "Al mes, al año y en qué se va."),
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("cuotas-mas"), "Para controlarlo", "Un tope al mes, las estadísticas y lo que te viene en los próximos 12 meses. Debajo, todas por fecha y por categoría."),
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("pagado"), "Estadísticas", "Lo que has pagado cada mes y cada año, por categoría y por suscripción, y las subidas de precio.") { abrir(Abierta.Estadisticas) },
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("tope"), "Tope al mes", "Di cuánto quieres gastar como mucho y verás cuánto te queda o si te has pasado.") { abrir(Abierta.Tope) },
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("repaso"), "El repaso", "Cada pocos meses te pregunta, una a una, si las sigues usando, con lo que cuestan al año. Al acabar ves lo que ahorras con las bajas.") { abrir(Abierta.Repaso) },
+    Parada(Capitulo.CUOTAS, CUOTAS, listOf("pagos"), "Tarjetas y cuentas", "Qué pagas con cada una y cuánto saldrá en 30 días. Si cambias de tarjeta, ya sabes qué actualizar.") { abrir(Abierta.Pagos) },
 
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("patrimonio"), "Todo lo que tienes", "Inversiones y bancos sumados. El ojo esconde las cifras. Se abre siempre con tu huella o PIN.", dentro = 0),
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("evolucion"), "Cómo ha ido", "La gráfica de todo, o solo de tus inversiones, en el plazo que elijas.", dentro = 0),

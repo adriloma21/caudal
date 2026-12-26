@@ -65,7 +65,7 @@ fun leerSub(e: JsonElement): Suscripcion? = try {
         o.exige("gaps") { it.lista() }.map { g -> val p = g.objeto() ?: falla("gap"); Pausa(p.exige("from") { it.dia() }, p.puedeSerNulo("to")?.let { it.dia() ?: falla("to") }, if (p["kind"].texto() == "cancelled") Situacion.CANCELADA else Situacion.PAUSADA) },
         o.exige("marks") { it.objeto() }.entries.associate { (dia, m) -> (JsonPrimitive(dia).dia() ?: falla("mark")) to (MARCAS[m.texto()] ?: falla("mark")) },
         o.exige("category") { c -> Categoria.entries.find { it.clave == c.texto() } }, o.puedeSerNulo("remind")?.let { it.entero()?.toInt() ?: falla("remind") },
-        o.opcional("account") { it.texto() }, o.opcional("link") { it.texto() }, o.opcional("note") { it.texto() },
+        o.opcional("account") { it.texto() }, o.opcional("link") { it.texto() }, o.opcional("note") { it.texto() }, o.opcional("paidWith") { it.texto() },
         o.opcional("review") { it.objeto() }?.let { r -> Repaso(r.exige("day") { it.dia() }, r.exige("used") { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.booleanOrNull }) },
     )
 } catch (_: Ilegible) { null }
@@ -76,7 +76,7 @@ private fun cifra(n: Double): Number = if (n == Math.floor(n) && Math.abs(n) < 9
 fun escribirSub(s: Suscripcion): JsonObject = buildJsonObject {
     put("id", s.id); put("name", s.nombre); put("category", s.categoria.clave)
     put("look", buildJsonObject { s.aspecto.marca?.let { put("brand", it) }; s.aspecto.dibujo?.let { put("glyph", it) }; put("color", s.aspecto.color) })
-    put("remind", s.aviso); s.cuenta?.let { put("account", it) }; s.web?.let { put("link", it) }; s.notas?.let { put("note", it) }
+    put("remind", s.aviso); s.cuenta?.let { put("account", it) }; s.web?.let { put("link", it) }; s.notas?.let { put("note", it) }; s.pago?.let { put("paidWith", it) }
     s.repaso?.let { r -> put("review", buildJsonObject { put("day", "${r.dia}"); put("used", r.usa) }) }
     put("terms", JsonArray(s.tramos.map { t ->
         buildJsonObject {
