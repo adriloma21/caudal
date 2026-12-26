@@ -4,7 +4,7 @@ Es la app desde la versión 2.0. «La app web» es la de antes, hasta la 1.16.
 
 - `cobros/`: todos los cálculos, pasados de `src/lib`: cobros, edición, gasto, tope, monedas, avisos, widget, bloqueo y el archivo de Excel (`Excel.kt`).
 - `pantallas/`: la lista, el detalle, el buscador, el formulario, el tope, las estadísticas, los ajustes, el candado, las versiones de la copia y las notas. `App.kt` las une con la barra de abajo y `Modelo.kt` guarda cada cambio.
-- `patrimonio/`: los fondos, ETF, acciones y criptos. `Cuentas.kt` calcula, `Precios.kt` pregunta a Yahoo y CoinGecko, `Boveda.kt` lo guarda cifrado. Sus pantallas están en `pantallas/patrimonio/` y las une `ModeloPatrimonio.kt`.
+- `patrimonio/`: los fondos, ETF, acciones y criptos. `Cuentas.kt` calcula, `Precios.kt` pregunta a Yahoo y CoinGecko, `Boveda.kt` lo guarda cifrado. Sus pantallas están en `pantallas/patrimonio/` y las une `ModeloPatrimonio.kt`. Las deudas se restan del resultado y de la gráfica «Todo» (`Total.kt`); no cuentan en las ganancias, la meta, el reparto ni la proyección, y la gráfica empieza cuando se sabe lo de todos los bancos y deudas.
 - `pantallas/Tour.kt`: el tour de la primera apertura (se repite desde Ajustes), por apartados. Cada parada dice qué abrir; se pinta sobre el ejemplo, salvo la parte de Ajustes, y cada pantalla marca con `hito` (`ui/Hitos.kt`) lo que se puede señalar.
 - `EjemploParaVer.kt`: «Ver un ejemplo». Es otro `Modelo` sobre un `Aparato` en memoria, con datos inventados: no guarda, no avisa y no toca el widget ni Drive.
 - `ui/`: las piezas comunes. `Vivo.kt` saca el color de cada marca, `Hoja.kt` es la ventana que sube desde abajo y `Pliego.kt` la pantalla que crece desde lo que se toca.

@@ -42,6 +42,7 @@ import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.completoDesde
 import com.suscripciones.calendario.patrimonio.primerSaldo
+import com.suscripciones.calendario.patrimonio.primerDia
 import com.suscripciones.calendario.patrimonio.totalEnElTiempo
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Suave
@@ -49,42 +50,45 @@ import com.suscripciones.calendario.ui.Texto
 import kotlin.math.roundToInt
 
 /**
- * Cómo ha ido todo el patrimonio, bancos incluidos. Sin bancos no sale: la gráfica de las inversiones ya es el total.
+ * Cómo ha ido todo el patrimonio, con los bancos y restando lo que se debe. Sin unos ni otras no sale: la gráfica de las inversiones ya es el total.
  * `conSoloInversiones`: al lado está el botón para ver solo las inversiones.
  */
 @Composable
 internal fun TotalEnElTiempo(m: Mesa, plazo: Plazo, conSoloInversiones: Boolean, alPlazo: (Plazo) -> Unit) {
-    val cuentas = m.patrimonio.cuentas
-    if (cuentas.isEmpty()) return
+    val cuentas = m.patrimonio.cuentas; val deudas = m.patrimonio.deudas
+    if (cuentas.isEmpty() && deudas.isEmpty()) return
     val dias = remember(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) { totalEnElTiempo(m.patrimonio, m.mercado, m.cambios, m.hoy, plazo) }
-    // si de un banco se sabe desde más tarde que de otro, la gráfica empieza con él y se dice por qué
-    val completo = completoDesde(cuentas)!!; val ultimo = cuentas.maxBy { it.primerSaldo }
-    val tarde = ultimo.takeIf { cuentas.any { c -> c.primerSaldo < completo } }?.let { bancoDe(it.banco)?.nombre ?: it.nombre ?: "tu último banco" }
+    // si de un banco o una deuda se sabe desde más tarde que de otro, la gráfica empieza con él y se dice por qué
+    val completo = completoDesde(cuentas, deudas)!!
+    val empiezan = cuentas.map { Triple(it.primerSaldo, bancoDe(it.banco)?.nombre ?: it.nombre ?: "tu último banco", false) } + deudas.map { Triple(it.primerDia, "«${nombreDe(it)}»", true) }
+    val ultimo = empiezan.maxBy { it.first }
+    val tarde = ultimo.second.takeIf { empiezan.any { it.first < completo } }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         if (dias.size < 2) Suave(
-            (if (tarde == null) "Tu total, con los bancos, empieza hoy: de antes no se sabe cuánto tenías en ellos. Mañana verás aquí cómo cambia."
-            else "Hoy has apuntado $tarde. Tu total se dibuja desde que se sabe el saldo de todos tus bancos, así que vuelve a empezar: mañana verás cómo cambia.") +
+            (if (tarde != null) "Hoy has apuntado $tarde. Tu total se dibuja desde que se sabe ${if (deudas.isEmpty()) "el saldo de todos tus bancos" else "lo de todos tus bancos y deudas"}, así que vuelve a empezar: mañana verás cómo cambia."
+            else if (deudas.isEmpty()) "Tu total, con los bancos, empieza hoy: de antes no se sabe cuánto tenías en ellos. Mañana verás aquí cómo cambia."
+            else "Tu total, restando lo que debes, empieza hoy: de antes no se sabe cuánto debías${if (cuentas.isEmpty()) "" else " ni cuánto tenías en los bancos"}. Mañana verás aquí cómo cambia.") +
                 if (conSoloInversiones) " Cómo han ido tus inversiones está en «Solo inversiones»." else "",
             tamano = 14.sp,
         )
         else {
-            Total(dias, m.tapado)
+            Total(dias, m.tapado, deudas.isNotEmpty())
             // solo cuando el plazo elegido llegaría más atrás
-            if (tarde != null && dias.first().dia == completo) Suave("Empieza cuando apuntaste $tarde: antes no se sabía cuánto había en todos tus bancos.", tamano = 13.sp)
+            if (tarde != null && dias.first().dia == completo) Suave("Empieza cuando apuntaste $tarde: antes no se sabía ${if (ultimo.third) "cuánto debías" else "cuánto había en todos tus bancos"}.", tamano = 13.sp)
             Plazos(plazo, alPlazo)
         }
     }
 }
 
 @Composable
-private fun Total(dias: List<DiaTotal>, tapado: Boolean) {
+private fun Total(dias: List<DiaTotal>, tapado: Boolean, conDeudas: Boolean) {
     var elegido by remember(dias) { mutableStateOf<Int?>(null) }
     val d = elegido?.let(dias::getOrNull)
     val rango = "Entre ${euros(dias.minOf { it.total })} y ${euros(dias.maxOf { it.total })}"
     // las cifras, las fechas y la línea son de los mismos días
     Column {
         Variacion(dias.last().total - dias.first().total, null, tapado, cuando = "desde el ${diaCorto(dias.first().dia)} ${dias.first().dia.year}", tamano = 18.sp, peso = 700)
-        Suave("Cuenta lo ahorrado y lo que suben o bajan tus inversiones", tamano = 13.sp)
+        Suave("Cuenta lo ahorrado y lo que suben o bajan tus inversiones" + if (conDeudas) ", menos lo que debes" else "", tamano = 13.sp)
     }
     // ocupa siempre lo mismo, para que la gráfica no se mueva bajo el dedo
     Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { 62.sp.toDp() }).clearAndSetSemantics { }) {
@@ -100,7 +104,9 @@ private fun Total(dias: List<DiaTotal>, tapado: Boolean) {
     Lienzo(dias, elegido, "Tu total en el tiempo" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.total)}. ") + parteDe(x, tapado) }) { elegido = it }
 }
 
-private fun parteDe(d: DiaTotal, tapado: Boolean): String = "${euros(d.invertido, tapado)} invertidos y ${euros(d.bancos, tapado)} en bancos"
+private fun parteDe(d: DiaTotal, tapado: Boolean): String =
+    if (d.deudas == 0L) "${euros(d.invertido, tapado)} invertidos y ${euros(d.bancos, tapado)} en bancos"
+    else "${euros(d.invertido, tapado)} invertidos, ${euros(d.bancos, tapado)} en bancos y ${euros(d.deudas, tapado)} de deuda"
 
 @Composable
 private fun Lienzo(dias: List<DiaTotal>, elegido: Int?, nombre: String, leer: (DiaTotal) -> String, alElegir: (Int?) -> Unit) {

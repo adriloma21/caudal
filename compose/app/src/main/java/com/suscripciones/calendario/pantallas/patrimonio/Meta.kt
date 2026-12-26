@@ -148,6 +148,6 @@ private fun Como(meta: Meta, m: Mesa) = Column(Modifier.fillMaxWidth(), Arrangem
         if (!a.conseguida) Dato("Te falta", euros(a.falta, m.tapado))
         if (ritmo != null) Dato("Apartas de media", "${euros(ritmo.alMes, m.tapado)} al mes", "En ${if (ritmo.meses == 12) "el último año" else "los últimos ${ritmo.meses} meses"}")
     }
-    Suave("Cuenta todo tu patrimonio. Lo que apartas sale de lo que has metido en inversiones y de cómo han cambiado tus bancos; lo que suban o bajen las inversiones no entra en el cálculo." +
+    Suave((if (m.patrimonio.deudas.isEmpty()) "Cuenta todo tu patrimonio." else "Cuenta lo que tienes en inversiones y bancos, sin restar lo que debes: la meta es lo que quieres juntar.") + " Lo que apartas sale de lo que has metido en inversiones y de cómo han cambiado tus bancos; lo que suban o bajen las inversiones no entra en el cálculo." +
         if (r.sinPrecio.isNotEmpty()) " No cuenta ${inversiones(r.sinPrecio.size)} sin precio." else "")
 }

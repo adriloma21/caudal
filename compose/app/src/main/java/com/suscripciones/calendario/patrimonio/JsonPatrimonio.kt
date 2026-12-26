@@ -34,6 +34,8 @@ private const val CON_TRASPASOS = 3L
 private const val CON_LUGARES = 4L
 /** El del patrimonio cuando lleva dividendos, mudanzas, aportaciones, objetivos, meta o intereses: una app anterior los perdería. */
 private const val CON_NOVEDADES = 5L
+/** El del patrimonio cuando lleva deudas: una app anterior las perdería y daría un total que no es. */
+private const val CON_DEUDAS = 6L
 /** Sin decir qué ni con qué valor: esto podría acabar en un registro. */
 private class Ilegible : Exception()
 private fun falla(): Nothing = throw Ilegible()
@@ -55,9 +57,12 @@ private fun JsonElement?.fuente() = texto().let { t -> Fuente.entries.find { it.
 
 fun escribirPatrimonio(p: Patrimonio): String = objetoDe(p).toString()
 private fun objetoDe(p: Patrimonio) = buildJsonObject {
-    put("format", if (p.conNovedades) CON_NOVEDADES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.REGALO || it.lugar != null } }) CON_LUGARES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }) CON_TRASPASOS else if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
+    put("format", if (p.deudas.isNotEmpty()) CON_DEUDAS else if (p.conNovedades) CON_NOVEDADES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.REGALO || it.lugar != null } }) CON_LUGARES else if (p.activos.any { a -> a.operaciones.any { it.tipo == Movimiento.ENTRADA || it.tipo == Movimiento.SALIDA } }) CON_TRASPASOS else if (p.cuentas.isEmpty()) FORMATO else CON_CUENTAS)
     if (p.cuentas.isNotEmpty()) put("accounts", JsonArray(p.cuentas.map { c -> buildJsonObject { put("id", c.id); c.banco?.let { put("bank", it) }; c.nombre?.let { put("name", it) }; put("balance", c.saldo); put("day", "${c.dia}"); c.tae?.let { put("rate", it.plano()) }
-        if (c.antes.isNotEmpty()) put("past", JsonArray(c.antes.map { s -> buildJsonObject { put("day", "${s.dia}"); put("balance", s.saldo) } }))
+        if (c.antes.isNotEmpty()) put("past", pasados(c.antes))
+    } }))
+    if (p.deudas.isNotEmpty()) put("debts", JsonArray(p.deudas.map { d -> buildJsonObject { put("id", d.id); put("kind", d.tipo.clave); d.nombre?.let { put("name", it) }; put("balance", d.pendiente); put("day", "${d.dia}")
+        if (d.antes.isNotEmpty()) put("past", pasados(d.antes))
     } }))
     p.meta?.let { m -> put("goal", buildJsonObject { put("amount", m.euros); m.fecha?.let { put("day", "$it") }; m.nombre?.let { put("name", it) } }) }
     put("assets", JsonArray(p.activos.map { a ->
@@ -79,11 +84,13 @@ private fun objetoDe(p: Patrimonio) = buildJsonObject {
         }
     }))
 }
+private fun pasados(antes: List<Saldo>) = JsonArray(antes.map { s -> buildJsonObject { put("day", "${s.dia}"); put("balance", s.saldo) } })
+private fun JsonObject.pasados() = if ("past" !in this) emptyList() else cada("past") { p -> val s = p.objeto() ?: falla(); Saldo(s.exige("day") { it.dia() }, s.exige("balance") { it.natural() }) }
 private fun objetoDe(l: Lugar) = buildJsonObject { put("id", l.clave); l.nombre?.let { put("name", it) } }
 private fun lugarDe(o: JsonObject) = Lugar(o.exige("id") { it.texto() }, o.opcional("name") { it.texto() })
 private fun JsonElement?.natural() = entero()?.takeIf { it >= 0 }
 /** null si no se entiende entero o es de una versión más nueva. */
-fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_NOVEDADES, ::patrimonioDe)
+fun leerPatrimonio(texto: String?): Patrimonio? = leyendo(texto, CON_DEUDAS, ::patrimonioDe)
 private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e ->
     val a = e.objeto() ?: falla()
     // hasta la 3.3 se guardaban como los abrevia Yahoo
@@ -116,9 +123,13 @@ private fun patrimonioDe(raiz: JsonObject) = Patrimonio(raiz.cada("assets") { e 
     val c = e.objeto() ?: falla()
     Cuenta(
         c.exige("id") { it.texto() }, c.opcional("bank") { it.texto() }, c.opcional("name") { it.texto() }, c.exige("balance") { it.natural() }, c.exige("day") { it.dia() }, c.opcional("rate") { it.decimal() },
-        if ("past" !in c) emptyList() else c.cada("past") { p -> val s = p.objeto() ?: falla(); Saldo(s.exige("day") { it.dia() }, s.exige("balance") { it.natural() }) },
+        c.pasados(),
     )
-}, raiz.opcional("goal") { it.objeto() }?.let { m -> Meta(m.exige("amount") { it.natural() }, m.opcional("day") { it.dia() }, m.opcional("name") { it.texto() }) })
+}, raiz.opcional("goal") { it.objeto() }?.let { m -> Meta(m.exige("amount") { it.natural() }, m.opcional("day") { it.dia() }, m.opcional("name") { it.texto() }) },
+    if ("debts" !in raiz) emptyList() else raiz.cada("debts") { e ->
+        val d = e.objeto() ?: falla()
+        Deuda(d.exige("id") { it.texto() }, d.exige("kind") { k -> TipoDeuda.entries.find { it.clave == k.texto() } }, d.opcional("name") { it.texto() }, d.exige("balance") { it.natural() }, d.exige("day") { it.dia() }, d.pasados())
+    })
 /** Por lo que se guardaría: para BigDecimal «1E+2» y «100» no son iguales, y tras guardarlo parecería un cambio. */
 internal fun igual(a: Patrimonio, b: Patrimonio) = a == b || escribirPatrimonio(a) == escribirPatrimonio(b)
 
@@ -147,7 +158,7 @@ internal fun escribirContenido(c: Contenido): String = buildJsonObject {
 /** null si no se entiende entera: mejor parar que guardar encima. */
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
     val subs = o.opcional("subs") { leerSubs(it) }
-    val patrimonio = o.opcional("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_NOVEDADES } } }?.let(::patrimonioDe)
+    val patrimonio = o.opcional("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_DEUDAS } } }?.let(::patrimonioDe)
     if (subs == null && patrimonio == null) falla()
     Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio)
 }
