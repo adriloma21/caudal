@@ -85,6 +85,7 @@ import com.suscripciones.calendario.pantallas.Pagado
 import com.suscripciones.calendario.pantallas.Proximo
 import com.suscripciones.calendario.pantallas.Rellenar
 import com.suscripciones.calendario.pantallas.Topar
+import com.suscripciones.calendario.pantallas.Varias
 import com.suscripciones.calendario.pantallas.Versiones
 import com.suscripciones.calendario.pantallas.patrimonio.ContenidoHoja
 import com.suscripciones.calendario.pantallas.patrimonio.DetalleInversion
@@ -121,6 +122,13 @@ import com.suscripciones.calendario.ui.APARATO
 
 @Composable
 fun App(m: Modelo, movil: Movil) {
+    // el ejemplo se ve encima de lo tuyo; si la app se ha bloqueado, primero hay que desbloquearla
+    val visto = m.ejemploAbierto?.takeIf { !m.tapada } ?: m
+    key(visto) { Pantalla(visto, movil) }
+}
+
+@Composable
+private fun Pantalla(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
     val secreto = m.datos.bloqueo || m.privado || m.pila.any { it == Abierta.Contrasena || it == Abierta.ContrasenaAntigua || it == Abierta.GuardarCopia || it == Abierta.Restaurar }
     LaunchedEffect(secreto) { movil.ocultar(secreto) }
@@ -149,10 +157,11 @@ fun App(m: Modelo, movil: Movil) {
         LaunchedEffect(arriba, oscura, m.cerrada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba, oscura) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
         AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
+        AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
         Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
             Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
                 key(m.pestana) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = if (m.ejemplo) 164.dp else 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }, { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
                             m.cambiarSub(c.sub.id) { marcar(it, c.dia, Estado.PAGADO) }; pagado = c
                         }
@@ -169,13 +178,19 @@ fun App(m: Modelo, movil: Movil) {
                             when (m.pestana) {
                                 Pestana.CALENDARIO -> {
                                     Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
-                                    if (subs.isEmpty()) Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
+                                    if (subs.isEmpty()) {
+                                        Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
+                                        if (!m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
+                                    }
                                 }
-                                Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) })
+                                Pestana.LISTA -> Lista(subs, hoy, m.datos.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) }, if (m.ejemplo) null else m::verEjemplo)
                                 Pestana.PATRIMONIO -> {
                                     if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
                                     if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
-                                    else m.patrimonio?.let { dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it, rollo) } }
+                                    else m.patrimonio?.let {
+                                        dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it, rollo) }
+                                        if (it.patrimonio.vacio && !m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
+                                    }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m, movil)
                             }
@@ -186,6 +201,7 @@ fun App(m: Modelo, movil: Movil) {
                 if (!alBorde) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(color.fondo).windowInsetsTopHeight(WindowInsets.safeDrawing))
                 Column(Modifier.align(Alignment.BottomCenter)) {
                     pagado?.let { c -> Hecho("${c.sub.nombre}, pagado", c, { pagado = null }) { m.cambiarSub(c.sub.id) { desmarcar(it, c.dia) }; pagado = null } }
+                    if (m.ejemplo) FranjaDeEjemplo(m::salirDelEjemplo)
                     Barra(m)
                 }
             }
@@ -203,13 +219,14 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Tope -> "Tope al mes"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
     if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
         key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { DetalleDe(sub, que, m) } }
     } else Hoja(titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
-        if (que == Abierta.Buscar) Buscador(m::nueva)
+        if (que == Abierta.Buscar) Buscador(m.marcadas, m::elegirVarias, m::marcar, m::seguirConLasMarcadas, m::nueva)
+        else if (que == Abierta.Varias) Varias(m.varias, m.intentosVarias, m.hoy, m::escribirRapida, m::quitarRapida, m::guardarVarias)
         else if (que is Abierta.Rellenar) m.formulario?.let { f ->
             val v = remember(f, subs, m.datos.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.tope, m.cambios, m.hoy) }
             Rellenar(f, v, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
@@ -261,6 +278,16 @@ private fun Hecho(texto: String, llave: Any, alAcabar: () -> Unit, alDeshacer: (
     Row(Modifier.padding(16.dp, 8.dp).widthIn(max = 464.dp).fillMaxWidth().clip(CONTROL).background(color.texto).heightIn(min = 54.dp).padding(start = 18.dp, end = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
         Texto(texto, Modifier.weight(1f), color = color.fondo, lineas = 1)
         Box(Modifier.tocable(alTocar = alDeshacer).heightIn(min = 48.dp).padding(horizontal = 12.dp), Alignment.Center) { Texto("Deshacer", color = color.fondo, peso = 700) }
+    }
+}
+
+/** Que se note que lo que se ve es inventado, y cómo salir. */
+@Composable
+private fun FranjaDeEjemplo(alSalir: () -> Unit) {
+    val color = LocalPaleta.current
+    Row(Modifier.padding(16.dp, 8.dp).widthIn(max = 464.dp).fillMaxWidth().clip(CONTROL).background(color.marcador).heightIn(min = 52.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Texto("Ejemplo · datos inventados", Modifier.weight(1f), color = color.sobreMarcador, peso = 600, lineas = 2)
+        Box(Modifier.tocable(alTocar = alSalir).heightIn(min = 48.dp).padding(horizontal = 12.dp), Alignment.Center) { Texto("Salir", color = color.sobreMarcador, peso = 700) }
     }
 }
 

@@ -44,6 +44,7 @@ private var pendiente: Job? = null
 /** Lo que pide la huella o el PIN los sigue pidiendo: aquí solo se espera a que la puerta se abra. */
 fun Modelo.ir(a: Acceso) {
     pendiente?.cancel()
+    salirDelEjemplo()
     // lo que hubiera abierto se cierra, y de Patrimonio se sale como siempre
     salirDePatrimonio()
     if (a != Acceso.SUSCRIPCION) { pestana = Pestana.PATRIMONIO; abrirBoveda() }
