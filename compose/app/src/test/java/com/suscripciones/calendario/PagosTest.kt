@@ -3,6 +3,7 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Estado
 import com.suscripciones.calendario.cobros.Periodo
+import com.suscripciones.calendario.cobros.Persona
 import com.suscripciones.calendario.cobros.Reparto
 import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
@@ -101,5 +102,10 @@ class PagosTest {
     @Test fun deLasCompartidasCuentaTuParte() {
         val r = salidas(listOf(sub("Series", 500, "2026-01-15", "A", reparto = Reparto(1499, 3))), HOY).single()
         assertEquals(500L, r.total)
+    }
+
+    @Test fun conGenteApuntadaSaleElReciboEntero() {
+        val s = sub("Series", 500, "2026-01-15", "A", reparto = Reparto(1499, 3)).copy(gente = listOf(Persona("Ana", HOY)))
+        assertEquals(1499L, salidas(listOf(s), HOY).single().total)
     }
 }

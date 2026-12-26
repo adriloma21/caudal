@@ -94,6 +94,8 @@ interface Sistema {
     fun abrirWeb(web: String)
     /** false si no se ha podido. */
     fun copiar(texto: String): Boolean
+    /** En el ordenador no hay menú de compartir: se copia, para pegarlo donde se quiera. */
+    fun compartir(texto: String): String?
     fun ajustesDeAvisos()
 }
 
@@ -104,6 +106,7 @@ object SistemaWindows : Sistema {
     fun abrir(web: URI) = Desktop.getDesktop().browse(web)
     override fun abrirWeb(web: String) { runCatching { abrir(URI(web)) } }
     override fun copiar(texto: String) = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(texto), null) }.isSuccess
+    override fun compartir(texto: String): String? = if (copiar(texto)) "Copiado" else "No se ha podido"
     override fun ajustesDeAvisos() { runCatching { ProcessBuilder("explorer.exe", "ms-settings:notifications").start() } }
 }
 

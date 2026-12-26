@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.cobros.enDivisa
 import com.suscripciones.calendario.cobros.filaDe
 import com.suscripciones.calendario.cobros.salidas
 import com.suscripciones.calendario.ui.Ancha
@@ -40,9 +41,13 @@ fun Pagos(subs: List<Suscripcion>, hoy: LocalDate, alAbrir: (Suscripcion) -> Uni
             }
             for (l in g.lineas) {
                 val f = filaDe(l.sub, hoy)
-                FilaDe(f.sub, listOf(f.cuando), f.precio, f.detalle, apagada = f.apagada) { alAbrir(f.sub) }
+                // si tienes apuntado quién te devuelve su parte, lo que sale es el recibo entero
+                val entero = l.sub.tramo.reparto?.takeIf { l.sub.gente.isNotEmpty() }
+                FilaDe(f.sub, listOf(f.cuando), entero?.let { r -> l.sub.tramo.divisa?.let { enDivisa(it.total ?: it.centimos, it.codigo) } ?: dinero(r.total) } ?: f.precio, f.detalle, apagada = f.apagada) { alAbrir(f.sub) }
             }
         }
-        if (grupos.any { g -> g.lineas.any { it.sub.tramo.reparto != null } }) Suave("De las que compartes cuenta solo tu parte.", tamano = 14.sp)
+        val (conNombres, sinNombres) = grupos.flatMap { g -> g.lineas.map { it.sub } }.filter { it.tramo.reparto != null }.partition { it.gente.isNotEmpty() }
+        if (conNombres.isNotEmpty()) Suave("En las que tienen nombres apuntados cuenta el recibo entero: lo pagas tú y luego te devuelven su parte.", tamano = 14.sp)
+        if (sinNombres.isNotEmpty()) Suave("De ${if (conNombres.isEmpty()) "las" else "las demás"} que compartes cuenta solo tu parte.", tamano = 14.sp)
     }
 }
