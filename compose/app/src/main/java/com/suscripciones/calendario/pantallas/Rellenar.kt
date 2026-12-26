@@ -63,7 +63,7 @@ private val CATEGORIAS = Categoria.entries.map { it to it.nombre }
 /** El formulario de una suscripción: nueva, corregida o renovada. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, hoy: LocalDate, alReintentar: () -> Unit, alGuardar: () -> Unit, alCambiar: (Formulario) -> Unit) {
+fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>, sinCambio: Boolean, hoy: LocalDate, alReintentar: () -> Unit, alGuardar: () -> Unit, alCambiar: (Formulario) -> Unit) {
     val color = LocalPaleta.current; val probado = f.intentos > 0
     fun error(que: Fallo) = v.fallos[que]?.takeIf { probado }
     // al guardar con algo mal, lleva hasta lo primero que haya que corregir
@@ -123,6 +123,12 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
         CampoElegir("Categoría", CATEGORIAS, f.categoria) { alCambiar(f.copy(categoria = it)) }
     }
     Column {
+        CampoTexto("Se paga con", f.pago, ejemplo = "Visa, nómina…", maximo = 30) { alCambiar(f.copy(pago = it)) }
+        // los nombres ya usados, para no tener que volver a escribirlos; tocar el elegido lo quita
+        if (formas.isNotEmpty()) Box(Modifier.padding(vertical = 8.dp)) {
+            val elegida = formas.find { it.equals(f.pago.trim(), ignoreCase = true) }
+            Opciones(formas.map { it to it }, elegida.orEmpty()) { alCambiar(f.copy(pago = if (it == elegida) "" else it)) }
+        }
         CampoTexto("Cuenta", f.cuenta, ejemplo = "Correo o usuario", teclado = CORREO, maximo = 80) { alCambiar(f.copy(cuenta = it)) }
         CampoTexto("Web para cancelar", f.web, Modifier.sitio(Fallo.WEB), "Opcional", ENLACE, 500) { alCambiar(f.copy(web = it)) }
         Fallo(error(Fallo.WEB))

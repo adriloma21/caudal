@@ -35,6 +35,8 @@ sealed interface Abierta {
     data object Varias : Abierta
     data object Estadisticas : Abierta
     data object Tope : Abierta
+    /** Qué sale de cada tarjeta o cuenta. */
+    data object Pagos : Abierta
     data object Versiones : Abierta
     /** La contraseña de la copia. */
     data object Contrasena : Abierta
