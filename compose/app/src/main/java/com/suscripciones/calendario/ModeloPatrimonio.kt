@@ -126,7 +126,16 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
         actualizando = true
         ambito.launch {
             try {
-                val viejo = mercado; val nuevo = withContext(aparato.red) { mercados.poner(claves, viejo) }
+                val viejo = mercado; var cambiosPedidos = false
+                // cada precio se enseña según llega; lo que se borre entre tanto no vuelve
+                val alLlegar = { parcial: Mercado ->
+                    ambito.launch {
+                        mercado = soloLoQueQueda(parcial)
+                        if (!cambiosPedidos && parcial.cotizaciones.values.any { it.divisa != "EUR" }) { cambiosPedidos = true; casa.pedirCambios() }
+                    }
+                    Unit
+                }
+                val nuevo = withContext(aparato.red) { mercados.poner(claves, viejo, alLlegar) }
                 mercado = nuevo; sinPrecios = false
                 aparato.enDisco { boveda.guardarMercado(nuevo) }; limpiar()
                 if (nuevo.cotizaciones.values.any { it.divisa != "EUR" }) casa.pedirCambios()
@@ -211,10 +220,15 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun borrar(a: Activo) { cambiar(patrimonio.copy(activos = patrimonio.activos.filter { it.id != a.id })); limpiar(); casa.cerrar() }
     /** Los precios guardados de lo que ya no se tiene dirían que se tuvo. */
     private fun limpiar() {
-        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet() + listOfNotNull(INDICE.takeIf { patrimonio.activos.isNotEmpty() }); val m = mercado
-        if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return
-        val limpio = m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
+        val limpio = soloLoQueQueda(mercado)
+        if (limpio === mercado) return
         mercado = limpio; aparato.enDisco { boveda.guardarMercado(limpio) }
+    }
+    /** `m` tal cual si no le sobra nada. */
+    private fun soloLoQueQueda(m: Mercado): Mercado {
+        val quedan = patrimonio.activos.mapNotNull { it.clave }.toSet() + listOfNotNull(INDICE.takeIf { patrimonio.activos.isNotEmpty() })
+        if (m.cotizaciones.keys.all { it in quedan } && m.series.keys.all { it in quedan }) return m
+        return m.copy(cotizaciones = m.cotizaciones.filterKeys { it in quedan }, series = m.series.filterKeys { it in quedan })
     }
     override fun guardar(cambio: (Patrimonio) -> Patrimonio) { cambiar(cambio(patrimonio)); limpiar() }
     override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal?) {
