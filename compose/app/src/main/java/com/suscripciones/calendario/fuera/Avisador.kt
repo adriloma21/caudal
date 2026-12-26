@@ -16,6 +16,8 @@ import com.suscripciones.calendario.R
 import com.suscripciones.calendario.cobros.Aviso
 import com.suscripciones.calendario.cobros.avisosPorDar
 import com.suscripciones.calendario.cobros.planearAvisos
+import com.suscripciones.calendario.cobros.proximoAvisoDeRepaso
+import com.suscripciones.calendario.cobros.tocaRepaso
 import com.suscripciones.calendario.datos.Datos
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.CifradorDelMovil
@@ -34,8 +36,9 @@ object Avisador {
     private const val CANAL = "charges"
     private const val VISTO = "visto"; private const val PREGUNTADO = "preguntado"
     private const val CANAL_SALDOS = "balances"; private const val SALDOS_AVISADO = "saldos-avisado"
+    private const val CANAL_REPASO = "review"; private const val REPASO_AVISADO = "repaso-avisado"
     // los de los cobros empiezan en 1000
-    private const val ID_SALDOS = 1
+    private const val ID_SALDOS = 1; private const val ID_REPASO = 2
     private fun prefs(c: Context) = c.getSharedPreferences("avisos", Context.MODE_PRIVATE)
     private fun avisar(c: Context) = c.getSystemService(NotificationManager::class.java)
 
@@ -59,8 +62,9 @@ object Avisador {
         avisar(c).createNotificationChannel(NotificationChannel(CANAL, "Próximos cobros", NotificationManager.IMPORTANCE_HIGH))
         for (a in avisosPorDar(datos.subs, visto, ahora, datos.hora)) avisar(c).notify(a.id, dibujar(c, a))
         prefs.edit().putLong(VISTO, ya).commit()
-        // una sola alarma: la de lo que llegue antes, un cobro o los saldos
-        val siguiente = listOfNotNull(planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.hora).firstOrNull()?.cuando, saldos(c, datos, ahora)).minOrNull()
+        // una sola alarma: la de lo que llegue antes, un cobro, los saldos o el repaso
+        val deSaldos = saldos(c, datos, ahora)
+        val siguiente = listOfNotNull(planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.hora).firstOrNull()?.cuando, deSaldos, repaso(c, datos, ahora, deSaldos)).minOrNull()
         if (siguiente == null) reloj.cancel(alarma)
         else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, siguiente.atZone(zona).toInstant().toEpochMilli(), alarma)
     }
@@ -84,6 +88,28 @@ object Avisador {
         prefs.edit().putString(SALDOS_AVISADO, "$hoy").commit()
         return proximo(hoy)
     }
+    /**
+     * Pregunta por las suscripciones si ya toca, sin juntarse con el aviso de los saldos (`deSaldos`: cuándo es el siguiente),
+     * y dice cuándo volver a mirar. En el aviso no sale ningún nombre ni ninguna cantidad.
+     */
+    private fun repaso(c: Context, datos: Datos, ahora: LocalDateTime, deSaldos: LocalDateTime?): LocalDateTime? {
+        val prefs = prefs(c); val hoy = ahora.toLocalDate()
+        fun fecha(clave: String) = prefs.getString(clave, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val toca = tocaRepaso(datos.subs, datos.repasoCada, datos.repasoDesde, datos.repasoAplazado)
+        // ya hecho, aplazado o apagado: el que estuviera a la vista sobra
+        if (toca == null || toca > hoy) avisar(c).cancel(ID_REPASO)
+        if (toca == null) return null
+        val saldos = listOfNotNull(fecha(SALDOS_AVISADO), deSaldos?.toLocalDate())
+        fun proximo(avisado: LocalDate?) = proximoAvisoDeRepaso(toca, datos.repasoCada, datos.hora, hoy, avisado, saldos)
+        val cuando = proximo(fecha(REPASO_AVISADO))
+        if (cuando > ahora) return cuando
+        avisar(c).createNotificationChannel(NotificationChannel(CANAL_REPASO, "Repaso de suscripciones", NotificationManager.IMPORTANCE_DEFAULT))
+        avisar(c).notify(ID_REPASO, Notification.Builder(c, CANAL_REPASO)
+            .setSmallIcon(R.drawable.ic_stat_gota).setColor(0xFF101214.toInt()).setContentTitle("¿Las sigues usando todas?").setContentText("Toca repasar tus suscripciones.")
+            .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(abrirRepaso(c)).build())
+        prefs.edit().putString(REPASO_AVISADO, "$hoy").commit()
+        return proximo(hoy)
+    }
     private fun dibujar(c: Context, a: Aviso): Notification = Notification.Builder(c, CANAL)
         .setSmallIcon(R.drawable.ic_stat_gota).setColor(0xFF101214.toInt()).setContentTitle(a.titulo).setContentText(a.texto).setStyle(Notification.BigTextStyle().bigText(a.texto))
         .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(abrirCobro(c, a.sub, a.dia))
@@ -97,6 +123,12 @@ private fun abrirSaldos(c: Context): PendingIntent =
     PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).setAction(ACCION_SALDOS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 /** Se ha tocado el aviso de los saldos. */
 fun esDeSaldos(i: Intent) = i.action == ACCION_SALDOS && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
+private const val ACCION_REPASO = "repaso"
+private fun abrirRepaso(c: Context): PendingIntent =
+    PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).setAction(ACCION_REPASO).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+/** Se ha tocado el aviso del repaso. */
+fun esDeRepaso(i: Intent) = i.action == ACCION_REPASO && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
 /** La alarma de un aviso y lo que obliga a ponerla otra vez: reiniciar, actualizar la app o cambiar la hora del móvil. */
 class ReceptorAvisos : BroadcastReceiver() {

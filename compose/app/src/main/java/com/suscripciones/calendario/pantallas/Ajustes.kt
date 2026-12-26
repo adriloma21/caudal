@@ -41,6 +41,7 @@ import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.AVISOS_AJUSTES
 import com.suscripciones.calendario.ui.AVISOS_BLOQUEADOS
 import com.suscripciones.calendario.ui.AVISOS_CUANDO
+import com.suscripciones.calendario.ui.AVISO_DE_REPASO
 import com.suscripciones.calendario.ui.AVISO_DE_SALDOS
 import com.suscripciones.calendario.ui.LO_DE_FUERA
 
@@ -75,6 +76,9 @@ fun Ajustes(m: Modelo, movil: Movil) {
         Texto("Saldos del banco", Modifier.padding(top = 8.dp), 15.sp, peso = 600)
         Opciones(listOf(true to "Recordar cada mes", false to "No recordar"), datos.avisarSaldos) { si -> alCambiar { it.copy(avisarSaldos = si) } }
         if (datos.avisarSaldos) Suave(AVISO_DE_SALDOS, tamano = 14.sp)
+        Texto("Repaso de suscripciones", Modifier.padding(top = 8.dp), 15.sp, peso = 600)
+        Opciones(listOf(3 to "Cada 3 meses", 6 to "Cada 6 meses", 0 to "No preguntar"), datos.repasoCada) { n -> alCambiar { it.copy(repasoCada = n) } }
+        if (datos.repasoCada > 0) Suave(AVISO_DE_REPASO, tamano = 14.sp)
     }
     Seccion("Bloqueo", Modifier.hito("bloqueo")) { Bloqueo(m, movil) }
     Seccion("Copia de seguridad", Modifier.hito("copia")) { Copia(m, movil) }
