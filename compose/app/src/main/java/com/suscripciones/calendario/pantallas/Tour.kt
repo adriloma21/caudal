@@ -113,6 +113,7 @@ val PARADAS: List<Parada> = listOf(
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("cuotas-mas"), "Para controlarlo", "Un tope al mes, las estadísticas y lo que te viene en los próximos 12 meses. Debajo, todas por fecha y por categoría."),
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("pagado"), "Estadísticas", "Lo que has pagado cada mes y cada año, por categoría y por suscripción, y las subidas de precio.") { abrir(Abierta.Estadisticas) },
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("tope"), "Tope al mes", "Di cuánto quieres gastar como mucho y verás cuánto te queda o si te has pasado.") { abrir(Abierta.Tope) },
+    Parada(Capitulo.CUOTAS, CUOTAS, listOf("repaso"), "El repaso", "Cada pocos meses te pregunta, una a una, si las sigues usando, con lo que cuestan al año. Al acabar ves lo que ahorras con las bajas.") { abrir(Abierta.Repaso) },
     Parada(Capitulo.CUOTAS, CUOTAS, listOf("pagos"), "Tarjetas y cuentas", "Qué pagas con cada una y cuánto saldrá en 30 días. Si cambias de tarjeta, ya sabes qué actualizar.") { abrir(Abierta.Pagos) },
 
     Parada(Capitulo.PATRIMONIO, TIENES, listOf("patrimonio"), "Todo lo que tienes", "Inversiones y bancos sumados. El ojo esconde las cifras. Se abre siempre con tu huella o PIN.", dentro = 0),

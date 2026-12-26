@@ -3,6 +3,7 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Periodo
+import com.suscripciones.calendario.cobros.Repaso
 import com.suscripciones.calendario.cobros.Persona
 import com.suscripciones.calendario.cobros.cobrosEntre
 import com.suscripciones.calendario.cobros.Reparto
@@ -30,16 +31,16 @@ import kotlin.coroutines.CoroutineContext
 fun suscripcionesParaVer(hoy: LocalDate): List<Suscripcion> {
     val inicio = YearMonth.from(hoy).minusMonths(14)
     fun sub(id: String, nombre: String, dibujo: String, color: String, dia: Int, centimos: Long, cada: String = "month", tipo: Tipo = Tipo.RENUEVA,
-            desde: LocalDate = mismoDia(inicio.atDay(1).withDayOfMonth(dia), inicio), categoria: Categoria = Categoria.OTROS, reparto: Reparto? = null, pago: String? = "Visa") =
-        Suscripcion(id, nombre, Aspecto(null, dibujo, color), listOf(Tramo(desde, desde, Periodo.de(cada), centimos, tipo, reparto)), categoria = categoria, pago = pago, aviso = when (tipo) { Tipo.UNICO -> 7; Tipo.PRUEBA -> 2; Tipo.RENUEVA -> 1 })
+            desde: LocalDate = mismoDia(inicio.atDay(1).withDayOfMonth(dia), inicio), categoria: Categoria = Categoria.OTROS, reparto: Reparto? = null, pago: String? = "Visa", repaso: Repaso? = null) =
+        Suscripcion(id, nombre, Aspecto(null, dibujo, color), listOf(Tramo(desde, desde, Periodo.de(cada), centimos, tipo, reparto)), categoria = categoria, pago = pago, repaso = repaso, aviso = when (tipo) { Tipo.UNICO -> 7; Tipo.PRUEBA -> 2; Tipo.RENUEVA -> 1 })
     return listOf(
         sub("gimnasio", "Gimnasio", "dumbbell", "#0b7a6f", 1, 2990, categoria = Categoria.DEPORTE),
-        sub("internet", "Internet y móvil", "wifi", "#1b64c8", 2, 3900, categoria = Categoria.CASA, pago = "Cuenta nómina"),
+        sub("internet", "Internet y móvil", "wifi", "#1b64c8", 2, 3900, categoria = Categoria.CASA, pago = "Cuenta nómina", repaso = Repaso(hoy, true)),
         sub("perro", "Seguro del perro", "pet", "#9a4f22", 5, 1450, categoria = Categoria.CASA, pago = "Cuenta nómina"),
         sub("diario", "Periódico", "news", "#3a4a5e", 8, 899, pago = null),
         sub("juegos", "Videojuegos", "game", "#6b3fc0", 12, 6999, "year", categoria = Categoria.JUEGOS),
         sub("nube", "Nube de fotos", "cloud", "#3f56d6", 15, 299, categoria = Categoria.APPS),
-        sub("portatil", "Plazos del portátil", "card", "#1f1f27", 18, 4500, pago = "Cuenta nómina"),
+        sub("portatil", "Plazos del portátil", "card", "#1f1f27", 18, 4500, pago = "Cuenta nómina", repaso = Repaso(hoy, true)),
         // hay siempre un cobro hoy, para que se vea cómo es
         sub("musica", "Música", "music", "#f59a13", hoy.dayOfMonth, 1099, desde = mismoDia(inicio.atDay(1).withDayOfMonth(minOf(hoy.dayOfMonth, 28)), inicio), categoria = Categoria.MUSICA),
         sub("series", "Series y cine", "tv", "#d4213d", 28, 500, categoria = Categoria.VIDEO, reparto = Reparto(1499, 3)).copy(notas = "La pago yo y me devuelven su parte.").let { it.copy(gente = genteDelEjemplo(it, hoy)) },

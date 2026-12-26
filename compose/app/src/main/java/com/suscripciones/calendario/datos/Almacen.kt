@@ -17,11 +17,15 @@ enum class Tema(val clave: String) { SISTEMA("auto"), CLARO("light"), OSCURO("da
 /**
  * `hora`: la de los avisos. `tope`: al mes, en céntimos. `bloqueo`: pedir huella o PIN al abrir.
  * `avisarSaldos`: recordar cada mes que se pongan al día los bancos. `saldosAplazados`: la última vez que se dijo «ahora no».
+ * `repasoCada`: meses entre repasos de las suscripciones, 0 si no se quiere. `repasoDesde`: desde cuándo se cuentan.
+ * `repasoAplazado`: la última vez que se dijo «ahora no».
  */
 data class Datos(
     val subs: List<Suscripcion> = emptyList(), val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false,
     val avisarSaldos: Boolean = true, val saldosAplazados: LocalDate? = null,
+    val repasoCada: Int = REPASO_CADA, val repasoDesde: LocalDate? = null, val repasoAplazado: LocalDate? = null,
 )
+const val REPASO_CADA = 3
 /** `danados`: había algo que no se entiende y se ha dejado aparte. */
 class Lectura(val datos: Datos, val danados: Boolean)
 
@@ -46,13 +50,15 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
                 o?.get("time").texto()?.takeIf(HORA_VALIDA::matches)?.let(LocalTime::parse) ?: HORA,
                 o?.get("budget").entero()?.takeIf { it > 0 }, (o?.get("lock") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true,
                 (o?.get("balanceReminder") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull != false,
-                o?.get("balanceSnoozed").texto()?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                o?.get("balanceSnoozed").dia(),
+                o?.get("reviewEvery").entero()?.takeIf { it in 0..24 }?.toInt() ?: REPASO_CADA, o?.get("reviewSince").dia(), o?.get("reviewSnoozed").dia(),
             ), danados,
         )
     }
     fun guardar(d: Datos): Boolean = caja.escribir(DATOS, buildJsonObject {
         put("subs", escribirSubs(d.subs)); put("theme", d.tema.clave); put("time", d.hora.format(DateTimeFormatter.ofPattern("HH:mm"))); put("budget", d.tope); put("lock", d.bloqueo)
         put("balanceReminder", d.avisarSaldos); d.saldosAplazados?.let { put("balanceSnoozed", "$it") }
+        put("reviewEvery", d.repasoCada); d.repasoDesde?.let { put("reviewSince", "$it") }; d.repasoAplazado?.let { put("reviewSnoozed", "$it") }
     }.toString())
 
     var cambios: Cambios?
