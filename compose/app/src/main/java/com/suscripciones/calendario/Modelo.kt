@@ -34,6 +34,8 @@ sealed interface Abierta {
     /** Las marcadas en el buscador, para ponerles importe y día: en `Modelo.varias`. */
     data object Varias : Abierta
     data object Estadisticas : Abierta
+    /** Preguntar, una a una, si se siguen usando. */
+    data object Repaso : Abierta
     data object Tope : Abierta
     data object Versiones : Abierta
     /** La contraseña de la copia. */
@@ -87,7 +89,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         return l.datos
     }
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
-    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); contarRepaso(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = aparato.enDisco { aparato.ponerFuera()?.let { problema = it } }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
@@ -310,6 +312,21 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             if (!enPatrimonio || mesa.patrimonio.cuentas.isEmpty()) return@launch
             Abierta.DePatrimonio(HojaPatrimonio.Saldos).let { if (tapada) espera = it else abrir(it) }
         }
+    }
+
+    /* El repaso de las suscripciones */
+    val tocaRepaso get() = tocaRepaso(datos.subs, datos.repasoCada, datos.repasoDesde, datos.repasoAplazado).let { it != null && it <= hoy }
+    /** Los meses hasta el primero se cuentan desde que hay algo que preguntar. */
+    private fun contarRepaso() { if (datos.repasoDesde == null && repasables(datos.subs).isNotEmpty()) cambiar { it.copy(repasoDesde = hoy) } }
+    /** `baja`: ya se ha dado de baja en el servicio, y aquí se apunta. */
+    fun repasar(id: String, usa: Boolean, baja: Boolean = false) = cambiarSub(id) { s -> s.copy(repaso = Repaso(hoy, usa)).let { if (baja) situar(it, Situacion.CANCELADA, hoy) else it } }
+    fun acabarRepaso() = cambiar { it.copy(repasoDesde = hoy, repasoAplazado = null) }
+    fun aplazarRepaso() = cambiar { it.copy(repasoAplazado = hoy) }
+    /** Se ha tocado el aviso del repaso: a Cuotas, con él abierto. */
+    fun verRepaso() {
+        acabarTour(); salirDelEjemplo(); mirarFecha()
+        pestana = Pestana.LISTA; pila = emptyList(); cerrando = false
+        Abierta.Repaso.let { if (tapada) espera = it else abrir(it) }
     }
 
     fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }

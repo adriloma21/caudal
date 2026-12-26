@@ -61,7 +61,7 @@ import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
 @Composable
-fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit, alEjemplo: (() -> Unit)? = null) {
+fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit, alEjemplo: (() -> Unit)? = null, alRepasar: () -> Unit = {}, alAplazarRepaso: (() -> Unit)? = null) {
     val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }; val gastos = remember(subs, hoy) { gastosAlMes(subs, hoy) }
     if (l.activas.isEmpty()) Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     if (subs.isEmpty()) {
@@ -73,6 +73,8 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
         BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
         Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
     }
+    // solo llega cuando toca el repaso
+    if (alAplazarRepaso != null) AvisoRepaso(subs, hoy, alRepasar, alAplazarRepaso)
     val busca = rememberSaveable { mutableStateOf("") }
     if (subs.size >= CON_BUSCADOR) {
         CampoBuscar(busca)
@@ -83,10 +85,11 @@ fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscri
         Column(Modifier.hito("cuotas-mas"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
             Estadisticas(alEstadisticas)
+            EntradaRepaso(subs, alRepasar)
             PrevisionDelAno(subs, hoy)
         }
         Grupo("Por fecha de cobro", l.activas, alAbrir)
-    } else Estadisticas(alEstadisticas)
+    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Estadisticas(alEstadisticas); EntradaRepaso(subs, alRepasar) }
     if (l.caducadas.isNotEmpty()) Grupo("Caducadas", l.caducadas, alAbrir)
     if (l.paradas.isNotEmpty()) Grupo("En pausa o canceladas", l.paradas, alAbrir)
     if (l.categorias.isNotEmpty()) Column { Titulo("Al mes, por categoría", Modifier.padding(bottom = 8.dp)); Desglose(l.categorias) }
