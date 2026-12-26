@@ -1,10 +1,20 @@
 [
  {
-  "version": "4.1.3",
+  "version": "4.2.1",
   "day": "2026-12-26",
   "title": "Los nombres, enteros en Cuotas",
   "improved": [
    "En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse."
+  ]
+ },
+ {
+  "version": "4.2",
+  "day": "2026-12-26",
+  "title": "Tus saldos, al día",
+  "added": [
+   "Si algún saldo del banco lleva un mes sin tocar, lo recuerda arriba de Patrimonio y con un aviso en el móvil, como mucho una vez al mes. El aviso no enseña cantidades.",
+   "Una pantalla para actualizar todos los saldos seguidos: en Patrimonio > Lo que tengo > Actualizar saldos.",
+   "El recordatorio se apaga en Ajustes > Avisos."
   ]
  },
  {
