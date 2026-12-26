@@ -16,6 +16,10 @@ import com.suscripciones.calendario.R
 import com.suscripciones.calendario.cobros.Aviso
 import com.suscripciones.calendario.cobros.avisosPorDar
 import com.suscripciones.calendario.cobros.planearAvisos
+import com.suscripciones.calendario.datos.Datos
+import com.suscripciones.calendario.patrimonio.Boveda
+import com.suscripciones.calendario.patrimonio.CifradorDelMovil
+import com.suscripciones.calendario.patrimonio.proximoAvisoDeSaldos
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.CajaDelMovil
 import java.time.Instant
@@ -29,6 +33,9 @@ object Avisador {
     // el mismo canal que la app web: lo que se cambiara de él en Android sigue igual
     private const val CANAL = "charges"
     private const val VISTO = "visto"; private const val PREGUNTADO = "preguntado"
+    private const val CANAL_SALDOS = "balances"; private const val SALDOS_AVISADO = "saldos-avisado"
+    // los de los cobros empiezan en 1000
+    private const val ID_SALDOS = 1
     private fun prefs(c: Context) = c.getSharedPreferences("avisos", Context.MODE_PRIVATE)
     private fun avisar(c: Context) = c.getSystemService(NotificationManager::class.java)
 
@@ -42,18 +49,40 @@ object Avisador {
     /** Se puede llamar siempre que algo cambie: solo da los que han tocado desde la última vez. */
     @Synchronized
     fun poner(c: Context) {
-        val datos = Almacen(CajaDelMovil(c)).mirar(); val prefs = prefs(c); val reloj = c.getSystemService(AlarmManager::class.java)
+        // quien solo usa Patrimonio puede no haber guardado nada de lo demás
+        val datos = Almacen(CajaDelMovil(c)).mirar() ?: Datos(); val prefs = prefs(c); val reloj = c.getSystemService(AlarmManager::class.java)
         val alarma = PendingIntent.getBroadcast(c, 0, Intent(c, ReceptorAvisos::class.java).setAction("aviso"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        if (datos == null || !avisar(c).areNotificationsEnabled()) { reloj.cancel(alarma); prefs.edit().remove(VISTO).commit(); return }
+        if (!avisar(c).areNotificationsEnabled()) { reloj.cancel(alarma); prefs.edit().remove(VISTO).commit(); return }
         val zona = ZoneId.systemDefault(); val ya = System.currentTimeMillis(); val ahora = LocalDateTime.ofInstant(Instant.ofEpochMilli(ya), zona)
         // si se atrasa el reloj del móvil, lo visto no puede quedar en el futuro
         val visto = LocalDateTime.ofInstant(Instant.ofEpochMilli(minOf(prefs.getLong(VISTO, ya), ya)), zona)
         avisar(c).createNotificationChannel(NotificationChannel(CANAL, "Próximos cobros", NotificationManager.IMPORTANCE_HIGH))
         for (a in avisosPorDar(datos.subs, visto, ahora, datos.hora)) avisar(c).notify(a.id, dibujar(c, a))
         prefs.edit().putLong(VISTO, ya).commit()
-        val siguiente = planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.hora).firstOrNull()
+        // una sola alarma: la de lo que llegue antes, un cobro o los saldos
+        val siguiente = listOfNotNull(planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.hora).firstOrNull()?.cuando, saldos(c, datos, ahora)).minOrNull()
         if (siguiente == null) reloj.cancel(alarma)
-        else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, siguiente.cuando.atZone(zona).toInstant().toEpochMilli(), alarma)
+        else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, siguiente.atZone(zona).toInstant().toEpochMilli(), alarma)
+    }
+    /**
+     * Recuerda que se pongan al día los bancos si ya toca, y dice cuándo volver a mirar. El patrimonio se abre solo para
+     * saber de cuándo es cada saldo: en el aviso no sale ninguna cantidad ni ningún banco.
+     */
+    private fun saldos(c: Context, datos: Datos, ahora: LocalDateTime): LocalDateTime? {
+        val cuentas = if (datos.avisarSaldos) Boveda(CajaDelMovil(c), CifradorDelMovil("patrimonio")).leer().patrimonio.cuentas else emptyList()
+        val prefs = prefs(c); val hoy = ahora.toLocalDate()
+        val avisado = prefs.getString(SALDOS_AVISADO, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        fun proximo(ultimo: LocalDate?) = proximoAvisoDeSaldos(cuentas, datos.hora, hoy, ultimo, datos.saldosAplazados)
+        // si ya se han puesto al día, o se ha apagado, el que estuviera a la vista sobra
+        if (cuentas.none { it.dia.plusMonths(1) <= hoy }) avisar(c).cancel(ID_SALDOS)
+        val toca = proximo(avisado) ?: return null
+        if (toca > ahora) return toca
+        avisar(c).createNotificationChannel(NotificationChannel(CANAL_SALDOS, "Saldos del banco", NotificationManager.IMPORTANCE_DEFAULT))
+        avisar(c).notify(ID_SALDOS, Notification.Builder(c, CANAL_SALDOS)
+            .setSmallIcon(R.drawable.ic_stat_gota).setColor(0xFF101214.toInt()).setContentTitle("Actualiza tus saldos").setContentText("Hace un mes o más que no los pones al día.")
+            .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(abrirSaldos(c)).build())
+        prefs.edit().putString(SALDOS_AVISADO, "$hoy").commit()
+        return proximo(hoy)
     }
     private fun dibujar(c: Context, a: Aviso): Notification = Notification.Builder(c, CANAL)
         .setSmallIcon(R.drawable.ic_stat_gota).setColor(0xFF101214.toInt()).setContentTitle(a.titulo).setContentText(a.texto).setStyle(Notification.BigTextStyle().bigText(a.texto))
@@ -62,6 +91,12 @@ object Avisador {
     /** Android no lo quita solo al tocar uno de sus botones. */
     fun quitar(c: Context, id: Int) = avisar(c).cancel(id)
 }
+
+private const val ACCION_SALDOS = "saldos"
+private fun abrirSaldos(c: Context): PendingIntent =
+    PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).setAction(ACCION_SALDOS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+/** Se ha tocado el aviso de los saldos. */
+fun esDeSaldos(i: Intent) = i.action == ACCION_SALDOS && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
 /** La alarma de un aviso y lo que obliga a ponerla otra vez: reiniciar, actualizar la app o cambiar la hora del móvil. */
 class ReceptorAvisos : BroadcastReceiver() {

@@ -2,13 +2,23 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
-## 4.1.3: Los nombres, enteros en Cuotas
+## 4.2.1: Los nombres, enteros en Cuotas
 
 26 de diciembre de 2026
 
 ### Mejorado
 
 - En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse.
+
+## 4.2: Tus saldos, al día
+
+26 de diciembre de 2026
+
+### Añadido
+
+- Si algún saldo del banco lleva un mes sin tocar, lo recuerda arriba de Patrimonio y con un aviso en el móvil, como mucho una vez al mes. El aviso no enseña cantidades.
+- Una pantalla para actualizar todos los saldos seguidos: en Patrimonio > Lo que tengo > Actualizar saldos.
+- El recordatorio se apaga en Ajustes > Avisos.
 
 ## 4.1.2: Lo oculto, oculto del todo
 

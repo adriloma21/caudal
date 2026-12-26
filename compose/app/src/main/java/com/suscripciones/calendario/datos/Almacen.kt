@@ -8,13 +8,20 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 enum class Tema(val clave: String) { SISTEMA("auto"), CLARO("light"), OSCURO("dark") }
 
-/** `hora`: la de los avisos. `tope`: al mes, en céntimos. `bloqueo`: pedir huella o PIN al abrir. */
-data class Datos(val subs: List<Suscripcion> = emptyList(), val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false)
+/**
+ * `hora`: la de los avisos. `tope`: al mes, en céntimos. `bloqueo`: pedir huella o PIN al abrir.
+ * `avisarSaldos`: recordar cada mes que se pongan al día los bancos. `saldosAplazados`: la última vez que se dijo «ahora no».
+ */
+data class Datos(
+    val subs: List<Suscripcion> = emptyList(), val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false,
+    val avisarSaldos: Boolean = true, val saldosAplazados: LocalDate? = null,
+)
 /** `danados`: había algo que no se entiende y se ha dejado aparte. */
 class Lectura(val datos: Datos, val danados: Boolean)
 
@@ -38,11 +45,14 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
                 subs, Tema.entries.find { it.clave == o?.get("theme").texto() } ?: Tema.SISTEMA,
                 o?.get("time").texto()?.takeIf(HORA_VALIDA::matches)?.let(LocalTime::parse) ?: HORA,
                 o?.get("budget").entero()?.takeIf { it > 0 }, (o?.get("lock") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true,
+                (o?.get("balanceReminder") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull != false,
+                o?.get("balanceSnoozed").texto()?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             ), danados,
         )
     }
     fun guardar(d: Datos): Boolean = caja.escribir(DATOS, buildJsonObject {
         put("subs", escribirSubs(d.subs)); put("theme", d.tema.clave); put("time", d.hora.format(DateTimeFormatter.ofPattern("HH:mm"))); put("budget", d.tope); put("lock", d.bloqueo)
+        put("balanceReminder", d.avisarSaldos); d.saldosAplazados?.let { put("balanceSnoozed", "$it") }
     }.toString())
 
     var cambios: Cambios?
