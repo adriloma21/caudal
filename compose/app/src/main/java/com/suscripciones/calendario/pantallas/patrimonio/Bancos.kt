@@ -90,7 +90,7 @@ internal fun colorDelBanco(b: Banco?, fondo: Color, texto: Color): Color = b?.le
 internal fun tintaDelBanco(b: Banco?, fondo: Color): Color = if (b == Banco.ING) Color.White else tintaSobre(fondo)
 
 @Composable
-private fun InsigniaBanco(b: Banco?, nombre: String) = LocalPaleta.current.let { Insignia(b?.takeIf { x -> x.conLogo }, b?.iniciales ?: selloDe(null, nombre), colorDelBanco(b, it.fondo, it.texto), tinta = tintaDelBanco(b, colorDelBanco(b, it.fondo, it.texto))) }
+internal fun InsigniaBanco(b: Banco?, nombre: String) = LocalPaleta.current.let { Insignia(b?.takeIf { x -> x.conLogo }, b?.iniciales ?: selloDe(null, nombre), colorDelBanco(b, it.fondo, it.texto), tinta = tintaDelBanco(b, colorDelBanco(b, it.fondo, it.texto))) }
 
 /** Una cuenta en el resumen. */
 @Composable
@@ -136,6 +136,9 @@ private fun CabeceraDelBanco(b: Banco?, nombre: String) {
     }
 }
 
+/** Un saldo guardado, como se escribiría. */
+internal fun escritoDelSaldo(centimos: Long) = if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
+
 /** Escribir cuánto hay, o ponerlo al día. */
 @Composable
 internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
@@ -147,7 +150,7 @@ internal fun PonerSaldo(h: HojaPatrimonio.Saldo, m: Mesa) {
         return
     }
     var nombre by rememberSaveable(h) { mutableStateOf(c?.nombre.orEmpty()) }
-    var escrito by rememberSaveable(h) { mutableStateOf(if (c == null) "" else if (c.saldo % 100 == 0L) "${c.saldo / 100}" else "${BigDecimal.valueOf(c.saldo, 2)}".replace('.', ',')) }
+    var escrito by rememberSaveable(h) { mutableStateOf(c?.let { escritoDelSaldo(it.saldo) }.orEmpty()) }
     var probado by rememberSaveable(h) { mutableStateOf(false) }
     val saldo = remember(escrito) { leerSaldo(escrito) }; val sinNombre = b == null && nombre.isBlank()
     var interes by rememberSaveable(h) { mutableStateOf(c?.tae?.let(::escrita).orEmpty()) }

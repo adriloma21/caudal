@@ -133,5 +133,5 @@ private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es h
 /** Uno al lado de otro y, si no caben, debajo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Botones(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) =
+internal fun Botones(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) =
     FlowRow(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { contenido() }
