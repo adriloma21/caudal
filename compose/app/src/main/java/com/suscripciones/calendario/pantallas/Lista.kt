@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -95,7 +96,7 @@ private const val HUECO = 4f
 /** En qué se va el dinero cada mes: cada suscripción ocupa según lo que cuesta. */
 @Composable
 private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion) -> Unit) {
-    val color = LocalPaleta.current; val alto = altoDelMapa(gastos.size); val letra = LocalDensity.current.fontScale
+    val color = LocalPaleta.current; val alto = altoDelMapa(gastos.size); val densidad = LocalDensity.current; val letra = densidad.fontScale; val medidor = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp).hito("cuotas-mapa")) {
         val ancho = maxWidth.value
         val parcelas = remember(gastos, ancho, letra) { repartir(gastos.map { it.second }, ancho + HUECO, alto + HUECO, letra) }; val escritas = conLetras(parcelas, letra)
@@ -105,16 +106,22 @@ private fun Mapa(gastos: List<Pair<Suscripcion, Double>>, alAbrir: (Suscripcion)
             val (sub, centimos) = gastos[p.i]; val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo); val importe = dinero(Math.round(centimos))
             val w = p.ancho - HUECO; val h = p.alto - HUECO; val escrito = p.i < escritas
             val salida = salida()
+            // un nombre que no cabe en una línea ocupa dos, si la casilla da para ello y ninguna palabra quedaría partida
+            val estilo = estiloDe(14.sp, tinta, 600, alto = 1.15f)
+            val dos = escrito && h >= 20 + 63 * letra && with(densidad) {
+                val hueco = (w - 20).dp.toPx(); fun largo(t: String) = medidor.measure(t, estilo, softWrap = false).size.width
+                largo(sub.nombre) > hueco && sub.nombre.split(' ').all { largo(it) <= hueco }
+            }
             Box(
                 Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable { alAbrir(sub) }.clip(RoundedCornerShape(12.dp)).background(fondo)
                     .clearAndSetSemantics { contentDescription = "${sub.nombre}, $importe al mes"; role = Role.Button; onClick { alAbrir(sub); true } }.padding(if (escrito) 10.dp else 0.dp),
                 if (escrito) Alignment.TopStart else Alignment.Center,
             ) {
                 // el logo, si cabe encima de las letras
-                val logo = if (escrito) minOf(38f, h - 28 - 46 * letra) else minOf(26f, w * .55f, h * .55f)
+                val logo = if (escrito) minOf(38f, h - 28 - 46 * letra - if (dos) 17 * letra - 4 else 0f) else minOf(26f, w * .55f, h * .55f)
                 if (logo >= 15) Logo(sub, logo.dp, tinta, salida.parte("logo"))
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
-                    Texto(sub.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
+                    Texto(sub.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = if (dos) 2 else 1, alto = 1.15f, alMedir = salida.nombre.alMedir)
                     BasicText(importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, if (p.i < grandes) 28.sp else 20.sp, 1.sp))
                 }
             }
