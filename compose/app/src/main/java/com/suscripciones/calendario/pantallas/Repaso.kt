@@ -173,13 +173,5 @@ fun AvisoRepaso(subs: List<Suscripcion>, hoy: LocalDate, alRepasar: () -> Unit, 
 internal fun EntradaRepaso(subs: List<Suscripcion>, alTocar: () -> Unit) {
     val hechas = bajas(subs)
     if (hechas.subs.isEmpty() && repasables(subs).isEmpty()) return
-    val color = LocalPaleta.current
-    Row(Modifier.fillMaxWidth().tocable(alTocar = alTocar).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Icono("actualizar", color.texto, lado = 24.dp)
-        Column(Modifier.weight(1f)) {
-            Texto("Repaso", peso = 600, alto = 1.3f)
-            Suave(if (hechas.subs.isEmpty()) "¿Las sigues usando todas?" else "Con las bajas te ahorras ${hechas.texto} al año", tamano = 14.sp, cifras = true)
-        }
-        Icono("seguir", color.textoSuave)
-    }
+    Acceso("actualizar", "Repaso", if (hechas.subs.isEmpty()) "¿Las sigues usando todas?" else "Con las bajas te ahorras ${hechas.texto} al año", alTocar)
 }
