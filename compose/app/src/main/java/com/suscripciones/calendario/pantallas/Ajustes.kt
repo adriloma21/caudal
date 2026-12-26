@@ -3,6 +3,7 @@ package com.suscripciones.calendario.pantallas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CampoHora
 import com.suscripciones.calendario.ui.Fallo
 import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
@@ -48,6 +50,12 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(
 fun Ajustes(m: Modelo, movil: Movil) {
     val sistema = sistema(); val datos = m.datos; val alCambiar = m::cambiar
     Texto("Ajustes", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
+    // en el ejemplo no hay nada que ajustar: avisos, bloqueo y copias son de lo tuyo
+    if (m.ejemplo) {
+        Suave("Estás en el ejemplo. Nada de lo que hagas aquí se guarda ni toca lo tuyo. Los ajustes de verdad están fuera.", tamano = 16.sp)
+        Principal("Salir del ejemplo", Modifier.fillMaxWidth()) { m.salirDelEjemplo() }
+        return
+    }
     Seccion("Aspecto") { Opciones(TEMAS, datos.tema) { t -> alCambiar { it.copy(tema = t) } } }
     Seccion("Avisos") {
         when (m.permiso) {
@@ -67,6 +75,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     val patrimonio = m.patrimonio
     patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }
+    Seccion("Ejemplo") { Suave("La app llena de datos inventados, para ver todo lo que hace. Lo tuyo no se toca.", tamano = 14.sp); Boton("Ver un ejemplo") { m.verEjemplo() } }
     Seccion("Notas de versión") { Suave("Tienes la versión ${m.version}.", tamano = 14.sp); Boton("Ver qué ha cambiado") { m.abrir(Abierta.Notas) } }
     Suave("Calendario adaptado de Curve UI (licencia MIT). Los logos pertenecen a sus marcas.", tamano = 14.sp)
     if (m.prueba) Suave("Versión de prueba, con datos inventados que puedes tocar sin miedo: no son los de tu app.", tamano = 14.sp)

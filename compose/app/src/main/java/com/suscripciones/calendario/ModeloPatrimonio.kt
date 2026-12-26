@@ -112,7 +112,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     private var compara = false
     override fun actualizar() {
         val suyas = patrimonio.activos.mapNotNull { a -> a.clave?.let { c -> c to (a.operaciones.minOfOrNull { it.dia } ?: hoy) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.min() }
-        val claves = if (compara || INDICE in mercado.series) conIndice(suyas, patrimonio) else suyas
+        val claves = (if (compara || INDICE in mercado.series) conIndice(suyas, patrimonio) else suyas) - aparato.preciosFijos
         if (claves.isEmpty()) return
         // lo apuntado mientras se pregunta no puede quedarse sin precio
         if (actualizando) { otra = true; return }
