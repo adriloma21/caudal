@@ -124,6 +124,7 @@ fun App(m: Modelo, movil: Movil) {
     val oscura = when (m.datos.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
     val secreto = m.datos.bloqueo || m.privado || m.pila.any { it == Abierta.Contrasena || it == Abierta.ContrasenaAntigua || it == Abierta.GuardarCopia || it == Abierta.Restaurar }
     LaunchedEffect(secreto) { movil.ocultar(secreto) }
+    LaunchedEffect(m.privado) { movil.impedirCapturas(m.privado) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     LaunchedEffect(m.enPatrimonio, m.privado, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.privado && m.cerrada) m.preguntarSiHaceFalta(movil) }
     LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }

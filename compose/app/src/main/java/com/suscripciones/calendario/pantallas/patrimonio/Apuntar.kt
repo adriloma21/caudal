@@ -81,6 +81,14 @@ private val CUANTOS = DECIMALES.map { it to "$it" }
 /** Una compra, una venta o un traspaso que llega: nuevo o corregido. */
 @Composable
 internal fun Apuntar(f: FormularioInversion, m: Mesa) {
+    // lo que llega ya escrito, al corregir o al apuntar la aportación del mes, sale de lo guardado
+    val relleno = rememberSaveable { f.corrige != null || f.importe.isNotBlank() || f.cantidad.isNotBlank() }
+    if (relleno && m.tapado) {
+        Quien(f)
+        ImporteOculto("lo que hay apuntado")
+        MostrarImportes(m)
+        return
+    }
     val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val probado = f.intentos > 0; val alCambiar = m::escribir; val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA; val traspaso = f.tipo == Movimiento.ENTRADA; val regalo = f.tipo == Movimiento.REGALO; val cripto = f.clase == Clase.CRIPTO
     val fallos = listOf(v.falloNombre, v.falloDia, falloTapado(v.falloCantidad, m.tapado && venta), v.falloImporte, v.falloComision, v.falloPrecio, falloTapado(v.falloSalen, m.tapado), v.fallosDeOrigen.firstNotNullOfOrNull { it.dia ?: it.coste ?: it.cantidad }, v.falloSitio)
     // al guardar con algo mal, lleva hasta lo primero que haya que corregir
@@ -108,7 +116,8 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
         val hay = v.disponible
         if (venta && hay != null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Suave("Ese día tenías ${cantidadDe(hay, m.tapado)}", Modifier.weight(1f), 14.sp, cifras = true)
-            if (hay.signum() > 0 && !calculada) Boton("Vender todo") { alCambiar(f.copy(cantidad = escrita(hay))) }
+            // «todo» escribiría la cantidad que está oculta
+            if (hay.signum() > 0 && !calculada && !m.tapado) Boton("Vender todo") { alCambiar(f.copy(cantidad = escrita(hay))) }
         }
     }
     val fondo = f.clase == Clase.FONDO && !venta
@@ -170,7 +179,7 @@ private fun DeDonde(f: FormularioInversion, v: VistaInversion, m: Mesa, probado:
             val hay = v.enOrigen
             if (hay != null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Suave("Ese día tenías ${cantidadDe(hay, m.tapado)}", Modifier.weight(1f), 14.sp, cifras = true)
-                if (hay.signum() > 0) Boton("Todas") { alCambiar(f.copy(salen = escrita(hay))) }
+                if (hay.signum() > 0 && !m.tapado) Boton("Todas") { alCambiar(f.copy(salen = escrita(hay))) }
             }
             Suave("Salen primero las que compraste antes. No cuenta como venta.", tamano = 14.sp)
         } else Column(Modifier.bringIntoViewRequester(alComprar)) {
@@ -221,6 +230,11 @@ internal fun PonerPrecio(a: Activo, m: Mesa) {
     val precio = remember(escrito) { leerDecimal(escrito) }; val mal = probado && precio == null
     val actual = remember(a, m.mercado, m.cambios, m.hoy) { posicionDe(a, m.mercado, m.cambios, m.hoy).precio }
     Texto(a.nombre, tamano = 17.sp, peso = 600)
+    if (actual != null && m.tapado) {
+        ImporteOculto("lo que vale cada una")
+        MostrarImportes(m)
+        return
+    }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         ImporteGrande(escrito, "Precio de cada una en euros", mal, { escrito = it }) { Signo("€") }
         Suave("lo que vale hoy cada una", tamano = 16.sp)

@@ -81,6 +81,12 @@ private val GUARDADO = listSaver<FormularioMudanza, String?>(
 /** Pasar criptos de un sitio a otro: nueva o, con `id`, corregida. */
 @Composable
 internal fun HojaMudanza(a: Activo, id: String?, m: Mesa) {
+    if (m.tapado && a.mudanzas.any { it.id == id }) {
+        Texto(a.nombre, tamano = 17.sp, peso = 600)
+        ImporteOculto("las que moviste")
+        MostrarImportes(m)
+        return
+    }
     var f by rememberSaveable(a.id, id, stateSaver = GUARDADO) { mutableStateOf(formularioDeMudanza(a, m.hoy, a.mudanzas.find { it.id == id })) }
     val suyo = rememberSaveable(a.id, id) { id ?: "m${Random.nextLong().toULong().toString(36)}" }
     var intentos by rememberSaveable(a.id, id) { mutableIntStateOf(0) }
@@ -104,7 +110,7 @@ internal fun HojaMudanza(a: Activo, id: String?, m: Mesa) {
         fallo(1)
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Suave("Ese día tenías ${cantidadDe(v.disponible, m.tapado)} allí", Modifier.weight(1f), 14.sp, cifras = true)
-            if (v.disponible.signum() > 0) Boton("Todas") { f = f.copy(cantidad = escrita(v.disponible)) }
+            if (v.disponible.signum() > 0 && !m.tapado) Boton("Todas") { f = f.copy(cantidad = escrita(v.disponible)) }
         }
     }
     Column(Modifier.bringIntoViewRequester(sitios[2])) {

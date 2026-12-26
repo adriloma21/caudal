@@ -11,6 +11,8 @@ interface Movil {
     fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit)
     /** Que la vista de apps recientes no enseñe lo que había en pantalla. */
     fun ocultar(si: Boolean)
+    /** Sin capturas ni grabaciones de pantalla, mientras se ve el patrimonio. */
+    fun impedirCapturas(si: Boolean) {}
     fun guardarExcel()
     fun compartirExcel()
     /** Deja elegir dónde guardar el archivo de copia preparado en el modelo (`copiaHecha`). */
