@@ -5,6 +5,7 @@ Es la app desde la versión 2.0. «La app web» es la de antes, hasta la 1.16.
 - `cobros/`: todos los cálculos, pasados de `src/lib`: cobros, edición, gasto, tope, monedas, avisos, widget, bloqueo y el archivo de Excel (`Excel.kt`).
 - `pantallas/`: la lista, el detalle, el buscador, el formulario, el tope, las estadísticas, los ajustes, el candado, las versiones de la copia y las notas. `App.kt` las une con la barra de abajo y `Modelo.kt` guarda cada cambio.
 - `patrimonio/`: los fondos, ETF, acciones y criptos. `Cuentas.kt` calcula, `Precios.kt` pregunta a Yahoo y CoinGecko, `Boveda.kt` lo guarda cifrado. Sus pantallas están en `pantallas/patrimonio/` y las une `ModeloPatrimonio.kt`.
+- `EjemploParaVer.kt`: «Ver un ejemplo». Es otro `Modelo` sobre un `Aparato` en memoria, con datos inventados: no guarda, no avisa y no toca el widget ni Drive.
 - `ui/`: las piezas comunes. `Vivo.kt` saca el color de cada marca, `Hoja.kt` es la ventana que sube desde abajo y `Pliego.kt` la pantalla que crece desde lo que se toca.
 - `fuera/` y `ChargesWidget.kt`: los avisos y el widget, que leen lo guardado sin abrir la app. Solo hay una alarma, la del siguiente aviso. El recordatorio de los saldos (`patrimonio/Saldos.kt`) usa la misma y abre la bóveda solo para saber de cuándo es cada saldo.
 - `MainActivity.kt`: lo que la pantalla le pide a Android (`Movil.kt`): permiso, huella o PIN, guardar y compartir.

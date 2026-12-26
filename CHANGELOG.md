@@ -2,13 +2,22 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
-## 4.2.1: Los nombres, enteros en Cuotas
+## 4.3.1: Los nombres, enteros en Cuotas
 
 26 de diciembre de 2026
 
 ### Mejorado
 
 - En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse.
+
+## 4.3: Mira un ejemplo y añade varias de golpe
+
+26 de diciembre de 2026
+
+### Añadido
+
+- «Ver un ejemplo»: la app llena de datos inventados, para ver lo que hace antes de apuntar nada. Lo tuyo no se toca ni se guarda nada de lo que hagas dentro. Está en las pantallas vacías y en Ajustes.
+- En el buscador, «Añadir varias de golpe»: marca las que tengas y pon el importe y el día de todas en una sola pantalla.
 
 ## 4.2: Tus saldos, al día
 

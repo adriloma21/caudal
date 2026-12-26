@@ -3,12 +3,17 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.patrimonio.Cifrador
+import com.suscripciones.calendario.patrimonio.Clave
 import kotlin.coroutines.CoroutineContext
 
 /** Lo que el modelo le pide al aparato en el que corre. El móvil, Windows y la web ponen cada uno el suyo. */
 interface Aparato {
     /** La app de prueba: tiene su propio almacén y empieza con datos inventados. */
     val prueba: Boolean
+    /** El de «Ver un ejemplo»: nada de lo suyo se guarda ni es de nadie. */
+    val ejemplo: Boolean get() = false
+    /** Productos con precio inventado, por los que no se pregunta a nadie. */
+    val preciosFijos: Set<Clave> get() = emptySet()
     val version: String
     val caja: Caja
     /** Cifra con una clave que no sale de este aparato. */

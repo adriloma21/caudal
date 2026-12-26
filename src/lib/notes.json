@@ -1,10 +1,19 @@
 [
   {
-    "version": "4.2.1",
+    "version": "4.3.1",
     "day": "2026-12-26",
     "title": "Los nombres, enteros en Cuotas",
     "improved": [
       "En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse."
+    ]
+  },
+  {
+    "version": "4.3",
+    "day": "2026-12-26",
+    "title": "Mira un ejemplo y añade varias de golpe",
+    "added": [
+      "«Ver un ejemplo»: la app llena de datos inventados, para ver lo que hace antes de apuntar nada. Lo tuyo no se toca ni se guarda nada de lo que hagas dentro. Está en las pantallas vacías y en Ajustes.",
+      "En el buscador, «Añadir varias de golpe»: marca las que tengas y pon el importe y el día de todas en una sola pantalla."
     ]
   },
   {
