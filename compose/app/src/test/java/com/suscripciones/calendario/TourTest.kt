@@ -107,6 +107,7 @@ class TourTest {
         assertNull(abierto("cuotas"))
         assertEquals(Abierta.Estadisticas, abierto("pagado"))
         assertEquals(Abierta.Tope, abierto("tope"))
+        assertEquals(Abierta.Pagos, abierto("pagos"))
         assertNull(abierto("patrimonio"))
         for ((clave, hoja) in listOf("inversion" to HojaPatrimonio.Inversion("e1"), "reparto" to HojaPatrimonio.Objetivo, "proyeccion" to HojaPatrimonio.Proyeccion, "comparar" to HojaPatrimonio.Comparar, "inflacion" to HojaPatrimonio.Inflacion))
             assertEquals(Abierta.DePatrimonio(hoja), abierto(clave))

@@ -1,0 +1,73 @@
+package com.suscripciones.calendario.cobros
+
+import java.time.LocalDate
+
+/*
+ * Lo compartido: tú pagas el recibo y los demás te devuelven su parte. Se apunta quiénes son y qué cobros te han devuelto ya.
+ */
+
+/** Cuántas personas se pueden apuntar en una suscripción. */
+const val MAXIMO_GENTE = 10
+
+/** Lo que te debe alguien de un cobro. */
+data class Deuda(val dia: LocalDate, val centimos: Long)
+
+/** Lo que le toca a cada apuntado, siendo `apuntados`, en un cobro con estas condiciones. 0 si no se compartía. */
+fun cuotaDe(tramo: Tramo, apuntados: Int): Long {
+    val r = tramo.reparto ?: return 0
+    if (apuntados == 0) return 0
+    // nunca se pide entre todos más de lo que no pagas tú
+    return if (r.personas != null && apuntados < r.personas) parteDe(r.total, r.personas) else Math.round((r.total - tramo.centimos).toDouble() / apuntados)
+}
+
+/** Los cobros desde que se apuntó que aún no ha devuelto, del más antiguo al más reciente. */
+fun deudasDe(sub: Suscripcion, persona: Persona, hoy: LocalDate): List<Deuda> {
+    // también lo que se marcó como pagado antes de su día
+    val hasta = sub.marcas.filterValues { it == Estado.PAGADO }.keys.fold(hoy) { a, b -> maxOf(a, b) }
+    return cobrosEntre(sub, persona.desde, hasta, hoy)
+        .filter { it.estado != Estado.FALLIDO && (it.dia <= hoy || it.estado == Estado.PAGADO) && it.dia !in persona.pagados }
+        .mapNotNull { c -> Deuda(c.dia, cuotaDe(sub.tramos.lastOrNull { it.desde <= c.dia } ?: sub.tramos[0], sub.gente.size)).takeIf { it.centimos > 0 } }
+}
+
+/** Lo que sale de tu cuenta por un cobro: con gente apuntada pagas tú el recibo entero y luego te devuelven lo suyo. */
+fun saleDeTuCuenta(cobro: Cobro): Long {
+    if (cobro.sub.gente.isEmpty()) return cobro.centimos
+    return (cobro.sub.tramos.lastOrNull { it.desde <= cobro.dia } ?: cobro.sub.tramos[0]).reparto?.total ?: cobro.centimos
+}
+
+/** Apunta que la persona de esa posición ha devuelto esos cobros, o lo deshace. */
+fun cobrar(sub: Suscripcion, persona: Int, dias: Collection<LocalDate>, pagado: Boolean): Suscripcion =
+    sub.copy(gente = sub.gente.mapIndexed { i, p -> if (i != persona) p else p.copy(pagados = if (pagado) p.pagados + dias else p.pagados - dias.toSet()) })
+
+/** El mensaje para pedírselo. Lo envía quien usa la app, con la aplicación que elija. */
+fun mensajePara(sub: Suscripcion, nombre: String, deudas: List<Deuda>, hoy: LocalDate): String {
+    val cuales = when {
+        deudas.size == 1 -> "del cobro del ${largo(deudas[0].dia, hoy)}"
+        deudas.size <= 3 -> "de los cobros " + deudas.map { "del ${largo(it.dia, hoy)}" }.let { it.dropLast(1).joinToString(", ") + " y " + it.last() }
+        else -> "de ${deudas.size} cobros desde el ${largo(deudas[0].dia, hoy)}"
+    }
+    return "Hola, $nombre: me debes ${dinero(deudas.sumOf { it.centimos })} de ${sub.nombre}, $cuales. ¿Me los pasas cuando puedas? ¡Gracias!\nCuentas llevadas con Caudal."
+}
+
+/** Un nombre en el formulario. `antes`: quien ya estaba apuntado, para no perder lo que había devuelto. */
+data class Nombrada(val nombre: String, val antes: Persona? = null)
+
+/** Cuántos caben en el formulario, según cómo se comparta. */
+private fun caben(f: Formulario) = when (f.comparte) { Comparte.NO -> 0; Comparte.OTRA -> MAXIMO_GENTE; else -> maxOf(f.comparte.personas!! - 1, f.gente.size) }
+
+/** Las casillas de nombre que se enseñan: los apuntados y una vacía para el siguiente. */
+fun camposDeNombre(f: Formulario): List<String> {
+    if (f.comparte == Comparte.NO) return emptyList()
+    val hay = f.gente.map { it.nombre }
+    return if ((hay.isEmpty() || hay.last().isNotBlank()) && hay.size < caben(f)) hay + "" else hay
+}
+
+/** Lo escrito en una casilla. Las vacías no se quitan hasta guardar, para poder reescribir un nombre sin perder sus pagos. */
+fun Formulario.conNombre(casilla: Int, nombre: String): Formulario =
+    copy(gente = if (casilla < gente.size) gente.mapIndexed { i, n -> if (i == casilla) n.copy(nombre = nombre) else n } else gente + Nombrada(nombre))
+
+/** Los que se guardan. `desde`: el primer cobro que se le cuenta a quien se apunta ahora. */
+internal fun genteDe(f: Formulario, desde: LocalDate): List<Persona> = f.gente
+    // sin compartirla, se queda quien ya estaba: lo que te deben no se pierde
+    .filter { it.nombre.isNotBlank() && (f.comparte != Comparte.NO || it.antes != null) }
+    .map { it.antes?.copy(nombre = it.nombre.trim()) ?: Persona(it.nombre.trim(), desde) }

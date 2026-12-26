@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,8 @@ import com.suscripciones.calendario.cobros.TIPOS
 import com.suscripciones.calendario.cobros.Tipo
 import com.suscripciones.calendario.cobros.Unidad
 import com.suscripciones.calendario.cobros.VistaFormulario
+import com.suscripciones.calendario.cobros.camposDeNombre
+import com.suscripciones.calendario.cobros.conNombre
 import com.suscripciones.calendario.ui.*
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Logo
@@ -63,7 +66,7 @@ private val CATEGORIAS = Categoria.entries.map { it to it.nombre }
 /** El formulario de una suscripción: nueva, corregida o renovada. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, hoy: LocalDate, alReintentar: () -> Unit, alGuardar: () -> Unit, alCambiar: (Formulario) -> Unit) {
+fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>, sinCambio: Boolean, hoy: LocalDate, alReintentar: () -> Unit, alGuardar: () -> Unit, alCambiar: (Formulario) -> Unit) {
     val color = LocalPaleta.current; val probado = f.intentos > 0
     fun error(que: Fallo) = v.fallos[que]?.takeIf { probado }
     // al guardar con algo mal, lleva hasta lo primero que haya que corregir
@@ -112,6 +115,14 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
             Suave(v.signo, tamano = 14.sp)
         }
         Fallo(error(Fallo.PARTE)); v.tuParte?.let { Pista(it) }
+        val nombres = camposDeNombre(f)
+        if (nombres.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+            Suave("¿Con quién? Es opcional: con nombres, apuntas quién te ha pagado.", tamano = 14.sp)
+            nombres.forEachIndexed { i, nombre ->
+                key(i) { Hueco(Modifier.fillMaxWidth()) { Escribir(nombre, "Persona ${i + 1}", Modifier.fillMaxWidth(), "Nombre", maximo = 30) { alCambiar(f.conNombre(i, it)) } } }
+            }
+            if (f.comparte == Comparte.OTRA) Suave("Lo que no pagas tú se reparte a partes iguales entre quienes apuntes.", tamano = 14.sp)
+        }
     }
 
     Column(Modifier.hito("formulario-mas")) {
@@ -123,6 +134,12 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, sinCambio: Boolean, 
         CampoElegir("Categoría", CATEGORIAS, f.categoria) { alCambiar(f.copy(categoria = it)) }
     }
     Column {
+        CampoTexto("Se paga con", f.pago, ejemplo = "Visa, nómina…", maximo = 30) { alCambiar(f.copy(pago = it)) }
+        // los nombres ya usados, para no tener que volver a escribirlos; tocar el elegido lo quita
+        if (formas.isNotEmpty()) Box(Modifier.padding(vertical = 8.dp)) {
+            val elegida = formas.find { it.equals(f.pago.trim(), ignoreCase = true) }
+            Opciones(formas.map { it to it }, elegida.orEmpty()) { alCambiar(f.copy(pago = if (it == elegida) "" else it)) }
+        }
         CampoTexto("Cuenta", f.cuenta, ejemplo = "Correo o usuario", teclado = CORREO, maximo = 80) { alCambiar(f.copy(cuenta = it)) }
         CampoTexto("Web para cancelar", f.web, Modifier.sitio(Fallo.WEB), "Opcional", ENLACE, 500) { alCambiar(f.copy(web = it)) }
         Fallo(error(Fallo.WEB))
