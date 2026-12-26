@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.4.1: Menos esperas
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- Al abrir la app, la copia de Google Drive ya no se comprueba dos veces seguidas: gasta la mitad de datos en el arranque.
+- Con criptos compradas hace más de un año, los precios llegan antes: no se vuelve a descargar todo su historial cada vez que se abre.
+- Cuotas y las estadísticas calculan más rápido cuando hay suscripciones de hace años.
+
 ## 4.4: Un tour para conocer la app
 
 26 de diciembre de 2026

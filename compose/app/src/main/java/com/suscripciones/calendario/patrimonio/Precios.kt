@@ -199,7 +199,9 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
 
     /** null: la que hay ya está completa. */
     private suspend fun historiaCripto(clave: Clave, desde: LocalDate, guardada: Serie?): Serie? {
-        val hoy = hoyEn(ZoneOffset.UTC); val completa = llega(clave, desde, guardada)
+        val hoy = hoyEn(ZoneOffset.UTC)
+        // CoinGecko no da más de un año: recién abierta la app, una serie que ya llega hasta ahí no se vuelve a pedir entera
+        val completa = llega(clave, desde, guardada) || synchronized(pedidas) { clave !in pedidas } && llega(clave, maxOf(desde, hoy.minusDays(TOPE_CRIPTO - 2)), guardada)
         if (completa && guardada!!.puntos.last().dia >= hoy.minusDays(1)) return null
         val de = if (completa) guardada!!.puntos.last().dia else minOf(desde, hoy).minusDays(MARGEN)
         val dias = (hoy.toEpochDay() - de.toEpochDay() + 1).coerceIn(2, TOPE_CRIPTO)

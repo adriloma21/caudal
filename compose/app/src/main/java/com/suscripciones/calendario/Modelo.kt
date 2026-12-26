@@ -318,7 +318,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             aparato.enPantalla {
                 abriendo = false; if (ida) return@enPantalla
                 patrimonioIlegible = l.ilegible
-                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, ambito, aparato).also { if (enPatrimonio && !tapada) it.alMirar() else nube.sincronizar() }
+                // si ya hay una comprobación de la copia en marcha (la que ha abierto la bóveda), pedir otra la repetiría entera
+                if (!l.ilegible) patrimonio = ModeloPatrimonio(casa, boveda, guardado, ambito, aparato).also { if (enPatrimonio && !tapada) it.alMirar() else if (!nube.ocupada) nube.sincronizar() }
             }
         }
     }

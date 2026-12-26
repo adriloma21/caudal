@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.4.1",
+    "day": "2026-12-26",
+    "title": "Menos esperas",
+    "improved": [
+      "Al abrir la app, la copia de Google Drive ya no se comprueba dos veces seguidas: gasta la mitad de datos en el arranque.",
+      "Con criptos compradas hace más de un año, los precios llegan antes: no se vuelve a descargar todo su historial cada vez que se abre.",
+      "Cuotas y las estadísticas calculan más rápido cuando hay suscripciones de hace años."
+    ]
+  },
+  {
     "version": "4.4",
     "day": "2026-12-26",
     "title": "Un tour para conocer la app",

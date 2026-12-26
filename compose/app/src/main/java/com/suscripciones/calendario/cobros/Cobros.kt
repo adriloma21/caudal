@@ -22,7 +22,9 @@ fun diasDe(tramo: Tramo, desde: LocalDate, hasta: LocalDate): List<LocalDate> {
     }
     // siempre desde la fecha original, para que un día 31 vuelva al 31 después de febrero
     val primero = YearMonth.from(tramo.ancla)
-    return generateSequence(primero) { it.plusMonths(meses.toLong()) }.takeWhile { it <= YearMonth.from(hasta) }
+    // se salta directamente a la primera vuelta que puede caer dentro, sin recorrer las de años atrás
+    val ya = ((inicio.year - primero.year) * 12 + inicio.monthValue - primero.monthValue) / meses * meses
+    return generateSequence(primero.plusMonths(ya.toLong())) { it.plusMonths(meses.toLong()) }.takeWhile { it <= YearMonth.from(hasta) }
         .map { mismoDia(tramo.ancla, it) }.filter { it in inicio..hasta }.toList()
 }
 
