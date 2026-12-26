@@ -1,5 +1,13 @@
 [
  {
+  "version": "4.3.1",
+  "day": "2026-12-26",
+  "title": "Los nombres, enteros en Cuotas",
+  "improved": [
+   "En el mapa de colores de Cuotas, un nombre largo ocupa dos líneas si la casilla tiene sitio, en vez de cortarse."
+  ]
+ },
+ {
   "version": "4.3",
   "day": "2026-12-26",
   "title": "Mira un ejemplo y añade varias de golpe",
