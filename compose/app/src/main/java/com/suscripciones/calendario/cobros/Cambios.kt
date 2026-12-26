@@ -38,7 +38,8 @@ fun renovar(sub: Suscripcion, b: Borrador): Suscripcion = b.sobre(sub).copy(tram
 
 fun situar(sub: Suscripcion, situacion: Situacion, hoy: LocalDate): Suscripcion {
     val pausas = sub.pausas.map { if (it.hasta == null) it.copy(hasta = hoy) else it }.filter { it.desde < it.hasta!! }
-    return sub.copy(pausas = if (situacion == Situacion.ACTIVA) pausas else pausas + Pausa(hoy, null, situacion))
+    // al reactivarla ya no vale que se dijera que no se usaba
+    return if (situacion == Situacion.ACTIVA) sub.copy(pausas = pausas, repaso = sub.repaso?.takeIf { it.usa }) else sub.copy(pausas = pausas + Pausa(hoy, null, situacion))
 }
 fun marcar(sub: Suscripcion, dia: LocalDate, estado: Estado): Suscripcion = sub.copy(marcas = sub.marcas + (dia to estado))
 /** Quita la marca: el cobro vuelve a contar como diga su fecha. */

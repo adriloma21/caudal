@@ -58,6 +58,9 @@ enum class Estado { PAGADO, PENDIENTE, FALLIDO, CADUCA }
 /** Un logo conocido, un dibujo o la inicial sobre un color "#b3372b". */
 data class Aspecto(val marca: String? = null, val dibujo: String? = null, val color: String = "#2a2826")
 
+/** La respuesta a «¿la sigues usando?» y el día en que se dio. */
+data class Repaso(val dia: LocalDate, val usa: Boolean)
+
 data class Suscripcion(
     val id: String, val nombre: String, val aspecto: Aspecto, val tramos: List<Tramo>,
     val pausas: List<Pausa> = emptyList(), val marcas: Map<LocalDate, Estado> = emptyMap(), val categoria: Categoria = Categoria.OTROS,
@@ -65,6 +68,8 @@ data class Suscripcion(
     val aviso: Int? = null,
     /** Con qué correo o usuario se contrató, la web para cancelarla y lo que se quiera recordar. */
     val cuenta: String? = null, val web: String? = null, val notas: String? = null,
+    /** Lo último que se contestó en el repaso. */
+    val repaso: Repaso? = null,
 ) {
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo
