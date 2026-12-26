@@ -35,13 +35,15 @@ fun Modifier.hito(clave: String): Modifier {
     val h = LocalHitos.current ?: return this
     val traer = remember { BringIntoViewRequester() }; val medida = remember { arrayOf(IntSize.Zero) }
     // debajo está la barra: que no se quede detrás de ella
-    val bajo = with(LocalDensity.current) { 120.dp.toPx() }
+    val bajo = with(LocalDensity.current) { 130.dp.toPx() }
     val buscado = clave == h.buscado.firstOrNull()
     LaunchedEffect(buscado) {
         if (!buscado) return@LaunchedEffect
         withFrameNanos { }
         val suya = medida[0].toSize()
         traer.bringIntoView(Rect(0f, 0f, suya.width, suya.height + bajo))
+        // ya está a la vista: que al volver otro día no se mueva sola
+        h.buscado = emptyList()
     }
     DisposableEffect(h, clave) { onDispose { h.sitios.remove(clave) } }
     return bringIntoViewRequester(traer).onSizeChanged { medida[0] = it }.onGloballyPositioned { h.sitios[clave] = it.boundsInRoot() }

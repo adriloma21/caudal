@@ -19,6 +19,9 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +31,8 @@ enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "c
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
     data object Buscar : Abierta
+    /** Las marcadas en el buscador, para ponerles importe y día: en `Modelo.varias`. */
+    data object Varias : Abierta
     data object Estadisticas : Abierta
     data object Tope : Abierta
     data object Versiones : Abierta
@@ -53,6 +58,7 @@ private const val MUESTRA = "4.0"
 /** Los datos y por dónde se va. `aparato`: lo que pone cada sistema. `ambito`: el de la pantalla. */
 class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) {
     val prueba = aparato.prueba
+    val ejemplo = aparato.ejemplo
     private val caja = aparato.caja
     private val almacen = Almacen(caja, aparato.cifrador("suscripciones"))
 
@@ -85,6 +91,50 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = aparato.enDisco { aparato.ponerFuera()?.let { problema = it } }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
+
+    /** El ejemplo, abierto encima de lo tuyo: otro modelo, con datos inventados que solo viven en memoria. */
+    var ejemploAbierto by mutableStateOf<Modelo?>(null); private set
+    private var vidaDelEjemplo: Job? = null
+    /** En el modelo del ejemplo: cómo se sale. */
+    private var alSalirDeAqui: (() -> Unit)? = null
+    fun verEjemplo() {
+        if (ejemplo || ejemploAbierto != null) return
+        val vida = SupervisorJob(ambito.coroutineContext[Job]); vidaDelEjemplo = vida
+        ejemploAbierto = Modelo(AparatoEjemplo(aparato, hoy, datos.tema), CoroutineScope(ambito.coroutineContext + vida)).also {
+            it.alSalirDeAqui = ::salirDelEjemplo
+            // no hay a quién avisar: así no pide el permiso
+            it.permitir(Permiso.SI)
+        }
+    }
+    /** Vale en los dos modelos. */
+    fun salirDelEjemplo() {
+        alSalirDeAqui?.let { return it() }
+        vidaDelEjemplo?.cancel(); vidaDelEjemplo = null; ejemploAbierto = null
+    }
+
+    /* El tour por la app. Se enseña sobre el ejemplo, así que aquí solo se lleva por dónde va. */
+    /** La parada en la que está, o null si no se está enseñando. */
+    var tour by mutableStateOf<Int?>(null); private set
+    /** Sin nada guardado todavía: quien ya usa la app y la actualiza no la está estrenando. */
+    private val sinEstrenar = !prueba && !ejemplo && caja.leer("tour") == null && almacen.sinEstrenar && caja.leer("wealth") == null
+    private var antesDelTour = Pestana.CALENDARIO
+    /** La primera vez que se abre, sale solo. */
+    fun estrenar() { if (sinEstrenar && tour == null && caja.leer("tour") == null) empezarTour() }
+    fun empezarTour() {
+        if (ejemplo || tour != null) return
+        antesDelTour = pestana; salirDelEjemplo(); verEjemplo(); tour = 0
+    }
+    /** `deVerdad`: la parada se enseña sobre lo tuyo y no sobre el ejemplo. */
+    fun irEnElTour(parada: Int, donde: Pestana, deVerdad: Boolean) {
+        if (tour == null) return
+        tour = parada
+        if (deVerdad) { salirDelEjemplo(); pestana = donde } else { verEjemplo(); ejemploAbierto?.pestana = donde }
+    }
+    /** Acabado o saltado: no vuelve a salir solo, y se queda donde se estaba. */
+    fun acabarTour() {
+        if (tour == null) return
+        tour = null; caja.escribir("tour", "1"); salirDelEjemplo(); pestana = antesDelTour
+    }
     fun cambiar(f: (Datos) -> Datos) {
         // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
         val nuevos = f(datos).let { d -> cambios?.takeIf { nube.asentada }?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
@@ -204,10 +254,34 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         if (!f.renueva && b.aviso != null && permiso == Permiso.PREGUNTAR) pedir = true
     }
 
+    /* Varias de golpe */
+    /** Las marcadas en el buscador; null mientras se elige de una en una. */
+    var marcadas by mutableStateOf<List<Inicio>?>(null); private set
+    var varias by mutableStateOf<List<Rapida>>(emptyList()); private set
+    /** Cuántas veces se ha intentado guardarlas: los errores salen a partir de la primera. */
+    var intentosVarias by mutableIntStateOf(0); private set
+    fun elegirVarias(si: Boolean) { marcadas = if (si) emptyList() else null }
+    fun marcar(i: Inicio) { val antes = marcadas.orEmpty(); marcadas = if (i in antes) antes - i else antes + i }
+    fun seguirConLasMarcadas() {
+        val elegidas = marcadas.orEmpty(); if (elegidas.isEmpty()) return
+        varias = elegidas.map { Rapida(it, dia = hoy) }; intentosVarias = 0; abrir(Abierta.Varias)
+    }
+    fun escribirRapida(i: Int, r: Rapida) { varias = varias.mapIndexed { j, x -> if (j == i) r else x } }
+    fun quitarRapida(i: Int) { if (varias.size == 1) cerrar() else varias = varias.filterIndexed { j, _ -> j != i } }
+    /** O todas o ninguna: si a una le falta algo, se señala. */
+    fun guardarVarias() {
+        if (cerrando) return
+        val borradores = varias.map { borradorDe(it, hoy) ?: run { intentosVarias++; return } }
+        cambiar { d -> d.copy(subs = d.subs + borradores.map { crear(UUID.randomUUID().toString(), it) }) }
+        cerrar()
+        if (permiso == Permiso.PREGUNTAR) pedir = true
+    }
+
     /** Se ha tocado un aviso, su botón «Pagado» o un cobro del widget. */
     fun atender(t: Toque) {
         if (t.pagado != null) aparato.quitarAviso(t.pagado)
         if (datos.subs.none { it.id == t.sub }) return
+        acabarTour(); salirDelEjemplo()
         mirarFecha()
         // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
         if (privado && !datos.bloqueo) salirDePatrimonio()
@@ -257,7 +331,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     val enPatrimonio get() = pestana == Pestana.PATRIMONIO
     /** Se ve algo del patrimonio: su pestaña, una de sus hojas o, si hay algo en él, una copia que lo lleva. */
-    val privado get() = enPatrimonio || pila.any { it is Abierta.DePatrimonio || ((it == Abierta.Versiones || it == Abierta.Restaurar || it == Abierta.GuardarCopia) && patrimonio?.patrimonio?.vacio == false) }
+    val privado get() = !ejemplo && (enPatrimonio || pila.any { it is Abierta.DePatrimonio || ((it == Abierta.Versiones || it == Abierta.Restaurar || it == Abierta.GuardarCopia) && patrimonio?.patrimonio?.vacio == false) })
     fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
     /** Salir de Patrimonio cierra su puerta como salir de la app: si se vuelve enseguida no pregunta otra vez. */
     private inline fun moverse(cambiar: () -> Unit) {
@@ -305,7 +379,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     val nombreExcel get() = "${if (excelDePatrimonio) "Patrimonio" else "Suscripciones"} $hoy.xlsx"
 
     /** Abre esto y nada más. */
-    fun abrir(que: Abierta) = moverse { cerrando = false; pila = listOf(que) }
+    fun abrir(que: Abierta) = moverse { if (que == Abierta.Buscar) marcadas = null; cerrando = false; pila = listOf(que) }
     fun encima(que: Abierta) = moverse { cerrando = false; pila = pila + que }
     fun cerrar() { cerrando = true }
     fun cerrada() = moverse { pila = pila.dropLast(1); cerrando = false }

@@ -75,7 +75,7 @@ class Parada(val pestana: Pestana, val senala: List<String>, val titulo: String,
 /** La primera es la bienvenida: no señala nada. */
 val PARADAS = listOf(
     Parada(Pestana.CALENDARIO, emptyList(), "Te enseño Caudal", "Cinco paradas, menos de un minuto. Lo que verás son datos inventados."),
-    Parada(Pestana.CALENDARIO, listOf("calendario"), "Mes", "Cada cobro, en su día. Toca uno para ver su ficha y marcarlo como pagado. Arriba tienes siempre el próximo."),
+    Parada(Pestana.CALENDARIO, listOf("calendario"), "Mes", "Cada cobro, en su día. Toca uno para ver su ficha y marcarlo como pagado."),
     Parada(Pestana.CALENDARIO, listOf("mas"), "Añadir", "Con este botón apuntas una suscripción. En Patrimonio, una compra."),
     Parada(Pestana.LISTA, listOf("cuotas", "cuotas-mapa"), "Cuotas", "Lo que pagas al mes y al año, y en qué se va. Más abajo puedes ponerte un tope."),
     Parada(Pestana.PATRIMONIO, listOf("patrimonio"), "Patrimonio", "Tus inversiones y el dinero de tus bancos, todo sumado. Se abre siempre con tu huella o PIN."),
@@ -86,11 +86,12 @@ private val VELO = Color(0xC7000000)
 
 /** El velo con lo señalado a la vista y un globo que sale de ello. Lo de detrás no se puede tocar. */
 @Composable
-fun Tour(paso: Int, hitos: Hitos, alIr: (Int) -> Unit, alAcabar: () -> Unit, alRestaurar: (() -> Unit)? = null) {
+/** `detras`: lo que se está enseñando; al cambiar, «atrás» tiene que volver a ser del tour. */
+fun Tour(paso: Int, detras: Any, hitos: Hitos, alIr: (Int) -> Unit, alAcabar: () -> Unit, alRestaurar: () -> Unit) {
     val color = LocalPaleta.current; val parada = PARADAS[paso]; val densidad = LocalDensity.current; val foco = LocalFocusManager.current
     LaunchedEffect(paso) { foco.clearFocus(); hitos.buscado = parada.senala }
     // tras lo que haya compuesto la app al cambiar de pestaña, para que «atrás» sea del tour
-    key(paso) { AlVolver { if (paso > 0) alIr(paso - 1) else alAcabar() } }
+    key(paso, detras) { AlVolver { if (paso > 0) alIr(paso - 1) else alAcabar() } }
 
     val margen = with(densidad) { 6.dp.toPx() }
     val donde = parada.senala.mapNotNull { hitos.sitios[it] }.takeIf { it.isNotEmpty() }?.reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }?.inflate(margen)
@@ -158,7 +159,7 @@ fun Tour(paso: Int, hitos: Hitos, alIr: (Int) -> Unit, alAcabar: () -> Unit, alR
 }
 
 @Composable
-private fun Globo(paso: Int, parada: Parada, alIr: (Int) -> Unit, alAcabar: () -> Unit, alRestaurar: (() -> Unit)?) {
+private fun Globo(paso: Int, parada: Parada, alIr: (Int) -> Unit, alAcabar: () -> Unit, alRestaurar: () -> Unit) {
     val color = LocalPaleta.current; val forma = RoundedCornerShape(20.dp); val ultimo = paso == PARADAS.lastIndex
     Column(
         Modifier.fillMaxWidth().clip(forma).background(color.tarjeta).border(1.dp, color.borde, forma).pointerInput(Unit) { detectTapGestures { } }
@@ -172,7 +173,7 @@ private fun Globo(paso: Int, parada: Parada, alIr: (Int) -> Unit, alAcabar: () -
         }
         if (paso == 0) {
             Principal("Empezar", Modifier.fillMaxWidth().padding(top = 8.dp)) { alIr(1) }
-            if (alRestaurar != null) Boton("Ya tengo una copia de seguridad", Modifier.fillMaxWidth(), alTocar = alRestaurar)
+            Boton("Ya tengo una copia de seguridad", Modifier.fillMaxWidth(), alTocar = alRestaurar)
             Salir("Ahora no", Modifier.align(Alignment.CenterHorizontally), alAcabar)
         } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { if (!ultimo) Salir("Saltar", Modifier, alAcabar) }

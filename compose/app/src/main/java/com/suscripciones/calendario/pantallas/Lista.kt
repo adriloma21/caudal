@@ -44,6 +44,7 @@ import com.suscripciones.calendario.cobros.listadoDe
 import com.suscripciones.calendario.cobros.repartir
 import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.Enlace
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
@@ -59,10 +60,14 @@ import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 
 @Composable
-fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit) {
+fun Lista(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?, alAbrir: (Suscripcion) -> Unit, alTope: () -> Unit, alEstadisticas: () -> Unit, alEjemplo: (() -> Unit)? = null) {
     val l = remember(subs, hoy, tope) { listadoDe(subs, hoy, tope) }; val gastos = remember(subs, hoy) { gastosAlMes(subs, hoy) }
     if (l.activas.isEmpty()) Texto("Suscripciones", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
-    if (subs.isEmpty()) return Suave("Todavía no hay ninguna. Pulsa + para añadir la primera.", tamano = 16.sp)
+    if (subs.isEmpty()) {
+        Suave("Todavía no hay ninguna. Pulsa + para añadir la primera.", tamano = 16.sp)
+        if (alEjemplo != null) Boton("Ver un ejemplo", alTocar = alEjemplo)
+        return
+    }
     if (l.activas.isNotEmpty()) Column(Modifier.hito("cuotas").semantics(mergeDescendants = true) { heading() }) {
         BasicText("${l.alMes} al mes", Modifier.fillMaxWidth(), estiloDe(34.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.2f, juntar = -.03f), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(18.sp, 34.sp, 1.sp))
         Suave("${l.alAno} al año", tamano = 16.sp, cifras = true)
