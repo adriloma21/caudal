@@ -64,7 +64,13 @@ private fun cuandoToca(toca: LocalDate, hoy: LocalDate) = if (toca == hoy) "Es h
 /** Poner, cambiar o quitar la aportación de cada mes. */
 @Composable internal fun HojaPlan(a: Activo, m: Mesa) {
     val plan = a.plan
-    var escrito by rememberSaveable(a.id) { mutableStateOf(plan?.takeUnless { m.tapado }?.let { if (it.euros % 100 == 0L) "${it.euros / 100}" else "${it.euros / 100},${"${it.euros % 100}".padStart(2, '0')}" }.orEmpty()) }
+    if (plan != null && m.tapado) {
+        Texto(a.nombre, tamano = 17.sp, peso = 600)
+        ImporteOculto("cada mes")
+        MostrarImportes(m)
+        return
+    }
+    var escrito by rememberSaveable(a.id) { mutableStateOf(plan?.let { if (it.euros % 100 == 0L) "${it.euros / 100}" else "${it.euros / 100},${"${it.euros % 100}".padStart(2, '0')}" }.orEmpty()) }
     var dia by rememberSaveable(a.id) { mutableIntStateOf(plan?.diaDelMes ?: m.hoy.dayOfMonth) }
     var probado by rememberSaveable(a.id) { mutableStateOf(false) }
     val euros = remember(escrito) { leerImporte(escrito) }; val mal = probado && euros == null

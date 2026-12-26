@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity(), Movil {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ocultar(modelo.datos.bloqueo)
+        impedirCapturas(modelo.privado)
         ponerAccesos(this)
         if (savedInstanceState == null) atender(intent)
         setContent { App(modelo, this) }
@@ -70,10 +71,13 @@ class MainActivity : ComponentActivity(), Movil {
     private val preguntar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { Avisador.preguntado(this); modelo.permitir(permiso()) }
     override fun pedirPermiso() { if (Build.VERSION.SDK_INT >= 33) preguntar.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
-    // antes de Android 13 esto impide también las capturas
-    override fun ocultar(si: Boolean) {
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!si)
-        else if (si) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    private var oculta = false; private var sinCapturas = false
+    override fun ocultar(si: Boolean) { oculta = si; protegerPantalla() }
+    override fun impedirCapturas(si: Boolean) { sinCapturas = si; protegerPantalla() }
+    // antes de Android 13, para que no salga entre las recientes hay que impedir también las capturas
+    private fun protegerPantalla() {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!oculta)
+        if (sinCapturas || (oculta && Build.VERSION.SDK_INT < 33)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     private fun responder(r: Respuesta) { modelo.alResponder?.let { modelo.alResponder = null; it(r) } }

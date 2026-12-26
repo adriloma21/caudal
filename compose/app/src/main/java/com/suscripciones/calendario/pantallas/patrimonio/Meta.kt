@@ -102,12 +102,16 @@ private fun Barra(meta: Meta, a: Avance, tapado: Boolean, importes: Boolean = tr
 @Composable internal fun HojaMeta(m: Mesa) {
     val meta = m.patrimonio.meta
     if (meta != null) Como(meta, m)
+    // cómo va se sigue viendo, en tanto por ciento
+    if (meta != null && m.tapado) {
+        MostrarImportes(m)
+        return
+    }
     var nombre by rememberSaveable { mutableStateOf(meta?.nombre.orEmpty()) }
-    // con los importes tapados no se enseña el que hay: si no se escribe otro, se queda
-    var escrito by rememberSaveable { mutableStateOf(if (meta == null || m.tapado) "" else if (meta.euros % 100 == 0L) "${meta.euros / 100}" else "${BigDecimal.valueOf(meta.euros, 2)}".replace('.', ',')) }
+    var escrito by rememberSaveable { mutableStateOf(if (meta == null) "" else if (meta.euros % 100 == 0L) "${meta.euros / 100}" else "${BigDecimal.valueOf(meta.euros, 2)}".replace('.', ',')) }
     var fecha by rememberSaveable { mutableStateOf(meta?.fecha?.toString()) }
     var probado by rememberSaveable { mutableStateOf(false) }
-    val euros = leerImporte(escrito) ?: meta?.euros?.takeIf { escrito.isBlank() && m.tapado }
+    val euros = leerImporte(escrito)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         ImporteGrande(escrito, "Cuánto quieres tener, en euros", probado && euros == null, { escrito = it }) { Signo("€") }
         Suave("lo que quieres llegar a tener", tamano = 16.sp)
