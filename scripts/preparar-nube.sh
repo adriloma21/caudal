@@ -38,4 +38,4 @@ gradle.beforeProject { proyecto ->
 FIN
 
 # lo único que se escribe en la salida normal es lo que hay que cargar en la terminal
-echo "export ANDROID_HOME='$sdk' TZ=Europe/Madrid"
+echo "export ANDROID_HOME='$sdk' TZ=Europe/Madrid LANG=C.UTF-8"

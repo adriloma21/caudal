@@ -74,7 +74,7 @@ Configuración > Gestionar aplicaciones.
 - Fuera del móvil solo sale dentro de la copia de seguridad, ya cifrado.
 - Los precios salen de Yahoo Finance (un acceso no oficial, que podría fallar) y de CoinGecko, y el cambio de moneda, del
   Banco Central Europeo. Ven qué producto se consulta y tu IP, nunca cuánto tienes. Siempre puedes poner el precio a mano.
-- Las cuentas de ventas van primero con lo más antiguo (FIFO) y son orientativas. No se apuntan dividendos.
+- Las cuentas de ventas van primero con lo más antiguo (FIFO) y son orientativas.
 - Las suscripciones se guardan sin cifrar en el móvil. En Drive y en los archivos de copia van cifradas.
 
 ## Cambiar la app
