@@ -216,6 +216,17 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
     }
 
+    /** Se ha tocado el aviso de los saldos: a Patrimonio y, si hay bancos, a ponerlos al día. */
+    fun verSaldos() {
+        pestana = Pestana.PATRIMONIO; pila = emptyList(); cerrando = false
+        ambito.launch {
+            val mesa = abierto() ?: return@launch
+            // si mientras se leía ya se ha ido a otra parte, no se le trae de vuelta
+            if (!enPatrimonio || mesa.patrimonio.cuentas.isEmpty()) return@launch
+            Abierta.DePatrimonio(HojaPatrimonio.Saldos).let { if (tapada) espera = it else abrir(it) }
+        }
+    }
+
     fun ponerTope(tope: Long?) { if (cerrando) return; cambiar { it.copy(tope = tope) }; cerrar() }
 
     /** El patrimonio, una vez abierta la bóveda: se lee la primera vez que hace falta. */
@@ -248,7 +259,11 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         override val hoy get() = this@Modelo.hoy; override val cambios get() = this@Modelo.cambios; override val cuenta get() = nube.enlace?.correo; override val cerrando get() = this@Modelo.cerrando
         override val copiaPorRecuperar get() = nube.hayEnDrive == true && !nube.puesta
         override fun recuperarCopia() = this@Modelo.abrir(Abierta.Contrasena)
-        override fun alCambiar() = nube.alCambiar()
+        override fun alCambiar() { nube.alCambiar(); ponerFuera() }
+        override fun alRestaurar() = ponerFuera()
+        override val avisarSaldos get() = datos.avisarSaldos; override val saldosAplazados get() = datos.saldosAplazados
+        override fun aplazarSaldos() = cambiar { it.copy(saldosAplazados = hoy) }
+        override fun alPonerSaldo() { if (datos.avisarSaldos && permiso == Permiso.PREGUNTAR) pedir = true }
         override fun alMirar() = nube.sincronizar()
         override fun pedirCambios() = this@Modelo.pedirCambios()
         override fun abrir(h: HojaPatrimonio) = Abierta.DePatrimonio(h).let { if ((abierta as? Abierta.DePatrimonio)?.hoja is HojaPatrimonio.Inversion) encima(it) else this@Modelo.abrir(it) }
@@ -258,7 +273,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     val enPatrimonio get() = pestana == Pestana.PATRIMONIO
     /** Se ve algo del patrimonio: su pestaña, una de sus hojas o, si hay algo en él, una copia que lo lleva. */
     val privado get() = enPatrimonio || pila.any { it is Abierta.DePatrimonio || ((it == Abierta.Versiones || it == Abierta.Restaurar || it == Abierta.GuardarCopia) && patrimonio?.patrimonio?.vacio == false) }
-    fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false }
+    fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false; if (espera is Abierta.DePatrimonio) espera = null }
     /** Salir de Patrimonio cierra su puerta como salir de la app: si se vuelve enseguida no pregunta otra vez. */
     private inline fun moverse(cambiar: () -> Unit) {
         val antes = privado; cambiar()

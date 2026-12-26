@@ -33,6 +33,8 @@ sealed interface HojaPatrimonio {
     data class Simular(val activo: String) : HojaPatrimonio
     /** Cuánto pierde al año el dinero quieto. */
     data object Inflacion : HojaPatrimonio
+    /** Poner al día todos los bancos seguidos. */
+    data object Saldos : HojaPatrimonio
 }
 
 /** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
@@ -43,6 +45,10 @@ interface Mesa {
     val sinPrecios: Boolean
     /** Los importes se ven como «•••», por si alguien mira. Los porcentajes no se tapan. */
     val tapado: Boolean
+    /** Algún saldo lleva un mes sin ponerse al día y no se ha apagado ni aplazado el recordatorio. */
+    val tocanSaldos: Boolean
+    /** «Ahora no»: se vuelve a recordar dentro de un mes. */
+    fun aplazarSaldos()
     /** En Drive hay una copia que este aparato aún no sabe abrir. */
     val copiaPorRecuperar: Boolean
     fun recuperarCopia()
@@ -75,6 +81,8 @@ interface Mesa {
     fun ponerPrecio(a: Activo, precio: BigDecimal)
     /** Guarda el saldo con la fecha de hoy. `id`: la cuenta que ya hay, o null si es nueva. */
     fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal? = null)
+    /** Guarda con la fecha de hoy el saldo de cada cuenta que venga, por su `id`, y cierra. Las demás se quedan como estaban. */
+    fun ponerSaldos(saldos: Map<String, Long>)
     /** Cambia el patrimonio y lo guarda; para lo que no tiene su propia orden. No cierra la hoja. */
     fun guardar(cambio: (Patrimonio) -> Patrimonio)
     fun borrar(c: Cuenta)
