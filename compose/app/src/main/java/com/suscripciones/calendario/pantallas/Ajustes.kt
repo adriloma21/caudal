@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.AVISOS_AJUSTES
 import com.suscripciones.calendario.ui.AVISOS_BLOQUEADOS
 import com.suscripciones.calendario.ui.AVISOS_CUANDO
+import com.suscripciones.calendario.ui.AVISO_DE_SALDOS
 import com.suscripciones.calendario.ui.LO_DE_FUERA
 
 private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
@@ -69,6 +71,9 @@ fun Ajustes(m: Modelo, movil: Movil) {
             }
             Permiso.PREGUNTAR -> { Suave("Recibe un aviso antes de cada cobro.", tamano = 14.sp); Boton("Activar avisos", alTocar = movil::pedirPermiso) }
         }
+        Texto("Saldos del banco", Modifier.padding(top = 8.dp), 15.sp, peso = 600)
+        Opciones(listOf(true to "Recordar cada mes", false to "No recordar"), datos.avisarSaldos) { si -> alCambiar { it.copy(avisarSaldos = si) } }
+        if (datos.avisarSaldos) Suave(AVISO_DE_SALDOS, tamano = 14.sp)
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
     Seccion("Copia de seguridad") { Copia(m, movil) }

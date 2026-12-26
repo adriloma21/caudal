@@ -36,6 +36,7 @@ import com.suscripciones.calendario.patrimonio.formularioDe
 import com.suscripciones.calendario.patrimonio.lugarProbable
 import com.suscripciones.calendario.patrimonio.modoDe
 import com.suscripciones.calendario.patrimonio.sinOperacion
+import com.suscripciones.calendario.patrimonio.tocaSaldos
 import com.suscripciones.calendario.patrimonio.vistaDe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -53,8 +54,14 @@ interface Casa {
     /** En Drive hay una copia que este aparato aún no sabe abrir. */
     val copiaPorRecuperar: Boolean
     fun recuperarCopia()
-    /** El patrimonio ha cambiado: la copia tiene que recogerlo. */
+    /** El patrimonio ha cambiado: la copia y el recordatorio de los saldos tienen que recogerlo. */
     fun alCambiar()
+    /** Ha llegado el de una copia: el recordatorio de los saldos tiene que recogerlo. */
+    fun alRestaurar()
+    val avisarSaldos: Boolean; val saldosAplazados: LocalDate?
+    fun aplazarSaldos()
+    /** Se ha escrito lo que hay en un banco: conviene tener permiso para recordarlo. */
+    fun alPonerSaldo()
     /** Se está mirando el patrimonio: conviene ver si hay algo nuevo en Drive. */
     fun alMirar()
     fun pedirCambios()
@@ -92,7 +99,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
             if (patrimonio === p) patrimonio = antes
             throw IOException("no se ha podido guardar")
         }
-        limpiar(); actualizar()
+        casa.alRestaurar(); limpiar(); actualizar()
     }
 
     private fun cambiar(p: Patrimonio) {
@@ -213,7 +220,14 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override fun ponerSaldo(id: String?, banco: String?, nombre: String?, saldo: Long, tae: BigDecimal?) {
         if (casa.cerrando) return
         val cuentas = patrimonio.cuentas; val c = conSaldo(cuentas.find { it.id == id }, id ?: nuevoId(), banco, nombre?.trim()?.ifEmpty { null }, saldo, tae, hoy)
-        cambiar(patrimonio.copy(cuentas = if (id == null) cuentas + c else cuentas.map { if (it.id == id) c else it })); casa.cerrar()
+        cambiar(patrimonio.copy(cuentas = if (id == null) cuentas + c else cuentas.map { if (it.id == id) c else it })); casa.cerrar(); casa.alPonerSaldo()
+    }
+    override val tocanSaldos get() = casa.avisarSaldos && tocaSaldos(patrimonio.cuentas, casa.saldosAplazados).let { it != null && it <= hoy }
+    override fun aplazarSaldos() = casa.aplazarSaldos()
+    override fun ponerSaldos(saldos: Map<String, Long>) {
+        if (casa.cerrando) return
+        cambiar(patrimonio.copy(cuentas = patrimonio.cuentas.map { c -> saldos[c.id]?.let { conSaldo(c, c.id, c.banco, c.nombre, it, c.tae, hoy) } ?: c })); casa.cerrar()
+        if (saldos.isNotEmpty()) casa.alPonerSaldo()
     }
     override fun borrar(c: Cuenta) { cambiar(patrimonio.copy(cuentas = patrimonio.cuentas.filter { it.id != c.id })); casa.cerrar() }
     override fun ponerPrecio(a: Activo, precio: BigDecimal) { if (casa.cerrando) return; cambiar(a.copy(aMano = PrecioAMano(hoy, precio))); casa.cerrar() }

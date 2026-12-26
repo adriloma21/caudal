@@ -26,3 +26,13 @@ class VariasTest {
         assertNull(borradorDe(Rapida(musica, "abc", dia = hoy), hoy))
     }
 }
+
+/** En el buscador, delante solo van las escritas a mano: las demás ya están en su sitio. */
+class PropiasTest {
+    @Test fun soloLasEscritasAMano() {
+        val servicios = com.suscripciones.calendario.ui.buscarServicios("")
+        val mia = Inicio("Clases de cerámica", Categoria.OTROS, Aspecto(dibujo = "card"))
+        // los genéricos (Gimnasio, Internet) tampoco tienen marca, y salían dos veces
+        assertEquals(listOf(mia), com.suscripciones.calendario.pantallas.propiasDe(servicios.take(3) + mia))
+    }
+}

@@ -47,6 +47,7 @@ import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Logo
 import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.SERVICIOS
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.buscarServicios
 import com.suscripciones.calendario.ui.tintaSobre
@@ -84,13 +85,16 @@ fun Buscador(marcadas: List<Inicio>?, alElegirVarias: (Boolean) -> Unit, alMarca
                 }
             }
             // las propias ya marcadas no están entre los servicios: van delante, para verlas y poder quitarlas
-            val propias = marcadas.orEmpty().filter { it.aspecto.marca == null }
+            val propias = propiasDe(marcadas.orEmpty())
             items(propias, { "propia:${it.nombre}" }, contentType = { "servicio" }) { s -> Ficha(s, true) { alMarcar(s) } }
             items(hallados, { it.nombre }, contentType = { "servicio" }) { s -> Ficha(s, marcadas?.contains(s)) { if (varias) alMarcar(s) else alElegir(s) } }
         }
         if (marcadas != null) Principal(if (marcadas.isEmpty()) "Toca las que tengas" else "Seguir con ${marcadas.size}", Modifier.fillMaxWidth().padding(vertical = 12.dp), puede = marcadas.isNotEmpty(), alTocar = alSeguir)
     }
 }
+
+/** Las escritas a mano, que no están entre los servicios. */
+internal fun propiasDe(marcadas: List<Inicio>): List<Inicio> = marcadas.filter { it !in SERVICIOS }
 
 /** Un servicio. `marcada`: null si no se están marcando. */
 @Composable
