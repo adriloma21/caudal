@@ -85,7 +85,7 @@ import java.time.LocalDate
 private val ICONO_DE = mapOf(Accion.EDITAR to "editar", Accion.RENOVAR to "renovar", Accion.PAUSAR to "pausar", Accion.REACTIVAR to "reactivar", Accion.BAJA to "baja")
 
 @Composable
-fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCerrar: () -> Unit, alHacer: (Accion) -> Unit, alMarcar: (LocalDate, Marca) -> Unit, alEliminar: () -> Unit) {
+fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCerrar: () -> Unit, alHacer: (Accion) -> Unit, alMarcar: (LocalDate, Marca) -> Unit, alCobrar: (Int, List<LocalDate>, Boolean) -> Unit, alEliminar: () -> Unit) {
     val color = LocalPaleta.current; val sistema = sistema(); val fondo = color.vivo(sub.aspecto); val tinta = tintaSobre(fondo)
     val f = remember(sub, dia, hoy) { fichaDe(sub, dia, hoy) }; val ano = remember(sub, hoy) { anoDe(sub, hoy) }
     // el mismo cobro mientras la ficha esté abierta: si saltase al siguiente, un doble toque pagaría dos
@@ -123,6 +123,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
             }
         }
         f.elegido?.let { Column { Titulo("Este cobro", Modifier.padding(bottom = 4.dp)); Fila(sinRepetir(it), alMarcar) } }
+        LaGente(sub, hoy, alCobrar) { alHacer(Accion.EDITAR) }
         LoQueLlevas(sub, hoy)
         ano?.let { Box(Modifier.hito("ficha-ano")) { Ano(it, fondo) } }
         if (f.nota != null || f.enlace != null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -60,6 +60,8 @@ data class Aspecto(val marca: String? = null, val dibujo: String? = null, val co
 
 /** La respuesta a «¿la sigues usando?» y el día en que se dio. */
 data class Repaso(val dia: LocalDate, val usa: Boolean)
+/** Alguien con quien se comparte. `desde`: el primer cobro que se le cuenta. `pagados`: los días de cobro que ya ha devuelto. */
+data class Persona(val nombre: String, val desde: LocalDate, val pagados: Set<LocalDate> = emptySet())
 
 data class Suscripcion(
     val id: String, val nombre: String, val aspecto: Aspecto, val tramos: List<Tramo>,
@@ -72,6 +74,8 @@ data class Suscripcion(
     val pago: String? = null,
     /** Lo último que se contestó en el repaso. */
     val repaso: Repaso? = null,
+    /** Si se comparte, quiénes te devuelven su parte. */
+    val gente: List<Persona> = emptyList(),
 ) {
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo
