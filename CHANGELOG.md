@@ -2,6 +2,20 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.6.1: Quién paga lo compartido
+
+26 de diciembre de 2026
+
+### Añadido
+
+- Al compartir una suscripción puedes decir quién la paga: «La pago yo» u «Otra persona».
+
+### Mejorado
+
+- Si la paga otra persona, ya no se piden nombres ni sale «Quién te debe»: solo cuenta tu parte.
+- En «Tarjetas y cuentas», en las que pagas tú sale el recibo entero aunque no hayas puesto nombres.
+- En las que ya compartías sin nombres, eliges quién la paga desde su ficha.
+
 ## 4.6: Repaso, tarjetas, tu parte y deudas
 
 26 de diciembre de 2026

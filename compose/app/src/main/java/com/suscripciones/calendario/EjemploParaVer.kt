@@ -43,7 +43,7 @@ fun suscripcionesParaVer(hoy: LocalDate): List<Suscripcion> {
         sub("portatil", "Plazos del portátil", "card", "#1f1f27", 18, 4500, pago = "Cuenta nómina", repaso = Repaso(hoy, true)),
         // hay siempre un cobro hoy, para que se vea cómo es
         sub("musica", "Música", "music", "#f59a13", hoy.dayOfMonth, 1099, desde = mismoDia(inicio.atDay(1).withDayOfMonth(minOf(hoy.dayOfMonth, 28)), inicio), categoria = Categoria.MUSICA),
-        sub("series", "Series y cine", "tv", "#d4213d", 28, 500, categoria = Categoria.VIDEO, reparto = Reparto(1499, 3)).copy(notas = "La pago yo y me devuelven su parte.").let { it.copy(gente = genteDelEjemplo(it, hoy)) },
+        sub("series", "Series y cine", "tv", "#d4213d", 28, 500, categoria = Categoria.VIDEO, reparto = Reparto(1499, 3)).copy(notas = "La pago yo y me devuelven su parte.").let { it.copy(gente = genteDelEjemplo(it, hoy), laPago = true) },
         sub("coche", "Seguro del coche", "car", "#1c7c3c", 30, 32000, "year", categoria = Categoria.CASA, pago = "Cuenta nómina"),
         sub("antivirus", "Antivirus", "shield", "#2d6a4f", 1, 5900, "3y", Tipo.UNICO, hoy.plusDays(18).minusYears(3), categoria = Categoria.APPS),
         sub("idiomas", "Idiomas", "study", "#0d8ac0", 1, 799, tipo = Tipo.PRUEBA, desde = hoy.plusDays(10), categoria = Categoria.APPS),
