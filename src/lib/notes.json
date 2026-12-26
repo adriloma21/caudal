@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.1.1",
+    "day": "2026-12-26",
+    "title": "La gráfica de tu total, arreglada",
+    "improved": [
+      "En Patrimonio, la gráfica de «Todo» empieza cuando se sabe el saldo de todos tus bancos. Antes pintaba meses en los que solo se sabían las inversiones y, al final, una subida que no había existido.",
+      "La línea, las fechas y las cifras de encima son de los mismos días.",
+      "Si apuntas un banco más adelante, la gráfica vuelve a empezar ese día y te lo dice. No se borra nada."
+    ]
+  },
+  {
     "version": "4.1",
     "day": "2026-12-25",
     "title": "Una sola copia de seguridad, cifrada",
