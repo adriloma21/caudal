@@ -18,6 +18,7 @@
 ## Qué hace
 
 - **Calendario de cobros** con el próximo arriba, avisos antes de cada uno y widget en el móvil.
+- **Fácil de empezar**: un tour de un minuto la primera vez, un ejemplo con datos inventados para ver qué hace y varias suscripciones añadidas de golpe.
 - **Cuánto gastas** al mes y al año, con estadísticas, tope mensual, cuotas compartidas y lo que viene en los próximos 12 meses.
 - **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes, repartido en Resumen, Lo que tengo y Analizar. Una vez al mes te recuerda poner al día los saldos del banco.
 - **Para decidir**: meta de ahorro, cómo puede crecer tu dinero y comparación con el mundo y con la inflación.
