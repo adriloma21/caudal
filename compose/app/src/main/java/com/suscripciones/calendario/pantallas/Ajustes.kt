@@ -24,6 +24,7 @@ import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.pantallas.patrimonio.ExportarPatrimonio
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.sistema
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Boton
@@ -42,7 +43,7 @@ import com.suscripciones.calendario.ui.LO_DE_FUERA
 private val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
 
 @Composable
-private fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Titulo(titulo); contenido() }
+private fun Seccion(titulo: String, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) = Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { Titulo(titulo); contenido() }
 
 @Composable
 fun Ajustes(m: Modelo, movil: Movil) {
@@ -63,7 +64,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
         }
     }
     Seccion("Bloqueo") { Bloqueo(m, movil) }
-    Seccion("Copia de seguridad") { Copia(m, movil) }
+    Seccion("Copia de seguridad", Modifier.hito("copia")) { Copia(m, movil) }
     Seccion("Exportar a Excel") { Exportar(m, movil) }
     val patrimonio = m.patrimonio
     patrimonio?.let { Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, it.patrimonio, movil) } }

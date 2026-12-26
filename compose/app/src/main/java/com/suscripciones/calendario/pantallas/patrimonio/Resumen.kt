@@ -63,6 +63,7 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Opciones
@@ -213,7 +214,7 @@ private fun Vacia(m: Mesa) {
 }
 
 @Composable
-private fun Cabecera(r: Resumen, m: Mesa) = Column {
+private fun Cabecera(r: Resumen, m: Mesa) = Column(Modifier.hito("patrimonio")) {
     val color = LocalPaleta.current; val conPrecio = r.abiertas.any { it.valor != null }; val cuentas = m.patrimonio.cuentas; val bancos = m.patrimonio.enBancos
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
