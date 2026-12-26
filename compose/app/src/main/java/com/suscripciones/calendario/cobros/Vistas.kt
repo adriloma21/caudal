@@ -45,7 +45,7 @@ fun listadoDe(subs: List<Suscripcion>, hoy: LocalDate, tope: Long?): Listado {
     return Listado(
         dinero(gastoMensual(subs, hoy)), dinero(Math.round(pagan.sumOf { alAno(it.tramo) })), tope?.let { topeDe(subs, it, hoy) },
         partes.map { (c, n) -> Triple(c, dinero(Math.round(n)), (n / partes[0].second).toFloat()) },
-        activas.sortedBy { proximoCobro(it, hoy)?.dia ?: caducidad(it) ?: LocalDate.MAX }.map { filaDe(it, hoy) }, caducadas.map { filaDe(it, hoy) }, paradas.map { filaDe(it, hoy) },
+        activas.map { it to (proximoCobro(it, hoy)?.dia ?: caducidad(it) ?: LocalDate.MAX) }.sortedBy { it.second }.map { filaDe(it.first, hoy) }, caducadas.map { filaDe(it, hoy) }, paradas.map { filaDe(it, hoy) },
     )
 }
 

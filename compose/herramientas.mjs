@@ -8,6 +8,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
+// los resultados esperados llevan horas de España: en un servidor en hora UTC se escribirían otras
+process.env.TZ = "Europe/Madrid";
+
 // el formulario se prueba en cualquier estado, no solo recién abierto: aquí su memoria se puede escribir y sus cambios se apuntan
 const form = { preset: {}, sets: {}, submit: null, choose: null };
 globalThis.__form = form;
