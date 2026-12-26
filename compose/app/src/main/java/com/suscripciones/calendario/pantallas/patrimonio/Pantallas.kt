@@ -28,6 +28,7 @@ fun ContenidoHoja(h: HojaPatrimonio, m: Mesa) {
         HojaPatrimonio.Proyeccion -> HojaProyeccion(m)
         is HojaPatrimonio.Simular -> activo(h.activo)?.let { HojaSimular(it, m) }
         HojaPatrimonio.Inflacion -> ContraLaInflacion(m)
+        HojaPatrimonio.Saldos -> PonerSaldos(m)
     }
 }
 fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
@@ -48,6 +49,7 @@ fun tituloDe(h: HojaPatrimonio, m: Mesa): String = when (h) {
     HojaPatrimonio.Proyeccion -> "Cómo puede crecer"
     is HojaPatrimonio.Simular -> "Si vendes hoy"
     HojaPatrimonio.Inflacion -> "Comparar con la inflación"
+    HojaPatrimonio.Saldos -> "Actualizar saldos"
 }
 
 /** Al cambiar el tipo dentro del formulario, el título le sigue; al corregir se queda como estaba. */
