@@ -1,18 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/cabecera-oscura.png">
-  <img src="docs/capturas/cabecera-clara.png" alt="Caudal. Lo que pagas y lo que tienes, claro. Suscripciones y patrimonio, sin crear cuenta.">
-</picture>
+<img src="docs/capturas/cabecera-oscura.png" width="100%" alt="Caudal. Lo que pagas y lo que tienes, claro. Suscripciones y patrimonio, sin crear cuenta.">
 
 [**Descargar**](https://github.com/adriloma21/caudal/releases/latest) · [**Wiki**](https://github.com/adriloma21/caudal/wiki) · [Novedades](CHANGELOG.md)
 
 <img src="docs/capturas/demo.gif" width="31%" alt="Recorrido por la app: el calendario de cobros, lo que se paga al mes y el patrimonio"> <img src="docs/capturas/patrimonio.png" width="31%" alt="Patrimonio, con cada inversión en un mapa de colores"> <img src="docs/capturas/futuro.png" width="31%" alt="Cálculo de cuánto podrían crecer las inversiones en 10 años">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/web-oscura.png">
-  <img src="docs/capturas/web-clara.png" alt="Muy pronto, Caudal en la web para iPhone, Mac, Linux y Windows: el calendario de cobros en el ordenador y el patrimonio en el iPhone">
-</picture>
+<img src="docs/capturas/web-oscura.png" width="100%" alt="Muy pronto, Caudal en la web para iPhone, Mac, Linux y Windows: el calendario de cobros en el ordenador y el patrimonio en el iPhone">
 
 <img src="docs/capturas/web-resumen.png" width="49%" alt="Patrimonio en la web, resumen: el total, su evolución en el último año y la meta de ahorro"> <img src="docs/capturas/web-tengo.png" width="49%" alt="Patrimonio en la web, lo que tengo: las inversiones en un mapa de colores y las cuentas del banco">
 <img src="docs/capturas/web-ficha.png" width="49%" alt="La ficha de un fondo en la web, con su evolución y sus compras"> <img src="docs/capturas/web-crecer.png" width="49%" alt="Cuánto podrían crecer las inversiones en 10 años, en la web">
