@@ -19,8 +19,10 @@
 
 - **Calendario de cobros** con el próximo arriba, avisos antes de cada uno y widget en el móvil.
 - **Fácil de empezar**: un tour por toda la app la primera vez, un ejemplo con datos inventados para ver qué hace y varias suscripciones añadidas de golpe.
-- **Cuánto gastas** al mes y al año, con estadísticas, tope mensual, cuotas compartidas y lo que viene en los próximos 12 meses.
-- **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes, repartido en Resumen, Lo que tengo y Analizar. Una vez al mes te recuerda poner al día los saldos del banco.
+- **Cuánto gastas** al mes y al año, con estadísticas, tope mensual, con qué tarjeta o cuenta se paga cada cosa y lo que viene en los próximos 12 meses.
+- **Lo compartido**: cuenta solo tu parte. Si pagas tú, ves quién te debe y preparas el mensaje para pedírselo.
+- **Repaso**: cada pocos meses te pregunta si sigues usando cada suscripción y lo que te cuesta al año.
+- **Patrimonio**: fondos, ETF, acciones, criptos y el dinero del banco, con lo que ganas o pierdes, repartido en Resumen, Lo que tengo y Analizar. La hipoteca y los préstamos se restan del total. Una vez al mes te recuerda poner al día los saldos del banco.
 - **Para decidir**: meta de ahorro, cómo puede crecer tu dinero y comparación con el mundo y con la inflación.
 - **Privada**: sin servidor propio. Patrimonio va cifrado y con huella o PIN.
 - **Una sola copia de seguridad, siempre cifrada** con tu contraseña: en tu Google Drive, para tener lo mismo en todos tus aparatos, o en un archivo que guardas donde quieras.
