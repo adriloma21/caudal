@@ -88,6 +88,12 @@ class EjemploTest {
         assertNull(m.ejemploAbierto); assertFalse(aparato.cerrado)
     }
 
+    @Test fun elAvisoDeLosSaldosSacaDelEjemplo() {
+        val m = modelo(); m.verEjemplo()
+        m.verSaldos()
+        assertNull(m.ejemploAbierto)
+    }
+
     @Test fun cadaVezEmpiezaDeNuevo() {
         val m = modelo(); m.verEjemplo()
         val cuantas = m.ejemploAbierto!!.datos.subs.size
