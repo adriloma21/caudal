@@ -1,5 +1,13 @@
 [
  {
+  "version": "4.4.2",
+  "day": "2026-12-26",
+  "title": "Cada precio, en cuanto llega",
+  "improved": [
+   "En Patrimonio, cada precio aparece en cuanto llega, sin esperar a tener todos. Mientras se actualizan, el total puede ir cambiando."
+  ]
+ },
+ {
   "version": "4.4.1",
   "day": "2026-12-26",
   "title": "Menos esperas",

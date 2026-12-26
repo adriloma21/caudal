@@ -58,21 +58,29 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
     /**
      * Pone al día los precios de `claves`. Lo que falle conserva lo que hubiera en `viejo`; `SinPrecios` solo si fallan todos.
      * `desde`: el primer día que hace falta de cada serie.
+     * `alLlegar`: lo que se va sabiendo, cada vez que llega algo. Conserva la fecha de `viejo`: si se corta a medias, sigue tocando preguntar.
      */
-    suspend fun poner(claves: Map<Clave, LocalDate>, viejo: Mercado): Mercado {
+    suspend fun poner(claves: Map<Clave, LocalDate>, viejo: Mercado, alLlegar: (Mercado) -> Unit = {}): Mercado {
         val yahoo = claves.filterKeys { it.fuente == Fuente.YAHOO }; val criptos = claves.filterKeys { it.fuente == Fuente.COINGECKO }
         if (yahoo.isEmpty() && criptos.isEmpty()) return viejo.copy(consultado = ahora())
         val cotizaciones = viejo.cotizaciones.toMutableMap(); val series = viejo.series.toMutableMap()
         var bien = 0; var fallo: SinPrecios? = null
+        fun contar() = alLlegar(viejo.copy(cotizaciones = cotizaciones.toMap(), series = series.toMap()))
+        // las criptos primero: los precios de todas vienen en una sola petición
+        var precios = emptyMap<Clave, Cotizacion>()
+        if (criptos.isNotEmpty()) try {
+            precios = preciosCripto(criptos.keys); cotizaciones += precios; bien += precios.size
+            if (precios.isNotEmpty()) contar()
+        } catch (e: SinPrecios) { fallo = e }
         recorrer(yahoo, { fallo = it }) { clave, desde ->
             val (c, s) = valor(clave, desde, viejo.series[clave])
             cotizaciones[clave] = c; bien++; if (s != null) series[clave] = s
+            contar()
         }
-        if (criptos.isNotEmpty()) try {
-            val precios = preciosCripto(criptos.keys); cotizaciones += precios; bien += precios.size
-            // la que no viene ya no existe: pedir su historia sería gastar una petición de las pocas que hay
-            recorrer(criptos.filterKeys { it in precios }, {}) { clave, desde -> historiaCripto(clave, desde, viejo.series[clave])?.let { series[clave] = it } }
-        } catch (e: SinPrecios) { fallo = e }
+        // la que no viene ya no existe: pedir su historia sería gastar una petición de las pocas que hay
+        recorrer(criptos.filterKeys { it in precios }, {}) { clave, desde ->
+            historiaCripto(clave, desde, viejo.series[clave])?.let { series[clave] = it; contar() }
+        }
         if (bien == 0) throw fallo ?: SinPrecios("ningún precio")
         return Mercado(ahora(), cotizaciones, series)
     }

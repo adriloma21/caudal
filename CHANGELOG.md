@@ -2,6 +2,14 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.4.2: Cada precio, en cuanto llega
+
+26 de diciembre de 2026
+
+### Mejorado
+
+- En Patrimonio, cada precio aparece en cuanto llega, sin esperar a tener todos. Mientras se actualizan, el total puede ir cambiando.
+
 ## 4.4.1: Menos esperas
 
 26 de diciembre de 2026

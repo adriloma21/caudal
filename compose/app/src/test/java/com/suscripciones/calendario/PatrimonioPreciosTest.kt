@@ -173,6 +173,17 @@ class PatrimonioPreciosTest {
         for (r in listOf<Any>(429, 500, Consulta(200, "<html>"), Consulta(200, "{}"), Consulta(200, leer("no-existe")))) falla { mercados("" to r).poner(claves, viejo) }
         falla { mercados().poner(claves, viejo) }
     }
+    @Test fun `cada precio se cuenta segun llega`(): Unit = runBlocking<Unit> {
+        val x = mercados("IWDA" to "grafica-iwda", "/simple/price" to "cripto-precios", "/market_chart" to "cripto-historia")
+        val vistos = ArrayList<Mercado>()
+        val m = x.poner(mapOf(iwda to dia("2026-12-01"), bitcoin to dia("2026-12-20")), Mercado(7)) { vistos += it }
+        // primero las criptos, que vienen juntas; luego cada valor y luego cada historia
+        assertEquals(listOf(setOf(bitcoin), setOf(bitcoin, iwda), setOf(bitcoin, iwda)), vistos.map { it.cotizaciones.keys })
+        assertEquals(listOf(emptySet(), setOf(iwda), setOf(iwda, bitcoin)), vistos.map { it.series.keys })
+        // a medias sigue tocando preguntar
+        assertEquals(listOf(7L, 7L, 7L), vistos.map { it.consultado }); assertEquals(reloj, m.consultado)
+        assertEquals(m.cotizaciones, vistos.last().cotizaciones); assertEquals(m.series, vistos.last().series)
+    }
     @Test fun `si piden parar no se insiste`(): Unit = runBlocking<Unit> {
         val claves = (1..9).associate { Clave(Fuente.YAHOO, "X$it") to dia("2026-12-01") }
         falla { mercados("" to 429).poner(claves, Mercado()) }; assertEquals(1, pedidas.size)
