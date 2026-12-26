@@ -4,3 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("org.jetbrains.compose") version "1.13.0" apply false
 }
+
+// Las fechas de los tests son las de España: en un servidor en hora UTC fallarían sin que el código esté mal.
+subprojects { tasks.withType<Test>().configureEach { systemProperty("user.timezone", "Europe/Madrid") } }
