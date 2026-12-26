@@ -5,10 +5,11 @@ import java.time.LocalDate
 /** Lo que sale del formulario. */
 data class Borrador(
     val nombre: String, val categoria: Categoria, val aspecto: Aspecto, val aviso: Int?, val centimos: Long, val cada: Periodo, val dia: LocalDate,
-    val tipo: Tipo = Tipo.RENUEVA, val reparto: Reparto? = null, val divisa: Divisa? = null, val cuenta: String? = null, val web: String? = null, val notas: String? = null,
+    val tipo: Tipo = Tipo.RENUEVA, val reparto: Reparto? = null, val divisa: Divisa? = null, val cuenta: String? = null, val web: String? = null, val notas: String? = null, val pago: String? = null,
+    val gente: List<Persona> = emptyList(),
 ) {
     internal fun tramo(desde: LocalDate, ancla: LocalDate) = Tramo(desde, ancla, cada, centimos, tipo, reparto, divisa)
-    internal fun sobre(sub: Suscripcion) = sub.copy(nombre = nombre, categoria = categoria, aspecto = aspecto, aviso = aviso, cuenta = cuenta, web = web, notas = notas)
+    internal fun sobre(sub: Suscripcion) = sub.copy(nombre = nombre, categoria = categoria, aspecto = aspecto, aviso = aviso, cuenta = cuenta, web = web, notas = notas, pago = pago, gente = gente)
 }
 
 /** Tu parte a partes iguales, redondeada al céntimo. */

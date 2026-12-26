@@ -6,6 +6,7 @@ import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Divisa
 import com.suscripciones.calendario.cobros.Estado
 import com.suscripciones.calendario.cobros.Pausa
+import com.suscripciones.calendario.cobros.Persona
 import com.suscripciones.calendario.cobros.Periodo
 import com.suscripciones.calendario.cobros.Reparto
 import com.suscripciones.calendario.cobros.Situacion
@@ -54,6 +55,10 @@ private fun leerTramo(o: JsonObject) = Tramo(
     o.opcional("fx") { it.objeto() }?.let { f -> Divisa(f.exige("code") { it.texto()?.takeIf(CODIGO::matches) }, f.exige("cents") { it.entero() }, f.opcional("total") { it.entero() }, f.exige("rate") { it.numero()?.takeIf { n -> n > 0 } }, f.exige("day") { it.dia() }) },
 )
 
+private fun leerPersona(o: JsonObject) = Persona(
+    o.exige("name") { it.texto() }, o.exige("from") { it.dia() }, o.exige("paid") { it.lista() }.map { it.dia() ?: falla("paid") }.toSet(),
+)
+
 /** null si no se entiende. */
 fun leerSub(e: JsonElement): Suscripcion? = try {
     val o = e.objeto() ?: falla("sub"); val a = o.exige("look") { it.objeto() }
@@ -63,7 +68,8 @@ fun leerSub(e: JsonElement): Suscripcion? = try {
         o.exige("gaps") { it.lista() }.map { g -> val p = g.objeto() ?: falla("gap"); Pausa(p.exige("from") { it.dia() }, p.puedeSerNulo("to")?.let { it.dia() ?: falla("to") }, if (p["kind"].texto() == "cancelled") Situacion.CANCELADA else Situacion.PAUSADA) },
         o.exige("marks") { it.objeto() }.entries.associate { (dia, m) -> (JsonPrimitive(dia).dia() ?: falla("mark")) to (MARCAS[m.texto()] ?: falla("mark")) },
         o.exige("category") { c -> Categoria.entries.find { it.clave == c.texto() } }, o.puedeSerNulo("remind")?.let { it.entero()?.toInt() ?: falla("remind") },
-        o.opcional("account") { it.texto() }, o.opcional("link") { it.texto() }, o.opcional("note") { it.texto() },
+        o.opcional("account") { it.texto() }, o.opcional("link") { it.texto() }, o.opcional("note") { it.texto() }, o.opcional("paidWith") { it.texto() },
+        o.opcional("friends") { it.lista() }.orEmpty().map { leerPersona(it.objeto() ?: falla("friend")) },
     )
 } catch (_: Ilegible) { null }
 
@@ -73,7 +79,7 @@ private fun cifra(n: Double): Number = if (n == Math.floor(n) && Math.abs(n) < 9
 fun escribirSub(s: Suscripcion): JsonObject = buildJsonObject {
     put("id", s.id); put("name", s.nombre); put("category", s.categoria.clave)
     put("look", buildJsonObject { s.aspecto.marca?.let { put("brand", it) }; s.aspecto.dibujo?.let { put("glyph", it) }; put("color", s.aspecto.color) })
-    put("remind", s.aviso); s.cuenta?.let { put("account", it) }; s.web?.let { put("link", it) }; s.notas?.let { put("note", it) }
+    put("remind", s.aviso); s.cuenta?.let { put("account", it) }; s.web?.let { put("link", it) }; s.notas?.let { put("note", it) }; s.pago?.let { put("paidWith", it) }
     put("terms", JsonArray(s.tramos.map { t ->
         buildJsonObject {
             put("from", "${t.desde}"); put("anchor", "${t.ancla}"); put("every", t.cada.texto); put("cents", t.centimos)
@@ -83,6 +89,7 @@ fun escribirSub(s: Suscripcion): JsonObject = buildJsonObject {
         }
     }))
     put("gaps", JsonArray(s.pausas.map { p -> buildJsonObject { put("kind", p.tipo.clave); put("from", "${p.desde}"); put("to", p.hasta?.toString()) } }))
+    if (s.gente.isNotEmpty()) put("friends", JsonArray(s.gente.map { p -> buildJsonObject { put("name", p.nombre); put("from", "${p.desde}"); put("paid", JsonArray(p.pagados.sorted().map { JsonPrimitive("$it") })) } }))
     put("marks", buildJsonObject { for ((dia, e) in s.marcas) put("$dia", if (e == Estado.FALLIDO) "failed" else "paid") })
 }
 fun escribirSubs(subs: List<Suscripcion>) = JsonArray(subs.map(::escribirSub))

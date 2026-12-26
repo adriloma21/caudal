@@ -58,6 +58,9 @@ enum class Estado { PAGADO, PENDIENTE, FALLIDO, CADUCA }
 /** Un logo conocido, un dibujo o la inicial sobre un color "#b3372b". */
 data class Aspecto(val marca: String? = null, val dibujo: String? = null, val color: String = "#2a2826")
 
+/** Alguien con quien se comparte. `desde`: el primer cobro que se le cuenta. `pagados`: los días de cobro que ya ha devuelto. */
+data class Persona(val nombre: String, val desde: LocalDate, val pagados: Set<LocalDate> = emptySet())
+
 data class Suscripcion(
     val id: String, val nombre: String, val aspecto: Aspecto, val tramos: List<Tramo>,
     val pausas: List<Pausa> = emptyList(), val marcas: Map<LocalDate, Estado> = emptyMap(), val categoria: Categoria = Categoria.OTROS,
@@ -65,6 +68,10 @@ data class Suscripcion(
     val aviso: Int? = null,
     /** Con qué correo o usuario se contrató, la web para cancelarla y lo que se quiera recordar. */
     val cuenta: String? = null, val web: String? = null, val notas: String? = null,
+    /** De qué tarjeta o cuenta sale: un nombre puesto a mano. */
+    val pago: String? = null,
+    /** Si se comparte, quiénes te devuelven su parte. */
+    val gente: List<Persona> = emptyList(),
 ) {
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo
