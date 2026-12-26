@@ -77,7 +77,7 @@ class GenteTest {
 
     @Test fun ponerNombresNoCambiaElPrecioNiElPasado() {
         val s = sub()
-        val f = formularioDe(s, false, hoy)
+        val f = formularioDe(s, false, hoy).copy(paga = QuienPaga.YO)
         assertEquals(listOf(""), camposDeNombre(f))
         val con = f.conNombre(0, "Ana ").conNombre(1, "Luis")
         // entre 3 son dos además de ti: no se ofrece un tercero
@@ -106,16 +106,49 @@ class GenteTest {
 
     @Test fun unaNuevaConFechaPasadaCuentaDesdeSuUltimoCobro() {
         val f = formularioNuevo(Inicio("Netflix", Categoria.VIDEO, Aspecto(dibujo = "tv")), hoy)
-            .copy(importe = "14,99", comparte = Comparte.ENTRE3, dia = dia(7, 3)).conNombre(0, "Ana")
+            .copy(importe = "14,99", comparte = Comparte.ENTRE3, paga = QuienPaga.YO, dia = dia(7, 3)).conNombre(0, "Ana")
         assertEquals(listOf(Persona("Ana", dia(9, 3))), crear("x", guardado(f, emptyList())).gente)
         // y con el primer cobro por llegar, desde hoy
         assertEquals(listOf(Persona("Ana", hoy)), crear("x", guardado(f.copy(dia = dia(10, 3)), emptyList())).gente)
     }
 
     @Test fun conOtraParteSePuedenApuntarHastaDiez() {
-        var f = formularioDe(sub(Reparto(1500), 500), false, hoy)
+        var f = formularioDe(sub(Reparto(1500), 500), false, hoy).copy(paga = QuienPaga.YO)
         for (i in 0 until 12) if (i < camposDeNombre(f).size) f = f.conNombre(i, "P$i")
         assertEquals(MAXIMO_GENTE, camposDeNombre(f).size)
+    }
+
+    @Test fun sinDecirQuienLaPagaNoSePidenNombres() {
+        val f = formularioDe(sub(), false, hoy)
+        assertNull(f.paga)
+        assertEquals(emptyList<String>(), camposDeNombre(f))
+        assertNull(editar(sub(), guardado(f, listOf(sub())), hoy).laPago)
+        // con nombres ya apuntados se entiende que la pagas tú
+        assertEquals(QuienPaga.YO, formularioDe(sub(gente = arrayOf(ana)), false, hoy).paga)
+        assertTrue(sub(gente = arrayOf(ana)).pagoYo)
+        assertTrue(!sub().pagoYo)
+    }
+
+    @Test fun siLaPagaOtraPersonaNoHayNombresNiDeudas() {
+        val s = sub(gente = arrayOf(ana))
+        val f = formularioDe(s, false, hoy).copy(paga = QuienPaga.OTRO)
+        assertEquals(emptyList<String>(), camposDeNombre(f))
+        val nueva = editar(s, guardado(f, listOf(s)), hoy)
+        assertEquals(false, nueva.laPago)
+        assertEquals(emptyList<Persona>(), nueva.gente)
+        assertEquals(s.tramos, nueva.tramos)
+        assertTrue(!nueva.pagoYo)
+    }
+
+    @Test fun alDejarDeCompartirSeOlvidaQuienLaPaga() {
+        val s = sub().copy(laPago = false)
+        assertNull(editar(s, guardado(formularioDe(s, false, hoy).copy(comparte = Comparte.NO), listOf(s)), hoy).laPago)
+    }
+
+    @Test fun quienPagaSeGuardaYSeLee() {
+        for (p in listOf(true, false)) assertEquals(p, leerSub(escribirSub(sub().copy(laPago = p)))!!.laPago)
+        assertTrue("mine" !in escribirSub(sub()))
+        assertNull(leerSub(JsonObject(escribirSub(sub()) + ("mine" to JsonPrimitive("yes")))))
     }
 
     @Test fun seGuardaYSeLeeIgual() {

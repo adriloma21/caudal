@@ -15,6 +15,7 @@ import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.enDivisa
 import com.suscripciones.calendario.cobros.filaDe
+import com.suscripciones.calendario.cobros.pagoYo
 import com.suscripciones.calendario.cobros.salidas
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.Suave
@@ -41,13 +42,13 @@ fun Pagos(subs: List<Suscripcion>, hoy: LocalDate, alAbrir: (Suscripcion) -> Uni
             }
             for (l in g.lineas) {
                 val f = filaDe(l.sub, hoy)
-                // si tienes apuntado quién te devuelve su parte, lo que sale es el recibo entero
-                val entero = l.sub.tramo.reparto?.takeIf { l.sub.gente.isNotEmpty() }
+                // si la pagas tú, lo que sale es el recibo entero
+                val entero = l.sub.tramo.reparto?.takeIf { l.sub.pagoYo }
                 FilaDe(f.sub, listOf(f.cuando), entero?.let { r -> l.sub.tramo.divisa?.let { enDivisa(it.total ?: it.centimos, it.codigo) } ?: dinero(r.total) } ?: f.precio, f.detalle, apagada = f.apagada) { alAbrir(f.sub) }
             }
         }
-        val (conNombres, sinNombres) = grupos.flatMap { g -> g.lineas.map { it.sub } }.filter { it.tramo.reparto != null }.partition { it.gente.isNotEmpty() }
-        if (conNombres.isNotEmpty()) Suave("En las que tienen nombres apuntados cuenta el recibo entero: lo pagas tú y luego te devuelven su parte.", tamano = 14.sp)
-        if (sinNombres.isNotEmpty()) Suave("De ${if (conNombres.isEmpty()) "las" else "las demás"} que compartes cuenta solo tu parte.", tamano = 14.sp)
+        val (tuyas, ajenas) = grupos.flatMap { g -> g.lineas.map { it.sub } }.filter { it.tramo.reparto != null }.partition { it.pagoYo }
+        if (tuyas.isNotEmpty()) Suave("En las compartidas que pagas tú cuenta el recibo entero: los demás te devuelven su parte después.", tamano = 14.sp)
+        if (ajenas.isNotEmpty()) Suave("De ${if (tuyas.isEmpty()) "las" else "las demás"} que compartes cuenta solo tu parte.", tamano = 14.sp)
     }
 }

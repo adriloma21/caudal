@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suscripciones.calendario.cobros.QuienPaga
 import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.deudasDe
@@ -27,6 +28,7 @@ import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.largo
 import com.suscripciones.calendario.cobros.mensajePara
+import com.suscripciones.calendario.cobros.pagoYo
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Raya
@@ -40,11 +42,21 @@ import java.time.LocalDate
 /** Cuántos cobros pendientes se pueden marcar de uno en uno; los más antiguos se marcan con «Me ha pagado». */
 private const val SUELTOS = 12
 
-/** En la ficha de una compartida: cuánto te debe cada uno, marcar lo que te devuelven y pedirlo. */
+/** En la ficha de una compartida: quién la paga y, si eres tú, cuánto te debe cada uno, marcar lo que te devuelven y pedirlo. */
 @Composable
-fun LaGente(sub: Suscripcion, hoy: LocalDate, alCobrar: (Int, List<LocalDate>, Boolean) -> Unit, alPonerNombres: () -> Unit) {
-    // sin nadie apuntado solo se ofrece apuntar si hoy se comparte y todavía se puede editar
+fun LaGente(sub: Suscripcion, hoy: LocalDate, alCobrar: (Int, List<LocalDate>, Boolean) -> Unit, alDecirQuienPaga: (Boolean) -> Unit, alPonerNombres: () -> Unit) {
+    // si la paga otra persona, nadie te debe nada
+    if (sub.laPago == false) return
+    // sin nadie apuntado solo hay algo que decir si hoy se comparte y todavía se puede editar
     if (sub.gente.isEmpty() && (sub.tramo.reparto == null || sub.situacion == Situacion.CANCELADA)) return
+    if (!sub.pagoYo) return Column(Modifier.fillMaxWidth().hito("ficha-gente"), Arrangement.spacedBy(8.dp)) {
+        Titulo("Quién la paga")
+        Suave("Si la pagas tú, puedes apuntar quién te devuelve su parte.", tamano = 14.sp)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Boton(QuienPaga.YO.nombre, Modifier.weight(1f)) { alDecirQuienPaga(true) }
+            Boton(QuienPaga.OTRO.nombre, Modifier.weight(1f)) { alDecirQuienPaga(false) }
+        }
+    }
     val color = LocalPaleta.current
     val deudas = remember(sub, hoy) { sub.gente.map { deudasDe(sub, it, hoy) } }
     Column(Modifier.fillMaxWidth().hito("ficha-gente")) {

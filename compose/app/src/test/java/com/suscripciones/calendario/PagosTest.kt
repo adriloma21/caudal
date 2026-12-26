@@ -104,6 +104,12 @@ class PagosTest {
         assertEquals(500L, r.total)
     }
 
+    @Test fun siLaPagasTuSaleElReciboEnteroYSiNoTuParte() {
+        fun sale(laPago: Boolean?) = salidas(listOf(sub("Series", 500, "2026-01-15", "A", reparto = Reparto(1499, 3)).copy(laPago = laPago)), HOY).single().total
+        assertEquals(1499L, sale(true))
+        assertEquals(500L, sale(false))
+    }
+
     @Test fun conGenteApuntadaSaleElReciboEntero() {
         val s = sub("Series", 500, "2026-01-15", "A", reparto = Reparto(1499, 3)).copy(gente = listOf(Persona("Ana", HOY)))
         assertEquals(1499L, salidas(listOf(s), HOY).single().total)

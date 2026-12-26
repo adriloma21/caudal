@@ -304,6 +304,7 @@ private fun ColumnScope.DetalleDe(sub: Suscripcion, que: Abierta.Detalle, m: Mod
         },
         { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
         { persona, dias, pagado -> m.cambiarSub(sub.id) { cobrar(it, persona, dias, pagado) } },
+        { yo -> m.cambiarSub(sub.id) { it.copy(laPago = yo) } },
         { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
     )
 
