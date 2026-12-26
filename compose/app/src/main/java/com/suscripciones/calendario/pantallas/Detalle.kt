@@ -134,7 +134,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
                 }
             }
         }
-        if (sub.cuenta != null || sub.notas != null) Column {
+        if (sub.cuenta != null || sub.pago != null || sub.notas != null) Column {
             Titulo("Tus datos", Modifier.padding(bottom = 4.dp))
             sub.cuenta?.let { cuenta ->
                 var copiado by remember(cuenta) { mutableStateOf("Copiar") }
@@ -143,6 +143,7 @@ fun ColumnScope.Detalle(sub: Suscripcion, dia: LocalDate?, hoy: LocalDate, alCer
                     Boton(copiado, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { copiado = if (sistema.copiar(cuenta)) "Copiado" else "No se ha podido" }
                 }
             }
+            sub.pago?.let { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { }) { Suave("Se paga con"); Texto(it, peso = 500) } }
             sub.notas?.let { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Suave("Notas"); SelectionContainer { Texto(it) } } }
         }
         if (f.cobros.isNotEmpty()) Column { Titulo(f.titulo, Modifier.padding(bottom = 4.dp)); for (m in f.cobros) Fila(sinRepetir(m), alMarcar) }

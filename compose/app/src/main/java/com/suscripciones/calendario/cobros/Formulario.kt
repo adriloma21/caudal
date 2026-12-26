@@ -26,6 +26,7 @@ data class Formulario(
     val intentos: Int = 0,
     /** Con quién se comparte; opcional. */
     val gente: List<Nombrada> = emptyList(),
+    val pago: String = "",
 ) {
     /** Cada tipo pregunta por una fecha distinta: propone la suya mientras no se haya tocado. */
     fun con(tipo: Tipo, hoy: LocalDate) = copy(
@@ -54,7 +55,7 @@ fun formularioDe(sub: Suscripcion, renueva: Boolean, hoy: LocalDate): Formulario
         if (t.reparto != null && Comparte.entries.none { it.personas != null && it.personas == t.reparto.personas }) escrito(t.divisa?.centimos ?: t.centimos) else "",
         if (sub.tipo != Tipo.PRUEBA || enPrueba(sub, hoy)) sub.tipo else Tipo.RENUEVA,
         t.cada.habitual, if (propio) "${t.cada.numero}" else "2", if (propio) t.cada.unidad else Unidad.ANOS,
-        if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "",
+        if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "", pago = sub.pago ?: "",
         gente = sub.gente.map { Nombrada(it.nombre, it) },
     )
 }
@@ -89,7 +90,7 @@ fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambio
     val convertido = if (tuyo != null && cambio != null) convertir(tuyo, repartido, f.moneda, cambio.first, cambio.second) else null
     val centimos = if (enEuros) tuyo else convertido?.centimos; val reparto = if (enEuros) repartido else convertido?.reparto
 
-    val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }) }
+    val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }, f.pago.trim().ifEmpty { null }) }
     val nueva = borrador?.let { crear(sub?.id ?: "", it) }
     // a quien se apunta ahora se le cuenta desde el último cobro que ya ha pasado
     val desde = (sub ?: nueva)?.let { ultimoCobrado(it, hoy) } ?: hoy

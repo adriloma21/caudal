@@ -29,6 +29,12 @@ fun deudasDe(sub: Suscripcion, persona: Persona, hoy: LocalDate): List<Deuda> {
         .mapNotNull { c -> Deuda(c.dia, cuotaDe(sub.tramos.lastOrNull { it.desde <= c.dia } ?: sub.tramos[0], sub.gente.size)).takeIf { it.centimos > 0 } }
 }
 
+/** Lo que sale de tu cuenta por un cobro: con gente apuntada pagas tú el recibo entero y luego te devuelven lo suyo. */
+fun saleDeTuCuenta(cobro: Cobro): Long {
+    if (cobro.sub.gente.isEmpty()) return cobro.centimos
+    return (cobro.sub.tramos.lastOrNull { it.desde <= cobro.dia } ?: cobro.sub.tramos[0]).reparto?.total ?: cobro.centimos
+}
+
 /** Apunta que la persona de esa posición ha devuelto esos cobros, o lo deshace. */
 fun cobrar(sub: Suscripcion, persona: Int, dias: Collection<LocalDate>, pagado: Boolean): Suscripcion =
     sub.copy(gente = sub.gente.mapIndexed { i, p -> if (i != persona) p else p.copy(pagados = if (pagado) p.pagados + dias else p.pagados - dias.toSet()) })
