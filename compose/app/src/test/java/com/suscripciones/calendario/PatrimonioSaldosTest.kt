@@ -156,6 +156,20 @@ class PatrimonioSaldosTest {
         assertEquals(Abierta.DePatrimonio(HojaPatrimonio.Saldos), m.abierta)
     }
 
+    @Test fun unaDeudaSeApuntaSeCorrigeYSeQuita() {
+        val m = abrirLaApp(); val p = m.patrimonio!!
+        p.ponerDeuda(null, TipoDeuda.PRESTAMO, "  Coche ", 5_000_00)
+        val d = p.patrimonio.deudas.single()
+        assertEquals(listOf("Coche", 5_000_00L, hoy), listOf(d.nombre, d.pendiente, d.dia))
+        assertEquals("se guarda", listOf(d), abrirLaApp().patrimonio!!.patrimonio.deudas)
+        m.cerrada() // la hoja ha terminado de bajar
+        p.ponerDeuda(d.id, TipoDeuda.PRESTAMO, " ", 4_000_00)
+        assertEquals(listOf(null, 4_000_00L), p.patrimonio.deudas.single().let { listOf(it.nombre, it.pendiente) })
+        m.cerrada()
+        p.borrar(p.patrimonio.deudas.single())
+        assertTrue(p.patrimonio.deudas.isEmpty())
+    }
+
     @Test fun tocarElAvisoSinBancosSoloVaAPatrimonio() {
         val m = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
         m.verSaldos(); m.desbloquear(MovilQueAbre())

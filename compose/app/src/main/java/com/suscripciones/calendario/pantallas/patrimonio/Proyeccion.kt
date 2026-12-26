@@ -146,6 +146,7 @@ private fun origenDe(a: AlMes) = when (a.de) {
     Suave(
         "Se supone que ganan lo mismo todos los años, y eso no pasa: unos serán mejores y otros peores. Lo que tienes en bancos no se invierte; solo suma su interés, si lo tiene. " +
             "No cuenta impuestos ni la subida de los precios, así que con ese dinero se comprará menos que hoy." +
+            (if (m.patrimonio.deudas.isEmpty()) "" else " Tampoco resta lo que debes: no se sabe a qué ritmo lo pagarás.") +
             if (r.sinPrecio.isNotEmpty()) " No cuenta ${inversiones(r.sinPrecio.size)} sin precio." else "",
     )
 }

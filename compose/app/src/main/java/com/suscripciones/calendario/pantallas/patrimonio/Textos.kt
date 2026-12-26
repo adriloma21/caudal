@@ -3,6 +3,7 @@ package com.suscripciones.calendario.pantallas.patrimonio
 import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.patrimonio.Activo
+import com.suscripciones.calendario.patrimonio.Deuda
 import com.suscripciones.calendario.patrimonio.EnEuros
 import com.suscripciones.calendario.patrimonio.Movimiento
 import com.suscripciones.calendario.patrimonio.Operacion
@@ -57,7 +58,12 @@ fun atrasado(dia: LocalDate, hoy: LocalDate) = ChronoUnit.DAYS.between(dia, hoy)
 fun cuandoEs(dia: LocalDate, hoy: LocalDate): String = when (ChronoUnit.DAYS.between(dia, hoy)) { in Long.MIN_VALUE..0L -> "de hoy"; 1L -> "de ayer"; else -> "del ${diaCorto(dia)}${if (dia.year != hoy.year) " ${dia.year}" else ""}" }
 fun textoDelPrecio(p: EnEuros, hoy: LocalDate): String = "Precio ${if (p.aMano) "que pusiste, " else ""}${cuandoEs(p.dia, hoy)}"
 fun inversiones(n: Int) = if (n == 1) "1 inversión" else "$n inversiones"
-fun contenidoDe(p: Patrimonio) = inversiones(p.activos.size) + when (val n = p.cuentas.size) { 0 -> ""; 1 -> " y 1 cuenta"; else -> " y $n cuentas" }
+fun contenidoDe(p: Patrimonio): String {
+    val partes = listOfNotNull(
+        inversiones(p.activos.size), p.cuentas.size.takeIf { it > 0 }?.let { if (it == 1) "1 cuenta" else "$it cuentas" }, p.deudas.size.takeIf { it > 0 }?.let { if (it == 1) "1 deuda" else "$it deudas" },
+    )
+    return if (partes.size == 1) partes[0] else partes.dropLast(1).joinToString(", ") + " y " + partes.last()
+}
 
 /** Lo que se pagó o se cobró, ya con la comisión, en céntimos. */
 fun totalDe(o: Operacion): Long {
@@ -68,6 +74,9 @@ fun totalDe(o: Operacion): Long {
 fun costeDe(o: Operacion): Long = o.origen.fold(BigDecimal.ZERO) { s, c -> s + c.coste }.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
 /** El fallo de una venta puede decir cuánto se tiene: con los importes tapados, no. */
 fun falloTapado(fallo: String?, tapado: Boolean): String? = if (tapado && fallo != null && fallo.any(Char::isDigit)) "Ese día no tenías tantas." else fallo
+
+/** Cómo se llama en las listas: lo que haya escrito la persona o, si no, qué es. */
+fun nombreDe(d: Deuda): String = d.nombre ?: d.tipo.nombre
 
 /** Se fue entera a otro fondo: ni se ganó ni se perdió nada. */
 fun soloTraspasada(a: Activo) = a.operaciones.any { it.tipo == Movimiento.SALIDA } && a.operaciones.none { it.tipo == Movimiento.VENTA }
@@ -94,7 +103,7 @@ data class Cosa(val id: String, val nombre: String)
 class Diferencias(val vuelven: List<Cosa>, val seVan: List<Cosa>, val cambian: List<Cosa>) { val ninguna get() = vuelven.isEmpty() && seVan.isEmpty() && cambian.isEmpty() }
 /** Qué pasaría al cambiar `ahora` por `luego`. */
 fun comparar(ahora: Patrimonio, luego: Patrimonio): Diferencias {
-    fun cosas(p: Patrimonio): Map<Cosa, Any> = p.activos.associateBy { Cosa(it.id, it.nombre) } + p.cuentas.associateBy { Cosa(it.id, nombreDe(it)) }
+    fun cosas(p: Patrimonio): Map<Cosa, Any> = p.activos.associateBy { Cosa(it.id, it.nombre) } + p.cuentas.associateBy { Cosa(it.id, nombreDe(it)) } + p.deudas.associateBy { Cosa(it.id, nombreDe(it)) }
     val antes = cosas(ahora).entries.associate { it.key.id to it }; val despues = cosas(luego).entries.associate { it.key.id to it }
     return Diferencias(despues.filterKeys { it !in antes }.values.map { it.key }, antes.filterKeys { it !in despues }.values.map { it.key }, despues.filter { (id, e) -> antes[id]?.let { it.value != e.value } == true }.values.map { it.key })
 }

@@ -68,6 +68,7 @@ internal fun Buscar(m: Mesa) {
                 }
             }
             if (nombre.isEmpty() && !m.traspasando) item(contentType = "banco") { Ir("banco", "Dinero en un banco", "Su saldo lo escribes tú") { m.abrir(HojaPatrimonio.Bancos) } }
+            if (nombre.isEmpty() && !m.traspasando) item(contentType = "deuda") { Ir("moneda", "Una deuda", "Hipoteca o préstamo: se resta") { m.abrir(HojaPatrimonio.Deuda()) } }
             // la última: con un ISIN escrito, arriba parecería el resultado
             item(contentType = "propia") {
                 Row(Modifier.fillMaxWidth().tocable { m.elegirPropio(nombre) }.heightIn(min = 68.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
