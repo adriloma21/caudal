@@ -49,6 +49,7 @@ import com.suscripciones.calendario.cobros.diaFila
 import com.suscripciones.calendario.cobros.diaYMes
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.cobros.tandasDelMes
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.Ficha
 import com.suscripciones.calendario.ui.LocalPaleta
@@ -90,7 +91,7 @@ fun Calendario(cobrosDe: (YearMonth) -> List<Cobro>, hoy: LocalDate, modifier: M
 
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
         // por encima del resto: la hoja vuela sobre el próximo cobro
-        BoxWithConstraints(Modifier.zIndex(1f).padding(horizontal = 4.dp).fillMaxWidth().height(ALTO)) {
+        BoxWithConstraints(Modifier.zIndex(1f).padding(horizontal = 4.dp).fillMaxWidth().height(ALTO).hito("calendario")) {
             val ancho = maxWidth
             val lugar = Modifier.fillMaxWidth().height(ALTO)
             Box(
