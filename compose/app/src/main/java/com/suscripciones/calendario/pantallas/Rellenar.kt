@@ -45,6 +45,7 @@ import com.suscripciones.calendario.cobros.Fallo
 import com.suscripciones.calendario.cobros.Formulario
 import com.suscripciones.calendario.cobros.Habitual
 import com.suscripciones.calendario.cobros.MONEDAS
+import com.suscripciones.calendario.cobros.QuienPaga
 import com.suscripciones.calendario.cobros.TIPOS
 import com.suscripciones.calendario.cobros.Tipo
 import com.suscripciones.calendario.cobros.Unidad
@@ -60,6 +61,7 @@ import java.time.LocalDate
 
 private val FRECUENCIAS: List<Pair<Habitual?, String>> = Habitual.entries.map { it to it.nombre.replaceFirstChar(Char::uppercase) } + (null to "Personalizado")
 private val COMPARTE = Comparte.entries.map { it to it.nombre }
+private val PAGADORES: List<Pair<QuienPaga?, String>> = QuienPaga.entries.map { it to it.nombre }
 private val UNIDADES = Unidad.entries.map { it to it.plural }
 private val CATEGORIAS = Categoria.entries.map { it to it.nombre }
 
@@ -110,19 +112,23 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>
     Grupo("¿La compartes?", Modifier.sitio(Fallo.PARTE)) {
         Opciones(COMPARTE, f.comparte) { alCambiar(f.copy(comparte = it)) }
         if (f.comparte == Comparte.OTRA) Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Suave("Yo pago", tamano = 14.sp)
+            Suave("Mi parte", tamano = 14.sp)
             Hueco(Modifier.width(112.dp), error(Fallo.PARTE) != null) { Escribir(f.parte, "Tu parte", Modifier.fillMaxWidth(), "0,00", estiloDe(alinear = TextAlign.Center, cifras = true), DECIMAL, 16) { alCambiar(f.copy(parte = it)) } }
             Suave(v.signo, tamano = 14.sp)
         }
         Fallo(error(Fallo.PARTE)); v.tuParte?.let { Pista(it) }
+    }
+    if (f.comparte != Comparte.NO) Grupo("¿Quién la paga?") {
+        Opciones(PAGADORES, f.paga) { alCambiar(f.copy(paga = it)) }
         val nombres = camposDeNombre(f)
-        if (nombres.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
-            Suave("¿Con quién? Es opcional: con nombres, apuntas quién te ha pagado.", tamano = 14.sp)
+        if (nombres.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Suave("¿Quién te devuelve su parte? Es opcional: con nombres, apuntas quién te ha pagado.", tamano = 14.sp)
             nombres.forEachIndexed { i, nombre ->
                 key(i) { Hueco(Modifier.fillMaxWidth()) { Escribir(nombre, "Persona ${i + 1}", Modifier.fillMaxWidth(), "Nombre", maximo = 30) { alCambiar(f.conNombre(i, it)) } } }
             }
             if (f.comparte == Comparte.OTRA) Suave("Lo que no pagas tú se reparte a partes iguales entre quienes apuntes.", tamano = 14.sp)
         }
+        if (f.paga == QuienPaga.OTRO && f.sub?.gente?.isNotEmpty() == true) Suave("Al guardar se borran los nombres apuntados y lo que te debían.", Modifier.padding(top = 12.dp), tamano = 14.sp)
     }
 
     Column(Modifier.hito("formulario-mas")) {

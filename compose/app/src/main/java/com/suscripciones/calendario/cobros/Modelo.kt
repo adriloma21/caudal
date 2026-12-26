@@ -76,6 +76,8 @@ data class Suscripcion(
     val repaso: Repaso? = null,
     /** Si se comparte, quiénes te devuelven su parte. */
     val gente: List<Persona> = emptyList(),
+    /** En una compartida, si la pagas tú a la empresa. Null: no se comparte o no se ha dicho. */
+    val laPago: Boolean? = null,
 ) {
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo

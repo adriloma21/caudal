@@ -29,9 +29,12 @@ fun deudasDe(sub: Suscripcion, persona: Persona, hoy: LocalDate): List<Deuda> {
         .mapNotNull { c -> Deuda(c.dia, cuotaDe(sub.tramos.lastOrNull { it.desde <= c.dia } ?: sub.tramos[0], sub.gente.size)).takeIf { it.centimos > 0 } }
 }
 
-/** Lo que sale de tu cuenta por un cobro: con gente apuntada pagas tú el recibo entero y luego te devuelven lo suyo. */
+/** La pagas tú y los demás te devuelven su parte. Quien tenía nombres apuntados antes de preguntarlo, también. */
+val Suscripcion.pagoYo get() = laPago ?: gente.isNotEmpty()
+
+/** Lo que sale de tu cuenta por un cobro: si la pagas tú, sale el recibo entero y luego te devuelven lo suyo. */
 fun saleDeTuCuenta(cobro: Cobro): Long {
-    if (cobro.sub.gente.isEmpty()) return cobro.centimos
+    if (!cobro.sub.pagoYo) return cobro.centimos
     return (cobro.sub.tramos.lastOrNull { it.desde <= cobro.dia } ?: cobro.sub.tramos[0]).reparto?.total ?: cobro.centimos
 }
 
@@ -49,6 +52,9 @@ fun mensajePara(sub: Suscripcion, nombre: String, deudas: List<Deuda>, hoy: Loca
     return "Hola, $nombre: me debes ${dinero(deudas.sumOf { it.centimos })} de ${sub.nombre}, $cuales. ¿Me los pasas cuando puedas? ¡Gracias!\nCuentas llevadas con Caudal."
 }
 
+/** Las respuestas a «¿Quién la paga?». */
+enum class QuienPaga(val nombre: String) { YO("La pago yo"), OTRO("Otra persona") }
+
 /** Un nombre en el formulario. `antes`: quien ya estaba apuntado, para no perder lo que había devuelto. */
 data class Nombrada(val nombre: String, val antes: Persona? = null)
 
@@ -57,7 +63,7 @@ private fun caben(f: Formulario) = when (f.comparte) { Comparte.NO -> 0; Compart
 
 /** Las casillas de nombre que se enseñan: los apuntados y una vacía para el siguiente. */
 fun camposDeNombre(f: Formulario): List<String> {
-    if (f.comparte == Comparte.NO) return emptyList()
+    if (f.comparte == Comparte.NO || f.paga != QuienPaga.YO) return emptyList()
     val hay = f.gente.map { it.nombre }
     return if ((hay.isEmpty() || hay.last().isNotBlank()) && hay.size < caben(f)) hay + "" else hay
 }
@@ -67,7 +73,14 @@ fun Formulario.conNombre(casilla: Int, nombre: String): Formulario =
     copy(gente = if (casilla < gente.size) gente.mapIndexed { i, n -> if (i == casilla) n.copy(nombre = nombre) else n } else gente + Nombrada(nombre))
 
 /** Los que se guardan. `desde`: el primer cobro que se le cuenta a quien se apunta ahora. */
-internal fun genteDe(f: Formulario, desde: LocalDate): List<Persona> = f.gente
-    // sin compartirla, se queda quien ya estaba: lo que te deben no se pierde
-    .filter { it.nombre.isNotBlank() && (f.comparte != Comparte.NO || it.antes != null) }
-    .map { it.antes?.copy(nombre = it.nombre.trim()) ?: Persona(it.nombre.trim(), desde) }
+internal fun genteDe(f: Formulario, desde: LocalDate): List<Persona> {
+    val compartida = f.comparte != Comparte.NO
+    // si la paga otra persona, nadie te debe nada
+    if (compartida && f.paga == QuienPaga.OTRO) return emptyList()
+    return f.gente
+        // sin compartirla, se queda quien ya estaba: lo que te deben no se pierde
+        .filter { it.nombre.isNotBlank() && ((compartida && f.paga == QuienPaga.YO) || it.antes != null) }
+        .map { it.antes?.copy(nombre = it.nombre.trim()) ?: Persona(it.nombre.trim(), desde) }
+}
+
+internal fun laPagoDe(f: Formulario): Boolean? = f.paga?.takeIf { f.comparte != Comparte.NO }?.let { it == QuienPaga.YO }
