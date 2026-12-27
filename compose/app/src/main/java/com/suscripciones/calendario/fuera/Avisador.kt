@@ -22,6 +22,7 @@ import com.suscripciones.calendario.datos.Datos
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.CifradorDelMovil
 import com.suscripciones.calendario.patrimonio.proximoAvisoDeSaldos
+import com.suscripciones.calendario.patrimonio.sobraElAvisoDeSaldos
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.CajaDelMovil
 import java.time.Instant
@@ -77,8 +78,8 @@ object Avisador {
         val prefs = prefs(c); val hoy = ahora.toLocalDate()
         val avisado = prefs.getString(SALDOS_AVISADO, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         fun proximo(ultimo: LocalDate?) = proximoAvisoDeSaldos(cuentas, datos.hora, hoy, ultimo, datos.saldosAplazados)
-        // si ya se han puesto al día, o se ha apagado, el que estuviera a la vista sobra
-        if (cuentas.none { it.dia.plusMonths(1) <= hoy }) avisar(c).cancel(ID_SALDOS)
+        // puestos al día, aplazado o apagado: el que estuviera a la vista sobra
+        if (sobraElAvisoDeSaldos(cuentas, datos.saldosAplazados, hoy)) avisar(c).cancel(ID_SALDOS)
         val toca = proximo(avisado) ?: return null
         if (toca > ahora) return toca
         avisar(c).createNotificationChannel(NotificationChannel(CANAL_SALDOS, "Saldos del banco", NotificationManager.IMPORTANCE_DEFAULT))

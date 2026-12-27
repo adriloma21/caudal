@@ -42,7 +42,7 @@ class AlmacenTest {
         assertEquals(Decision.SUBIR, d(subs, otra, subs)); assertEquals(Decision.BAJAR, d(otra, subs, subs)); assertEquals(Decision.PREGUNTAR, d(otra, otra2, subs))
     }
     @Test fun unaCopiaRaraNoSeToca() {
-        for (t in listOf("", "{}", """{"format":2,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[{}]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z"}""")) assertNull(t, leerContenido(t))
+        for (t in listOf("", "{}", """{"format":3,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[{}]}""", """{"format":1,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z"}""")) assertNull(t, leerContenido(t))
     }
     @Test fun diferencias() { val b = subs[0].copy(id = "b"); val d = comparar(subs + b, listOf(subs[0].copy(nombre = "x"), b.copy(id = "c"))); assertEquals(listOf("c", "b", "a"), listOf(d.vuelven[0].id, d.seVan[0].id, d.cambian[0].id)) }
     @Test fun laPuerta() {

@@ -98,6 +98,39 @@ private fun prueba(f: suspend CoroutineScope.(Carpeta) -> Unit) = runBlocking { 
 private suspend fun motivo(f: suspend () -> Unit) = try { f(); null } catch (e: FalloNube) { e.motivo }
 
 class CopiaUnicaTest {
+    private val compartida = LocalDate.of(2026, 12, 23).let { a.copy(pago = "Visa", repaso = Repaso(it, true), gente = listOf(Persona("Ana", it)), laPago = true) }
+    /** Como la deja una app anterior: sin lo que no conoce. */
+    private fun Suscripcion.comoEnUnaAnterior() = copy(pago = null, repaso = null, gente = emptyList(), laPago = null)
+    private suspend fun Carpeta.formato(llave: Llave) = analizar(leerSobre(cuerpo(UNICA)).abrir(llave)).objeto()!!["format"].entero()
+
+    /** Hasta la 4.6.1 solo se entiende el 1: con el 2 ven que es de una versión más nueva y no la pisan. */
+    @Test fun unaAppAnteriorNoPuedePisarLaCopiaNueva() {
+        val copia = escribirContenido(Contenido("s", "2026-12-27T00:00:00.000Z", listOf(compartida), A))
+        assertEquals(2L, analizar(copia).objeto()!!["format"].entero())
+        assertEquals(listOf(compartida), leerContenido(copia)!!.subs)
+        assertNull(leerContenido(copia.replaceFirst("\"format\":2", "\"format\":3")))
+    }
+
+    @Test fun loQueUnaAppAnteriorNoConoceNoSePierdeAlTraerSuCambio() = prueba { e ->
+        val t = Telefono(e, listOf(compartida), A, this); t.conectar(); t.poner()
+        val llave = t.guardado!!.llave!!
+        val suya = compartida.comoEnUnaAnterior().copy(nombre = "Otro nombre")
+        e.archivos.values.single { it.nombre == UNICA }.cuerpo = cerrar(escribirCopia("anterior", "2026-12-24T12:00:00.000Z", listOf(suya)), llave)
+        t.mirar()
+        assertNull(t.nube.choque); assertEquals(listOf(compartida.copy(nombre = "Otro nombre")), t.subs)
+        // y vuelve a Drive entero, ya en el formato que la anterior no pisa
+        assertEquals(2L, e.formato(llave))
+        val dos = Telefono(e, emptyList(), Patrimonio(), this); dos.conectar(); dos.poner(); assertEquals(t.subs, dos.subs)
+    }
+
+    @Test fun alActualizarLaCopiaPasaAlFormatoNuevoSinCambiarNada() = prueba { e ->
+        val t = Telefono(e, listOf(compartida), Patrimonio(), this); t.conectar(); t.poner()
+        val llave = t.guardado!!.llave!!
+        e.archivos.values.single { it.nombre == UNICA }.cuerpo = cerrar(escribirCopia("anterior", "2026-12-24T12:00:00.000Z", listOf(compartida)), llave)
+        t.mirar()
+        assertEquals(listOf(compartida), t.subs); assertEquals(2L, e.formato(llave))
+    }
+
     @Test fun sinContrasenaNoSeSubeNada() = prueba { e ->
         val t = Telefono(e, listOf(a), A, this); t.conectar(); t.nube.alCambiar(); t.mirar()
         assertTrue(e.archivos.isEmpty()); assertFalse(t.nube.puesta); assertEquals(false, t.nube.hayEnDrive); assertEquals(Motivo.SIN_CONTRASENA, t.nube.problema)

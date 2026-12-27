@@ -198,12 +198,12 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
             antiguaCerrada = antes.firstOrNull { it.dentro == null }?.parte?.takeIf { !conectada().sinAntiguas }
             if (antiguaCerrada != null) { choque = null; throw FalloNube(Motivo.ANTIGUA) }
             val hay = antes.mapNotNull { it.dentro }
-            remota = if (hay.isEmpty()) null else Contenido("antes", hay.maxOf { it.guardada }, hay.firstNotNullOfOrNull { it.subs }, hay.firstNotNullOfOrNull { it.patrimonio })
+            remota = if (hay.isEmpty()) null else Contenido("antes", hay.maxOf { it.guardada }, hay.firstNotNullOfOrNull { it.subs }, hay.firstNotNullOfOrNull { it.patrimonio }, anterior = true)
         }
-        val e = conectada()
+        val e = conectada(); val junta = remota?.sinPerder(subs)
         return Lados(
-            unicas.firstOrNull()?.id, remota, subs, patrimonio,
-            decidir(remota?.subs, subs, e.base?.let { leerSubs(analizar(it)) }, List<Suscripcion>::isEmpty) { x, y -> x == y },
+            unicas.firstOrNull()?.id, junta, subs, patrimonio,
+            decidir(junta?.subs, subs, e.base?.let { leerSubs(analizar(it)) }, List<Suscripcion>::isEmpty) { x, y -> x == y },
             decidir(remota?.patrimonio, patrimonio, siSigue { aqui.baseDelPatrimonio() }, Patrimonio::vacio, ::igual),
         )
     }
@@ -247,7 +247,9 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         val llave = cierre()
         val subs = if (l.deSubs == Decision.BAJAR) l.remota?.subs ?: l.subs else l.subs
         val patrimonio = if (l.dePatrimonio == Decision.BAJAR) l.remota?.patrimonio else l.patrimonio ?: l.remota?.patrimonio
-        val escrita = if (l.unica != null && l.remota != null && l.remota.subs == subs && mismos(l.remota.patrimonio, patrimonio)) l.remota
+        // una copia de formato anterior con datos que aquella app borraría se vuelve a escribir aunque no cambie nada
+        val expuesta = l.remota?.anterior == true && subs.any { it.tieneLoNuevo }
+        val escrita = if (l.unica != null && l.remota != null && !expuesta && l.remota.subs == subs && mismos(l.remota.patrimonio, patrimonio)) l.remota
         else enRed { subir(drive, l, subs, patrimonio, llave) }
         // lo que se haya tocado mientras se subía no se pisa: se vuelve a mirar
         if (haCambiado(l)) { otra = true; return }
