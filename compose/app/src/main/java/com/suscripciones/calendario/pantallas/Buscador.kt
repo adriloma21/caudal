@@ -79,7 +79,7 @@ fun Buscador(marcadas: List<Inicio>?, alElegirVarias: (Boolean) -> Unit, alMarca
                 val nombre = texto.trim(); val propia = Inicio(nombre, Categoria.OTROS, Aspecto(dibujo = "card", color = COLORES[0]))
                 // sin nombre no se puede marcar: en la lista de varias no habría dónde ponérselo
                 val puede = !varias || nombre.isNotEmpty()
-                Row(Modifier.fillMaxWidth().tocable(puede = puede) { if (varias) { alMarcar(propia); texto = "" } else alElegir(propia) }.alpha(if (puede) 1f else .5f).heightIn(min = 62.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().tocable(puede = puede) { if (varias) { crearPropia(marcadas.orEmpty(), propia, alMarcar); texto = "" } else alElegir(propia) }.alpha(if (puede) 1f else .5f).heightIn(min = 62.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).clip(ESQUINA_ICONO).background(color.texto), Alignment.Center) { Icono("mas", color.fondo) }
                     Texto(if (nombre.isNotEmpty()) "Crear «$nombre»" else if (varias) "Para una propia, escribe su nombre arriba" else "Crear una propia", Modifier.weight(1f), peso = 600, lineas = 2)
                     if (!varias) Icono("seguir", color.textoSuave)
@@ -93,6 +93,9 @@ fun Buscador(marcadas: List<Inicio>?, alElegirVarias: (Boolean) -> Unit, alMarca
         if (marcadas != null) Principal(if (marcadas.isEmpty()) "Toca las que tengas" else "Seguir con ${marcadas.size}", Modifier.fillMaxWidth().padding(vertical = 12.dp), puede = marcadas.isNotEmpty(), alTocar = alSeguir)
     }
 }
+
+/** «Crear» añade la escrita a las marcadas; para quitarla está su casilla. */
+internal fun crearPropia(marcadas: List<Inicio>, propia: Inicio, alMarcar: (Inicio) -> Unit) { if (propia !in marcadas) alMarcar(propia) }
 
 /** Las escritas a mano, que no están entre los servicios. */
 internal fun propiasDe(marcadas: List<Inicio>): List<Inicio> = marcadas.filter { it !in SERVICIOS }

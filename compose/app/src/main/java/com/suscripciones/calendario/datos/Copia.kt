@@ -29,7 +29,28 @@ const val TIPO_COPIA = "application/octet-stream"
 /** Una copia de verdad no llega a esto; un archivo mayor no es una. */
 const val TOPE_COPIA = 20 * 1024 * 1024
 /** Lo que lleva una copia. Cada parte puede faltar (las de antes traían una sola), y lo que falta no se toca al restaurar. */
-data class Contenido(val sello: String, val guardada: String, val subs: List<Suscripcion>?, val patrimonio: Patrimonio?)
+data class Contenido(val sello: String, val guardada: String, val subs: List<Suscripcion>?, val patrimonio: Patrimonio?, val anterior: Boolean = false)
+
+/** Lo que las apps anteriores a la 4.6 no conocen y borran al guardar. */
+internal val Suscripcion.tieneLoNuevo get() = pago != null || repaso != null || gente.isNotEmpty() || laPago != null || idos.isNotEmpty()
+
+/**
+ * Lo de una copia escrita por una app anterior, sin perder lo de aquí: un dato que no trae ninguna de sus suscripciones
+ * es que no lo conoce, así que en cada una se queda el que hubiera.
+ */
+internal fun Contenido.sinPerder(aqui: List<Suscripcion>): Contenido {
+    val suyas = subs?.takeIf { anterior } ?: return this
+    val mias = aqui.associateBy { it.id }
+    val sinPago = suyas.all { it.pago == null }; val sinRepaso = suyas.all { it.repaso == null }
+    val sinGente = suyas.all { it.gente.isEmpty() }; val sinQuien = suyas.all { it.laPago == null }; val sinIdos = suyas.all { it.idos.isEmpty() }
+    return copy(subs = suyas.map { s ->
+        val m = mias[s.id] ?: return@map s
+        s.copy(
+            pago = if (sinPago) m.pago else s.pago, repaso = if (sinRepaso) m.repaso else s.repaso,
+            gente = if (sinGente) m.gente else s.gente, laPago = if (sinQuien) m.laPago else s.laPago, idos = if (sinIdos) m.idos else s.idos,
+        )
+    })
+}
 
 enum class Parte { SUSCRIPCIONES, PATRIMONIO }
 

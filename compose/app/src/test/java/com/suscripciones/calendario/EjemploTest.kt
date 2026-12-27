@@ -3,6 +3,10 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Inicio
+import com.suscripciones.calendario.cobros.cobrosEntre
+import com.suscripciones.calendario.patrimonio.mercadoParaVer
+import com.suscripciones.calendario.patrimonio.patrimonioParaVer
+import java.time.LocalDate
 import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.datos.Tema
@@ -62,6 +66,24 @@ class EjemploTest {
         val p = e.patrimonio!!.patrimonio
         assertTrue(p.activos.size >= 4); assertTrue(p.cuentas.isNotEmpty())
         assertTrue(p.cuentas.all { it.banco == null })
+    }
+
+    /** En abril el ejemplo empieza en febrero, que no tiene día 30. */
+    @Test fun enAbrilNoSeCierra() {
+        val m = modelo()
+        suscripcionesParaVer(LocalDate.of(2027, 4, 15))
+        m.verEjemplo()
+    }
+
+    /** Lo inventado se monta según el día que es: tiene que salir cualquiera, también en abril y a fin de mes. */
+    @Test fun saleCualquierDiaDelAnoYSiempreHayUnCobroHoy() {
+        var hoy = LocalDate.of(2026, 12, 1)
+        while (hoy < LocalDate.of(2029, 1, 1)) {
+            val subs = try { suscripcionesParaVer(hoy) } catch (e: java.time.DateTimeException) { throw AssertionError("$hoy: ${e.message}") }
+            patrimonioParaVer(hoy); mercadoParaVer(hoy)
+            assertTrue("$hoy sin cobro", cobrosEntre(subs.first { it.id == "musica" }, hoy, hoy, hoy).isNotEmpty())
+            hoy = hoy.plusDays(1)
+        }
     }
 
     @Test fun nadaDeLoQueSeHagaDentroSaleFuera() {
