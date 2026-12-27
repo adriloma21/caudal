@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.6.3: Gasta menos
+
+27 de diciembre de 2026
+
+### Mejorado
+
+- La app abre más rápido y gasta menos batería al abrirse. Se nota cuando el móvil termina de prepararla, cosa que suele hacer solo mientras carga.
+- Volver a la app ya no baja dos veces la copia de Drive, ni la vuelve a bajar si la acaba de mirar: menos datos.
+- Corregida una errata en el aviso de cuando dos copias no coinciden.
+
 ## 4.6.2: Seis arreglos
 
 27 de diciembre de 2026

@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.6.3",
+  "day": "2026-12-27",
+  "title": "Gasta menos",
+  "improved": [
+   "La app abre más rápido y gasta menos batería al abrirse. Se nota cuando el móvil termina de prepararla, cosa que suele hacer solo mientras carga.",
+   "Volver a la app ya no baja dos veces la copia de Drive, ni la vuelve a bajar si la acaba de mirar: menos datos.",
+   "Corregida una errata en el aviso de cuando dos copias no coinciden."
+  ]
+ },
+ {
   "version": "4.6.2",
   "day": "2026-12-27",
   "title": "Seis arreglos",
