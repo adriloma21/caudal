@@ -3,6 +3,7 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.datos.Parte
+import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.patrimonio.*
 import kotlinx.coroutines.*
 import org.junit.Assert.*
@@ -83,7 +84,8 @@ private class Telefono(val e: Carpeta, override var subs: List<Suscripcion>, var
     override fun drive(correo: String) = e.drive()
     override fun driveCon(permiso: String) = e.drive()
     override fun alAcabar() {}
-    val nube = Nube(this, inicial, ambito, Dispatchers.IO, 1000)
+    var reloj = 0L
+    val nube = Nube(this, inicial, ambito, Dispatchers.IO, 1000) { reloj }
     suspend fun quieta() { yield(); while (nube.ocupada) delay(2); yield() }
     suspend fun conectar() { nube.conectar { "p" }; quieta() }
     suspend fun mirar() { nube.sincronizar(); quieta() }
@@ -292,5 +294,58 @@ class CopiaUnicaTest {
         val t = Telefono(e, listOf(a), A, this)
         for (malo in listOf("", "hola", """{"subs":[]}""", escribirCopia("s", "g", listOf(b)))) assertEquals(Motivo.ILEGIBLE, motivo { t.nube.leerArchivo(malo, BUENA) })
         assertEquals(listOf(a), t.subs)
+    }
+
+    /* Las miradas: al volver a la app o al entrar en Patrimonio. No deben bajar la copia más veces de las que hacen falta. */
+    private fun Carpeta.contarBajadas(): () -> Int { var n = 0; alPedir = { if ("alt=media" in it.url) n++ }; return { n } }
+    private suspend fun Telefono.asomarse() { nube.asomarse(); quieta() }
+    @Test fun unaMiradaNoRepiteLaComprobacionEnMarcha() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner(); t.reloj += 600_000; val bajadas = e.contarBajadas()
+        t.nube.sincronizar(); t.nube.asomarse(); t.quieta(); assertEquals(1, bajadas())
+    }
+    @Test fun unaMiradaJustoDespuesDeComprobarNoBajaNada() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner(); val bajadas = e.contarBajadas()
+        t.reloj += 29_000; t.asomarse(); assertEquals(0, bajadas())
+        t.reloj += 2_000; t.asomarse(); assertEquals(1, bajadas())
+    }
+    @Test fun trasUnFalloUnaMiradaLoVuelveAIntentar() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner()
+        e.caido = true; t.mirar(); assertEquals(Motivo.SIN_RED, t.nube.problema)
+        e.caido = false; t.asomarse(); assertNull(t.nube.problema)
+    }
+    @Test fun unCambioSeSubeAunqueSeAcabeDeComprobar() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner(); val antes = e.cuerpo(UNICA)
+        t.subs = listOf(a, b); t.nube.alCambiar(); delay(2800); t.quieta(); assertNotEquals(antes, e.cuerpo(UNICA))
+    }
+    /** Al volver a la app estando en Patrimonio, la copia se baja una vez y no dos. */
+    @Test fun volverALaAppEnPatrimonioBajaLaCopiaUnaVez() = prueba { e ->
+        val cifra = CifradorDePrueba(); val cosas = HashMap<String, String>()
+        val caja = object : Caja { override fun leer(clave: String) = cosas[clave]; override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true } }
+        var reloj = 0L; val vida = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext[Job]))
+        val aparato = object : Aparato {
+            override val prueba = false; override val version = "0"; override val caja = caja
+            override val preciosFijos = A.activos.mapNotNull { it.clave }.toSet()
+            override fun cifrador(nombre: String) = cifra
+            override fun enDisco(hacer: () -> Unit) = hacer()
+            override val disco = Dispatchers.Unconfined; override val red = Dispatchers.Unconfined
+            override fun enPantalla(hacer: () -> Unit) = hacer()
+            override fun reloj() = reloj
+            override fun ponerFuera(): String? = null
+            override fun quitarAviso(id: Int) {}
+            override fun permisoDrive(correo: String): suspend (String?) -> String = { "p" }
+            override fun drive(permiso: suspend (String?) -> String) = e.drive()
+            override fun alVolverLaRed(hacer: () -> Unit) {}
+            override fun notas() = "[]"
+            override fun cerrar() {}
+        }
+        // un móvil con la copia ya puesta, y con suscripciones y patrimonio
+        val otro = Telefono(e, listOf(a), A, this); otro.conectar(); otro.poner()
+        Almacen(caja, cifra).apply { guardar(Datos(listOf(a))); enlace = otro.guardado }
+        assertTrue(Boveda(caja, cifra).guardar(A))
+        val m = Modelo(aparato, vida)
+        suspend fun quieto() { yield(); while (m.nube.ocupada) delay(2); yield() }
+        m.pestana = Pestana.PATRIMONIO; m.abrirBoveda(); m.desbloquear(MovilQueAbre()); quieto()
+        reloj += 600_000; val bajadas = e.contarBajadas()
+        m.alVolver(Permiso.SI); quieto(); assertEquals(1, bajadas())
     }
 }

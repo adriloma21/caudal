@@ -73,6 +73,7 @@ private fun cuantas(n: Int) = if (n == 1) "1 suscripción" else "$n suscripcione
 /** Lo que trae una copia, dicho corto. */
 private fun resumen(c: Contenido) = listOfNotNull(c.subs?.let { cuantas(it.size) }, c.patrimonio?.let { "patrimonio: ${contenidoDe(it)}" }).joinToString(" · ")
 private fun deQue(p: Parte) = if (p == Parte.SUSCRIPCIONES) "las suscripciones" else "el patrimonio"
+private fun distintas(partes: Collection<Parte>) = when (partes.singleOrNull()) { Parte.SUSCRIPCIONES -> "distintas"; Parte.PATRIMONIO -> "distinto"; null -> "distintos" }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,7 +113,7 @@ private fun EnDrive(m: Modelo, movil: Movil) {
     if (sinPermiso) Botones { Boton(if (!libre) "Conectando…" else "Volver a conectar", puede = libre) { m.conectar(movil) } }
     else if (choque != null) {
         val delPatrimonio = m.patrimonio?.patrimonio
-        Suave("La copia de Drive y este ${APARATO} tienen ${choque.partes.joinToString(" y ") { deQue(it) }} distintos. Elige cuál conservar. Lo otro quedará en las versiones anteriores.", tamano = 14.sp)
+        Suave("La copia de Drive y este ${APARATO} tienen ${choque.partes.joinToString(" y ") { deQue(it) }} ${distintas(choque.partes)}. Elige cuál conservar. Lo otro quedará en las versiones anteriores.", tamano = 14.sp)
         fun de(subs: Int?, patrimonio: String?) = listOfNotNull(subs?.takeIf { Parte.SUSCRIPCIONES in choque.partes }?.let(::cuantas), patrimonio?.takeIf { Parte.PATRIMONIO in choque.partes }).joinToString(" · ")
         Lado("Lo de Drive", de(choque.remota.subs?.size, choque.remota.patrimonio?.let(::contenidoDe)) + ", guardado el ${cuando(choque.remota.guardada)}", libre) { nube.conservar(true) }
         Lado("Lo de este ${APARATO}", de(m.datos.subs.size, delPatrimonio?.let(::contenidoDe)), libre) { nube.conservar(false) }

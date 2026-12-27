@@ -30,6 +30,9 @@ import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 import com.suscripciones.calendario.ui.APARATO
 
+/** Lo que dura fresca una comparación con Drive para quien solo mira. */
+private const val RECIEN = 30_000L
+
 /** Lo que la copia necesita del resto de la app. Todo se llama desde el hilo de la pantalla. */
 interface Aqui {
     val subs: List<Suscripcion>
@@ -92,7 +95,7 @@ private suspend fun Sobre.llaveDe(contrasena: String): Llave? = derivar(contrase
  * Mantiene iguales este aparato y Drive, con un solo archivo cifrado que lleva las suscripciones y el patrimonio.
  * Se usa desde un solo hilo, el de la pantalla; lo que espera a la red va en `red`. `iteraciones`: menos en los tests, para que no tarden.
  */
-class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000) : ConContrasena {
+class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000, private val reloj: () -> Long) : ConContrasena {
     var enlace by mutableStateOf(inicial); private set
     override var ocupada by mutableStateOf(false); private set
     override var problema by mutableStateOf<Motivo?>(null); private set
@@ -106,6 +109,8 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     /** Cuándo se guardó la última copia (ISO). */
     val guardada get() = enlace?.guardada
     private var hecha = false; private var otra = false; private var espera: Job? = null
+    /** Cuándo acabó bien la última comparación con Drive, según `reloj`. */
+    private var comprobada: Long? = null
     /** Cambia al desconectar, para que un trabajo a medias no lo vuelva a poner. */
     private var turno = 0
     /** Ya se ha comparado con Drive, o no hay cuenta: se puede cambiar algo sin que choque con otro aparato. */
@@ -260,6 +265,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         if (dudas.isNotEmpty()) return
         aplicar(drive, l)
         repasar(drive)
+        comprobada = reloj()
     }
     /** Tras cambiar la contraseña, las versiones anteriores pasan a la nueva. Lo que falle se intenta otra vez en la siguiente. */
     private suspend fun repasar(drive: Drive) {
@@ -278,6 +284,12 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     }
 
     override fun mirar() { sincronizar() }
+    /** Solo por ver si hay algo nuevo, como al entrar en Patrimonio: sobra si ya se está en ello o se acaba de hacer. */
+    fun asomarse() {
+        // se decide ya dentro del trabajo: así lo pedido justo antes ya se ve en marcha
+        if (enlace != null) ambito.launch { if (!ocupada && !recienComprobada()) hacer(::comprobar) }
+    }
+    private fun recienComprobada() = problema == null && comprobada?.let { reloj() - it < RECIEN } == true
     fun sincronizar() { if (enlace != null) ambito.launch { hacer(::comprobar) } }
     /** Tras un cambio espera un poco, para no subir una copia por cada toque. */
     fun alCambiar() {
