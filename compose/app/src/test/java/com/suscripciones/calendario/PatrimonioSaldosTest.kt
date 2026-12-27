@@ -39,7 +39,7 @@ private class AparatoDeSaldos(override val caja: Caja, private val cifra: Cifrad
     override fun cerrar() {}
 }
 
-private class MovilQueAbre : Movil {
+internal class MovilQueAbre : Movil {
     override fun pedirPermiso() {}
     override fun pintarBarras(arriba: Boolean, abajo: Boolean) {}
     override fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit) = alResponder(Respuesta.SI)

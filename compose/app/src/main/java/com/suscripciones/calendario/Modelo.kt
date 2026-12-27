@@ -181,7 +181,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         override fun drive(correo: String) = aparato.drive(aparato.permisoDrive(correo))
         override fun driveCon(permiso: String) = aparato.drive { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
         override fun alAcabar() = cambiar { it }
-    }, almacen.enlace, ambito, aparato.red)
+    }, almacen.enlace, ambito, aparato.red) { aparato.reloj() }
     private var esperaGoogle: CompletableDeferred<String>? = null
     fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
     fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
@@ -369,7 +369,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         override val avisarSaldos get() = datos.avisarSaldos; override val saldosAplazados get() = datos.saldosAplazados
         override fun aplazarSaldos() = cambiar { it.copy(saldosAplazados = hoy) }
         override fun alPonerSaldo() { if (datos.avisarSaldos && permiso == Permiso.PREGUNTAR) pedir = true }
-        override fun alMirar() = nube.sincronizar()
+        override fun alMirar() = nube.asomarse()
         override fun pedirCambios() = this@Modelo.pedirCambios()
         override fun abrir(h: HojaPatrimonio) = Abierta.DePatrimonio(h).let { if ((abierta as? Abierta.DePatrimonio)?.hoja is HojaPatrimonio.Inversion) encima(it) else this@Modelo.abrir(it) }
         override fun cerrar() = this@Modelo.cerrar()
