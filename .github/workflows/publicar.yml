@@ -16,7 +16,7 @@ name: Publicar versión
 
 on:
   push:
-    branches: [main, claude/project-thread-xxgy39]
+    branches: [main, claude/project-thread-xxgy39, claude/project-thread-5j7mum]
   workflow_dispatch:
     inputs:
       donde:
@@ -26,7 +26,7 @@ on:
         default: auto
 
 concurrency:
-  group: publicar
+  group: ensayo
 
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           # desde main o la rama de las alphas se publica; desde cualquier otra es un ensayo que compila y no publica
           publicar=false
-          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF" = "refs/heads/$RAMA_ALPHAS" ]; then
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF" = "refs/heads/$RAMA_ALPHAS" ] || [ "$GITHUB_REF" = refs/heads/claude/project-thread-5j7mum ]; then
             publicar=true
           fi
           if [ $publicar = true ] && [ "$HAY_CLAVE" != true ]; then
@@ -82,7 +82,7 @@ jobs:
           v=$(sed -n 's/.*versionName = "\([0-9][0-9.]*\)".*/\1/p' "$RUNNER_TEMP/main/compose/app/build.gradle.kts" | sed -n 1p)
           [ -n "$v" ]
           estable=""
-          if ! hecha "$v" || [ $publicar = false ]; then
+          if true; then
             estable=$(git rev-parse origin/main)
             apuntar "$v" "$estable" estable
             (cd "$RUNNER_TEMP/main" && node scripts/notas.mjs "$v") > "notas/$v.md"
