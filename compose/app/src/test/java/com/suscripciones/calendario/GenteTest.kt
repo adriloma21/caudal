@@ -75,6 +75,37 @@ class GenteTest {
 
     private fun guardado(f: Formulario, subs: List<Suscripcion>) = vistaDe(f, subs, null, null, hoy).borrador!!
 
+    /** 15 € de los que pagas 5: los otros 10 se reparten entre los apuntados. */
+    private fun entre(vararg gente: Persona) = sub(Reparto(1500), 500, *gente)
+    private fun conCasilla(s: Suscripcion, casilla: Int, nombre: String) = editar(s, guardado(formularioDe(s, false, hoy).conNombre(casilla, nombre), listOf(s)), hoy)
+    private fun cuanto(s: Suscripcion, quien: String, dia: LocalDate = hoy) = deudasDe(s, s.gente.first { it.nombre == quien }, dia).map { it.centimos }
+
+    @Test fun apuntarAOtroNoCambiaLoQueDebianLosDeAntes() {
+        val s = conCasilla(entre(ana), 1, "Luis")
+        assertEquals(listOf(1000L, 1000L, 500L), cuanto(s, "Ana"))
+        assertEquals(listOf(500L), cuanto(s, "Luis"))
+    }
+
+    @Test fun quitarAAlguienNoCambiaLoQueYaDebianLosDemas() {
+        val s = conCasilla(entre(ana, Persona("Luis", dia(7))), 1, "")
+        assertEquals(listOf("Ana"), s.gente.map { it.nombre })
+        assertEquals(listOf(500L, 500L, 500L), cuanto(s, "Ana"))
+        // desde el siguiente cobro, todo lo de los demás es suyo
+        assertEquals(listOf(500L, 500L, 500L, 1000L), cuanto(s, "Ana", dia(10)))
+        assertEquals(s, leerSub(escribirSub(s)))
+    }
+
+    @Test fun unNombreApuntadoPorErrorSeQuitaSinDejarRastro() {
+        val s = conCasilla(entre(ana, Persona("Luis", dia(9))), 1, "")
+        assertEquals(listOf(1000L, 1000L, 1000L), cuanto(s, "Ana"))
+    }
+
+    @Test fun quienEntraDondeOtroSaleNoCuentaDoble() {
+        val s = conCasilla(conCasilla(entre(ana, Persona("Luis", dia(7))), 1, ""), 1, "Marta")
+        assertEquals(listOf(500L, 500L, 500L), cuanto(s, "Ana"))
+        assertEquals(listOf(500L), cuanto(s, "Marta"))
+    }
+
     @Test fun ponerNombresNoCambiaElPrecioNiElPasado() {
         val s = sub()
         val f = formularioDe(s, false, hoy).copy(paga = QuienPaga.YO)

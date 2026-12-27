@@ -5,6 +5,7 @@ import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Divisa
 import com.suscripciones.calendario.cobros.Estado
+import com.suscripciones.calendario.cobros.Ido
 import com.suscripciones.calendario.cobros.Pausa
 import com.suscripciones.calendario.cobros.Persona
 import com.suscripciones.calendario.cobros.Periodo
@@ -57,6 +58,7 @@ private fun leerTramo(o: JsonObject) = Tramo(
     o.opcional("fx") { it.objeto() }?.let { f -> Divisa(f.exige("code") { it.texto()?.takeIf(CODIGO::matches) }, f.exige("cents") { it.entero() }, f.opcional("total") { it.entero() }, f.exige("rate") { it.numero()?.takeIf { n -> n > 0 } }, f.exige("day") { it.dia() }) },
 )
 
+private fun leerIdo(o: JsonObject) = Ido(o.exige("from") { it.dia() }, o.exige("to") { it.dia() })
 private fun leerPersona(o: JsonObject) = Persona(
     o.exige("name") { it.texto() }, o.exige("from") { it.dia() }, o.exige("paid") { it.lista() }.map { it.dia() ?: falla("paid") }.toSet(),
 )
@@ -74,6 +76,7 @@ fun leerSub(e: JsonElement): Suscripcion? = try {
         o.opcional("review") { it.objeto() }?.let { r -> Repaso(r.exige("day") { it.dia() }, r.exige("used") { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.booleanOrNull }) },
         o.opcional("friends") { it.lista() }.orEmpty().map { leerPersona(it.objeto() ?: falla("friend")) },
         o.opcional("mine") { (it as? JsonPrimitive)?.takeIf { v -> !v.isString }?.booleanOrNull },
+        o.opcional("left") { it.lista() }.orEmpty().map { leerIdo(it.objeto() ?: falla("left")) },
     )
 } catch (_: Ilegible) { null }
 
@@ -96,6 +99,7 @@ fun escribirSub(s: Suscripcion): JsonObject = buildJsonObject {
     put("gaps", JsonArray(s.pausas.map { p -> buildJsonObject { put("kind", p.tipo.clave); put("from", "${p.desde}"); put("to", p.hasta?.toString()) } }))
     if (s.gente.isNotEmpty()) put("friends", JsonArray(s.gente.map { p -> buildJsonObject { put("name", p.nombre); put("from", "${p.desde}"); put("paid", JsonArray(p.pagados.sorted().map { JsonPrimitive("$it") })) } }))
     s.laPago?.let { put("mine", it) }
+    if (s.idos.isNotEmpty()) put("left", JsonArray(s.idos.map { i -> buildJsonObject { put("from", "${i.desde}"); put("to", "${i.hasta}") } }))
     put("marks", buildJsonObject { for ((dia, e) in s.marcas) put("$dia", if (e == Estado.FALLIDO) "failed" else "paid") })
 }
 fun escribirSubs(subs: List<Suscripcion>) = JsonArray(subs.map(::escribirSub))

@@ -36,6 +36,11 @@ private const val CON_LUGARES = 4L
 private const val CON_NOVEDADES = 5L
 /** El del patrimonio cuando lleva deudas: una app anterior las perdería y daría un total que no es. */
 private const val CON_DEUDAS = 6L
+/**
+ * El de la copia entera cuando lleva suscripciones. Hasta la 4.6.1 se escribía 1, y una app anterior borraba al guardar
+ * lo que no conocía; con 2 ve que es de una versión más nueva y no la toca.
+ */
+private const val CON_SUBS = 2L
 /** Sin decir qué ni con qué valor: esto podría acabar en un registro. */
 private class Ilegible : Exception()
 private fun falla(): Nothing = throw Ilegible()
@@ -152,15 +157,16 @@ fun leerMercado(texto: String?): Mercado? = leyendo(texto) { raiz ->
 
 /** Lo que va dentro del sobre. Las de antes de juntarlas tienen esta misma forma, con una sola de las dos partes. */
 internal fun escribirContenido(c: Contenido): String = buildJsonObject {
-    put("format", FORMATO); put("stamp", c.sello); put("savedAt", c.guardada)
+    // una leída de una app anterior sigue marcada como tal hasta que se junte con lo de aquí
+    put("format", if (c.subs != null && !c.anterior) CON_SUBS else FORMATO); put("stamp", c.sello); put("savedAt", c.guardada)
     c.subs?.let { put("subs", escribirSubs(it)) }; c.patrimonio?.let { put("wealth", objetoDe(it)) }
 }.toString()
 /** null si no se entiende entera: mejor parar que guardar encima. */
-internal fun leerContenido(texto: String): Contenido? = leyendo(texto) { o ->
+internal fun leerContenido(texto: String): Contenido? = leyendo(texto, CON_SUBS) { o ->
     val subs = o.opcional("subs") { leerSubs(it) }
     val patrimonio = o.opcional("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_DEUDAS } } }?.let(::patrimonioDe)
     if (subs == null && patrimonio == null) falla()
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio)
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio, anterior = o["format"].entero() == FORMATO)
 }
 
 /**
