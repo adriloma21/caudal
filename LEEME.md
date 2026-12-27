@@ -92,7 +92,8 @@ release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 ## Publicar
 
 Lo hace GitHub (`.github/workflows/publicar.yml`), sin ningún ordenador encendido. Al llegar a `main` un
-`versionName` que no tiene release, compila, firma y publica el APK y el `.msi`. Con las alphas, igual: publica cada
+`versionName` que no tiene release, compila, firma y publica el APK y, en cuanto termina, añade el `.msi`, que tarda
+bastante más, a la misma release. Con las alphas, igual: publica cada
 `## X-alpha.N:` de `compose/ALPHAS.md`, en la rama de las alphas, que no tenga release. Tarda unos minutos; el
 progreso está en la pestaña **Actions**, y ahí el botón **Run workflow** lo repite si algo falló.
 
