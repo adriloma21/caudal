@@ -244,13 +244,14 @@ jobs:
       actions: write
     steps:
       # GitHub no pasa solo de un PC apagado a sus servidores: la tarea se quedaría en cola un día entero
+      # Encendido, la coge en 2 segundos: se espera minuto y medio, de sobra
       - name: Esperar a que el PC la coja
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for _ in $(seq 18); do
+          for _ in $(seq 9); do
             estado=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "En tu PC") | .status' || true)
             case "$estado" in in_progress | completed) exit 0 ;; esac
             sleep 10
@@ -431,7 +432,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for _ in $(seq 18); do
+          for _ in $(seq 9); do
             estado=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "Programa de Windows en tu PC") | .status' || true)
             case "$estado" in in_progress | completed) exit 0 ;; esac
             sleep 10
