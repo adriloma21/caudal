@@ -26,8 +26,11 @@ fun deudasDe(sub: Suscripcion, persona: Persona, hoy: LocalDate): List<Deuda> {
     val hasta = sub.marcas.filterValues { it == Estado.PAGADO }.keys.fold(hoy) { a, b -> maxOf(a, b) }
     return cobrosEntre(sub, persona.desde, hasta, hoy)
         .filter { it.estado != Estado.FALLIDO && (it.dia <= hoy || it.estado == Estado.PAGADO) && it.dia !in persona.pagados }
-        .mapNotNull { c -> Deuda(c.dia, cuotaDe(sub.tramos.lastOrNull { it.desde <= c.dia } ?: sub.tramos[0], sub.gente.size)).takeIf { it.centimos > 0 } }
+        .mapNotNull { c -> Deuda(c.dia, cuotaDe(sub.tramos.lastOrNull { it.desde <= c.dia } ?: sub.tramos[0], apuntados(sub, c.dia))).takeIf { it.centimos > 0 } }
 }
+
+/** Entre cuántos se repartió el cobro de ese día: quien se apuntó después no contaba, y quien se quitó luego, sí. */
+private fun apuntados(sub: Suscripcion, dia: LocalDate) = sub.gente.count { it.desde <= dia } + sub.idos.count { dia >= it.desde && dia < it.hasta }
 
 /** La pagas tú y los demás te devuelven su parte. Quien tenía nombres apuntados antes de preguntarlo, también. */
 val Suscripcion.pagoYo get() = laPago ?: gente.isNotEmpty()
@@ -81,6 +84,22 @@ internal fun genteDe(f: Formulario, desde: LocalDate): List<Persona> {
         // sin compartirla, se queda quien ya estaba: lo que te deben no se pierde
         .filter { it.nombre.isNotBlank() && ((compartida && f.paga == QuienPaga.YO) || it.antes != null) }
         .map { it.antes?.copy(nombre = it.nombre.trim()) ?: Persona(it.nombre.trim(), desde) }
+}
+
+/**
+ * Quienes se han quitado, contando los de antes. `desde`: el último cobro pasado, que aún se repartió con ellos salvo que
+ * entre otro en su sitio. Quien se quita antes de su segundo cobro sin haber pagado era un error: no deja rastro.
+ */
+internal fun idosDe(f: Formulario, desde: LocalDate): List<Ido> {
+    val sub = f.sub ?: return emptyList()
+    // si la paga otra persona, se olvida todo
+    if (f.comparte != Comparte.NO && f.paga == QuienPaga.OTRO) return emptyList()
+    val quedan = genteDe(f, desde)
+    val fuera = sub.gente.toMutableList()
+    for (n in f.gente) if (n.nombre.isNotBlank()) n.antes?.let { fuera.remove(it) }
+    val todos = sub.idos + fuera.filter { it.desde < desde || it.pagados.isNotEmpty() }.map { Ido(it.desde, (it.pagados + desde).max().plusDays(1)) }
+    val entra = quedan.size > sub.gente.size - fuera.size
+    return if (entra) todos.map { it.copy(hasta = minOf(it.hasta, desde)) }.filter { it.desde < it.hasta } else todos
 }
 
 internal fun laPagoDe(f: Formulario): Boolean? = f.paga?.takeIf { f.comparte != Comparte.NO }?.let { it == QuienPaga.YO }

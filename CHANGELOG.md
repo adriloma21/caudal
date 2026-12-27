@@ -2,6 +2,19 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.6.2: Seis arreglos
+
+27 de diciembre de 2026
+
+### Mejorado
+
+- «Ver un ejemplo» y el recorrido inicial ya no cierran la app en abril.
+- Sincronizar con un aparato sin actualizar ya no borra con quién compartes, lo que te han devuelto, la tarjeta o cuenta ni el repaso. Actualiza todos tus aparatos: los que sigan con una versión anterior avisarán de que no pueden leer la copia y la dejarán como está.
+- Al añadir o quitar a alguien de una suscripción compartida, lo que ya te debían los demás no cambia.
+- Al añadir varias de golpe, «Crear» ya no desmarca una que habías marcado.
+- El ejemplo enseña siempre un cobro para hoy, también a fin de mes.
+- Al pulsar «Ahora no» en los saldos se quita también la notificación del móvil.
+
 ## 4.6.1: Quién paga lo compartido
 
 26 de diciembre de 2026

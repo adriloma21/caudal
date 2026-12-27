@@ -15,6 +15,9 @@ fun tocaSaldos(cuentas: List<Cuenta>, aplazado: LocalDate?): LocalDate? {
     return maxOf(toca, aplazado?.plusMonths(1) ?: toca)
 }
 
+/** El aviso del móvil que estuviera a la vista ya no pinta nada. */
+fun sobraElAvisoDeSaldos(cuentas: List<Cuenta>, aplazado: LocalDate?, hoy: LocalDate): Boolean = tocaSaldos(cuentas, aplazado).let { it == null || it > hoy }
+
 /** Cuándo dar el aviso del móvil: el día que toca y, mientras no se haga, una vez al mes. `avisado`: la última vez que se dio. null: no hay bancos. */
 fun proximoAvisoDeSaldos(cuentas: List<Cuenta>, hora: LocalTime, hoy: LocalDate, avisado: LocalDate?, aplazado: LocalDate?): LocalDateTime? {
     val toca = tocaSaldos(cuentas, aplazado) ?: return null

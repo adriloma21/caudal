@@ -125,6 +125,6 @@ fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambio
         nota = if (sub != null && !f.renueva && f.tipo == Tipo.RENUEVA) "Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban." else null,
         exceso = if (exceso > 0) "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(tope!!)}." else null,
         boton = if (f.renueva) "Guardar renovación" else if (sub != null) "Guardar cambios" else "Añadir suscripción",
-        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && centimos != null }?.copy(gente = genteDe(f, desde), laPago = laPagoDe(f)),
+        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && centimos != null }?.copy(gente = genteDe(f, desde), laPago = laPagoDe(f), idos = idosDe(f, desde)),
     )
 }
