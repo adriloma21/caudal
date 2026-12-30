@@ -27,25 +27,25 @@ Para ver los mismos datos que en el móvil, conecta los dos a la copia de Google
 
 ## Activar la copia en Google Drive
 
-Es opcional y gratis. Se hace una sola vez, en [Google Cloud](https://console.cloud.google.com/) y con tu cuenta.
-Los nombres de los menús pueden variar un poco.
+Es opcional y gratis. Lo configura una sola vez quien publica la app, en [Google Cloud](https://console.cloud.google.com/).
+Después, cada persona conecta su propia cuenta y su copia queda en su Drive. Los nombres de los menús pueden variar un poco.
 
-Se usa el modo **Personal** de Google: solo funciona con la cuenta que lo crea, no pide web ni política
-de privacidad y el permiso no caduca a los 7 días.
-
-1. Abre la [página del modo Personal](https://console.cloud.google.com/auth/overview/personal) con la misma cuenta de
-   Google que usarás en la app.
-2. Deja que cree un proyecto nuevo. Un proyecto "Externo" que ya tengas no se puede convertir.
-3. En tipo de aplicación elige **Android** (puede venir marcado "Aplicación web") y pon estos datos:
-   - Paquete: `com.suscripciones.calendario`
+1. Crea un proyecto nuevo y activa en él la [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+   Uno en modo **Personal** no sirve: solo funciona con la cuenta que lo crea y no se puede convertir.
+2. En [Google Auth Platform](https://console.cloud.google.com/auth/overview), pon el nombre, tu correo y el público **Externo**.
+3. En **Acceso a datos** añade solo `https://www.googleapis.com/auth/drive.appdata`.
+4. En [Clientes](https://console.cloud.google.com/auth/clients), crea uno de tipo **Android**:
+   - Paquete: `com.adriloma.caudal`
    - SHA-1: `74:E6:8F:E9:9B:47:B7:65:F6:B7:1E:28:74:93:43:E0:55:86:7A:91`
-4. Acepta las condiciones y pulsa **Continuar**.
-5. Con ese proyecto nuevo seleccionado arriba, activa
-   [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
-6. En la app: **Ajustes > Conectar con Google**, con esa misma cuenta.
+5. En **Público**, pulsa **Publicar aplicación**. En modo «Prueba» solo entran las cuentas que añadas a mano y el permiso
+   caduca a los 7 días.
+6. En la app: **Ajustes > Conectar con Google**.
 
-Si ya habías creado un cliente Android con estos datos en otro proyecto, bórralo antes: Google puede rechazar
-el paquete y la huella por estar repetidos.
+La carpeta de las copias va ligada al proyecto de Google: al cambiar de proyecto no se ven las que hizo el anterior.
+Antes de cambiar, guarda la copia en un archivo.
+
+Hasta la 4.6.3 el paquete era `com.suscripciones.calendario`. Para Android son dos apps distintas: la 4.7 se instala al
+lado, vacía, y los datos se pasan con «Guardar en un archivo» y «Restaurar desde un archivo».
 
 Para el ordenador hace falta, además, un cliente **App de escritorio** en ese mismo proyecto
 ([Clientes](https://console.cloud.google.com/auth/clients) > Crear cliente). Descarga su JSON al crearlo y guárdalo como
