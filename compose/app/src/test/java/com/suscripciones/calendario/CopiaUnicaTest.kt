@@ -259,9 +259,11 @@ class CopiaUnicaTest {
         assertEquals(Contrasena.NO_ES, dos.poner(BUENA)); assertEquals(Contrasena.BIEN, dos.poner(OTRA)); assertNull(dos.nube.choque); uno.mirar(); assertEquals(B, uno.wealth)
     }
     @Test fun siSePierdeLaRespuestaAlCambiarSeSigueAbriendo() = prueba { e ->
-        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner()
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner(); t.subs = listOf(b); t.mirar()
         e.sinRespuesta = { it.metodo == "PATCH" }; assertEquals(Motivo.SIN_RED, motivo { t.nube.cambiar(OTRA) }); e.sinRespuesta = { false }
-        val vuelto = Telefono(e, listOf(a), A, this, t.guardado); vuelto.base = t.base; vuelto.mirar(); assertTrue(vuelto.nube.puesta); assertNull(vuelto.nube.problema)
+        val vuelto = Telefono(e, listOf(b), A, this, t.guardado); vuelto.base = t.base; vuelto.mirar(); assertTrue(vuelto.nube.puesta); assertNull(vuelto.nube.problema)
+        // y las versiones anteriores también pasan a la nueva
+        val nueva = vuelto.guardado!!.llave!!; assertFalse(vuelto.guardado!!.repasar); assertTrue(e.archivos.size > 1); for (f in e.archivos.values) assertTrue(f.nombre, nueva.sirve(leerSobre(f.cuerpo)))
     }
     @Test fun loIlegibleNoSeToca() = prueba { e ->
         val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner()

@@ -181,7 +181,8 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         val e = conectada()
         if (e.llave?.sirve(sobre) == true) return e.llave
         val otra = e.llaves.find { it.sirve(sobre) }
-        if (otra != null || e.llave != null) recordar(e.con(otra))
+        // si era la de un cambio que se quedó a medias, faltan por pasar a ella las versiones anteriores
+        if (otra != null || e.llave != null) recordar(e.con(otra).copy(repasar = e.repasar || (otra != null && otra === e.pendiente)))
         return otra
     }
 
