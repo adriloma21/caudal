@@ -209,7 +209,8 @@ fun GuardarCopia(m: Modelo, movil: Movil, alCerrar: () -> Unit) {
         ambito.launch {
             fallo = probar {
                 if (!m.prepararCopia(clave)) "No se ha podido crear el archivo." else {
-                    una.clearText(); otra.clearText(); if (compartir) movil.compartirCopia() else movil.guardarCopia(); alCerrar(); null
+                    // sin `probado`, los campos ya vacíos no se marcan como error mientras la hoja baja
+                    probado = false; una.clearText(); otra.clearText(); if (compartir) movil.compartirCopia() else movil.guardarCopia(); alCerrar(); null
                 }
             }
             trabajando = false

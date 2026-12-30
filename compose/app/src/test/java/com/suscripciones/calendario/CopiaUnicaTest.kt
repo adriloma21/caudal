@@ -307,6 +307,13 @@ class CopiaUnicaTest {
         val dentro = n.nube.leerArchivo(archivo, BUENA)!!; assertEquals(listOf(a), dentro.subs); assertEquals(A, dentro.patrimonio)
         assertTrue(n.nube.restaurar(dentro)); n.quieta(); assertEquals(listOf(a), n.subs); assertEquals(A, n.wealth)
     }
+    @Test fun cambiarLaContrasenaNoEsperaALasVersionesAnteriores() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.conectar(); t.poner(); for (s in listOf(b, c, a)) { t.subs = listOf(s); t.mirar() }
+        assertEquals(Contrasena.BIEN, t.nube.cambiar(OTRA)); assertTrue(t.nube.ocupada); assertTrue(t.guardado!!.repasar)
+        t.quieta(); assertNull(t.nube.problema); assertFalse(t.guardado!!.repasar)
+        val nueva = t.guardado!!.llave!!; assertTrue(e.archivos.size > 3); for (f in e.archivos.values) assertTrue(f.nombre, nueva.sirve(leerSobre(f.cuerpo)))
+    }
+
     // Los ajustes
 
     private val mios = Ajustes(Tema.OSCURO, LocalTime.of(8, 30), 22_000, true, false, 6)

@@ -18,6 +18,7 @@ import com.suscripciones.calendario.patrimonio.leerContenido
 import com.suscripciones.calendario.patrimonio.leerSobre
 import com.suscripciones.calendario.patrimonio.nuevaLlave
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -135,6 +136,12 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     }
     /** Lo que pide la persona espera su vez. Va en `ambito`: cerrar la hoja no lo corta a la mitad. */
     private suspend fun pedir(trabajo: suspend () -> Unit) = ambito.async { while (ocupada) delay(20); hacer(trabajo) }.await()
+    /** Como `pedir`, pero contesta en cuanto el trabajo llama a `listo`: lo que quede sigue solo. null: ha acabado sin llamarlo. */
+    private suspend fun <T : Any> pedirHasta(trabajo: suspend (listo: (T) -> Unit) -> Unit): T? {
+        val r = CompletableDeferred<T?>()
+        ambito.launch { while (ocupada) delay(20); hacer { trabajo { r.complete(it) } } }.invokeOnCompletion { r.complete(null) }
+        return r.await()
+    }
     private suspend fun <T> siSigue(f: suspend () -> T): T { val mio = turno; val r = f(); if (mio != turno) throw Dejado(); return r }
     private suspend fun <T> enRed(f: suspend () -> T): T = siSigue { withContext(red) { f() } }
 
@@ -372,13 +379,12 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     override suspend fun cambiar(nueva: String): Contrasena {
         if (esCorta(nueva)) return Contrasena.CORTA
         if (!puesta) return poner(nueva)
-        var r: Contrasena? = null
-        pedir {
+        return pedirHasta { listo ->
             val drive = driveDeAhora(); val unica = enRed { drive.todos() }.firstOrNull { it.nombre == UNICA }
             var sobre: Sobre? = null; var dentro: Contenido? = null
             if (unica != null) {
                 val s = enRed { sobreSiCifrado(drive.leerTexto(unica.id)) } ?: ilegible()
-                val vieja = llavePara(s) ?: run { hayEnDrive = true; r = Contrasena.NO_ES; return@pedir }
+                val vieja = llavePara(s) ?: run { hayEnDrive = true; listo(Contrasena.NO_ES); return@pedirHasta }
                 sobre = s; dentro = enRed { s.contenido(vieja) }
             }
             val llave = enRed { nuevaLlave(nueva, iteraciones) }
@@ -387,10 +393,10 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
             // se vuelve a cerrar lo que hay en Drive, no lo de aquí: lo que haya cambiado se compara después como siempre
             if (sobre != null) enRed { drive.sustituirTexto(unica!!.id, cerrar(escribirContenido(dentro!!), llave)) }
             recordar(conectada().con(llave).copy(repasar = true))
-            r = Contrasena.BIEN
+            // ya está cambiada: pasar las versiones anteriores a la nueva puede tardar, y no hay que esperarlo
+            listo(Contrasena.BIEN)
             arreglar(drive)
-        }
-        return r ?: throw FalloNube(problema ?: Motivo.OTRO)
+        } ?: throw FalloNube(problema ?: Motivo.OTRO)
     }
     /** La contraseña de la copia de antes que no se podía abrir. */
     suspend fun abrirAntigua(contrasena: String): Contrasena {
