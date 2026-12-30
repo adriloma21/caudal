@@ -1,10 +1,7 @@
 # Compila, firma y publica las versiones en los servidores de GitHub, sin depender de ningún ordenador.
 #
-# - Versión estable: al llegar a main un versionName sin release, salen el APK y el .msi.
+# - Versión estable: al llegar a main un versionName sin release, sale el APK.
 # - Alphas: cada «## X-alpha.N:» de compose/ALPHAS.md en la rama de las alphas que no tenga release.
-#
-# El APK se publica en cuanto está, sin esperar al .msi, que tarda bastante más y se añade después a la
-# misma release. Si el .msi falla, la siguiente ejecución lo vuelve a intentar.
 #
 # Dónde se compila: en el PC (runner propio con la etiqueta caudal-pc, ver scripts/pc-publica.ps1) si la
 # variable CAUDAL_PC es «si» y está encendido, sin gastar cuota; si no, o si allí falla, en GitHub.
@@ -43,8 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       lista: ${{ steps.lista.outputs.lista }}
-      estable: ${{ steps.lista.outputs.estable }}
-      version: ${{ steps.lista.outputs.version }}
       publicar: ${{ steps.lista.outputs.publicar }}
       plano: ${{ steps.lista.outputs.plano }}
     steps:
@@ -57,7 +52,7 @@ jobs:
       - id: lista
         env:
           GH_TOKEN: ${{ github.token }}
-          HAY_CLAVE: ${{ secrets.CAUDAL_CLAVE != '' && secrets.CAUDAL_CLAVE_PASSWORD != '' && secrets.CAUDAL_GOOGLE != '' }}
+          HAY_CLAVE: ${{ secrets.CAUDAL_CLAVE != '' && secrets.CAUDAL_CLAVE_PASSWORD != '' }}
         run: |
           set -euo pipefail
           # desde main o la rama de las alphas se publica; desde cualquier otra es un ensayo que compila y no publica
@@ -67,12 +62,12 @@ jobs:
           fi
           if [ $publicar = true ] && [ "$HAY_CLAVE" != true ]; then
             echo "::warning::Falta guardar la clave en los secretos del repositorio: no se publica nada."
-            { echo "lista=[]"; echo "estable="; echo "version="; echo "publicar=false"; } >> "$GITHUB_OUTPUT"
+            { echo "lista=[]"; echo "publicar=false"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # las etiquetas de las releases y los nombres de sus archivos
-          hay=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | .tag_name, .assets[].name')
+          # las etiquetas de las releases
+          hay=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
           hecha() { grep -qx "v$1" <<<"$hay"; }
           mkdir notas
           lista='[]'
@@ -81,15 +76,10 @@ jobs:
           git worktree add -q "$RUNNER_TEMP/main" origin/main
           v=$(sed -n 's/.*versionName = "\([0-9][0-9.]*\)".*/\1/p' "$RUNNER_TEMP/main/compose/app/build.gradle.kts" | sed -n 1p)
           [ -n "$v" ]
-          estable=""
           if ! hecha "$v" || [ $publicar = false ]; then
-            estable=$(git rev-parse origin/main)
-            apuntar "$v" "$estable" estable
+            apuntar "$v" "$(git rev-parse origin/main)" estable
             (cd "$RUNNER_TEMP/main" && node scripts/notas.mjs "$v") > "notas/$v.md"
             jq -er --arg v "$v" '.[] | select(.version == $v) | "\(.version): \(.title)"' "$RUNNER_TEMP/main/src/lib/notes.json" > "notas/$v.titulo"
-          elif ! grep -qx "Caudal-$v.msi" <<<"$hay"; then
-            # el APK salió pero el programa de Windows no: se compila del mismo commit que el APK
-            estable=$(git rev-parse -q --verify "v$v^{commit}" || git rev-parse origin/main)
           fi
 
           if git rev-parse -q --verify "origin/$RAMA_ALPHAS" >/dev/null; then
@@ -109,10 +99,10 @@ jobs:
             done
           fi
 
-          echo "Pendiente: $(jq -r 'map(.version) | join(" ")' <<<"$lista")${estable:+ (programa de Windows: $v)}"
+          echo "Pendiente: $(jq -r 'map(.version) | join(" ")' <<<"$lista")"
           # lo mismo sin JSON, para el PC, que no tiene jq
           echo "plano=$(jq -r 'map("\(.version):\(.sha):\(.tipo)") | join(" ")' <<<"$lista")" >> "$GITHUB_OUTPUT"
-          { echo "lista=$lista"; echo "estable=$estable"; echo "version=$v"; echo "publicar=$publicar"; } >> "$GITHUB_OUTPUT"
+          { echo "lista=$lista"; echo "publicar=$publicar"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: steps.lista.outputs.lista != '[]'
         with:
@@ -123,7 +113,7 @@ jobs:
   pc:
     name: En tu PC
     needs: que
-    if: (needs.que.outputs.lista != '[]' || needs.que.outputs.estable != '') && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: [self-hosted, windows, caudal-pc]
     # Si el PC se apaga a medias, GitHub lo da por fallido y se compila allí. Eso no es un fallo de la
     # publicación: sin continue-on-error, toda la ejecución saldría en rojo y llegaría un correo.
@@ -173,72 +163,10 @@ jobs:
         shell: bash
         run: echo "hecho=true" >> "$GITHUB_OUTPUT"
 
-  pc_msi:
-    name: Programa de Windows en tu PC
-    needs: [que, pc]
-    if: ${{ !cancelled() && needs.pc.outputs.hecho == 'true' && needs.que.outputs.estable != '' }}
-    runs-on: [self-hosted, windows, caudal-pc]
-    continue-on-error: true
-    outputs:
-      hecho: ${{ steps.hecho.outputs.hecho }}
-    timeout-minutes: 60
-    steps:
-      - name: Usar el bash de Git
-        shell: cmd
-        run: echo C:\Program Files\Git\bin>>"%GITHUB_PATH%"
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Tests e instalador
-        shell: bash
-        env:
-          SHA: ${{ needs.que.outputs.estable }}
-          VERSION: ${{ needs.que.outputs.version }}
-          GOOGLE: ${{ secrets.CAUDAL_GOOGLE }}
-        run: |
-          set -euo pipefail
-          temp="$(cygpath -u "$RUNNER_TEMP")"
-          salida="$temp/msi"
-          rm -rf "$salida"
-          mkdir -p "$salida"
-          # antes de cambiar de commit: hace falta para el instalador
-          cp scripts/light-sin-validar.cs "$temp/"
-          git checkout -q -f "$SHA"
-          git clean -q -fdx
-          mkdir -p android/signing
-          [ -z "$GOOGLE" ] || printf '%s' "$GOOGLE" > android/signing/google-escritorio.json
-          # la cuenta del runner no puede validar el .msi: una copia de WiX con un light.exe que no lo intenta
-          (cd compose && ./gradlew.bat unzipWix --console=plain --no-daemon)
-          wix="$temp/wix"
-          rm -rf "$wix"
-          cp -r compose/build/wix311 "$wix"
-          mv "$wix/light.exe" "$wix/light-real.exe"
-          cp "$wix/light.exe.config" "$wix/light-real.exe.config"
-          MSYS2_ARG_CONV_EXCL='*' /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo \
-            "-out:$(cygpath -w "$wix/light.exe")" "$(cygpath -w "$temp/light-sin-validar.cs")"
-          (cd compose && WIX_PATH="$(cygpath -w "$wix")" ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain --no-daemon)
-          cp compose/escritorio/build/compose/binaries/main/msi/Caudal-*.msi "$salida/Caudal-$VERSION.msi"
-      - name: No dejar el cliente de Google en el disco
-        if: always()
-        shell: cmd
-        run: if exist android\signing\google-escritorio.json del android\signing\google-escritorio.json
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pc-msi
-          path: ${{ runner.temp }}/msi
-          retention-days: 1
-      - id: hecho
-        shell: bash
-        run: echo "hecho=true" >> "$GITHUB_OUTPUT"
-
   vigila:
     name: ¿Está encendido el PC?
     needs: que
-    if: (needs.que.outputs.lista != '[]' || needs.que.outputs.estable != '') && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
+    if: needs.que.outputs.lista != '[]' && vars.CAUDAL_PC == 'si' && inputs.donde != 'github'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -305,54 +233,6 @@ jobs:
         with:
           name: apk-${{ matrix.v.version }}
           path: ${{ runner.temp }}/Caudal-${{ matrix.v.version }}-sinfirmar.apk
-          retention-days: 1
-
-  msi:
-    name: Programa de Windows
-    needs: [que, pc, pc_msi]
-    if: ${{ !cancelled() && needs.que.result == 'success' && needs.que.outputs.estable != '' && needs.pc_msi.outputs.hecho != 'true' }}
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.que.outputs.estable }}
-      # La caché de Gradle se busca por el contenido de estos archivos. Sin quitar el número de versión,
-      # cada versión nueva la tiraba entera y había que volver a bajar todo.
-      - name: Dependencias, sin el número de versión
-        shell: bash
-        run: grep -vE '^[[:space:]]*version(Code|Name) *=' compose/app/build.gradle.kts > compose/dependencias.txt
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            compose/dependencias.txt
-            compose/**/*.gradle.kts
-            !compose/app/build.gradle.kts
-            compose/**/gradle.properties
-            compose/gradle/wrapper/gradle-wrapper.properties
-      - name: Cliente de Google para el ordenador
-        shell: bash
-        env:
-          GOOGLE: ${{ secrets.CAUDAL_GOOGLE }}
-        run: |
-          [ -z "$GOOGLE" ] && exit 0
-          mkdir -p android/signing
-          printf '%s' "$GOOGLE" > android/signing/google-escritorio.json
-      - name: Tests e instalador
-        shell: bash
-        working-directory: compose
-        run: |
-          set -e
-          ./gradlew.bat :escritorio:test :escritorio:packageMsi --console=plain
-          v=$(sed -n 's/.*versionName = "\([0-9][0-9.]*\)".*/\1/p' app/build.gradle.kts | sed -n 1p)
-          mkdir ../salida
-          cp escritorio/build/compose/binaries/main/msi/Caudal-*.msi "../salida/Caudal-$v.msi"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: msi
-          path: salida
           retention-days: 1
 
   publicar:
@@ -423,48 +303,3 @@ jobs:
           done < <(jq -r '.[] | "\(.version) \(.sha) \(.tipo)"' <<<"$LISTA")
 
           exit $fallos
-
-      # Si el PC se apaga justo entre el APK y el .msi, esa tarea se quedaría en cola un día entero
-      - name: Comprobar que el PC sigue con el programa de Windows
-        if: ${{ !cancelled() && needs.pc.outputs.hecho == 'true' && needs.que.outputs.estable != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          for _ in $(seq 9); do
-            estado=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "Programa de Windows en tu PC") | .status' || true)
-            case "$estado" in in_progress | completed) exit 0 ;; esac
-            sleep 10
-          done
-          echo "::warning::El PC no responde: el programa de Windows se compila en GitHub"
-          gh workflow run publicar.yml --ref "$GITHUB_REF_NAME" -f donde=github
-          gh run cancel "$GITHUB_RUN_ID"
-
-  anadir_msi:
-    name: Añadir el programa de Windows
-    needs: [que, pc_msi, msi, publicar]
-    if: ${{ !cancelled() && needs.que.outputs.publicar == 'true' && needs.que.outputs.estable != '' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: '{pc-msi,msi}'
-          path: entra
-      - name: Añadirlo a la release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.que.outputs.version }}
-        run: |
-          set -euo pipefail
-          msi=$(find entra -type f -name "Caudal-$VERSION.msi" | sed -n 1p)
-          if [ -z "$msi" ]; then echo "::error::Falta el programa de Windows de la $VERSION"; exit 1; fi
-          if gh release view "v$VERSION" --json assets --jq '.assets[].name' | grep -qx "Caudal-$VERSION.msi"; then
-            echo "La $VERSION ya lo tenía"
-          else
-            gh release upload "v$VERSION" "$msi"
-            echo "::notice::Añadido el programa de Windows a la $VERSION"
-          fi

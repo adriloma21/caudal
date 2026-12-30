@@ -52,11 +52,11 @@ private fun noSePuede(texto: String): Unit = js("{ const e = document.getElement
 private class MovilWeb(private val modelo: Modelo, private val aparato: AparatoWeb, private val ambito: CoroutineScope) : Movil {
     override fun pedirPermiso() = pedirPermisoDeAvisos { modelo.permitir(permisoDeAvisos()) }
     override fun pintarBarras(arriba: Boolean, abajo: Boolean) = colorDeFondo(abajo)
-    /** Windows Hello: la huella, la cara o el PIN del PC. */
+    /** La huella, la cara o el PIN del aparato. */
     override fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit) {
         modelo.alResponder = alResponder
         ambito.launch {
-            val r = llaveDelPC(aparato.caja)
+            val r = llaveDelAparato(aparato.caja)
             modelo.alResponder?.takeIf { it === alResponder }?.let { modelo.alResponder = null; it(r) }
         }
     }
@@ -85,7 +85,7 @@ private class MovilWeb(private val modelo: Modelo, private val aparato: AparatoW
 fun main() {
     MainScope().launch {
         val inicio = runCatching { alAyudante("GET", "/api/config").takeIf { it.codigo == 200 }?.let { analizar(it.cuerpo).objeto() } }.getOrNull()
-        if (inicio == null) { noSePuede("Caudal no encuentra su ayudante. Ábrelo desde el programa de Windows («Abrir en el navegador»)."); return@launch }
+        if (inicio == null) { noSePuede("Caudal todavía no está disponible en la web."); return@launch }
         Recursos.letra = recurso("archivo.ttf"); Recursos.synergym = recurso("synergym.png")
         val aparato = AparatoWeb(inicio["prueba"].texto() == "si", recurso("version.txt").decodeToString().trim(), recurso("notas.json").decodeToString(), inicio["drive"].texto())
         val ambito = MainScope()

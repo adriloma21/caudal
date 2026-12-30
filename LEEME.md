@@ -12,19 +12,6 @@ Hasta la 2.5 se llamaba Suscripciones. El calendario es una adaptación de
 
 Necesita Android 8 o posterior. Si ya tienes una versión anterior, instálala encima sin desinstalar: conserva tus datos.
 
-## Usarla en el ordenador
-
-En Windows 10 u 11: descarga `Caudal.msi` de la versión y ábrelo. Windows avisará de «editor desconocido» porque el
-instalador no va firmado: pulsa «Más información» y «Ejecutar de todas formas». No pide permisos de administrador y una
-versión nueva se instala encima, sin perder nada. Los datos quedan cifrados en `%APPDATA%\Caudal`, y solo los abre tu
-usuario de Windows. Al cerrar la ventana sigue junto al reloj para avisar de los cobros; desde el menú de su icono se
-quita que arranque con Windows.
-
-Para usarla en el navegador, pulsa con el botón derecho el icono de Caudal junto al reloj y elige **Abrir en el
-navegador**. Funciona solo en ese ordenador y mientras Caudal esté encendido.
-
-Para ver los mismos datos que en el móvil, conecta los dos a la copia de Google Drive con la misma cuenta.
-
 ## Activar la copia en Google Drive
 
 Es opcional y gratis. Lo configura una sola vez quien publica la app, en [Google Cloud](https://console.cloud.google.com/).
@@ -46,10 +33,6 @@ Antes de cambiar, guarda la copia en un archivo.
 
 Hasta la 4.6.3 el paquete era `com.suscripciones.calendario`. Para Android son dos apps distintas: la 4.7 se instala al
 lado, vacía, y los datos se pasan con «Guardar en un archivo» y «Restaurar desde un archivo».
-
-Para el ordenador hace falta, además, un cliente **App de escritorio** en ese mismo proyecto
-([Clientes](https://console.cloud.google.com/auth/clients) > Crear cliente). Descarga su JSON al crearlo y guárdalo como
-`android/signing/google-escritorio.json`, que no se sube al repositorio. Sin él, el instalador no se conecta con Drive.
 
 En el móvil no hay que copiar ninguna clave a la app. Google avisa de que los cambios pueden tardar entre 5 minutos y unas horas.
 
@@ -86,7 +69,6 @@ La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada 
 
 `sh build-apk.sh` (en Git Bash) pasa los tests y genera el APK. Usa las herramientas de `C:\AndroidDev`
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
-`sh build-windows.sh` genera `Caudal.msi`, el instalador de Windows, con la versión web dentro.
 Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
 en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
 release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
@@ -94,8 +76,7 @@ release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 ## Publicar
 
 Lo hace GitHub (`.github/workflows/publicar.yml`), sin ningún ordenador encendido. Al llegar a `main` un
-`versionName` que no tiene release, compila, firma y publica el APK y, en cuanto termina, añade el `.msi`, que tarda
-bastante más, a la misma release. Con las alphas, igual: publica cada
+`versionName` que no tiene release, compila, firma y publica el APK. Con las alphas, igual: publica cada
 `## X-alpha.N:` de `compose/ALPHAS.md`, en la rama de las alphas, que no tenga release. Tarda unos minutos; el
 progreso está en la pestaña **Actions**, y ahí el botón **Run workflow** lo repite si algo falló.
 
@@ -106,9 +87,9 @@ o a la rama de las alphas se ejecuta en ese PC, así que el repositorio debe seg
 sin encenderse, GitHub lo da de baja y hay que ejecutar el script otra vez.
 
 La firma está en los secretos del repositorio (*Settings > Secrets and variables > Actions*): `CAUDAL_CLAVE`
-(`release.p12` en base64), `CAUDAL_CLAVE_PASSWORD` y `CAUDAL_GOOGLE` (`google-escritorio.json`). Quien pueda subir
+(`release.p12` en base64) y `CAUDAL_CLAVE_PASSWORD`. Quien pueda subir
 cambios al repositorio podría llegar a usarlos, así que la cuenta de GitHub necesita verificación en dos pasos.
-`build-apk.sh` y `build-windows.sh` siguen sirviendo para compilar en el ordenador.
+`build-apk.sh` sigue sirviendo para compilar en el ordenador.
 
 ## No pierdas la firma
 

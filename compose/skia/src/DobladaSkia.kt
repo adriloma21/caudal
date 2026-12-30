@@ -35,7 +35,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.VertexMode
 
-/* El paso de hoja del calendario en Windows y en la web, que dibujan con Skia. El del móvil está en DobladaAndroid. */
+/* El paso de hoja del calendario en la web, que dibuja con Skia. El del móvil está en DobladaAndroid. */
 
 internal val DOBLA = true
 
