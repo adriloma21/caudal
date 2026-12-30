@@ -6,7 +6,7 @@ import com.suscripciones.calendario.patrimonio.Cifrador
 import com.suscripciones.calendario.patrimonio.Clave
 import kotlin.coroutines.CoroutineContext
 
-/** Lo que el modelo le pide al aparato en el que corre. El móvil, Windows y la web ponen cada uno el suyo. */
+/** Lo que el modelo le pide al aparato en el que corre. El móvil y la web ponen cada uno el suyo. */
 interface Aparato {
     /** La app de prueba: tiene su propio almacén y empieza con datos inventados. */
     val prueba: Boolean

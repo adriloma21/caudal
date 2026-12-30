@@ -3,7 +3,7 @@ package com.suscripciones.calendario
 import kotlin.js.Promise
 import kotlinx.coroutines.await
 
-/* Lo que se le pide al navegador y al ayudante, que es el programa de Windows que sirve esta web desde el propio PC. */
+/* Lo que se le pide al navegador y al ayudante, el servidor que guarda los datos y pregunta los precios. Todavía no hay ninguno: ver LEEME.md. */
 
 private fun ahoraMismo(metodo: String, ruta: String, cuerpo: String?): JsAny = js(
     """(() => {

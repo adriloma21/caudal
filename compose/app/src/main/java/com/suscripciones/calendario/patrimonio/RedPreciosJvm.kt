@@ -3,7 +3,7 @@ package com.suscripciones.calendario.patrimonio
 import java.net.HttpURLConnection
 import java.net.URL
 
-/* Las peticiones de precios en el móvil y en Windows. Bloquean el hilo mientras esperan. La web pone la suya. */
+/* Las peticiones de precios en el móvil. Bloquean el hilo mientras esperan. La web pone la suya. */
 
 private val turnos = HashMap<String, Long>()
 /** Deja un hueco entre peticiones a la misma fuente; CoinGecko admite muy pocas por minuto. */

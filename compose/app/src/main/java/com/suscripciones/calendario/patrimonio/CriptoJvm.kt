@@ -8,7 +8,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-/* El cifrado del sobre en el móvil y en Windows. La web pone el suyo, con las mismas firmas. */
+/* El cifrado del sobre en el móvil. La web pone el suyo, con las mismas firmas. */
 
 internal fun azar(cuantos: Int) = ByteArray(cuantos).also { SecureRandom().nextBytes(it) }
 

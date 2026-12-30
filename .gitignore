@@ -1,7 +1,6 @@
 node_modules/
 dist/
 *.apk
-*.msi
 *.log
 .DS_Store
 .claude/settings.local.json

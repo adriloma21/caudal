@@ -201,7 +201,6 @@
 ### Mejorado
 
 - Patrimonio ya no es una página larga: el total arriba y, debajo, Resumen, Lo que tengo y Analizar. Al volver a la pestaña sigues donde estabas.
-- Si compartes la copia de Drive con Caudal en el ordenador, actualízalo también: una versión anterior no puede leer lo nuevo, aunque no lo borra.
 
 ## 3.13: El ojo se acuerda
 
@@ -210,17 +209,6 @@
 ### Mejorado
 
 - Si ocultas los importes de Patrimonio con el ojo, siguen ocultos la próxima vez que abras la app, hasta que vuelvas a tocarlo.
-
-## 3.12: Caudal en el ordenador
-
-25 de diciembre de 2026
-
-### Añadido
-
-- Caudal para Windows: un programa con su icono y su ventana, con las mismas pantallas y cálculos que el móvil. Se instala con el archivo .msi.
-- Al cerrar la ventana se queda junto al reloj, avisa de los cobros y enseña los próximos en el menú de su icono, que hace las veces del widget.
-- La misma app en el navegador de tu ordenador: botón derecho en el icono junto al reloj y «Abrir en el navegador». No está publicada en internet.
-- En el ordenador los datos se guardan cifrados y Patrimonio se abre con Windows Hello. Para tener lo mismo que en el móvil, conecta en los dos la misma cuenta de Google.
 
 ## 3.11: Logo nuevo
 
