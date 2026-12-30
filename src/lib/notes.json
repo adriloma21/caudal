@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.7",
+    "day": "2026-12-30",
+    "title": "Nueva identidad en Android",
+    "improved": [
+      "Caudal cambia su identificador interno a «com.adriloma.caudal» para poder publicarse. Android la instala como una app nueva, junto a la anterior.",
+      "Para pasar tus datos: en la app anterior, Ajustes > Copia de seguridad > «Guardar en un archivo»; en esta, «Restaurar desde un archivo». Comprueba que está todo antes de borrar la anterior.",
+      "Después vuelve a poner el widget y a permitir los avisos."
+    ]
+  },
+  {
     "version": "4.6.3",
     "day": "2026-12-27",
     "title": "Gasta menos",

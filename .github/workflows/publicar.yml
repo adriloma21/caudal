@@ -397,7 +397,7 @@ jobs:
               --ks-pass env:PASS --key-pass env:PASS --v3-signing-enabled false --v4-signing-enabled false --out "$apk" "$sin"
             huella=$("$herramientas/apksigner" verify --print-certs "$apk" | grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $NF}' | sort -u)
             if [ "$huella" != "$HUELLA" ]; then echo "::error::La clave guardada no es la de siempre: no se publica nada"; exit 1; fi
-            paquete=com.suscripciones.calendario
+            paquete=com.adriloma.caudal
             [ "$tipo" = alpha ] && paquete=$paquete.prueba
             datos=$("$herramientas/aapt2" dump badging "$apk")
             if ! grep -q "^package: name='$paquete' .*versionName='$version'" <<<"$datos"; then

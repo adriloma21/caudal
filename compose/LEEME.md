@@ -21,7 +21,7 @@ Tests y APK, con las herramientas de `C:\AndroidDev` y desde una ruta sin acento
 Para probar algo sin tocar tus datos: `gradlew assembleRelease -Psufijo=.prueba`. Se instala aparte, como «Caudal (prueba)», con datos inventados.
 Para probar la copia sin cuenta ni internet: `node compose/drive-falso.mjs` y `gradlew assembleRelease -Pdrive=http://10.0.2.2:8799`. Ese APK no se publica.
 
-La app de prueba guarda su copia con otros nombres (`prueba-…`), para no mezclarse con la de verdad. Para conectarla hay que dar de alta en Google Cloud un segundo cliente de Android, igual que el primero pero con el paquete `com.suscripciones.calendario.prueba`.
+La app de prueba guarda su copia con otros nombres (`prueba-…`), para no mezclarse con la de verdad. Para conectarla hay que dar de alta en Google Cloud un segundo cliente de Android, igual que el primero pero con el paquete `com.adriloma.caudal.prueba`.
 
 Las notas de versión (`assets/notas.json`) salen de `src/lib/notes.json` con `npm run notas`.
 
