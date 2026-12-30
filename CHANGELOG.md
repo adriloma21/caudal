@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.8.2: Mejor cerrada
+
+31 de diciembre de 2026
+
+### Mejorado
+
+- Cambiar la contraseña de la copia pide tu huella o tu PIN.
+- Con la app bloqueada, el botón «Pagado» de un aviso no apunta nada hasta que la desbloqueas.
+- Un teclado conectado al móvil no puede tocar nada mientras la app está bloqueada.
+
 ## 4.8.1: Cambiar la contraseña
 
 31 de diciembre de 2026

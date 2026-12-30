@@ -1,6 +1,7 @@
 package com.suscripciones.calendario
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -186,7 +188,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
         var pagado by remember { mutableStateOf<Cobro?>(null) }
         AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
         AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
-        Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).then(if (m.tapada) Modifier.clearAndSetSemantics { } else Modifier)) {
+        Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).detras(m.tapada)) {
             Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
                 key(m.pestana) {
                     Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = if (m.ejemplo) 164.dp else 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -242,8 +244,8 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
     }
 }
 
-/** Con algo abierto encima, esto ni se lee ni recibe teclas. */
-private fun Modifier.detras(si: Boolean) = if (si) onPreviewKeyEvent { true }.clearAndSetSemantics { } else this
+/** Con algo encima, esto ni se lee ni recibe teclas, tampoco las de un teclado conectado al móvil. */
+private fun Modifier.detras(si: Boolean) = if (si) focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().onPreviewKeyEvent { true }.clearAndSetSemantics { } else this
 
 @Composable
 private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcion>, cerrando: Boolean) {
