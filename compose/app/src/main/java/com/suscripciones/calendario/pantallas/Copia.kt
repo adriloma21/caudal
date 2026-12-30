@@ -33,6 +33,8 @@ import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.cuando
+import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.datos.ConContrasena
 import com.suscripciones.calendario.datos.Contenido
 import com.suscripciones.calendario.datos.Contrasena
@@ -43,6 +45,7 @@ import com.suscripciones.calendario.datos.Parte
 import com.suscripciones.calendario.datos.Trae
 import com.suscripciones.calendario.datos.VERSIONES
 import com.suscripciones.calendario.datos.Version
+import com.suscripciones.calendario.datos.ajustes
 import com.suscripciones.calendario.datos.comparar
 import com.suscripciones.calendario.pantallas.patrimonio.Aviso
 import com.suscripciones.calendario.pantallas.patrimonio.Confirmar
@@ -82,7 +85,7 @@ private fun Botones(contenido: @Composable () -> Unit) = FlowRow(horizontalArran
 /** El apartado de Ajustes. */
 @Composable
 fun Copia(m: Modelo, movil: Movil) {
-    Suave("Una sola copia con tus suscripciones y tu patrimonio, siempre cifrada.", tamano = 14.sp)
+    Suave("Una sola copia con tus suscripciones, tu patrimonio y tus ajustes, siempre cifrada.", tamano = 14.sp)
     if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que la copia no lo recoge. Míralo en su pestaña.")
     Texto("En Google Drive", peso = 700)
     EnDrive(m, movil)
@@ -212,7 +215,7 @@ fun GuardarCopia(m: Modelo, movil: Movil, alCerrar: () -> Unit) {
             trabajando = false
         }
     }
-    Suave("Lleva tus suscripciones y tu patrimonio, cifrados." + if (puesta) " Se abre con la contraseña de tu copia de Drive." else "", tamano = 16.sp)
+    Suave("Lleva tus suscripciones, tu patrimonio y tus ajustes, cifrados." + if (puesta) " Se abre con la contraseña de tu copia de Drive." else "", tamano = 16.sp)
     if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que el archivo no lo llevará.")
     if (!puesta) Nueva(una, otra, probado) { hacer(false) }
     Fallo(fallo)
@@ -237,16 +240,23 @@ fun RestaurarCopia(m: Modelo, alCerrar: () -> Unit) {
         return
     }
     Column { Texto("Copia del ${cuando(dentro.guardada)}", peso = 500); Suave(resumen(dentro)) }
-    Cambios(m, dentro)
+    Cambios(m, dentro, dentro.ajustes)
     Fallo(fallo)
     Principal(if (trabajando) "Espera…" else "Restaurar", Modifier.fillMaxWidth(), puede = !trabajando && !m.nube.ocupada) {
         hacer { if (m.restaurarElegido()) { alCerrar(); null } else "No se ha podido restaurar. Inténtalo de nuevo." }
     }
 }
 
-/** Qué cambiaría al poner esto. */
+private fun ajustesQueCambian(a: Ajustes, b: Ajustes) = listOfNotNull(
+    if (a.tope == b.tope) null else b.tope?.let { "tope de ${dinero(it)} al mes" } ?: "sin tope mensual",
+    "tema".takeIf { a.tema != b.tema }, "avisos a las ${b.hora}".takeIf { a.hora != b.hora },
+    if (a.bloqueo == b.bloqueo) null else if (b.bloqueo) "con bloqueo al abrir" else "sin bloqueo al abrir",
+    "recordatorio de saldos".takeIf { a.avisarSaldos != b.avisarSaldos }, "repaso de suscripciones".takeIf { a.repasoCada != b.repasoCada },
+)
+
+/** Qué cambiaría al poner esto. `ajustes`: los que se pondrían; de una versión anterior no se toca ninguno. */
 @Composable
-private fun Cambios(m: Modelo, c: Contenido) {
+private fun Cambios(m: Modelo, c: Contenido, ajustes: Ajustes? = null) {
     val grupos = ArrayList<Pair<String, String>>()
     c.subs?.let { subs ->
         val d = comparar(m.datos.subs, subs)
@@ -257,6 +267,7 @@ private fun Cambios(m: Modelo, c: Contenido) {
         val d = compararPatrimonio(ahora, c.patrimonio)
         for ((titulo, cuales) in listOf("Volverán, del patrimonio" to d.vuelven, "Desaparecerán, del patrimonio" to d.seVan, "Volverán a como estaban, del patrimonio" to d.cambian)) if (cuales.isNotEmpty()) grupos += titulo to cuales.joinToString(", ") { it.nombre }
     }
+    ajustes?.let { ajustesQueCambian(m.datos.ajustes, it) }?.takeIf { it.isNotEmpty() }?.let { grupos += "Cambiarán, de los ajustes" to it.joinToString(", ") }
     if (grupos.isEmpty()) Suave("Es igual que lo que tienes ahora.", tamano = 14.sp)
     for ((titulo, cuales) in grupos) Column(Modifier.semantics(mergeDescendants = true) { }) { Suave(titulo, tamano = 14.sp); Texto(cuales, peso = 500) }
     if (c.subs == null) Suave("Solo trae el patrimonio: tus suscripciones no se tocan.", tamano = 14.sp)

@@ -55,12 +55,14 @@ En el móvil no hay que copiar ninguna clave a la app. Google avisa de que los c
 
 ## La copia de seguridad
 
-Es una sola, con las suscripciones y el patrimonio, y siempre cifrada con la contraseña que le pongas en
+Es una sola, con las suscripciones, el patrimonio y los ajustes, y siempre cifrada con la contraseña que le pongas en
 Ajustes > Copia de seguridad. **Si la olvidas, nadie puede abrirla.** Guárdala en un gestor de contraseñas.
 
 - En Google Drive: al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 10 más
   recientes. Se recuperan en Ajustes > Copia de seguridad > Versiones anteriores.
 - En un archivo (`.caudal`): «Guardar en un archivo» y «Restaurar desde un archivo». No hace falta Google.
+- Los ajustes que lleva son el tope mensual, el tema, la hora de los avisos, el bloqueo, el recordatorio de saldos y el
+  repaso. Se ponen al restaurar un archivo o al conectar un aparato nuevo; después, cada uno sigue con los suyos.
 - El Excel solo sirve para mirar los datos: no lo lleva todo y no se puede volver a meter.
 - Las copias de antes de la 4.1 (dos archivos) se juntan al escribir la contraseña. No se borran solas: hay un botón
   para borrarlas, y conviene haber actualizado antes todos los aparatos.

@@ -3,7 +3,9 @@ package com.suscripciones.calendario.patrimonio
 import com.suscripciones.calendario.datos.Contenido
 import com.suscripciones.calendario.datos.analizar
 import com.suscripciones.calendario.datos.escribirSubs
+import com.suscripciones.calendario.datos.leerAjustes
 import com.suscripciones.calendario.datos.leerSubs
+import com.suscripciones.calendario.datos.ponerAjustes
 import com.suscripciones.calendario.datos.dia
 import com.suscripciones.calendario.datos.entero
 import com.suscripciones.calendario.datos.lista
@@ -160,13 +162,15 @@ internal fun escribirContenido(c: Contenido): String = buildJsonObject {
     // una leída de una app anterior sigue marcada como tal hasta que se junte con lo de aquí
     put("format", if (c.subs != null && !c.anterior) CON_SUBS else FORMATO); put("stamp", c.sello); put("savedAt", c.guardada)
     c.subs?.let { put("subs", escribirSubs(it)) }; c.patrimonio?.let { put("wealth", objetoDe(it)) }
+    // las versiones hasta la 4.7 no los miran
+    c.ajustes?.let { a -> put("settings", buildJsonObject { ponerAjustes(a) }) }
 }.toString()
 /** null si no se entiende entera: mejor parar que guardar encima. */
 internal fun leerContenido(texto: String): Contenido? = leyendo(texto, CON_SUBS) { o ->
     val subs = o.opcional("subs") { leerSubs(it) }
     val patrimonio = o.opcional("wealth") { w -> w.objeto()?.takeIf { it["format"].entero().let { n -> n != null && n in FORMATO..CON_DEUDAS } } }?.let(::patrimonioDe)
     if (subs == null && patrimonio == null) falla()
-    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio, anterior = o["format"].entero() == FORMATO)
+    Contenido(o.exige("stamp") { it.texto() }, o.exige("savedAt") { it.momento() }, subs, patrimonio, o["format"].entero() == FORMATO, o["settings"].objeto()?.let(::leerAjustes))
 }
 
 /**

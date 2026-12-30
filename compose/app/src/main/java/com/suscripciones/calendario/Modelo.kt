@@ -153,7 +153,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
         val nuevos = f(datos).let { d -> cambios?.takeIf { nube.asentada }?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
         if (nuevos == datos) return
-        val otras = nuevos.subs != datos.subs
+        val otras = nuevos.subs != datos.subs || nuevos.ajustes != datos.ajustes
         datos = nuevos
         aparato.enDisco { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
         ponerFuera()
@@ -161,11 +161,17 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
 
-    /** La copia en Google Drive: una sola, con las suscripciones y el patrimonio. */
+    /** La copia en Google Drive: una sola, con las suscripciones, el patrimonio y los ajustes. */
     val nube: Nube = Nube(object : Aqui {
         override val subs get() = datos.subs
-        override suspend fun poner(subs: List<Suscripcion>) {
-            val nuevos = datos.copy(subs = subs)
+        override val ajustes get() = datos.ajustes
+        override suspend fun poner(subs: List<Suscripcion>) = guardar(datos.copy(subs = subs))
+        override suspend fun ponerAjustes(a: Ajustes) {
+            // quien los trae ya está dentro: el bloqueo empieza a pedir la huella la próxima vez
+            if (a.bloqueo && !datos.bloqueo) puerta = Puerta.Abierta
+            guardar(datos.con(a))
+        }
+        private suspend fun guardar(nuevos: Datos) {
             datos = nuevos
             if (!withContext(aparato.disco) { almacen.guardar(nuevos) }) throw IOException("no se ha podido guardar")
             ponerFuera()
