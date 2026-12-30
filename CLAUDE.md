@@ -16,5 +16,5 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 ## Cuidado
 
 - La clave de firma (`android/signing/`) no se sube nunca.
-- `.github/workflows/publicar.yml` no debe tener `pull_request`: usa la clave y puede compilar en el PC.
+- `.github/workflows/publicar.yml` no debe tener `pull_request` ni `pull_request_target`: usa la clave de firma. Las acciones, solo las de GitHub.
 - Fusionar en `main` mientras hay una publicación en cola la cancela: espera a que termine la anterior.

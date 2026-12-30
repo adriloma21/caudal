@@ -76,19 +76,14 @@ release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 ## Publicar
 
 Lo hace GitHub (`.github/workflows/publicar.yml`), sin ningún ordenador encendido. Al llegar a `main` un
-`versionName` que no tiene release, compila, firma y publica el APK. Con las alphas, igual: publica cada
-`## X-alpha.N:` de `compose/ALPHAS.md`, en la rama de las alphas, que no tenga release. Tarda unos minutos; el
-progreso está en la pestaña **Actions**, y ahí el botón **Run workflow** lo repite si algo falló.
+`versionName` que no tiene release, compila, firma y publica el APK. Tarda unos minutos; el progreso está en la pestaña
+**Actions**, y ahí el botón **Run workflow** lo repite si algo falló.
 
-Para no gastar la cuota gratuita de GitHub, `scripts/pc-publica.ps1` (PowerShell como administrador) instala en el PC
-el programa que compila allí las versiones. Con el PC encendido se compilan en él; apagado, en GitHub. Solo la firma y
-la comprobación previa se hacen siempre en GitHub (un par de minutos por versión). Desde entonces, lo que llegue a `main`
-o a la rama de las alphas se ejecuta en ese PC, así que el repositorio debe seguir siendo privado. Si el PC pasa 14 días
-sin encenderse, GitHub lo da de baja y hay que ejecutar el script otra vez.
+A `main` solo se llega con un PR, y las etiquetas de las versiones no se pueden mover ni borrar (*Settings > Rules*).
 
-La firma está en los secretos del repositorio (*Settings > Secrets and variables > Actions*): `CAUDAL_CLAVE`
-(`release.p12` en base64) y `CAUDAL_CLAVE_PASSWORD`. Quien pueda subir
-cambios al repositorio podría llegar a usarlos, así que la cuenta de GitHub necesita verificación en dos pasos.
+La firma está en el entorno `publicar` (*Settings > Environments*), que solo se abre desde `main`: `CAUDAL_CLAVE`
+(`release.p12` en base64) y `CAUDAL_CLAVE_PASSWORD`. Quien entre en la cuenta de GitHub podría llegar a usarlos, así que
+necesita verificación en dos pasos.
 `build-apk.sh` sigue sirviendo para compilar en el ordenador.
 
 ## No pierdas la firma
