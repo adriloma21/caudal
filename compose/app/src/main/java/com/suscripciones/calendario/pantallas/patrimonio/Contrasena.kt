@@ -72,7 +72,7 @@ internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerra
     val una = remember { TextFieldState() }; val otra = remember { TextFieldState() }; var ver by remember { mutableStateOf(false) }
     var trabajando by remember { mutableStateOf(false) }; var hecho by remember { mutableStateOf(false) }; var probado by remember { mutableStateOf(false) }
     var fallo by remember { mutableStateOf<String?>(null) }; var olvido by remember { mutableStateOf(false) }
-    // al acertar cambia lo que hay puesto, pero esta hoja sigue igual mientras baja
+    // al acertar se vacían los campos y cambia lo que hay puesto, pero esta hoja sigue igual mientras baja
     val ultimo = remember { arrayOf(Paso.MIRANDO) }
     val paso = if (trabajando || hecho) ultimo[0] else (if (n.puesta) Paso.CAMBIAR else when (n.hayEnDrive) { null -> Paso.MIRANDO; true -> Paso.ABRIR; false -> Paso.PRIMERA }).also { ultimo[0] = it }
     LaunchedEffect(n.ocupada) { if (!n.puesta && n.hayEnDrive == null && !n.ocupada && n.problema == null) n.mirar() }
@@ -90,7 +90,7 @@ internal fun PonerContrasena(n: ConContrasena, textos: TextosContrasena, alCerra
         val clave = una.text.toString()
         hacer {
             when (if (paso == Paso.CAMBIAR) n.cambiar(clave) else n.poner(clave)) {
-                Contrasena.BIEN -> { hecho = true; una.clearText(); otra.clearText(); alCerrar(); null }
+                Contrasena.BIEN -> { hecho = true; probado = false; una.clearText(); otra.clearText(); alCerrar(); null }
                 Contrasena.CORTA -> "Es demasiado corta. Usa al menos 10 caracteres."
                 Contrasena.NO_ES -> "Esa contraseña no abre la copia de tu Drive."
             }

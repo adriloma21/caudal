@@ -1,5 +1,14 @@
 [
   {
+    "version": "4.8.1",
+    "day": "2026-12-31",
+    "title": "Cambiar la contraseña",
+    "improved": [
+      "Al cambiar la contraseña de la copia, el primer campo ya no parpadea como si hubiera un error.",
+      "Cambiarla tarda menos: las versiones anteriores de Drive se pasan a la nueva mientras sigues usando la app."
+    ]
+  },
+  {
     "version": "4.8",
     "day": "2026-12-31",
     "title": "La copia lleva los ajustes",

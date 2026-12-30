@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.8.1: Cambiar la contraseña
+
+31 de diciembre de 2026
+
+### Mejorado
+
+- Al cambiar la contraseña de la copia, el primer campo ya no parpadea como si hubiera un error.
+- Cambiarla tarda menos: las versiones anteriores de Drive se pasan a la nueva mientras sigues usando la app.
+
 ## 4.8: La copia lleva los ajustes
 
 31 de diciembre de 2026
