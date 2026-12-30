@@ -12,6 +12,7 @@ import java.io.IOException
 import java.net.URLDecoder
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 private const val BUENA = "contraseña uno"; private const val OTRA = "contraseña dos"; private const val TERCERA = "contraseña tres"
 private const val UNICA = "caudal.json"; private const val SUBS = "suscripciones.json"; private const val WEALTH = "patrimonio.json"
@@ -73,6 +74,8 @@ private class Carpeta {
 private class Telefono(val e: Carpeta, override var subs: List<Suscripcion>, var wealth: Patrimonio?, val ambito: CoroutineScope, inicial: Enlace? = null, var heredado: EnlacePatrimonio? = null) : Aqui {
     var guardado: Enlace? = inicial; var base: Patrimonio? = null; var lleno = false
     override suspend fun poner(subs: List<Suscripcion>) { if (lleno) throw IOException("lleno"); this.subs = subs }
+    override var ajustes = Ajustes()
+    override suspend fun ponerAjustes(a: Ajustes) { if (lleno) throw IOException("lleno"); ajustes = a }
     override suspend fun patrimonio() = wealth
     override val patrimonioAbierto get() = wealth
     override suspend fun ponerPatrimonio(p: Patrimonio) { if (lleno) throw IOException("lleno"); wealth = p }
@@ -303,6 +306,51 @@ class CopiaUnicaTest {
         val n = Telefono(e, listOf(c), B, this); assertNull(n.nube.leerArchivo(archivo, null)); assertNull(n.nube.leerArchivo(archivo, OTRA))
         val dentro = n.nube.leerArchivo(archivo, BUENA)!!; assertEquals(listOf(a), dentro.subs); assertEquals(A, dentro.patrimonio)
         assertTrue(n.nube.restaurar(dentro)); n.quieta(); assertEquals(listOf(a), n.subs); assertEquals(A, n.wealth)
+    }
+    // Los ajustes
+
+    private val mios = Ajustes(Tema.OSCURO, LocalTime.of(8, 30), 22_000, true, false, 6)
+    private val otros = Ajustes(Tema.CLARO, tope = 5_000)
+    @Test fun elArchivoLlevaLosAjustesYAlRestaurarSePonen() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.ajustes = mios; val archivo = t.nube.archivo(BUENA)!!
+        val n = Telefono(e, emptyList(), Patrimonio(), this); n.ajustes = otros
+        val dentro = n.nube.leerArchivo(archivo, BUENA)!!; assertEquals(mios, dentro.ajustes)
+        assertTrue(n.nube.restaurar(dentro)); assertEquals(mios, n.ajustes)
+    }
+    @Test fun unArchivoDeAntesNoTocaLosAjustes() = prueba { e ->
+        e.subsDeAntes(listOf(b), OTRA); val t = Telefono(e, listOf(a), A, this); t.ajustes = mios
+        val dentro = t.nube.leerArchivo(e.cuerpo(SUBS), OTRA)!!; assertNull(dentro.ajustes)
+        assertTrue(t.nube.restaurar(dentro)); assertEquals(listOf(b), t.subs); assertEquals(mios, t.ajustes)
+    }
+    @Test fun unMovilNuevoCogeLosAjustesDeDrive() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.ajustes = mios; t.conectar(); t.poner()
+        val n = Telefono(e, emptyList(), Patrimonio(), this); n.conectar(); n.poner(); assertEquals(mios, n.ajustes); assertEquals(mios, n.guardado!!.ajustes)
+        // si no se pueden guardar, se vuelve a intentar
+        val m = Telefono(e, listOf(a), A, this); m.conectar(); m.lleno = true; m.poner(); assertEquals(Motivo.OTRO, m.nube.problema)
+        m.lleno = false; m.mirar(); assertEquals(mios, m.ajustes)
+    }
+    @Test fun cadaMovilSigueConSusAjustesYNoSePelean() = prueba { e ->
+        val t = Telefono(e, listOf(a), A, this); t.ajustes = mios; t.conectar(); t.poner()
+        val n = Telefono(e, listOf(a), A, this); n.ajustes = otros; n.conectar(); n.poner(); assertEquals(otros, n.ajustes)
+        suspend fun enDrive() = t.nube.let { leerContenido(leerSobre(e.cuerpo(UNICA)).abrir(it.enlace!!.llave!!))!!.ajustes }
+        assertEquals(mios, enDrive()); val foto = e.foto(); t.mirar(); n.mirar(); t.mirar(); assertEquals(foto, e.foto())
+        // el que los cambia los deja en la copia, sin apartar una versión ni tocar los del otro
+        n.ajustes = otros.copy(tope = 7_000); n.mirar(); assertEquals(n.ajustes, enDrive()); assertEquals(foto.size, e.foto().size)
+        t.mirar(); assertEquals(mios, t.ajustes)
+        t.subs = listOf(b); t.mirar(); assertEquals(n.ajustes, enDrive()); n.mirar(); assertEquals(listOf(b), n.subs); assertEquals(7_000L, n.ajustes.tope)
+    }
+    @Test fun unaCopiaSinAjustesLosRecibeYUnaVersionAnteriorNoLosCambia() = prueba { e ->
+        val llave = nuevaLlave(BUENA, 1000); e.poner(UNICA, cerrar(escribirContenido(Contenido("s", "2026-12-24T10:00:00.000Z", listOf(a), A)), llave))
+        val t = Telefono(e, listOf(a), A, this); t.ajustes = mios; t.conectar(); t.poner(); assertEquals(mios, t.ajustes)
+        assertEquals(mios, leerContenido(leerSobre(e.cuerpo(UNICA)).abrir(llave))!!.ajustes)
+        t.subs = listOf(b); t.mirar(); t.ajustes = otros; t.mirar()
+        assertTrue(t.nube.recuperar(t.todas().first { it.subs == listOf(a) })); assertEquals(listOf(a), t.subs); assertEquals(otros, t.ajustes)
+    }
+    @Test fun losAjustesRecordadosSeLeenYLoRaroSeQuedaDeFabrica() {
+        assertEquals(mios, leerEnlaceDrive(escribirEnlaceDrive(Enlace("x@example.com", ajustes = mios)))!!.ajustes)
+        assertNull(leerEnlaceDrive(escribirEnlaceDrive(Enlace("x@example.com")))!!.ajustes)
+        assertEquals(Ajustes(), leerAjustes(analizar("""{"theme":7,"time":"25:99","budget":-3,"lock":"true","balanceReminder":"no","reviewEvery":99}""").objeto()))
+        assertEquals(mios, Datos().con(mios).ajustes)
     }
     @Test fun conLaCopiaPuestaElArchivoUsaSuContrasena() = prueba { e ->
         val t = Telefono(e, listOf(a), A, this); assertNull(t.nube.archivo(null)); t.conectar(); t.poner(); val archivo = t.nube.archivo(null)!!

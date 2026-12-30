@@ -2,6 +2,19 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.8: La copia lleva los ajustes
+
+31 de diciembre de 2026
+
+### Añadido
+
+- La copia de seguridad incluye también el tope mensual y los ajustes: tema, hora de los avisos, bloqueo al abrir, recordatorio de saldos y repaso.
+- Al restaurar un archivo ves qué ajustes van a cambiar. Los archivos guardados con una versión anterior no los llevan.
+
+### Mejorado
+
+- Un móvil nuevo que se conecta a Google Drive coge los ajustes de la copia. Después, cada aparato sigue con los suyos.
+
 ## 4.7: Nueva identidad en Android
 
 30 de diciembre de 2026

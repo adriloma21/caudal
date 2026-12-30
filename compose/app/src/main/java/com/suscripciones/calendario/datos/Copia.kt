@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Base64
 
 /*
- * La copia de seguridad: una sola, con las suscripciones y el patrimonio, y siempre cifrada con una contraseña.
+ * La copia de seguridad: una sola, con las suscripciones, el patrimonio y los ajustes, y siempre cifrada con una contraseña.
  * Es el mismo texto en Drive y en un archivo guardado a mano.
  */
 
@@ -29,7 +29,7 @@ const val TIPO_COPIA = "application/octet-stream"
 /** Una copia de verdad no llega a esto; un archivo mayor no es una. */
 const val TOPE_COPIA = 20 * 1024 * 1024
 /** Lo que lleva una copia. Cada parte puede faltar (las de antes traían una sola), y lo que falta no se toca al restaurar. */
-data class Contenido(val sello: String, val guardada: String, val subs: List<Suscripcion>?, val patrimonio: Patrimonio?, val anterior: Boolean = false)
+data class Contenido(val sello: String, val guardada: String, val subs: List<Suscripcion>?, val patrimonio: Patrimonio?, val anterior: Boolean = false, val ajustes: Ajustes? = null)
 
 /** Lo que las apps anteriores a la 4.6 no conocen y borran al guardar. */
 internal val Suscripcion.tieneLoNuevo get() = pago != null || repaso != null || gente.isNotEmpty() || laPago != null || idos.isNotEmpty()
@@ -98,6 +98,7 @@ internal fun <T : Any> decidir(remota: T?, local: T?, base: T?, vacio: (T) -> Bo
     else -> Decision.PREGUNTAR
 }
 internal fun mismos(a: Patrimonio?, b: Patrimonio?) = if (a == null || b == null) a == b else igual(a, b)
+/** Sin mirar los ajustes: que cambien no merece apartar una versión. */
 internal fun mismo(a: Contenido, b: Contenido) = a.subs == b.subs && mismos(a.patrimonio, b.patrimonio)
 
 class Diferencias(val vuelven: List<Suscripcion>, val seVan: List<Suscripcion>, val cambian: List<Suscripcion>)
@@ -111,12 +112,13 @@ fun comparar(ahora: List<Suscripcion>, luego: List<Suscripcion>): Diferencias {
  * Lo que este aparato recuerda de la copia de Drive. `base`: las suscripciones que tenía (la del patrimonio va en la Boveda).
  * `llave`: la de la contraseña; null si aún no se ha puesto o hay que volver a escribirla.
  * `viejas`: otras que se recuerdan, para abrir copias de antes. `pendiente`: la de un cambio que no se sabe si llegó a Drive.
+ * `ajustes`: los que tenía este aparato la última vez; si ahora son otros, es que se han cambiado aquí.
  * `sinAntiguas`: se sigue adelante aunque alguna copia de antes no se pueda abrir. `repasar`: quedan versiones por cerrar con `llave`.
  */
 data class Enlace(
     val correo: String, val sello: String? = null, val base: String? = null, val guardada: String? = null,
     val llave: Llave? = null, val viejas: List<Llave> = emptyList(), val pendiente: Llave? = null,
-    val sinAntiguas: Boolean = false, val repasar: Boolean = false,
+    val sinAntiguas: Boolean = false, val repasar: Boolean = false, val ajustes: Ajustes? = null,
 ) {
     val llaves get() = listOfNotNull(llave, pendiente) + viejas
     /** Pasa a esta llave, o a ninguna, y guarda las demás. */
@@ -132,7 +134,7 @@ internal fun leerEnlaceDrive(texto: String?, cifrador: Cifrador? = null): Enlace
     val o = bien(texto) ?: return null
     fun si(clave: String) = (o[clave] as? JsonPrimitive)?.booleanOrNull == true
     val llaves = abrirLlaves(o["keys"].texto(), cifrador)
-    return Enlace(o["email"].texto() ?: return null, o["stamp"].texto(), o["base"].texto(), o["savedAt"].texto(), llaves?.llave, llaves?.viejas.orEmpty(), llaves?.pendiente, si("skip"), si("review"))
+    return Enlace(o["email"].texto() ?: return null, o["stamp"].texto(), o["base"].texto(), o["savedAt"].texto(), llaves?.llave, llaves?.viejas.orEmpty(), llaves?.pendiente, si("skip"), si("review"), o["settings"].objeto()?.let(::leerAjustes))
 }
 /** Lo que guardaban hasta la 4.0, cuando la copia era solo de las suscripciones. */
 internal fun leerEnlaceAntiguo(texto: String?, cifrador: Cifrador? = null): Enlace? {
@@ -147,6 +149,7 @@ internal fun escribirEnlaceDrive(e: Enlace, cifrador: Cifrador? = null) = buildJ
     put("email", e.correo); put("stamp", e.sello); put("base", e.base); put("savedAt", e.guardada)
     if (e.sinAntiguas) put("skip", true)
     if (e.repasar) put("review", true)
+    e.ajustes?.let { a -> put("settings", buildJsonObject { ponerAjustes(a) }) }
     // si la clave del aparato falla no se escriben: mejor volver a pedir la contraseña que dejarlas a la vista
     if (e.llaves.isNotEmpty()) runCatching { cifrador!!.cifrar(escribirEnlace(EnlacePatrimonio(e.llave, e.viejas, e.pendiente)).toByteArray()) }.getOrNull()?.let { put("keys", Base64.getEncoder().encodeToString(it)) }
 }.toString()
