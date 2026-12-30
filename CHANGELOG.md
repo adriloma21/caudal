@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.7: Nueva identidad en Android
+
+30 de diciembre de 2026
+
+### Mejorado
+
+- Caudal cambia su identificador interno a «com.adriloma.caudal» para poder publicarse. Android la instala como una app nueva, junto a la anterior.
+- Para pasar tus datos: en la app anterior, Ajustes > Copia de seguridad > «Guardar en un archivo»; en esta, «Restaurar desde un archivo». Comprueba que está todo antes de borrar la anterior.
+- Después vuelve a poner el widget y a permitir los avisos.
+
 ## 4.6.3: Gasta menos
 
 27 de diciembre de 2026
