@@ -4,6 +4,8 @@ import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.cobros.HORA
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.patrimonio.Cifrador
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -26,6 +28,29 @@ data class Datos(
     val repasoCada: Int = REPASO_CADA, val repasoDesde: LocalDate? = null, val repasoAplazado: LocalDate? = null,
 )
 const val REPASO_CADA = 3
+private val HORA_VALIDA = Regex("([01]\\d|2[0-3]):[0-5]\\d")
+
+/** Lo que se elige en la app y va en la copia, con lo mismo que en `Datos`. Lo que solo es de este aparato (lo aplazado) no va. */
+data class Ajustes(
+    val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false,
+    val avisarSaldos: Boolean = true, val repasoCada: Int = REPASO_CADA,
+)
+val Datos.ajustes get() = Ajustes(tema, hora, tope, bloqueo, avisarSaldos, repasoCada)
+fun Datos.con(a: Ajustes) = copy(tema = a.tema, hora = a.hora, tope = a.tope, bloqueo = a.bloqueo, avisarSaldos = a.avisarSaldos, repasoCada = a.repasoCada)
+/** Lo que falte o no se entienda se queda como viene de fábrica. */
+internal fun leerAjustes(o: JsonObject?): Ajustes {
+    fun si(clave: String) = (o?.get(clave) as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+    return Ajustes(
+        Tema.entries.find { it.clave == o?.get("theme").texto() } ?: Tema.SISTEMA,
+        o?.get("time").texto()?.takeIf(HORA_VALIDA::matches)?.let(LocalTime::parse) ?: HORA,
+        o?.get("budget").entero()?.takeIf { it > 0 }, si("lock") == true, si("balanceReminder") != false,
+        o?.get("reviewEvery").entero()?.takeIf { it in 0..24 }?.toInt() ?: REPASO_CADA,
+    )
+}
+internal fun JsonObjectBuilder.ponerAjustes(a: Ajustes) {
+    put("theme", a.tema.clave); put("time", a.hora.format(DateTimeFormatter.ofPattern("HH:mm"))); put("budget", a.tope); put("lock", a.bloqueo)
+    put("balanceReminder", a.avisarSaldos); put("reviewEvery", a.repasoCada)
+}
 /** `danados`: había algo que no se entiende y se ha dejado aparte. */
 class Lectura(val datos: Datos, val danados: Boolean)
 
@@ -45,20 +70,13 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
         val o = analizar(texto).objeto(); val lista = o?.get("subs").lista(); val subs = lista.orEmpty().mapNotNull(::leerSub)
         val danados = lista == null || subs.size != lista.size
         return Lectura(
-            Datos(
-                subs, Tema.entries.find { it.clave == o?.get("theme").texto() } ?: Tema.SISTEMA,
-                o?.get("time").texto()?.takeIf(HORA_VALIDA::matches)?.let(LocalTime::parse) ?: HORA,
-                o?.get("budget").entero()?.takeIf { it > 0 }, (o?.get("lock") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true,
-                (o?.get("balanceReminder") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull != false,
-                o?.get("balanceSnoozed").dia(),
-                o?.get("reviewEvery").entero()?.takeIf { it in 0..24 }?.toInt() ?: REPASO_CADA, o?.get("reviewSince").dia(), o?.get("reviewSnoozed").dia(),
-            ), danados,
+            Datos(subs, saldosAplazados = o?.get("balanceSnoozed").dia(), repasoDesde = o?.get("reviewSince").dia(), repasoAplazado = o?.get("reviewSnoozed").dia()).con(leerAjustes(o)),
+            danados,
         )
     }
     fun guardar(d: Datos): Boolean = caja.escribir(DATOS, buildJsonObject {
-        put("subs", escribirSubs(d.subs)); put("theme", d.tema.clave); put("time", d.hora.format(DateTimeFormatter.ofPattern("HH:mm"))); put("budget", d.tope); put("lock", d.bloqueo)
-        put("balanceReminder", d.avisarSaldos); d.saldosAplazados?.let { put("balanceSnoozed", "$it") }
-        put("reviewEvery", d.repasoCada); d.repasoDesde?.let { put("reviewSince", "$it") }; d.repasoAplazado?.let { put("reviewSnoozed", "$it") }
+        put("subs", escribirSubs(d.subs)); ponerAjustes(d.ajustes)
+        d.saldosAplazados?.let { put("balanceSnoozed", "$it") }; d.repasoDesde?.let { put("reviewSince", "$it") }; d.repasoAplazado?.let { put("reviewSnoozed", "$it") }
     }.toString())
 
     var cambios: Cambios?
@@ -70,5 +88,5 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
         // lo de antes solo se quita cuando lo nuevo ya está guardado
         set(e) { if (caja.escribir("backup", e?.let { escribirEnlaceDrive(it, cifrador) })) caja.escribir("cloud", null) }
 
-    private companion object { const val DATOS = "data"; val HORA_VALIDA = Regex("([01]\\d|2[0-3]):[0-5]\\d") }
+    private companion object { const val DATOS = "data" }
 }

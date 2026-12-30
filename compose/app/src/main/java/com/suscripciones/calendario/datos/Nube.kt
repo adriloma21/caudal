@@ -38,6 +38,9 @@ interface Aqui {
     val subs: List<Suscripcion>
     /** Cambia las suscripciones y espera a que estén guardadas; falla si no se puede. */
     suspend fun poner(subs: List<Suscripcion>)
+    val ajustes: Ajustes
+    /** Como `poner`. */
+    suspend fun ponerAjustes(a: Ajustes)
     /** El patrimonio, abriendo la bóveda si hace falta. null: hay uno guardado que no se puede abrir. */
     suspend fun patrimonio(): Patrimonio?
     /** El de ahora, si ya está abierto; para ver si ha cambiado mientras se esperaba a la red. */
@@ -75,7 +78,7 @@ interface ConContrasena {
 /** La copia de Drive y lo de aquí han cambiado los dos en `partes`, y hay que elegir. */
 class Choque(val remota: Contenido, val partes: Set<Parte>)
 /** Lo que hay a cada lado. `unica`: el archivo de la copia, si ya existe. */
-private class Lados(val unica: String?, val remota: Contenido?, val subs: List<Suscripcion>, val patrimonio: Patrimonio?, var deSubs: Decision, var dePatrimonio: Decision) {
+private class Lados(val unica: String?, val remota: Contenido?, val subs: List<Suscripcion>, val patrimonio: Patrimonio?, val ajustes: Ajustes, var deSubs: Decision, var dePatrimonio: Decision) {
     val dudas get() = setOfNotNull(Parte.SUSCRIPCIONES.takeIf { deSubs == Decision.PREGUNTAR }, Parte.PATRIMONIO.takeIf { dePatrimonio == Decision.PREGUNTAR })
 }
 /** Un archivo principal de antes. `dentro`: null si no se puede abrir con lo que se recuerda. */
@@ -93,6 +96,8 @@ private suspend fun Sobre.llaveDe(contrasena: String): Llave? = derivar(contrase
 
 /**
  * Mantiene iguales este aparato y Drive, con un solo archivo cifrado que lleva las suscripciones y el patrimonio.
+ * Los ajustes también van, pero cada aparato tiene los suyos: en la copia quedan los últimos que se cambiaron, y solo los coge
+ * un aparato que se conecta por primera vez sin haber tocado los suyos.
  * Se usa desde un solo hilo, el de la pantalla; lo que espera a la red va en `red`. `iteraciones`: menos en los tests, para que no tarden.
  */
 class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: CoroutineScope, private val red: CoroutineContext, private val iteraciones: Int = 600_000, private val reloj: () -> Long) : ConContrasena {
@@ -176,7 +181,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     /** Lee lo de Drive y lo de aquí. Falla si no se puede seguir sin que la persona haga algo. */
     private suspend fun leer(drive: Drive): Lados {
         heredar()
-        val subs = aqui.subs; val patrimonio = siSigue { aqui.patrimonio() }
+        val subs = aqui.subs; val ajustes = aqui.ajustes; val patrimonio = siSigue { aqui.patrimonio() }
         val ficheros = enRed { drive.todos() }
         antiguas = ficheros.any { f -> versionDe(f)?.let { it.trae != Trae.TODO } == true }
         val unicas = ficheros.filter { it.nombre == UNICA }
@@ -202,7 +207,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         }
         val e = conectada(); val junta = remota?.sinPerder(subs)
         return Lados(
-            unicas.firstOrNull()?.id, junta, subs, patrimonio,
+            unicas.firstOrNull()?.id, junta, subs, patrimonio, ajustes,
             decidir(junta?.subs, subs, e.base?.let { leerSubs(analizar(it)) }, List<Suscripcion>::isEmpty) { x, y -> x == y },
             decidir(remota?.patrimonio, patrimonio, siSigue { aqui.baseDelPatrimonio() }, Patrimonio::vacio, ::igual),
         )
@@ -217,7 +222,15 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
             }
         } catch (e: FalloNube) { if (e.motivo != Motivo.ILEGIBLE) throw e }
     }
-    private fun haCambiado(l: Lados) = aqui.subs != l.subs || !mismos(aqui.patrimonioAbierto ?: l.patrimonio, l.patrimonio)
+    private fun haCambiado(l: Lados) = aqui.subs != l.subs || aqui.ajustes != l.ajustes || !mismos(aqui.patrimonioAbierto ?: l.patrimonio, l.patrimonio)
+
+    /** Un aparato recién conectado y con los ajustes sin tocar coge los de la copia. */
+    private fun ajustesQueCoge(l: Lados) = l.remota?.ajustes?.takeIf { enlace?.sello == null && l.ajustes == Ajustes() && it != l.ajustes }
+    /** Los que van en la copia: los de aquí si se han cambiado aquí o si no lleva ninguno. */
+    private fun ajustesPara(l: Lados): Ajustes {
+        val antes = enlace?.ajustes
+        return l.remota?.ajustes?.takeIf { antes == null || antes == l.ajustes } ?: l.ajustes
+    }
 
     private suspend fun versionesDe(drive: Drive) = drive.todos().mapNotNull(::versionDe).sortedByDescending { it.guardada }
     /** Aparta un contenido como versión anterior y quita las que sobran. Lo vacío no merece guardarse. */
@@ -227,8 +240,8 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         // si la limpieza falla no pasa nada: se repite la próxima vez
         try { for (v in sobrantes(versionesDe(drive).filter { it.trae == Trae.TODO })) drive.borrarTexto(v.archivo) } catch (_: FalloNube) { }
     }
-    private suspend fun subir(drive: Drive, l: Lados, subs: List<Suscripcion>, patrimonio: Patrimonio?, llave: Llave): Contenido {
-        val c = Contenido("${UUID.randomUUID()}", drive.momento(), subs, patrimonio); val texto = cerrar(escribirContenido(c), llave)
+    private suspend fun subir(drive: Drive, l: Lados, subs: List<Suscripcion>, patrimonio: Patrimonio?, ajustes: Ajustes, llave: Llave): Contenido {
+        val c = Contenido("${UUID.randomUUID()}", drive.momento(), subs, patrimonio, ajustes = ajustes); val texto = cerrar(escribirContenido(c), llave)
         if (l.unica == null) drive.crearTexto(UNICA, texto)
         else {
             if (l.remota != null && !mismo(l.remota, c)) apartar(drive, l.remota, llave)
@@ -236,26 +249,29 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         }
         return c
     }
-    private fun anotar(c: Contenido, conPatrimonio: Boolean) {
+    /** `ajustes`: los que se quedan en este aparato. */
+    private fun anotar(c: Contenido, conPatrimonio: Boolean, ajustes: Ajustes) {
         // primero la base: si se corta a medias, nunca parecerá que lo viejo de aquí es un cambio nuevo
         if (conPatrimonio) aqui.recordarBase(c.patrimonio)
         val e = enlace ?: throw Dejado()
-        val nuevo = e.copy(sello = c.sello, base = c.subs?.let { escribirSubs(it).toString() }, guardada = c.guardada)
+        val nuevo = e.copy(sello = c.sello, base = c.subs?.let { escribirSubs(it).toString() }, guardada = c.guardada, ajustes = ajustes)
         if (nuevo != e) recordar(nuevo)
     }
     private suspend fun aplicar(drive: Drive, l: Lados) {
         val llave = cierre()
         val subs = if (l.deSubs == Decision.BAJAR) l.remota?.subs ?: l.subs else l.subs
         val patrimonio = if (l.dePatrimonio == Decision.BAJAR) l.remota?.patrimonio else l.patrimonio ?: l.remota?.patrimonio
+        val coge = ajustesQueCoge(l); val ajustes = ajustesPara(l)
         // una copia de formato anterior con datos que aquella app borraría se vuelve a escribir aunque no cambie nada
         val expuesta = l.remota?.anterior == true && subs.any { it.tieneLoNuevo }
-        val escrita = if (l.unica != null && l.remota != null && !expuesta && l.remota.subs == subs && mismos(l.remota.patrimonio, patrimonio)) l.remota
-        else enRed { subir(drive, l, subs, patrimonio, llave) }
+        val escrita = if (l.unica != null && l.remota != null && !expuesta && l.remota.ajustes == ajustes && l.remota.subs == subs && mismos(l.remota.patrimonio, patrimonio)) l.remota
+        else enRed { subir(drive, l, subs, patrimonio, ajustes, llave) }
         // lo que se haya tocado mientras se subía no se pisa: se vuelve a mirar
         if (haCambiado(l)) { otra = true; return }
         if (l.deSubs == Decision.BAJAR) siSigue { aqui.poner(subs) }
         if (l.dePatrimonio == Decision.BAJAR && patrimonio != null) siSigue { aqui.ponerPatrimonio(patrimonio) }
-        anotar(escrita, l.patrimonio != null)
+        coge?.let { siSigue { aqui.ponerAjustes(it) } }
+        anotar(escrita, l.patrimonio != null, coge ?: l.ajustes)
     }
 
     private suspend fun comprobar() { if (enlace != null) arreglar(driveDeAhora()) }
@@ -303,7 +319,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
             val e = enlace ?: return@launch
             val deSubs = leerSubs(analizar(e.base)) != aqui.subs
             val delPatrimonio = aqui.patrimonioAbierto?.let { p -> aqui.baseDelPatrimonio()?.let { igual(it, p) } != true } == true
-            if (deSubs || delPatrimonio) sincronizar()
+            if (deSubs || delPatrimonio || e.ajustes != aqui.ajustes) sincronizar()
         }
     }
 
@@ -476,7 +492,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     private suspend fun poner(c: Contenido) {
         c.subs?.let { aqui.poner(it) }; c.patrimonio?.let { aqui.ponerPatrimonio(it) }
     }
-    /** Pone aquí y en Drive lo de una versión anterior. false si no se ha llegado a cambiar nada. */
+    /** Pone aquí y en Drive lo de una versión anterior, menos sus ajustes. false si no se ha llegado a cambiar nada. */
     suspend fun recuperar(c: Contenido): Boolean {
         var bien = false
         pedir {
@@ -489,7 +505,8 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
             siSigue { poner(c) }
             bien = true
             val subs = c.subs ?: l.subs; val patrimonio = c.patrimonio ?: l.patrimonio ?: l.remota?.patrimonio
-            anotar(enRed { subir(drive, l, subs, patrimonio, llave) }, l.patrimonio != null)
+            val ajustes = ajustesPara(l)
+            anotar(enRed { subir(drive, l, subs, patrimonio, ajustes, llave) }, l.patrimonio != null, l.ajustes)
             choque = null
         }
         return bien
@@ -501,10 +518,10 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
      */
     suspend fun archivo(contrasena: String?): String? {
         if (contrasena != null && esCorta(contrasena)) return null
-        val subs = aqui.subs; val patrimonio = aqui.patrimonio()
+        val subs = aqui.subs; val ajustes = aqui.ajustes; val patrimonio = aqui.patrimonio()
         return withContext(red) {
             val llave = if (contrasena == null) enlace?.llave else nuevaLlave(contrasena, iteraciones)
-            llave?.let { cerrar(escribirContenido(Contenido("${UUID.randomUUID()}", momentoDe(Instant.now()), subs, patrimonio)), it) }
+            llave?.let { cerrar(escribirContenido(Contenido("${UUID.randomUUID()}", momentoDe(Instant.now()), subs, patrimonio, ajustes = ajustes)), it) }
         }
     }
     /** Lo que hay en un archivo de copia. null: hace falta su contraseña, o la escrita no es. FalloNube ILEGIBLE: no es una copia. */
@@ -522,7 +539,7 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
         if (puesta) pedir(::comprobar)
         while (ocupada) delay(20)
         if (c.patrimonio != null && aqui.patrimonio() == null) return false
-        try { poner(c) } catch (_: IOException) { return false }
+        try { poner(c); c.ajustes?.let { aqui.ponerAjustes(it) } } catch (_: IOException) { return false }
         sincronizar()
         return true
     }
