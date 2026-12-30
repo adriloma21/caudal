@@ -32,9 +32,7 @@
 | Dónde | Cómo |
 |---|---|
 | **Android** 8 o posterior | Descarga el `.apk` y ábrelo. Para actualizar, instálalo encima. |
-| **Windows** 10 u 11 (desde la 3.12) | Descarga el `.msi` y ábrelo. Si avisa de «editor desconocido»: **Más información > Ejecutar de todas formas**. |
-| **Navegador** | Con el programa de Windows: botón derecho en su icono junto al reloj, **Abrir en el navegador**. |
-| **iPhone, Mac y Linux** | Muy pronto, en la web. [Qué tendrá](https://github.com/adriloma21/caudal/wiki/Caudal-en-la-web). |
+| **iPhone y ordenador** | Muy pronto, en la web. [Qué tendrá](https://github.com/adriloma21/caudal/wiki/Caudal-en-la-web). |
 
 > [!WARNING]
 > No desinstales la app del móvil para actualizarla: al desinstalarla **se borran sus datos**.
@@ -54,8 +52,7 @@
 Kotlin y Jetpack Compose, en [`compose/`](compose/LEEME.md). En Windows, con Git Bash:
 
 ```sh
-sh build-apk.sh       # tests y Caudal.apk
-sh build-windows.sh   # tests y Caudal.msi
+sh build-apk.sh   # tests y Caudal.apk
 ```
 
 La clave de firma no está en el repositorio. Los detalles están en [Compilar y publicar](https://github.com/adriloma21/caudal/wiki/Compilar-y-publicar).

@@ -27,11 +27,10 @@ Las notas de versión (`assets/notas.json`) salen de `src/lib/notes.json` con `n
 
 En Android 8 y 9 el mes cambia sin doblar la hoja: allí la tarjeta gráfica no sabe curvar imágenes.
 
-## En el ordenador: Windows y la web
+## La web
 
-Las dos usan las mismas pantallas y cálculos que el móvil (`app/src/main/java`). Lo que acaba en `Android.kt` es solo del móvil y lo que acaba en `Jvm.kt`, del móvil y Windows.
+Usa las mismas pantallas y cálculos que el móvil (`app/src/main/java`). Lo que acaba en `Android.kt` o en `Jvm.kt` es solo del móvil.
 
-- `escritorio/`: el programa de Windows. `gradlew :escritorio:packageMsi` crea el instalador, con la web dentro.
 - `web/`: la versión del navegador (Kotlin/Wasm), un proyecto de Gradle aparte: `gradlew -p web wasmJsBrowserDistribution`. `node web/probar.mjs` pasa los tests del móvil sobre ella.
-- La web no está en internet: la sirve el programa de Windows a este ordenador (`AyudanteWeb.kt`), que además guarda sus datos cifrados, pide los precios que el navegador no puede y renueva el permiso de Google. Se abre desde el icono junto al reloj, «Abrir en el navegador».
-- La web guarda sus datos aparte de la ventana de Windows: se juntan por la copia de Drive, como dos aparatos.
+- `skia/`: el paso de hoja del calendario en la web.
+- Todavía no se puede usar: espera un ayudante, un servidor que guarde sus datos cifrados, pida los precios que el navegador no puede y renueve el permiso de Google (las direcciones `/api/…` de `Navegador.kt` y `AparatoWeb.kt`). Falta hacerlo.

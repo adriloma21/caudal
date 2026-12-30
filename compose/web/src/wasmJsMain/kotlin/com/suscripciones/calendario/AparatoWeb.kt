@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Los datos los guarda el ayudante en el PC, cifrados con la cuenta de Windows: el navegador no se queda con nada. */
+/** Los datos los guarda el ayudante, cifrados: el navegador no se queda con nada. */
 class CajaDelAyudante : Caja {
     override fun leer(clave: String): String? {
         val r = alAyudanteYa("GET", "/api/caja?clave=${enDireccion(clave)}")

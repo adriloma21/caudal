@@ -25,7 +25,7 @@ import com.suscripciones.calendario.R
 import java.time.LocalTime
 
 /*
- * Lo que las pantallas le piden a Android directamente. Windows y la web tienen cada una este mismo archivo,
+ * Lo que las pantallas le piden a Android directamente. La web tiene este mismo archivo,
  * con las mismas firmas.
  */
 

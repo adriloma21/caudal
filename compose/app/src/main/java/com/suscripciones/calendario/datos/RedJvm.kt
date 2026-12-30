@@ -5,7 +5,7 @@ import java.net.URL
 import kotlin.coroutines.cancellation.CancellationException
 
 /*
- * La red en el móvil y en Windows. Bloquea el hilo mientras espera: se llama siempre fuera de la pantalla.
+ * La red en el móvil. Bloquea el hilo mientras espera: se llama siempre fuera de la pantalla.
  * La web pone la suya, con las mismas firmas.
  */
 

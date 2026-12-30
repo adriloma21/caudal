@@ -106,4 +106,4 @@ const val AVISO_DE_REPASO = "Cuando toque, sale un recordatorio arriba de Cuotas
 const val AVISOS_BLOQUEADOS = "El navegador los tiene bloqueados. Actívalos en el candado que hay junto a la dirección."
 const val AVISOS_AJUSTES = "Cómo activarlos"
 const val LO_DE_FUERA = "Los avisos"
-const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el cliente «App de escritorio» y que la API de Drive esté activada en Google Cloud."
+const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el cliente de Google y que la API de Drive esté activada en Google Cloud."

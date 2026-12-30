@@ -1,6 +1,6 @@
     private fun nueva() = kotlin.random.Random.nextBytes(32)
     fun otraClave() { clave = nueva() }
-    // en el navegador la caja llega cifrada por Windows: aquí basta uno de juguete que note que se ha tocado algo
+    // en el navegador la caja llega ya cifrada: aquí basta uno de juguete que note que se ha tocado algo
     private fun mezcla(iv: ByteArray, b: ByteArray) = ByteArray(b.size) { (b[it].toInt() xor clave[it % 32].toInt() xor iv[it % 12].toInt()).toByte() }
     private fun sello(b: ByteArray): ByteArray { var h = -3750763034362895579L; for (x in clave + b) h = (h xor x.toLong()) * 1099511628211L; return ByteArray(8) { (h shr (8 * it)).toByte() } }
     override fun cifrar(claro: ByteArray): ByteArray { check(!roto); val iv = kotlin.random.Random.nextBytes(12); val c = mezcla(iv, claro); return iv + c + sello(iv + c) }
