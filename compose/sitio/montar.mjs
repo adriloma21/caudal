@@ -21,6 +21,6 @@ cpSync(path.join(raiz, 'sitio'), publicar, { recursive: true })
 cpSync(hecha, path.join(publicar, 'demo'), { recursive: true, filter: (f) => !f.endsWith('.map') })
 if (process.argv[2] === 'develop') for (const f of readdirSync(publicar).filter((f) => f.endsWith('.html'))) {
   const html = path.join(publicar, f)
-  writeFileSync(html, readFileSync(html, 'utf8').replace('og:image" content="https://caudal.adriloma.com/', 'og:image" content="https://develop.caudal-6vi.pages.dev/'))
+  writeFileSync(html, readFileSync(html, 'utf8').replace('og:image" content="https://caudal.adriloma.com/', 'og:image" content="https://caudal-dev.adriloma.com/'))
 }
 console.log('Listo en', publicar)
