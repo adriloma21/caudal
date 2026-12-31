@@ -15,7 +15,7 @@ Es la app desde la versión 2.0. «La app web» es la de antes, hasta la 1.16.
 - `herramientas.mjs`: genera los logos (`Marcas.kt`), los dibujos (`Iconos.kt`) y `casos.json`, `completo.json`, `formularios.json`, `estadisticas.json`, `excel.json` y `notas.json`: miles de resultados calculados por la app web con los que se comprueba que Kotlin da lo mismo.
 - `vuelta.mjs`: después de los tests, comprueba que la app web entiende lo que escribe Kotlin.
 
-Las etapas de la 2.0 y de la interfaz de color (2.1) se publicaron como alphas, con `alpha.sh`: están en `ALPHAS.md`.
+Las etapas de la 2.0 y de la interfaz de color (2.1) se publicaron como alphas, con `alpha.sh`: están en `ALPHAS.md`. Desde la 4.0 ya no se publican: los cambios se prueban en `develop`.
 
 Tests y APK, con las herramientas de `C:\AndroidDev` y desde una ruta sin acentos: `gradlew testDebugUnitTest assembleRelease`.
 Para probar algo sin tocar tus datos: `gradlew assembleRelease -Psufijo=.prueba`. Se instala aparte, como «Caudal (prueba)», con datos inventados.

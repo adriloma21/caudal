@@ -458,6 +458,7 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .sin-fuerza { font-weight: 400; }
 .boton.chico { white-space: nowrap; }
 .insignia.banco { font-weight: 800; }
+.insignia .sigla { text-align: center; }
 .sigla { font-weight: 700; line-height: 1; }
 
 .vacia-patrimonio { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: 560px; padding: 24px 30px; }

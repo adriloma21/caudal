@@ -5,6 +5,13 @@ dist/
 .DS_Store
 .claude/settings.local.json
 
+# Claves y copias de seguridad reales: nunca se suben
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.caudal
+
 # Clave de firma (android/signing) y restos de la app anterior: nunca se suben
 android/
 *.p12

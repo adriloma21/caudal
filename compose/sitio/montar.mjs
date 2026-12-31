@@ -18,6 +18,7 @@ const publicar = path.join(raiz, 'publicar'), hecha = path.join(app, 'build/dist
 if (!existsSync(path.join(hecha, 'caudal.js'))) throw new Error('Falta la app compilada en ' + hecha)
 rmSync(publicar, { recursive: true, force: true })
 cpSync(path.join(raiz, 'sitio'), publicar, { recursive: true })
+cpSync(path.join(compose, 'app/src/main/assets/licencias.txt'), path.join(publicar, 'licencias.txt'))
 cpSync(hecha, path.join(publicar, 'demo'), { recursive: true, filter: (f) => !f.endsWith('.map') })
 if (process.argv[2] === 'develop') for (const f of readdirSync(publicar).filter((f) => f.endsWith('.html'))) {
   const html = path.join(publicar, f)
