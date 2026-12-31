@@ -1,6 +1,6 @@
 # Notas de versión
 
-<!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
+<!-- Se genera con «node scripts/notas.mjs» a partir de compose/app/src/main/assets/notas.json -->
 
 ## 4.10.1: Bancos con iniciales
 

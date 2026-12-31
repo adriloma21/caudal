@@ -11,7 +11,7 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 - Si tocas algo que comparte la web, comprueba que sigue compilando: `cd compose && node web/probar.mjs`.
 - Los tests no abren las pantallas: un error al pintar en Compose los pasa todos. Pinta cada pantalla nueva antes de darla por buena.
 - Al publicar, sigue la lista de «Publicar una versión».
-- `src/` es lo que queda de la app web antigua: sus cálculos son el resultado esperado de muchos tests (`compose/herramientas.mjs`) y `src/lib/notes.json` guarda las novedades. No se ejecuta como app.
+- `compose/app/src/test/resources/*.json` son miles de resultados que calculó la app web antigua. Ya no se generan: si un cálculo cambia a propósito, se corrigen a mano.
 
 ## La web
 
@@ -38,7 +38,7 @@ La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálcul
 Hazlo todo sin que Adrián tenga que pedirlo. Solo espera su visto bueno para fusionar en `main` y desplegar en producción.
 
 Antes, en `develop`:
-1. Sube `versionCode` y `versionName`, apunta los cambios en `src/lib/notes.json` y ejecuta `npm run notas`.
+1. Sube `versionCode` y `versionName`, apunta los cambios en `compose/app/src/main/assets/notas.json` y ejecuta `node scripts/notas.mjs`.
 2. Haz en la web lo que sea nuevo en Android, y al revés, o di por qué no.
 3. Pasa los tests de Android y de la web, y pinta las pantallas nuevas en claro, en oscuro y con la letra grande.
 4. Pon al día lo que haya dejado de ser verdad en `sitio/` (portada, privacidad y condiciones, con su fecha), `README.md` y sus capturas, `LEEME.md` y `compose/LEEME.md`. Todo dato nuevo que salga del aparato va en la privacidad.
@@ -58,7 +58,7 @@ El agente principal (Opus) planifica, reparte, revisa el diff, ejecuta las prueb
 
 | Trabajo | Quién | Cómo se comprueba |
 |---|---|---|
-| Buscar, renombrar, textos, `notes.json` | Haiku | `git diff` |
+| Buscar, renombrar, textos, `notas.json` | Haiku | `git diff` |
 | Función o corrección con el plan decidido (`compose/`) | `builder` (Sonnet) | `testDebugUnitTest` y, si es código común, `node web/probar.mjs` |
 | Portada y privacidad (`sitio/`) | `builder` (Sonnet) | abrirla a 320, 390 y 1280 px, en claro y oscuro |
 | Copias, cifrado, bloqueo, Google, `/api`, `_headers`, permisos | `builder` y después `seguridad` (Opus) | `compose/intermediario/probar.mjs` y los tests |

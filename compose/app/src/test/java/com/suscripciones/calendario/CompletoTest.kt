@@ -83,12 +83,10 @@ class CompletoTest {
         for (f in datos["customs"].filas()) assertEquals("$f", f[2], Periodo.propio(f[0] as String, Unidad.entries.first { it.clave == (f[1] as String)[0] })?.texto)
     }
 
-    /** Lo que escribe Kotlin lo comprueba luego la app web (compose/vuelta.mjs). */
     @Test fun guardarYLeerNoCambiaNada() {
         val todas = grupos.flatMap { it["subs"].subs() }
         assertEquals(todas, leerSubs(escribirSubs(todas)))
-        File("build/vuelta.json").writeText(escribirContenido(Contenido("sello", "2026-12-24T10:00:00.000Z", todas, null)))
-        assertEquals(todas, leerContenido(File("build/vuelta.json").readText())!!.subs)
+        assertEquals(todas, leerContenido(escribirContenido(Contenido("sello", "2026-12-24T10:00:00.000Z", todas, null)))!!.subs)
     }
 
     /** La app web guardaba cinco; ahora, con las dos cosas en la misma copia, se guardan diez. */

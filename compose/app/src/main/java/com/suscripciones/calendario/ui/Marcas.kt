@@ -4,7 +4,7 @@ import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Inicio
 
-// Generado por herramientas.mjs a partir de src/lib/services.ts. Los logos pertenecen a sus marcas.
+// Los logos pertenecen a sus marcas; casi todos salen de Simple Icons.
 class Marca(val nombre: String, val categoria: Categoria, val fondo: Long, val tinta: Long, val trazo: String? = null)
 
 val MARCAS: Map<String, Marca> = mapOf(
