@@ -12,17 +12,20 @@ private fun por(a: JsAny, b: JsAny): JsAny = js("a * b")
 /** Hacia el cero, como en Java. */
 private fun entre(a: JsAny, b: JsAny): JsAny = js("a / b")
 private fun resto(a: JsAny, b: JsAny): JsAny = js("a % b")
-private fun signo(a: JsAny): Int = js("a > 0n ? 1 : a < 0n ? -1 : 0")
+private fun signo(a: JsAny): Int = js("a > BigInt(0) ? 1 : a < BigInt(0) ? -1 : 0")
 private fun compara(a: JsAny, b: JsAny): Int = js("a > b ? 1 : a < b ? -1 : 0")
 private fun opuesto(a: JsAny): JsAny = js("-a")
-private fun diez(n: Int): JsAny = js("10n ** BigInt(n)")
-private fun cinco(n: Int): JsAny = js("5n ** BigInt(n)")
-private fun dos(n: Int): JsAny = js("2n ** BigInt(n)")
+private fun diez(n: Int): JsAny = js("BigInt('1' + '0'.repeat(n))")
+private fun cinco(n: Int): JsAny = potencia(grande("5"), n)
+private fun dos(n: Int): JsAny = potencia(grande("2"), n)
+private fun potencia(base: JsAny, n: Int): JsAny { var r = grande("1"); repeat(n) { r = por(r, base) }; return r }
 private fun texto(a: JsAny): String = js("a.toString()")
 /** Al más cercano: el `toDouble` de Kotlin en el navegador a veces se queda a un bit. */
 private fun alDoble(t: String): Double = js("Number(t)")
-private fun impar(a: JsAny): Boolean = js("(a % 2n) !== 0n")
+private fun impar(a: JsAny): Boolean = js("(a % BigInt(2)) !== BigInt(0)")
 private fun bajos(a: JsAny): String = js("BigInt.asIntN(64, a).toString()")
+/** Exacto mientras quepa en 53 bits, que es casi siempre. */
+private fun corto(a: JsAny): Double = js("Number(a)")
 
 enum class RoundingMode { UP, DOWN, CEILING, FLOOR, HALF_UP, HALF_DOWN, HALF_EVEN, UNNECESSARY }
 
@@ -173,7 +176,12 @@ class BigDecimal private constructor(private val n: JsAny, private val escala: I
     override fun hashCode() = 31 * texto(n).hashCode() + escala
 
     fun toBigInteger() = BigInteger(if (escala > 0) entre(n, diez(escala)) else alineado(0))
-    fun toLong(): Long = bajos(if (escala > 0) entre(n, diez(escala)) else alineado(0)).toLong()
+    fun toLong(): Long {
+        val entero = if (escala > 0) entre(n, diez(escala)) else alineado(0)
+        val d = corto(entero)
+        // pasar por el texto es mucho más lento: solo para lo que no cabe exacto
+        return if (d > -9e15 && d < 9e15) d.toLong() else bajos(entero).toLong()
+    }
     fun toInt(): Int = toLong().toInt()
     fun toDouble(): Double = alDoble("${texto(n)}e${-escala}")
     fun toFloat(): Float = toDouble().toFloat()

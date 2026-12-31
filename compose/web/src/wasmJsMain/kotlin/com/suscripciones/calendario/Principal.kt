@@ -7,9 +7,10 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.cobros.TIPO_EXCEL
+import com.suscripciones.calendario.datos.FalloNube
+import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.analizar
 import com.suscripciones.calendario.datos.objeto
-import com.suscripciones.calendario.datos.texto
 import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.ui.Recursos
 import com.suscripciones.calendario.ui.volver
@@ -18,6 +19,9 @@ import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,32 +76,68 @@ private class MovilWeb(private val modelo: Modelo, private val aparato: AparatoW
         modelo.guardarCopiaEn({ b -> bytes = b }, { bytes?.let { val c = Base64.Default.encode(it); if (!compartir(modelo.nombreCopia, TIPO_COPIA, c)) descargar(modelo.nombreCopia, TIPO_COPIA, c) } }, aviso = null)
     }
     override fun abrirCopia() = elegirArchivo(TOPE_COPIA) { t -> modelo.elegirCopia { t ?: throw IOException("no se ha podido leer") } }
+    /** Recién llegado de Google: ya no se vuelve allí solo. Y por qué no se ha podido, si no se ha podido. */
+    var devuelto = false; var negado: Motivo? = null
     override fun pedirGoogle() {
+        val no = negado; val irse = !devuelto
+        negado = null; devuelto = false
         ambito.launch {
-            val r = try { Result.success(aparato.pedirCuenta()) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) }
+            val r = try { if (no != null) throw FalloNube(no); Result.success(aparato.google.pedir(modelo.nube.enlace?.correo, aparato.prueba, irse)) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) }
             modelo.alConectar(r)
         }
     }
     override fun irse() {}
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+private fun vueltaDeGoogle(): String = js("new URLSearchParams(location.search).get('google') || ''")
+private fun esPrueba(): Boolean = js("new URLSearchParams(location.search).has('prueba')")
+/** Para no repetirlo al recargar. */
+private fun limpiarDireccion(): Unit = js("{ history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('prueba') ? '?prueba' : '')); }")
+/** Que el navegador no borre lo guardado si anda justo de sitio. Cada uno decide si hace caso. */
+private fun pedirQueNoBorre(): Unit = js("{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }")
+private fun contar(e: String): Unit = js("{ console.error(e); }")
+
+/** Si el intermediario sabe conectar con Google. Sin conexión no se sabe: se supone que sí, y ya fallará por la red. */
+private suspend fun hayGoogle(): Boolean = try { alIntermediario("GET", "/api/config").takeIf { it.codigo == 200 }?.let { analizar(it.cuerpo).objeto()?.get("google").toString() == "true" } ?: false } catch (e: CancellationException) { throw e } catch (_: Throwable) { true }
+
 fun main() {
     MainScope().launch {
-        val inicio = runCatching { alAyudante("GET", "/api/config").takeIf { it.codigo == 200 }?.let { analizar(it.cuerpo).objeto() } }.getOrNull()
-        if (inicio == null) { noSePuede("Caudal todavía no está disponible en la web."); return@launch }
-        Recursos.letra = recurso("archivo.ttf"); Recursos.synergym = recurso("synergym.png")
-        val aparato = AparatoWeb(inicio["prueba"].texto() == "si", recurso("version.txt").decodeToString().trim(), recurso("notas.json").decodeToString(), inicio["drive"].texto())
-        val ambito = MainScope()
-        val modelo = Modelo(aparato, ambito)
-        val movil = MovilWeb(modelo, aparato, ambito)
-        aparato.alTocarAviso = { sub, dia -> modelo.atender(Toque(sub, dia, null)) }
-        ComposeViewport { App(modelo, movil) }
-        quitarEspera()
-        modelo.alEntrar(); modelo.alVolver(permisoDeAvisos())
-        alCambiarDeVista { visible -> if (visible) { modelo.alEntrar(); modelo.alVolver(permisoDeAvisos()) } else modelo.alSalir() }
-        alTomarElFoco { modelo.preguntarSiHaceFalta(movil) }
-        alPedirVolver { volver() }
-        delay(400); modelo.preguntarSiHaceFalta(movil)
+        try { abrir() } catch (e: CancellationException) { throw e } catch (e: Throwable) {
+            contar(e.stackTraceToString())
+            noSePuede("Caudal no ha podido abrirse. Recarga la página; si sigue igual, prueba con otro navegador.")
+        }
     }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+private suspend fun abrir() {
+    val como = vueltaDeGoogle(); if (como.isNotEmpty()) limpiarDireccion()
+    val (letra, synergym, version, notas) = coroutineScope { listOf("archivo.ttf", "synergym.png", "version.txt", "notas.json").map { async { recurso(it) } }.awaitAll() }
+    Recursos.letra = letra; Recursos.synergym = synergym
+    val caja = CajaCifrada.abrir(if (esPrueba()) "caudal-prueba:" else "caudal:")
+    val aparato = AparatoWeb(caja, esPrueba(), version.decodeToString().trim(), notas.decodeToString())
+    aparato.google.disponible = hayGoogle()
+    val ambito = MainScope()
+    val modelo = Modelo(aparato, ambito)
+    val movil = MovilWeb(modelo, aparato, ambito)
+    caja.alFallar = { modelo.noSeHaGuardado() }
+    ambito.launch { aparato.google.acabarDeSalir() }
+    aparato.alVolverLaRed { ambito.launch { aparato.google.acabarDeSalir() } }
+    aparato.alTocarAviso = { sub, dia -> modelo.atender(Toque(sub, dia, null)) }
+    aparato.alTocarSaldos = { modelo.verSaldos() }
+    aparato.alTocarRepaso = { modelo.verRepaso() }
+    ComposeViewport { App(modelo, movil) }
+    quitarEspera()
+    modelo.alEntrar(); modelo.alVolver(permisoDeAvisos())
+    alCambiarDeVista { visible -> if (visible) { modelo.alEntrar(); modelo.alVolver(permisoDeAvisos()) } else modelo.alSalir() }
+    alTomarElFoco { modelo.preguntarSiHaceFalta(movil) }
+    alPedirVolver { volver() }
+    pedirQueNoBorre()
+    // la vuelta de Google: se termina de conectar, con su hoja a la vista
+    if (como.isNotEmpty()) {
+        movil.devuelto = true; movil.negado = when (como) { "si" -> null; "no" -> Motivo.CANCELADO; else -> Motivo.OTRO }
+        modelo.verCopiaDeDrive()
+        ambito.launch { while (modelo.nube.ocupada) delay(100); modelo.conectar(movil) }
+    }
+    delay(400); modelo.preguntarSiHaceFalta(movil)
 }

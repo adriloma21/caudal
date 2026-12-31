@@ -32,6 +32,8 @@ interface Aparato {
     fun quitarAviso(id: Int)
     /** El permiso de Drive sin preguntar nada, con la cuenta `correo`. */
     fun permisoDrive(correo: String): suspend (caducado: String?) -> String
+    /** Se ha desconectado la cuenta de Google. */
+    fun olvidarCuenta() {}
     fun drive(permiso: suspend (caducado: String?) -> String): Drive
     /** Cada vez que vuelva la conexión. */
     fun alVolverLaRed(hacer: () -> Unit)

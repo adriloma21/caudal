@@ -4,3 +4,8 @@
   Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'
 /archivo-1.woff2
   Cache-Control: public, max-age=31536000, immutable
+/demo/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://www.googleapis.com https://api.coingecko.com https://api.frankfurter.dev; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+/demo/*.wasm
+  Cache-Control: public, max-age=31536000, immutable

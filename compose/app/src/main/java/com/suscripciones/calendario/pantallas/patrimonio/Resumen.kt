@@ -86,7 +86,7 @@ import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import java.time.Instant
 import kotlin.math.min
-import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.ui.COMO_SE_GUARDA
 
 /** Los tres apartados de la pestaña: así cada uno cabe en poco más de una pantalla. */
 private enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo que tengo"), ANALIZAR("Analizar") }
@@ -228,7 +228,7 @@ private fun Vacia(m: Mesa) {
     if (m.cuenta != null && m.copiaPorRecuperar) Enlace("Recuperar la copia de mi Drive", alTocar = m::recuperarCopia)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icono("candado", LocalPaleta.current.textoSuave, Modifier.padding(top = 1.dp), 18.dp)
-        Suave("Se guarda cifrado en este ${APARATO}. Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)
+        Suave("${COMO_SE_GUARDA} Para saber los precios se pregunta por cada producto, nunca se dice cuánto tienes.", Modifier.weight(1f), 14.sp)
     }
 }
 

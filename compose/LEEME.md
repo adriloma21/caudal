@@ -33,4 +33,6 @@ Usa las mismas pantallas y cálculos que el móvil (`app/src/main/java`). Lo que
 
 - `web/`: la versión del navegador (Kotlin/Wasm), un proyecto de Gradle aparte: `gradlew -p web wasmJsBrowserDistribution`. `node web/probar.mjs` pasa los tests del móvil sobre ella.
 - `skia/`: el paso de hoja del calendario en la web.
-- Todavía no se puede usar: espera un ayudante, un servidor que guarde sus datos cifrados, pida los precios que el navegador no puede y renueve el permiso de Google (las direcciones `/api/…` de `Navegador.kt` y `AparatoWeb.kt`). Falta hacerlo.
+- Se guarda en `localStorage`, cifrado con una llave del navegador que no se puede sacar (`CajaCifrada.kt`). Si se borran los datos del sitio, se pierde todo: para eso están las copias.
+- `intermediario/`: el servidor que hay detrás de `/api`. Pide los precios que un navegador no puede y mantiene conectado Google. No guarda datos de nadie. `node --test intermediario/probar.mjs` lo prueba.
+- `node web/montar.mjs` junta la portada y la app en `publicar/`. Cómo se sube está en `CLAUDE.md`.

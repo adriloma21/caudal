@@ -31,6 +31,7 @@ import java.time.LocalTime
 
 /* Cómo llaman los textos a este aparato y a lo que en cada sistema es distinto. */
 const val APARATO = "móvil"
+const val COMO_SE_GUARDA = "Se guarda cifrado en este móvil."
 const val OTRO_APARATO = "otro móvil"
 const val OTROS_APARATOS = "otros móviles"
 const val AVISOS_CUANDO = "Android puede retrasarlos hasta una hora para ahorrar batería."

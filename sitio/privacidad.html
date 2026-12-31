@@ -14,8 +14,9 @@
 <header class="ancho cabecera"><a class="marca" href="/"><img src="/icono.svg" alt="">Caudal</a><a href="/">Inicio</a></header>
 <main class="ancho"><article class="texto">
 <h1>Política de privacidad</h1>
-<p class="fecha">En vigor desde el 30 de diciembre de 2026.</p>
-<p>Caudal guarda tus datos en tu móvil. No tiene cuentas, anuncios ni estadísticas de uso, y no los envía a ningún servidor del desarrollador. Solo salen del móvil si tú haces una copia, exportas un Excel o compartes algo.</p>
+<p class="fecha">En vigor desde el 31 de diciembre de 2026.</p>
+<p>Caudal guarda lo que apuntas en tu móvil o, si usas la demo web, en tu navegador. No tiene cuentas, anuncios ni estadísticas de uso, y el desarrollador nunca recibe tus suscripciones ni tu patrimonio. Solo salen de tu aparato si tú haces una copia, exportas un Excel o compartes algo.</p>
+<p>La demo web necesita un pequeño servidor para los precios y para conectar con Google. En <a href="#web">Caudal en el navegador</a> se explica qué pasa por él.</p>
 
 <h2>Quién es el responsable</h2>
 <p>Adrián López, desarrollador de Caudal. Para cualquier duda: <a href="mailto:caudal@adriloma.com">caudal@adriloma.com</a>. Si escribes, tu correo se usa solo para responderte.</p>
@@ -31,7 +32,7 @@
 <p>Si conectas tu cuenta de Google, Caudal pide un único permiso, <code>drive.appdata</code>. Le permite ver, crear, modificar y borrar solo los archivos de su propia carpeta oculta. No puede ver el resto de tu Drive.</p>
 <ul>
 <li>Se usa para guardar tu copia, recuperarla y tener lo mismo en tus aparatos.</li>
-<li>La copia se cifra en tu móvil, con tu contraseña, antes de subirla. El desarrollador no recibe ni la copia ni la contraseña.</li>
+<li>La copia se cifra en tu aparato, con tu contraseña, antes de subirla. El desarrollador no recibe ni la copia ni la contraseña.</li>
 <li>Se conservan la copia actual y hasta 10 versiones anteriores.</li>
 </ul>
 <p>El uso que hace Caudal de la información recibida de las API de Google cumple la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. No se vende, no se usa para publicidad ni para entrenar modelos de inteligencia artificial, y ninguna persona la lee.</p>
@@ -40,7 +41,7 @@
 <p>Las copias en un archivo también van cifradas con tu contraseña. <strong>El Excel no va cifrado</strong>: quien lo abra verá tus datos. Tú decides dónde guardas o con quién compartes estos archivos.</p>
 
 <h2>Precios y cambio de moneda</h2>
-<p>Para poner al día los valores, tu móvil consulta directamente estos servicios. Como en cualquier conexión a internet, ven tu dirección IP y lo que se pregunta. Nunca reciben cuánto tienes.</p>
+<p>Para poner al día los valores, la app de Android consulta directamente estos servicios. Como en cualquier conexión a internet, ven tu dirección IP y lo que se pregunta. Nunca reciben cuánto tienes. En la demo web, las consultas a Yahoo Finance, el Banco Central Europeo y el INE pasan por el servidor de Caudal, así que esos servicios no ven tu dirección IP.</p>
 <div class="tabla"><table>
 <tr><th>Servicio</th><th>Para qué</th><th>Qué se le pregunta</th></tr>
 <tr><td>Yahoo Finance</td><td>Fondos, ETF y acciones</td><td>El producto que buscas o tienes</td></tr>
@@ -50,9 +51,24 @@
 </table></div>
 <p>Cada servicio aplica su propia política de privacidad y algunos pueden estar fuera de la Unión Europea.</p>
 
+<h2 id="web">Caudal en el navegador</h2>
+<p>La demo web hace lo mismo que la app y funciona sin cuenta. Esto es lo que cambia:</p>
+<ul>
+<li><strong>Tus datos</strong> se guardan en ese navegador, cifrados. La llave la crea y la guarda el propio navegador, y no sale de él. El cifrado no protege de quien pueda usar tu navegador con tu sesión abierta: para eso puedes poner el bloqueo en Ajustes, y es mejor no usar Caudal en un ordenador compartido.</li>
+<li><strong>Los precios</strong> de Yahoo Finance, el Banco Central Europeo y el INE se piden a través del servidor de Caudal. Ese servidor recibe el producto que buscas o tienes y tu dirección IP, nunca cuánto tienes. Guarda cada respuesta dos minutos, sin apuntar quién la pidió.</li>
+<li><strong>Google Drive:</strong> si lo conectas, el servidor de Caudal tramita el permiso con Google. No guarda ese permiso: lo cifra y lo deja en una cookie de tu navegador. La copia va directamente de tu navegador a tu Drive, cifrada con tu contraseña.</li>
+</ul>
+<p>Solo se usan cookies si conectas Google Drive, y son necesarias para eso:</p>
+<div class="tabla"><table>
+<tr><th>Cookie</th><th>Para qué</th><th>Cuánto dura</th></tr>
+<tr><td><code>__Host-caudal-ida</code></td><td>Comprobar que la vuelta de Google es tuya</td><td>10 minutos como mucho</td></tr>
+<tr><td><code>__Host-caudal-google</code></td><td>Mantener conectado tu Drive</td><td>Hasta que desconectes, o 400 días</td></tr>
+</table></div>
+
 <h2>Cómo borrar tus datos</h2>
 <ul>
 <li><strong>Del móvil:</strong> desinstala Caudal.</li>
+<li><strong>Del navegador:</strong> borra los datos de este sitio en los ajustes del navegador. Si no tienes una copia, no se pueden recuperar.</li>
 <li><strong>De Google Drive:</strong> en la web de Drive, abre Configuración, Gestionar aplicaciones, busca Caudal y borra sus datos ocultos.</li>
 <li><strong>El permiso de Google:</strong> quítalo en <a href="https://myaccount.google.com/connections">las conexiones de tu cuenta</a>.</li>
 <li><strong>Los archivos:</strong> bórralos de donde los guardaste.</li>
@@ -62,7 +78,7 @@
 <p>Puedes pedir acceso, rectificación, supresión, oposición, limitación o portabilidad escribiendo al correo de arriba. Como el desarrollador no tiene los datos de la app, solo puede atenderlo sobre los mensajes que le hayas enviado; el resto lo controlas tú desde la app. También puedes reclamar ante la <a href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>.</p>
 
 <h2>Esta web</h2>
-<p>No usa cookies propias ni estadísticas de visitas. Está alojada en Cloudflare, que trata datos técnicos, como tu dirección IP, para servir la página y protegerla.</p>
+<p>Estas páginas no usan cookies ni estadísticas de visitas. La única parte que puede usarlas es <a href="#web">la demo web</a>. Todo está alojado en Cloudflare, que trata datos técnicos, como tu dirección IP, para servir la página y protegerla.</p>
 
 <h2>Cambios</h2>
 <p>Si algo cambia, se actualizará esta página y su fecha. Si el cambio afecta a cómo se usan tus datos, también se avisará en las novedades de la app.</p>
