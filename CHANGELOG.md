@@ -2,6 +2,21 @@
 
 <!-- Se genera con «node scripts/notas.mjs» a partir de compose/app/src/main/assets/notas.json -->
 
+## 4.10.2: Ajustes de la web y arreglos
+
+31 de diciembre de 2026
+
+### Mejorado
+
+- En la web, Ajustes es la misma lista corta que en el móvil: ves cómo está cada cosa y la abres para cambiarla.
+- Los periodos de la gráfica del patrimonio van juntos en una barra, y todas las gráficas del móvil se leen dejando el dedo pulsado.
+- Arreglado: en la web, cerrar el aviso de un gestor de contraseñas podía abrir Patrimonio sin comprobar que eras tú.
+- Arreglado: Patrimonio podía quedarse abierto si salías de él tocando un aviso.
+
+### Eliminado
+
+- Ya no se leen los datos ni las copias guardados con versiones anteriores a la 4.8.
+
 ## 4.10.1: Bancos con iniciales
 
 31 de diciembre de 2026
