@@ -34,7 +34,8 @@ val recursosDelMovil = tasks.register<Sync>("recursosDelMovil") {
 kotlin {
     js(IR) {
         outputModuleName = "caudal"
-        browser { commonWebpackConfig { outputFileName = "caudal.js" } }
+        // aquí no hay tests (los pasa compose/web): sin esto se bajan Karma y Mocha, con sus alertas de seguridad
+        browser { commonWebpackConfig { outputFileName = "caudal.js" }; testTask { enabled = false } }
         // los Long como BigInt del navegador: sin esto cada uno es un objeto, y los cálculos de Patrimonio y Compose crean millones
         compilerOptions { target.set("es2015"); freeCompilerArgs.add("-Xes-long-as-bigint") }
         binaries.executable()
