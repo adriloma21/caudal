@@ -1,5 +1,14 @@
 [
  {
+  "version": "4.10",
+  "day": "2026-12-31",
+  "title": "Avisos de versión nueva",
+  "added": [
+   "Cuando haya una versión nueva, la app te avisa y te lleva a descargarla. Puedes dejarlo para otro día.",
+   "Si una versión deja de funcionar bien, la app te pide actualizar antes de seguir. Tus datos no se tocan y antes puedes guardar una copia."
+  ]
+ },
+ {
   "version": "4.9",
   "day": "2026-12-31",
   "title": "Ajustes más claros",

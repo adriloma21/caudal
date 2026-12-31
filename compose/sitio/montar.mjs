@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const app = path.dirname(fileURLToPath(import.meta.url)), compose = path.dirname(app), raiz = path.dirname(compose)
+// lo que lee la app para avisar de una versión nueva: mal escrito, no avisaría a nadie; ver LEEME.md
+const { ultima, minima, motivo } = JSON.parse(readFileSync(path.join(raiz, 'sitio/version.json'), 'utf8')), publicadas = JSON.parse(readFileSync(path.join(raiz, 'src/lib/notes.json'), 'utf8')).map((n) => n.version)
+const puesto = (v) => typeof v === 'string' && publicadas.includes(v) ? publicadas.indexOf(v) : NaN
+if (!(puesto(minima) >= puesto(ultima)) || typeof motivo !== 'string' || motivo.length > 300) throw new Error('sitio/version.json: «ultima» y «minima» tienen que ser versiones con notas, y la mínima no puede ser más nueva que la última')
 const windows = process.platform === 'win32', tarea = ['-p', 'sitio', '-q', 'jsBrowserDistribution']
 execFileSync(windows ? 'gradlew.bat' : 'sh', windows ? tarea : ['gradlew', ...tarea], { cwd: compose, stdio: 'inherit', shell: windows })
 

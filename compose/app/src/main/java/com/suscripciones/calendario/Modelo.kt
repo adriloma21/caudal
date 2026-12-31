@@ -72,7 +72,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     var problema by mutableStateOf(""); private set
     var datos by mutableStateOf(empezar()); private set
     private var vista by mutableStateOf(Pestana.CALENDARIO)
-    var pestana get() = vista; set(p) = moverse { vista = p }
+    var pestana get() = vista; set(p) { if (!obligada) moverse { vista = p } }
     /** Lo abierto, de abajo arriba: el formulario se abre encima de la ficha y al cerrarlo se vuelve a ella. */
     var pila by mutableStateOf(emptyList<Abierta>()); private set
     val abierta get() = pila.lastOrNull()
@@ -93,7 +93,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         return l.datos
     }
     fun mirarFecha() { LocalDate.now().let { if (it != hoy) { hoy = it; cambiar { d -> d }; ponerFuera() } } }
-    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); contarRepaso(); ponerFuera(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
+    fun alVolver(p: Permiso) { permiso = p; mirarFecha(); contarRepaso(); ponerFuera(); mirarVersion(); nube.sincronizar(); patrimonio?.let { if (enPatrimonio && !tapada) it.alMirar() }; if (datos.subs.any { it.tramo.divisa != null && it.situacion == Situacion.ACTIVA }) pedirCambios() }
     /** Los avisos y el widget, que viven fuera de la app, leen lo que hay guardado. */
     private fun ponerFuera() = aparato.enDisco { aparato.ponerFuera()?.let { problema = it } }
     fun permitir(p: Permiso) { permiso = p; ponerFuera() }
@@ -190,6 +190,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         override fun drive(correo: String) = aparato.drive(aparato.permisoDrive(correo))
         override fun driveCon(permiso: String) = aparato.drive { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
         override fun alAcabar() = cambiar { it }
+        override val parada get() = obligada
     }, almacen.enlace, ambito, aparato.red) { aparato.reloj() }
     private var esperaGoogle: CompletableDeferred<String>? = null
     fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
@@ -247,6 +248,30 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
 
     val version: String = aparato.version
     val notas by lazy { leerNotas(aparato.notas()) }
+
+    /* La versión nueva */
+    /** Lo último que se supo. Se guarda, para que una obligatoria lo siga siendo sin conexión. */
+    var publicada by mutableStateOf(leerPublicada(caja.leer("version-publicada"))); private set
+    private var noAhora by mutableStateOf(caja.leer("version-no-ahora"))
+    private var mirada = caja.leer("version-mirada"); private var mirandoVersion = false
+    val actualizar get() = queHacer(version, publicada, noAhora)
+    /** Esta versión ya no se puede usar: solo queda actualizar o sacar una copia. */
+    val obligada get() = actualizar == Actualizar.OBLIGAR
+    private fun mirarVersion() {
+        // si es obligatoria se pregunta siempre: puede que ya no lo sea
+        if (mirandoVersion || ejemplo || !(obligada || tocaPreguntarVersion(mirada, System.currentTimeMillis()))) return
+        mirandoVersion = true
+        ambito.launch {
+            val texto = try { withContext(aparato.red) { aparato.versionPublicada() } } finally { mirandoVersion = false }
+            val nueva = leerPublicada(texto) ?: return@launch
+            if (ida) return@launch
+            val cuando = "${System.currentTimeMillis()}"; mirada = cuando; publicada = nueva
+            aparato.enDisco { caja.escribir("version-publicada", texto); caja.escribir("version-mirada", cuando) }
+        }
+    }
+    fun dejarVersion() { val v = publicada?.ultima ?: return; noAhora = v; aparato.enDisco { caja.escribir("version-no-ahora", v) } }
+    /** Antes se abre el patrimonio: si hay algo en él, la copia pide la huella. */
+    fun guardarCopiaAntesDeActualizar() { olvidarAvisoCopia(); ambito.launch { abierto(); abrir(Abierta.GuardarCopia) } }
 
     private var pidiendo = false; private var ida = false
     fun pedirCambios() {
@@ -403,6 +428,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     val cerrada get() = conLlave && puerta == Puerta.Cerrada
     /** El móvil no tiene PIN ni huella: Patrimonio se abre sin preguntar, y conviene decirlo. */
     var sinLlave by mutableStateOf(false); private set
+    /** La última vez no se ha abierto. Android ya lo cuenta en su ventana; la web lo dice ella. */
+    var negada by mutableStateOf(false); private set
     private var espera: Abierta? = null
     private var porPagar = emptyList<Toque>()
     private var preguntando = false; private var preguntado = -2000L
@@ -413,8 +440,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     /** Al volver se pregunta sola, salvo que la vuelta sea la de la propia pregunta al cancelarla. */
     fun preguntarSiHaceFalta(movil: Movil) { if (cerrada && !preguntando && ahora() - preguntado > 1000) desbloquear(movil) }
     fun desbloquear(movil: Movil) {
-        preguntando = true
-        movil.pedirLlave(if (datos.bloqueo) "Desbloquea Caudal" else "Abre tu patrimonio") { preguntando = false; preguntado = ahora(); sinLlave = it == Respuesta.SIN_LLAVE; if (abre(it)) pasar(Puerta.Abierta) }
+        preguntando = true; negada = false
+        movil.pedirLlave(if (datos.bloqueo) "Desbloquea Caudal" else "Abre tu patrimonio") { preguntando = false; preguntado = ahora(); sinLlave = it == Respuesta.SIN_LLAVE; negada = it == Respuesta.NO; if (abre(it)) pasar(Puerta.Abierta) }
     }
     /** Quien ponga otra contraseña podría abrir la copia: si ya hay una, o hay patrimonio que copiar, antes se confirma que es el dueño. */
     fun abrirContrasena(movil: Movil) {
@@ -442,7 +469,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     val nombreExcel get() = "${if (excelDePatrimonio) "Patrimonio" else "Suscripciones"} $hoy.xlsx"
 
     /** Abre esto y nada más. */
-    fun abrir(que: Abierta) = moverse { if (que == Abierta.Buscar) marcadas = null; cerrando = false; pila = listOf(que) }
+    fun abrir(que: Abierta) = if (obligada && que != Abierta.GuardarCopia) Unit else moverse { if (que == Abierta.Buscar) marcadas = null; cerrando = false; pila = listOf(que) }
     fun encima(que: Abierta) = moverse { cerrando = false; pila = pila + que }
     /** Encima del apartado de Ajustes que esté abierto, para volver a él al cerrar. */
     fun abrirDesdeAjustes(que: Abierta) = if (abierta is Abierta.DeAjustes) encima(que) else abrir(que)

@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.10: Avisos de versión nueva
+
+31 de diciembre de 2026
+
+### Añadido
+
+- Cuando haya una versión nueva, la app te avisa y te lleva a descargarla. Puedes dejarlo para otro día.
+- Si una versión deja de funcionar bien, la app te pide actualizar antes de seguir. Tus datos no se tocan y antes puedes guardar una copia.
+
 ## 4.9: Ajustes más claros
 
 31 de diciembre de 2026

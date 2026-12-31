@@ -29,6 +29,7 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
 private const val GOTA = "gota.svg"
+private const val NEGADA = "No se ha podido comprobar que eres tú. Inténtalo otra vez."
 
 /** El ejemplo se ve encima de lo tuyo; si Caudal se ha bloqueado, primero hay que desbloquearlo. */
 @Composable
@@ -57,7 +58,7 @@ private fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google, velada: Boo
     LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
     if (!velada) Atajos(m, v)
     if (v.relevada) Aviso("Caudal está abierto en otra pestaña", "Para no perder cambios, solo guarda una.", "Usar esta") { window.location.reload() }
-    else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
+    else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else if (m.negada) NEGADA else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
     else {
         Div({ classes("app"); if (velada) attr("inert", "") }) {
             Lado(m)
@@ -119,7 +120,7 @@ private fun Aviso(titulo: String, texto: String, boton: String, alTocar: () -> U
     Div({ classes("tapa-caja") }) {
         org.jetbrains.compose.web.dom.Img(GOTA, "") { classes("tapa-gota") }
         org.jetbrains.compose.web.dom.H1 { Text(titulo) }
-        Div({ classes("suave") }) { Text(texto) }
+        Div({ classes("suave"); attr("aria-live", "polite") }) { Text(texto) }
         Boton("boton negro", alTocar = alTocar) { Text(boton) }
     }
 }
@@ -129,7 +130,7 @@ private fun Candado(m: Modelo, movil: Movil) = Div({ classes("tapa") }) {
     Div({ classes("tapa-caja") }) {
         Icono("candado", 40)
         org.jetbrains.compose.web.dom.H1 { Text("Patrimonio") }
-        Div({ classes("suave") }) { Text("Ábrelo con tu huella, tu cara o el PIN del aparato.") }
+        Div({ classes("suave"); attr("aria-live", "polite") }) { Text(if (m.negada) NEGADA else "Ábrelo con tu huella, tu cara o el PIN del aparato.") }
         Boton("boton negro", alTocar = { m.desbloquear(movil) }) { Text("Abrir mi patrimonio") }
         Boton("enlace", alTocar = m::salirDePatrimonio) { Text("Volver") }
     }

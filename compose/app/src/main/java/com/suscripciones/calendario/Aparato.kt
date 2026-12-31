@@ -37,6 +37,8 @@ interface Aparato {
     fun drive(permiso: suspend (caducado: String?) -> String): Drive
     /** Cada vez que vuelva la conexión. */
     fun alVolverLaRed(hacer: () -> Unit)
+    /** El contenido de `version.json`, o null si no se ha podido leer. La web no lo pide: siempre carga la última. */
+    suspend fun versionPublicada(): String? = null
     /** El contenido de `notas.json`. */
     fun notas(): String
     /** Lo pendiente de guardar se guarda antes de soltar nada. */

@@ -73,6 +73,7 @@ import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.proximoDeTodas
 import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.cobros.vistaDe
+import com.suscripciones.calendario.datos.Actualizar
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.pantallas.PARADAS
@@ -84,6 +85,8 @@ import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.ContrasenaDeAntes
 import com.suscripciones.calendario.pantallas.ContrasenaDeCopias
 import com.suscripciones.calendario.pantallas.GuardarCopia
+import com.suscripciones.calendario.pantallas.HayQueActualizar
+import com.suscripciones.calendario.pantallas.HayVersionNueva
 import com.suscripciones.calendario.pantallas.RestaurarCopia
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Lista
@@ -136,11 +139,11 @@ import com.suscripciones.calendario.ui.APARATO
 @Composable
 fun App(m: Modelo, movil: Movil) {
     // el ejemplo se ve encima de lo tuyo; si la app se ha bloqueado, primero hay que desbloquearla
-    val visto = m.ejemploAbierto?.takeIf { !m.tapada } ?: m
+    val visto = m.ejemploAbierto?.takeIf { !m.tapada && !m.obligada } ?: m
     // con la app bloqueada, el tour espera detrás del candado
-    val paso = m.tour?.takeIf { !m.tapada }
+    val paso = m.tour?.takeIf { !m.tapada && !m.obligada }
     val hitos = remember { Hitos() }
-    LaunchedEffect(m) { m.estrenar() }
+    LaunchedEffect(m) { if (!m.obligada) m.estrenar() }
     // acabado el tour, Patrimonio vuelve a ir por donde se deje
     LaunchedEffect(m.tour == null) { if (m.tour == null) hitos.dentro = null }
     CompositionLocalProvider(LocalHitos provides hitos) {
@@ -182,7 +185,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
         val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).firstNotNullOfOrNull { a ->
             when (a) { is Abierta.Detalle -> subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }; is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { colorDe(it) }; else -> null }
         }
-        val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
+        val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && !m.obligada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
         // el candado invierte los colores
         // bajo el velo del tour, todo es oscuro
         LaunchedEffect(arriba, oscura, m.cerrada, velada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba || velada, oscura || velada) }
@@ -190,7 +193,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
         AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
         AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
         Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).detras(m.tapada)) {
-            Box(Modifier.fillMaxSize().detras(m.abierta != null), Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().detras(m.abierta != null || m.obligada), Alignment.TopCenter) {
                 key(m.pestana) {
                     Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = if (m.ejemplo) 164.dp else 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }.hito("proximo"), { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
@@ -199,6 +202,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                         val lados = if (siguiente != null) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing
                         Column(Modifier.windowInsetsPadding(lados).padding(if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp, if (siguiente != null) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (m.pestana == Pestana.CALENDARIO) 16.dp else 32.dp)) {
                             if (m.problema.isNotEmpty()) Problema(m.problema)
+                            if (m.actualizar == Actualizar.AVISAR) m.publicada?.let { HayVersionNueva(it.ultima, m::dejarVersion) }
                             if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
                                 if (m.nube.choque != null) Problema("La copia de Drive no coincide con este ${APARATO}. Elige cuál conservar.") { m.verCopiaDeDrive() }
                                 else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.verCopiaDeDrive() }
@@ -239,6 +243,8 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                     Barra(m)
                 }
             }
+            // lo que ya estaba abierto se puede acabar, y la copia se guarda encima
+            if (m.obligada) Box(Modifier.fillMaxSize().detras(m.abierta != null)) { HayQueActualizar(m, movil::irse) }
             m.pila.forEachIndexed { i, que -> key(i) { val ultima = i == m.pila.lastIndex; Box(Modifier.fillMaxSize().detras(!ultima)) { Abierto(que, m, movil, subs, ultima && m.cerrando) } } }
         }
         if (m.tapada) Candado(m.cerrada, m.datos.bloqueo, { m.desbloquear(movil) }) { if (m.datos.bloqueo) movil.irse() else m.salirDePatrimonio() }

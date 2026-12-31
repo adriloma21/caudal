@@ -32,11 +32,19 @@ private class MovilSitio(private val modelo: Modelo, private val aparato: Aparat
     override fun pintarBarras(arriba: Boolean, abajo: Boolean) {}
     override fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit) {
         modelo.alResponder = alResponder
+        // el navegador rechaza una segunda petición a la vez: con un doble clic, o al volver a la ventana tocando el botón, vale la que ya está en marcha
+        if (pidiendo) { otraVez = true; return }
+        pidiendo = true
         ambito.launch {
-            val r = llaveDelAparato(aparato.caja)
-            modelo.alResponder?.takeIf { it === alResponder }?.let { modelo.alResponder = null; it(r) }
+            val r = try {
+                val desde = aparato.reloj(); val primera = llaveDelAparato(aparato.caja)
+                // la que sale sola puede rechazarse sin llegar a preguntar; la del botón, no
+                if (primera == Respuesta.NO && otraVez && aparato.reloj() - desde < 1000) llaveDelAparato(aparato.caja) else primera
+            } finally { pidiendo = false; otraVez = false }
+            modelo.alResponder?.let { modelo.alResponder = null; it(r) }
         }
     }
+    private var pidiendo = false; private var otraVez = false
     override fun ocultar(si: Boolean) {}
     override fun guardarExcel() = modelo.exportar(Excel.GUARDADO, { b -> descargar(modelo.nombreExcel, TIPO_EXCEL, b) })
     override fun compartirExcel() {
