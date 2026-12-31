@@ -57,6 +57,14 @@ sh build-apk.sh   # tests y Caudal.apk
 
 La clave de firma no está en el repositorio. Los detalles están en [Compilar y publicar](https://github.com/adriloma21/caudal/wiki/Compilar-y-publicar).
 
+## Licencia
+
+Caudal es software libre, con licencia [GPL-3.0](LICENSE): puedes usarlo, estudiarlo y cambiarlo. Si repartes una versión tuya, tiene que llevar la misma licencia y su código.
+
+- Como permiso adicional (sección 7 de la GPL-3.0), puedes combinarlo con Google Play Services y repartir el resultado.
+- La licencia no cubre el nombre ni el logotipo de Caudal, los nombres y logotipos de otras marcas, ni la música del tráiler: «Deep Urban», de Eugenio Mininni, con la licencia de Mixkit.
+- Lo que Caudal usa de otras personas está en [licencias de terceros](compose/app/src/main/assets/licencias.txt).
+
 ---
 
 El calendario es una adaptación de [Payment calendar de Curve UI](https://curveui.com/components/payment-calendar) (licencia MIT). Los nombres y logotipos pertenecen a sus dueños y solo se usan para identificar cada servicio. Caudal no tiene relación con ellos ni cuenta con su patrocinio.

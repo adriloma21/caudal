@@ -2,6 +2,15 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.10.1: Bancos con iniciales
+
+31 de diciembre de 2026
+
+### Mejorado
+
+- Cajamar, Laboral Kutxa, Openbank, imagin y MyInvestor llevan sus iniciales en lugar de su logo. Tus cuentas no cambian.
+- Caudal pasa a ser software libre, con licencia GPL-3.0.
+
 ## 4.10: Avisos de versión nueva
 
 31 de diciembre de 2026

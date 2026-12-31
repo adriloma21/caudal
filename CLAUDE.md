@@ -18,16 +18,18 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálculos y datos de Android, con pantallas propias para el ordenador) y un servidor mínimo en `/api` (`functions/` y `compose/intermediario/`: precios y permiso de Google). `montar.mjs` lo junta todo en `publicar/`, que se sube a mano a Cloudflare Pages (proyecto `caudal`):
 
     node compose/sitio/montar.mjs develop   # unos 2 minutos; para producción, sin «develop»
-    npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch develop   # pruebas: https://develop.caudal-6vi.pages.dev
+    npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch develop   # pruebas: https://caudal-dev.adriloma.com
     npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch main      # producción: caudal.adriloma.com
 
 - Sube siempre `publicar`, no `sitio`, y desde la raíz del repo: si no, desaparecen `/demo` o `/api`.
 - Los cambios van a `develop` y se prueban allí. Con el visto bueno de Adrián se pasan a `main` con un PR y se despliegan en producción.
 - Ese PR se fusiona con «merge», no con «squash»: si no, las dos ramas se separan.
 - La web tiene su diseño: menú a la izquierda, calendario a todo lo ancho y ventanas centradas. No se cambia por el del móvil. Una pantalla o un ajuste nuevo en Android hay que hacerlo también en `compose/sitio`, con sus textos.
+- `caudal-dev` y todo `pages.dev` son privados (Cloudflare Access): solo entra Adrián, y un 302 ahí es normal. No lo quites; para probar sin él, `npx wrangler pages dev publicar`.
+- Para probar Google Drive en `caudal-dev`, usa `/demo/?prueba`: tiene datos y copia aparte. Sin `?prueba`, conectar Google toca la copia de verdad.
 - `compose/web` no se publica: solo pasa los tests del móvil sobre el navegador.
 - La imagen para compartir (`sitio/miniatura-2.jpg`) lleva lo importante en el cuadrado central, porque WhatsApp a veces la recorta. Si cambia, cámbiale el nombre: guardan la anterior.
-- El tráiler de la portada (`sitio/trailer-1.mp4`) es un archivo normal, sin función: así no gasta de las 100.000 peticiones gratis al día, que son para `/api`. Safari lo pide por partes, y eso solo lo hace Cloudflare en un dominio con el proxy activado (nube naranja), no en `pages.dev`: `caudal.adriloma.com` tiene que tenerlo. Si cambia el vídeo, cámbiale el número a él y a la carátula.
+- El tráiler de la portada (`sitio/trailer-1.mp4`) es un archivo normal, sin función: así no gasta de las 100.000 peticiones gratis al día, que son para `/api`. Safari lo pide por partes, y eso solo lo hace Cloudflare en un dominio con el proxy activado (nube naranja), no en `pages.dev`: `caudal.adriloma.com` y `caudal-dev.adriloma.com` tienen que tenerlo. Si cambia el vídeo, cámbiale el número a él y a la carátula.
 - `sitio/version.json` es lo que lee la app para avisar de una versión nueva u obligar a actualizar. `ultima` se sube cuando el APK ya está publicado, y `minima` solo si Adrián lo pide: deja sin app a quien tenga una anterior. Solo cuenta lo que hay en producción.
 - El servidor se prueba con `node --test compose/intermediario/probar.mjs`.
 

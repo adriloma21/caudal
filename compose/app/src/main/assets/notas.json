@@ -1,5 +1,14 @@
 [
  {
+  "version": "4.10.1",
+  "day": "2026-12-31",
+  "title": "Bancos con iniciales",
+  "improved": [
+   "Cajamar, Laboral Kutxa, Openbank, imagin y MyInvestor llevan sus iniciales en lugar de su logo. Tus cuentas no cambian.",
+   "Caudal pasa a ser software libre, con licencia GPL-3.0."
+  ]
+ },
+ {
   "version": "4.10",
   "day": "2026-12-31",
   "title": "Avisos de versión nueva",
