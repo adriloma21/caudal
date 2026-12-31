@@ -29,8 +29,10 @@ En Android 8 y 9 el mes cambia sin doblar la hoja: allí la tarjeta gráfica no 
 
 ## La web
 
-Usa las mismas pantallas y cálculos que el móvil (`app/src/main/java`). Lo que acaba en `Android.kt` o en `Jvm.kt` es solo del móvil.
+Usa los cálculos, los datos y el modelo del móvil (`app/src/main/java`); las pantallas son suyas. Lo que acaba en `Android.kt` o en `Jvm.kt` es solo del móvil.
 
-- `web/`: la versión del navegador (Kotlin/Wasm), un proyecto de Gradle aparte: `gradlew -p web wasmJsBrowserDistribution`. `node web/probar.mjs` pasa los tests del móvil sobre ella.
-- `skia/`: el paso de hoja del calendario en la web.
-- Todavía no se puede usar: espera un ayudante, un servidor que guarde sus datos cifrados, pida los precios que el navegador no puede y renueve el permiso de Google (las direcciones `/api/…` de `Navegador.kt` y `AparatoWeb.kt`). Falta hacerlo.
+- `sitio/`: la web (Kotlin/JS y HTML), un proyecto de Gradle aparte: `gradlew -p sitio jsBrowserDistribution`. Lo que comparte con el móvil está en su `build.gradle.kts`; sus estilos, en `caudal.css`.
+- `web/`: no se publica. Compila el código del móvil para el navegador y le pasa sus tests: `node web/probar.mjs`. De ahí salen también las clases de Java (`java/`) que usa `sitio/`. `skia/` es lo que necesita para compilar el paso de hoja.
+- Se guarda en `localStorage`, cifrado con una llave del navegador que no se puede sacar (`CajaCifrada.kt` y `arca.js`). Si se borran los datos del sitio, se pierde todo: para eso están las copias.
+- `intermediario/`: el servidor que hay detrás de `/api`. Pide los precios que un navegador no puede y mantiene conectado Google. No guarda datos de nadie. `node --test intermediario/probar.mjs` lo prueba.
+- `node sitio/montar.mjs` junta la portada y la app en `publicar/`. Cómo se sube está en `CLAUDE.md`.

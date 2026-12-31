@@ -4,7 +4,14 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAccessor
 
 private fun ahora(): Double = js("Date.now()")
-private fun zonaDelNavegador(): String = js("Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'")
+private fun leerZona(): String = js("Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'")
+private var zona = ""; private var leida = 0.0
+/** Preguntarla cuesta y las gráficas la piden cientos de veces seguidas: se vuelve a mirar cada pocos segundos, por si se viaja. */
+private fun zonaDelNavegador(): String {
+    val t = ahora()
+    if (zona.isEmpty() || t - leida !in 0.0..5000.0) { zona = leerZona(); leida = t }
+    return zona
+}
 private fun formatoDe(zona: String): JsAny = js("new Intl.DateTimeFormat('en-US', { timeZone: zona, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })")
 /** Cuántos milisegundos va esa zona por delante de UTC en ese instante. */
 private fun desfase(formato: JsAny, ms: Double): Double = js("""(() => {

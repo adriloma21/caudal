@@ -51,27 +51,6 @@ import com.suscripciones.calendario.ui.tocable
 import java.math.BigDecimal
 import java.time.LocalDate
 
-/** «marzo de 2029» */
-internal fun mesDe(dia: LocalDate) = "${nombreMes(dia)} de ${dia.year}"
-
-/** Cuándo se llegaría al ritmo de ahora, y si eso cumple con la fecha puesta. */
-internal fun cuandoSeLlega(a: Avance, ritmo: Ritmo?): String {
-    val prevista = a.prevista
-    return when {
-        a.conseguida -> "¡Conseguida!"
-        prevista != null -> "A tu ritmo llegas hacia ${mesDe(prevista)}" + if (a.tarde) ", más tarde de lo que quieres." else "."
-        a.muyLejos -> "Al ritmo de ahora tardarías más de 50 años."
-        ritmo == null -> "Aún no se puede saber cuándo llegarás: hacen falta dos meses de datos."
-        else -> "Al ritmo de ahora no hay fecha: lo que tienes apartado no está subiendo."
-    }
-}
-/** Lo que haría falta para llegar a tiempo; null si no se ha puesto fecha o ya está conseguida. */
-internal fun paraLlegar(meta: Meta, a: Avance, tapado: Boolean): String? {
-    val fecha = meta.fecha?.takeUnless { a.conseguida } ?: return null
-    val falta = a.hacenFalta ?: return "La fecha que pusiste ya ha pasado."
-    return "Para llegar el ${fechaCompleta(fecha)}: ${euros(falta, tapado)} al mes."
-}
-
 /** La barra, el tanto por ciento y cuánto se lleva. El porcentaje se ve aunque los importes estén tapados. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

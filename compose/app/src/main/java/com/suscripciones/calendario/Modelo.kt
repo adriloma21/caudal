@@ -151,13 +151,14 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         if (tour == null) return
         tour = null; caja.escribir("tour", "1"); salirDelEjemplo(); pestana = antesDelTour
     }
+    fun noSeHaGuardado() { problema = "No se ha podido guardar el último cambio." }
     fun cambiar(f: (Datos) -> Datos) {
         // lo que está en otra moneda se pone al día con el último cambio que se sepa; antes de mirar Drive no, o chocaría con otro móvil
         val nuevos = f(datos).let { d -> cambios?.takeIf { nube.asentada }?.let { d.copy(subs = ponerAlDia(d.subs, it, hoy)) } ?: d }
         if (nuevos == datos) return
         val otras = nuevos.subs != datos.subs || nuevos.ajustes != datos.ajustes
         datos = nuevos
-        aparato.enDisco { if (!almacen.guardar(nuevos)) problema = "No se ha podido guardar el último cambio." }
+        aparato.enDisco { if (!almacen.guardar(nuevos)) noSeHaGuardado() }
         ponerFuera()
         if (otras) nube.alCambiar()
     }
@@ -185,7 +186,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         override fun recordarBase(p: Patrimonio?) { aparato.enDisco { boveda.guardarBase(p) } }
         override suspend fun herencia(): EnlacePatrimonio? = withContext(aparato.disco) { leerEnlace(boveda.leerEnlace()) }
         override fun olvidarHerencia() { aparato.enDisco { boveda.guardarEnlace(null) } }
-        override fun recordar(enlace: Enlace?) { aparato.enDisco { almacen.enlace = enlace } }
+        override fun recordar(enlace: Enlace?) { aparato.enDisco { almacen.enlace = enlace }; if (enlace == null) aparato.olvidarCuenta() }
         override fun drive(correo: String) = aparato.drive(aparato.permisoDrive(correo))
         override fun driveCon(permiso: String) = aparato.drive { caducado -> if (caducado != null) throw FalloNube(Motivo.SIN_PERMISO) else permiso }
         override fun alAcabar() = cambiar { it }

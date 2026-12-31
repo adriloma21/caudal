@@ -63,25 +63,6 @@ import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.llevaA
 import kotlin.math.abs
 
-/** Cuánto se aparta de lo que se quiere, en puntos de porcentaje. */
-internal fun textoDesvio(puntos: Double): String =
-    if (abs(puntos) < .05) "justo lo que quieres" else "${tanto(abs(puntos) / 100, 1, signo = false).removeSuffix("\u00a0%")} puntos de ${if (puntos > 0) "más" else "menos"}"
-
-internal fun textoSuma(suma: Int): String = "Suman $suma\u00a0%" + when {
-    suma < 100 -> ": falta un ${100 - suma}\u00a0% por repartir."
-    suma > 100 -> ": sobra un ${suma - 100}\u00a0%. Baja alguno para poder guardar."
-    else -> "."
-}
-
-/** Una frase con lo que toca ahora. */
-internal fun estadoDelReparto(o: RepartoObjetivo): String = when {
-    o.suma != 100 -> "Tus porcentajes suman ${o.suma}\u00a0%. Tienen que sumar 100 para saber dónde meter dinero."
-    o.sinPrecio.isNotEmpty() -> "Falta el precio de ${o.sinPrecio.first().nombre} para saber dónde meter dinero."
-    o.total <= 0 -> "Cuando tengas algo invertido verás cuánto se desvía."
-    o.cuadrado -> "Ahora mismo está como querías."
-    else -> siguienteDe(o)?.let { "Lo próximo que metas, mejor a ${it.activo.nombre} para acercarte." } ?: "Ahora mismo está como querías."
-}
-
 /** En el resumen: lo que pesa cada una frente a lo que se quiere. */
 /** La línea que lleva al reparto, contando cómo va. */
 @Composable

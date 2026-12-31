@@ -62,7 +62,7 @@ internal fun Buscar(m: Mesa) {
                 // si ya se tiene, otra compra va a la misma
                 val suya = remember(m.patrimonio, h) { m.patrimonio.activos.find { it.clave == h.clave } }
                 Row(Modifier.fillMaxWidth().tocable { m.elegir(h) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Insignia(logoDe(h), selloDe(h.sigla, h.nombre), colorDe(h))
+                    Insignia(logoDe(h)?.dibujado, selloDe(h.sigla, h.nombre), colorDe(h))
                     Column(Modifier.weight(1f)) { Texto(h.nombre, peso = 600, lineas = 4, alto = 1.3f); Suave(listOfNotNull(h.clase.nombre, h.sigla, h.mercado).joinToString(" · "), tamano = 14.sp); if (suya != null) Suave(if (m.traspasando && suya.clase == Clase.FONDO) "Ya lo tienes: apunta aquí el traspaso" else "Ya la tienes: apunta otra compra", tamano = 14.sp) }
                     Icono("seguir", color.textoSuave)
                 }

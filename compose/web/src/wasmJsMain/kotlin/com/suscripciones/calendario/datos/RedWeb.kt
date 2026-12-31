@@ -1,15 +1,15 @@
 package com.suscripciones.calendario.datos
 
-import com.suscripciones.calendario.alAyudante
+import com.suscripciones.calendario.alIntermediario
 import com.suscripciones.calendario.enDireccion
 import com.suscripciones.calendario.pedirHttp
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
-/* La red en el navegador. El BCE no deja que le pregunte una web, así que las consultas pasan por el ayudante. */
+/* La red en el navegador. El BCE no deja que le pregunte una web, así que esa pasa por el intermediario. */
 
 internal suspend fun leerWeb(direccion: String): String? = try {
-    alAyudante("GET", "/api/pide?url=${enDireccion(direccion)}").takeIf { it.codigo == 200 }?.cuerpo
+    (if ("ecb.europa.eu/" in direccion) alIntermediario("GET", "/api/precio?url=${enDireccion(direccion)}") else pedirHttp(direccion)).takeIf { it.codigo == 200 }?.cuerpo
 } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
 
 /** Las peticiones a Drive, que sí deja hacerlas desde aquí. Falla con IOException si no se llega. */

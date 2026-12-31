@@ -15,3 +15,7 @@ android/
 compose/**/.gradle/
 compose/**/build/
 compose/.kotlin/
+
+# Lo que se sube a Cloudflare Pages
+publicar/
+.wrangler/
