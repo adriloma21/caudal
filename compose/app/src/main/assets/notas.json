@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.10.3",
+  "day": "2027-01-01",
+  "title": "Más rápida",
+  "improved": [
+   "La web se abre antes, sobre todo la primera vez.",
+   "«Ver un ejemplo» se abre antes.",
+   "La app mira si hay una versión nueva cada cuatro horas, en vez de una vez al día."
+  ]
+ },
+ {
   "version": "4.10.2",
   "day": "2026-12-31",
   "title": "Ajustes de la web y arreglos",

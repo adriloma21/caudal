@@ -1,6 +1,6 @@
 // Para abrir Caudal sin internet. Siempre se pide primero a la red, así que nunca se queda una versión vieja.
 const CACHE = 'caudal'
-const BASE = ['./', 'arca.js', 'caudal.js', 'caudal.css', 'archivo.woff2', 'version.txt', 'notas.json', 'gota.svg', 'icono.svg', 'synergym.png', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/apple-180.png']
+const BASE = ['./', 'arca.js', 'caudal.js', 'caudal.css', '../archivo-1.woff2', 'archivo.woff2', 'version.txt', 'notas.json', 'gota.svg', 'icono.svg', 'synergym.png', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/apple-180.png']
 const DE_CAUDAL = new Set(BASE.map((x) => new URL(x, self.registration.scope).href))
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())))

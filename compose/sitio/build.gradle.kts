@@ -32,6 +32,9 @@ val recursosDelMovil = tasks.register<Sync>("recursosDelMovil") {
     doLast { destinationDir.resolve("version.txt").writeText(v) }
 }
 
+// lo que Compose añade para depurar (archivo y línea de cada pieza): aquí solo hace que la página pese más
+composeCompiler { includeSourceInformation = false; includeTraceMarkers = false }
+
 kotlin {
     compilerOptions { allWarningsAsErrors = true }
     js(IR) {

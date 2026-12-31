@@ -87,7 +87,7 @@ necesita verificación en dos pasos.
 
 ## Avisar de una versión nueva
 
-La app (desde la 4.10) lee una vez al día `https://caudal.adriloma.com/version.json`, que es `sitio/version.json`:
+La app (desde la 4.10) lee al abrirse, como mucho cada cuatro horas, `https://caudal.adriloma.com/version.json`, que es `sitio/version.json`:
 
     { "ultima": "4.11", "minima": "4.8", "motivo": "" }
 

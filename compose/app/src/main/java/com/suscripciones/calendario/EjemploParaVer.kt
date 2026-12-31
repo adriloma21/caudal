@@ -60,7 +60,7 @@ private fun genteDelEjemplo(sub: Suscripcion, hoy: LocalDate): List<Persona> {
 }
 
 /** Lo guardado del ejemplo: solo mientras está abierto. */
-private class CajaDelEjemplo : Caja {
+private class CajaEnMemoria : Caja {
     private val cosas = LinkedHashMap<String, String>()
     override fun leer(clave: String) = cosas[clave]
     override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
@@ -74,12 +74,15 @@ class AparatoEjemplo(private val real: Aparato, hoy: LocalDate, tema: Tema) : Ap
     override val ejemplo = true
     override val prueba = false
     override val version get() = real.version
-    override val caja: Caja = CajaDelEjemplo()
-    private val mercado = mercadoParaVer(hoy)
-    override val preciosFijos: Set<Clave> = mercado.cotizaciones.keys
-    init {
-        Almacen(caja).guardar(Datos(suscripcionesParaVer(hoy), Ajustes(tema, tope = 20_000)))
-        Boveda(caja, SinCifrar).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) }
+    private val mercado by lazy { mercadoParaVer(hoy) }
+    override val preciosFijos: Set<Clave> get() = mercado.cotizaciones.keys
+    override val caja = object : Caja {
+        private val cuotas = CajaEnMemoria().also { Almacen(it).guardar(Datos(suscripcionesParaVer(hoy), Ajustes(tema, tope = 20_000))) }
+        // son dos años de precios: se inventan al mirar el patrimonio, para que el ejemplo se abra antes
+        private val patrimonio by lazy { CajaEnMemoria().also { Boveda(it, SinCifrar).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) } } }
+        private fun donde(clave: String) = if (clave.startsWith("wealth")) patrimonio else cuotas
+        override fun leer(clave: String) = donde(clave).leer(clave)
+        override fun escribir(clave: String, valor: String?) = donde(clave).escribir(clave, valor)
     }
     override fun cifrador(nombre: String): Cifrador = SinCifrar
     override fun enDisco(hacer: () -> Unit) = real.enDisco(hacer)

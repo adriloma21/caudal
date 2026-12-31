@@ -2,6 +2,16 @@
 
 <!-- Se genera con «node scripts/notas.mjs» a partir de compose/app/src/main/assets/notas.json -->
 
+## 4.10.3: Más rápida
+
+1 de enero de 2027
+
+### Mejorado
+
+- La web se abre antes, sobre todo la primera vez.
+- «Ver un ejemplo» se abre antes.
+- La app mira si hay una versión nueva cada cuatro horas, en vez de una vez al día.
+
 ## 4.10.2: Ajustes de la web y arreglos
 
 31 de diciembre de 2026

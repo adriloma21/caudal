@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 const val DONDE_ESTA_LA_VERSION = "https://caudal.adriloma.com/version.json"
 const val DONDE_DESCARGAR = "https://github.com/adriloma21/caudal/releases/latest"
 /** Cada cuánto se pregunta. */
-private const val UN_DIA = 24 * 60 * 60 * 1000L
+private const val CUATRO_HORAS = 4 * 60 * 60 * 1000L
 
 @Serializable
 data class Publicada(val ultima: String, val minima: String, val motivo: String = "")
@@ -41,5 +41,5 @@ fun queHacer(instalada: String, p: Publicada?, noAhora: String?): Actualizar {
     }
 }
 
-/** Una vez al día. Si el reloj se ha movido hacia atrás, también. */
-fun tocaPreguntarVersion(mirada: String?, ahora: Long): Boolean = mirada?.toLongOrNull().let { it == null || ahora - it !in 0 until UN_DIA }
+/** Al abrir la app, si han pasado cuatro horas. Si el reloj se ha movido hacia atrás, también. */
+fun tocaPreguntarVersion(mirada: String?, ahora: Long): Boolean = mirada?.toLongOrNull().let { it == null || ahora - it !in 0 until CUATRO_HORAS }

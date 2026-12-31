@@ -14,6 +14,7 @@ import java.time.LocalDateTime
 import kotlin.coroutines.CoroutineContext
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,8 +27,8 @@ private fun nuevoAviso(titulo: String, texto: String, etiqueta: String): dynamic
 internal fun permisoDeAvisos() = when (estadoDeAvisos()) { "granted" -> Permiso.SI; "denied" -> Permiso.NO; else -> Permiso.PREGUNTAR }
 internal fun pedirPermisoDeAvisos(hecho: () -> Unit) = pedirAvisos(hecho)
 
-class AparatoSitio(override val caja: CajaCifrada, override val prueba: Boolean, override val version: String, private val novedades: String) : Aparato {
-    val google = Google(caja, prueba, ::reloj)
+class AparatoSitio(override val caja: CajaCifrada, override val prueba: Boolean, override val version: String, private val novedades: String, hayGoogle: Deferred<Boolean>) : Aparato {
+    val google = Google(caja, prueba, hayGoogle, ::reloj)
     override fun cifrador(nombre: String): Cifrador = SinCifrar
 
     private val aparte = CoroutineScope(Dispatchers.Default)
