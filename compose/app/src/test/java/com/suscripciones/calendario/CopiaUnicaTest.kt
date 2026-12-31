@@ -14,6 +14,7 @@ import java.net.URLDecoder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Base64
 
 private const val BUENA = "contraseña uno"; private const val OTRA = "contraseña dos"; private const val TERCERA = "contraseña tres"
 private const val ITERACIONES = 1000
@@ -272,6 +273,12 @@ class CopiaUnicaTest {
         // sin la clave del aparato se vuelve a pedir la contraseña, y nunca se escribe a la vista
         cifra.otraClave(); assertEquals(Llaves(), leerEnlaceDrive(texto, cifra)!!.llaves)
         for (sin in listOf(null, CifradorDePrueba().also { it.roto = true })) assertFalse("key" in escribirEnlaceDrive(Enlace("x@example.com", llaves = Llaves(llave)), sin))
+    }
+    /** Hasta la 4.10.1, sin `format` u `old` no se leían las llaves. */
+    @Test fun lasLlavesLasEntiendeUnaVersionAnterior() {
+        val cifra = CifradorDePrueba(); val texto = escribirEnlaceDrive(Enlace("x@example.com", llaves = Llaves(Llave(ByteArray(16), ITERACIONES, ByteArray(32)))), cifra)
+        val llaves = cifra.descifrar(Base64.getDecoder().decode(analizar(texto).objeto()!!["keys"].texto()!!)).decodeToString()
+        assertEquals(analizar("""{"format":1,"old":[],"key":{"salt":"${enBase64(ByteArray(16))}","iterations":$ITERACIONES,"key":"${enBase64(ByteArray(32))}"}}"""), analizar(llaves))
     }
     @Test fun conLaCopiaPuestaElArchivoUsaSuContrasena() = prueba { e ->
         val t = Telefono(e, listOf(a), A, this); assertNull(t.nube.archivo(null)); t.conectar(); t.poner(); val archivo = t.nube.archivo(null)!!

@@ -24,6 +24,12 @@ class AlmacenTest {
             val n = m.cosas.size; assertEquals(l.datos, Almacen(m).mirar()); assertEquals(n, m.cosas.size)
         }
     }
+    @Test fun unAjusteRaroNoSeLlevaLosDemas() {
+        val raros = """"theme":"otro","time":"25:00","budget":5000,"lock":true"""; val queda = Ajustes(tope = 5000, bloqueo = true)
+        assertEquals(queda, Almacen(CajaFalsa("data" to """{"subs":[],$raros}""")).leer().datos.ajustes)
+        assertEquals(queda, Almacen(CajaFalsa("backup" to """{"email":"x@example.com","settings":{$raros}}""")).enlace!!.ajustes)
+        assertEquals(queda, leerContenido("""{"format":2,"stamp":"s","savedAt":"2026-12-24T10:00:00.000Z","subs":[],"settings":{$raros}}""")!!.ajustes)
+    }
     @Test fun mirarSinEstrenar() = assertNull(Almacen(CajaFalsa()).mirar())
     @Test fun cambiosYEnlace() {
         val m = CajaFalsa("backup" to """{"email":"ana@ejemplo.es","stamp":null,"base":null,"savedAt":null}""", "rates" to "roto"); val a = Almacen(m)

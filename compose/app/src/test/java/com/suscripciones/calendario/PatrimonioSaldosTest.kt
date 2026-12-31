@@ -113,6 +113,13 @@ class PatrimonioSaldosTest {
         assertEquals(Abierta.DePatrimonio(HojaPatrimonio.Saldos), m.abierta)
     }
 
+    @Test fun irseDePatrimonioPorElAvisoDelRepasoLoVuelveACerrar() {
+        con(cuenta("a", hoy.minusMonths(2)))
+        val m = modeloFalso(aparato); m.pestana = Pestana.PATRIMONIO; m.desbloquear(MovilFalso()); m.abrir(Abierta.DePatrimonio(HojaPatrimonio.Saldos)); assertFalse(m.tapada)
+        m.atender(Toque.Repaso); aparato.hora += 120_000; m.pestana = Pestana.PATRIMONIO
+        assertTrue(m.tapada)
+    }
+
     @Test fun unaDeudaSeApuntaSeCorrigeYSeQuita() {
         val m = abrirLaApp(); val p = m.patrimonio!!
         p.ponerDeuda(null, TipoDeuda.PRESTAMO, "  Coche ", 5_000_00)

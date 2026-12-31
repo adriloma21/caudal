@@ -31,7 +31,8 @@ private const val FORMATO = 2
 @Serializable
 data class Contenido(
     @SerialName("stamp") val sello: String, @SerialName("savedAt") @Serializable(EnMomento::class) val guardada: String,
-    val subs: List<Suscripcion>? = null, @SerialName("wealth") val patrimonio: Patrimonio? = null, @SerialName("settings") val ajustes: Ajustes? = null,
+    val subs: List<Suscripcion>? = null, @SerialName("wealth") val patrimonio: Patrimonio? = null,
+    @SerialName("settings") @Serializable(AjustesSueltos::class) val ajustes: Ajustes? = null,
 ) {
     @Required @SerialName("format") private val formato = FORMATO
     init { require(formato in 1..FORMATO && (subs != null || patrimonio != null)) }
@@ -87,7 +88,9 @@ fun comparar(ahora: List<Suscripcion>, luego: List<Suscripcion>): Diferencias {
  * `viejas`: abren las versiones que aún no se han pasado a la nueva. `pendiente`: la de un cambio que no se sabe si llegó a Drive.
  */
 @Serializable
-data class Llaves(@SerialName("key") val actual: Llave? = null, @SerialName("old") val viejas: List<Llave> = emptyList(), @SerialName("next") val pendiente: Llave? = null) {
+data class Llaves(@SerialName("key") val actual: Llave? = null, @Required @SerialName("old") val viejas: List<Llave> = emptyList(), @SerialName("next") val pendiente: Llave? = null) {
+    /** Hasta la 4.10.1 no se leían sin él. */
+    @Required @SerialName("format") private val formato = 1
     val todas get() = listOfNotNull(actual, pendiente) + viejas
     /** Pasa a esta, o a ninguna, y guarda las demás. */
     fun con(nueva: Llave?) = Llaves(nueva, (viejas + listOfNotNull(actual)).filter { it !== nueva }.takeLast(5))
@@ -101,7 +104,8 @@ data class Llaves(@SerialName("key") val actual: Llave? = null, @SerialName("old
 data class Enlace(
     @SerialName("email") val correo: String, @SerialName("stamp") val sello: String? = null, val base: String? = null,
     @SerialName("savedAt") val guardada: String? = null, @Transient val llaves: Llaves = Llaves(),
-    @SerialName("review") val repasar: Boolean = false, @SerialName("settings") val ajustes: Ajustes? = null,
+    @SerialName("review") val repasar: Boolean = false,
+    @SerialName("settings") @Serializable(AjustesSueltos::class) val ajustes: Ajustes? = null,
 )
 
 private const val LLAVES = "keys"

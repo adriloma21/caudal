@@ -10,7 +10,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.json.encodeToJsonElement
 import java.time.LocalDate
 import java.time.LocalTime
@@ -29,6 +31,10 @@ data class Ajustes(
     @SerialName("lock") val bloqueo: Boolean = false, @SerialName("balanceReminder") val avisarSaldos: Boolean = true,
     @SerialName("reviewEvery") val repasoCada: Int = REPASO_CADA,
 )
+/** Lo que no se entienda se queda como viene de fábrica, sin perder lo demás: un tema desconocido no debe quitar el bloqueo. */
+internal object AjustesSueltos : JsonTransformingSerializer<Ajustes>(Ajustes.serializer()) {
+    override fun transformDeserialize(element: JsonElement) = JsonObject(element.objeto().orEmpty().filter { (clave, valor) -> leerJson<Ajustes>(JsonObject(mapOf(clave to valor))) != null })
+}
 /** `repasoDesde`: desde cuándo se cuentan los repasos. Lo aplazado (la última vez que se dijo «ahora no») es solo de este aparato. */
 @Serializable
 data class Datos(
@@ -54,7 +60,7 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
     private fun entender(): Lectura {
         val texto = caja.leer(DATOS)?.takeIf { it.isNotEmpty() } ?: return Lectura(Datos(), false)
         val o = analizar(texto).objeto(); val lista = o?.get(SUBS).lista(); val subs = lista.orEmpty().mapNotNull { leerJson<Suscripcion>(it) }
-        return Lectura((leerJson<Datos>(o) ?: Datos()).copy(subs = subs, ajustes = leerJson(o) ?: Ajustes()), subs.size != lista?.size)
+        return Lectura((leerJson<Datos>(o) ?: Datos()).copy(subs = subs, ajustes = o?.let { JSON.decodeFromJsonElement(AjustesSueltos, it) } ?: Ajustes()), subs.size != lista?.size)
     }
     fun guardar(d: Datos): Boolean = caja.escribir(DATOS, JsonObject(objetoDe(d) + objetoDe(d.ajustes) + (SUBS to JSON.encodeToJsonElement(d.subs))).toString())
 

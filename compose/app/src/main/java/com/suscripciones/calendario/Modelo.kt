@@ -359,7 +359,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             }
         }
     }
-    private fun irLimpia(p: Pestana) { pestana = p; pila = emptyList(); cerrando = false }
+    private fun irLimpia(p: Pestana) = moverse { if (!obligada) vista = p; pila = emptyList(); cerrando = false }
     /** Si hay que pedir la huella, se abre después. */
     private fun abrirSinTapar(que: Abierta) { if (tapada) espera = que else abrir(que) }
     private fun pagar(t: Toque.UnCobro) { t.pagado?.let(aparato::quitarAviso); cambiarSub(t.sub) { saldar(it, t.dia, hoy) } }

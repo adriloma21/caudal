@@ -304,15 +304,19 @@ class Nube(
     }
 
     /** Decide el choque: con la copia de Drive o con lo de este aparato. Lo que se deja queda como versión anterior. */
-    fun conservar(quien: Manda) = lanzar {
-        val vista = estado as? EstadoDeNube.Choque ?: return@lanzar estado
+    fun conservar(quien: Manda) {
+        // el que se está viendo al pulsar: si hay algo en marcha, puede ser otro cuando le toque
+        val vista = estado as? EstadoDeNube.Choque ?: return
+        lanzar { conservar(quien, vista) }
+    }
+    private suspend fun conservar(quien: Manda, vista: EstadoDeNube.Choque): EstadoDeNube {
         val drive = drive(); val l = leer(drive)
         // si la copia ha vuelto a cambiar mientras se decidía, se pregunta otra vez con la nueva
         if (l.remota?.sello == vista.remota.sello) {
             if (quien == Manda.DRIVE) enRed { apartar(drive, Contenido("", drive.momento(), l.subs, l.patrimonio)) }
-            if (aplicar(drive, l.resueltos(quien))) return@lanzar EstadoDeNube.AlDia(reloj())
+            if (aplicar(drive, l.resueltos(quien))) return EstadoDeNube.AlDia(reloj())
         }
-        comparar(drive)
+        return comparar(drive)
     }
     /** Borra la copia de Drive y sus versiones, por si se ha olvidado la contraseña. */
     suspend fun borrarDeDrive(): Boolean = pedir { listo ->

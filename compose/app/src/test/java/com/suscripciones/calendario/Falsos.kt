@@ -23,14 +23,14 @@ internal class CajaFalsa(vararg de: Pair<String, String>) : Caja {
 
 /** Todo en el acto y en el mismo hilo. */
 internal open class AparatoFalso(override val caja: CajaFalsa = CajaFalsa(), private val cifra: Cifrador = CifradorDePrueba(), override val version: String = "0", var publicada: String? = null) : Aparato {
-    var fuera = 0; var drives = 0; var preguntas = 0; var cerrado = false
+    var fuera = 0; var drives = 0; var preguntas = 0; var cerrado = false; var hora = 0L
     override val prueba = false
     override fun cifrador(nombre: String) = cifra
     override fun enDisco(hacer: () -> Unit) = hacer()
     override fun enPantalla(hacer: () -> Unit) = hacer()
     override val disco: CoroutineContext = Dispatchers.Unconfined
     override val red: CoroutineContext = Dispatchers.Unconfined
-    override fun reloj() = 0L
+    override fun reloj() = hora
     override fun ponerFuera(): String? { fuera++; return null }
     override fun quitarAviso(id: Int) {}
     override fun permisoDrive(correo: String): suspend (caducado: String?) -> String = { "" }
