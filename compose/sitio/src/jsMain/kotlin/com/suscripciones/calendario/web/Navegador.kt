@@ -11,7 +11,7 @@ import org.w3c.dom.HTMLAnchorElement
 internal class Contestado(val codigo: Int, val cuerpo: String)
 
 private fun pide(direccion: String, metodo: String, cabeceras: dynamic, cuerpo: String?): Promise<dynamic> = js(
-    "fetch(direccion, { method: metodo, headers: cabeceras, body: cuerpo, cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', credentials: direccion.indexOf('/api/') === 0 ? 'same-origin' : 'omit' }).then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); })",
+    "fetch(direccion, { method: metodo, headers: cabeceras, body: cuerpo, cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', credentials: 'same-origin' }).then(function (r) { return r.text().then(function (t) { return { c: r.status, t: t }; }); })",
 )
 
 /** Falla si no se llega. */
