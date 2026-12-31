@@ -11,6 +11,7 @@ import com.suscripciones.calendario.web.alIntermediario
 import com.suscripciones.calendario.web.enDireccion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.window
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -22,11 +23,10 @@ import kotlinx.coroutines.launch
 
 private fun irA(ruta: String) = window.location.assign(ruta)
 
-/** `disponible`: el intermediario tiene puesta la cuenta de Google. */
-class Google(private val caja: Caja, prueba: Boolean, private val ahora: () -> Long) {
+/** `disponible`: el intermediario tiene puesta la cuenta de Google. Se pregunta al abrir, pero nadie lo espera hasta que hace falta. */
+class Google(private val caja: Caja, prueba: Boolean, private val disponible: Deferred<Boolean>, private val ahora: () -> Long) {
     /** La versión de prueba tiene su propia galleta. */
     private val cual = if (prueba) "?prueba" else ""
-    var disponible = false
     private var testigo: String? = null
     private var caduca = 0L
 
@@ -34,7 +34,7 @@ class Google(private val caja: Caja, prueba: Boolean, private val ahora: () -> L
     suspend fun permiso(caducado: String?): String {
         if (caducado != null && caducado == testigo) testigo = null
         testigo?.takeIf { ahora() < caduca }?.let { return it }
-        if (!disponible) throw FalloNube(Motivo.SIN_ALTA)
+        if (!disponible.await()) throw FalloNube(Motivo.SIN_ALTA)
         // si quedó a medias una desconexión, la galleta sigue siendo de quien se fue
         if (!acabarDeSalir()) throw FalloNube(Motivo.SIN_RED)
         val r = try { alIntermediario("POST", "/api/google/permiso$cual") } catch (e: CancellationException) { throw e } catch (e: Throwable) { throw FalloNube(Motivo.SIN_RED, causa = e) }

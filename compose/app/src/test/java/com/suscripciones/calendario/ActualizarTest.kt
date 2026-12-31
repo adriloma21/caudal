@@ -40,9 +40,9 @@ class ActualizarTest {
         for (malo in listOf(null, "", "<html>", "[]", "{}", """{"ultima":"4.11"}""", """{"ultima":4.11,"minima":4.8}""", texto("4.11", "4.12"), texto("4.x", "4.8"))) assertNull("$malo", leerPublicada(malo))
     }
 
-    @Test fun sePreguntaUnaVezAlDia() {
-        val dia = 86_400_000L
-        assertTrue(tocaPreguntarVersion(null, 5 * dia)); assertFalse(tocaPreguntarVersion("${5 * dia}", 5 * dia + 1000)); assertTrue(tocaPreguntarVersion("${5 * dia}", 6 * dia))
+    @Test fun sePreguntaCadaCuatroHoras() {
+        val dia = 86_400_000L; val rato = dia / 6
+        assertTrue(tocaPreguntarVersion(null, 5 * dia)); assertFalse(tocaPreguntarVersion("${5 * dia}", 5 * dia + rato - 1)); assertTrue(tocaPreguntarVersion("${5 * dia}", 5 * dia + rato))
         assertTrue("se ha atrasado el reloj", tocaPreguntarVersion("${5 * dia}", 4 * dia)); assertTrue(tocaPreguntarVersion("x", dia))
     }
 

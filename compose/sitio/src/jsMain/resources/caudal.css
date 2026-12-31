@@ -1,4 +1,6 @@
 @font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+/* lo que se escribe en español cabe en la de la portada, que pesa la mitad; la entera solo se baja si sale otra letra */
+@font-face { font-family: Archivo; src: url(/archivo-1.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+20-7E, U+A0-FF, U+2010-2011, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+20AC, U+2212; }
 
 :root {
     --fondo: #ffffff; --tinta: #101214; --suave: #5A6168; --sup: #EFF1F3; --borde: #C9CED3; --campo: #868D94; --linea: #E4E7EA; --lado: #F6F7F8; --tarjeta: #ffffff; --mal: #C01227; --sobre-mal: #ffffff;

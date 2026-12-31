@@ -23,6 +23,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.renderComposable
@@ -92,12 +93,13 @@ fun main() {
     MainScope().launch {
         try {
             val prueba = "prueba" in window.location.search
+            // todo a la vez: en fila, cada petición retrasaba lo que tarda en verse la app
+            val aparte = MainScope(); val hayGoogle = aparte.async { hayGoogle() }; val version = aparte.async { recurso("version.txt").trim() }; val novedades = aparte.async { recurso("notas.json") }
             // antes de leer nada: así la otra pestaña ya no puede cambiarlo
             var alRelevar = {}
             vigilarPestanas(if (prueba) "caudal-prueba" else "caudal") { alRelevar() }
             val caja = CajaCifrada.abrir(if (prueba) "caudal-prueba:" else "caudal:")
-            val aparato = AparatoSitio(caja, prueba, recurso("version.txt").trim(), recurso("notas.json"))
-            aparato.google.disponible = hayGoogle()
+            val aparato = AparatoSitio(caja, prueba, version.await(), novedades.await(), hayGoogle)
             val ambito = MainScope()
             val modelo = Modelo(aparato, ambito)
             val movil = MovilSitio(modelo, aparato, ambito, prueba)
