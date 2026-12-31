@@ -28,7 +28,7 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
 private const val GOTA = "gota.svg"
-private const val NEGADA = "No se ha podido comprobar que eres tú. Inténtalo otra vez."
+private const val NEGADA = "No se ha podido comprobar que eres tú. Inténtalo otra vez. Si te sale el gestor de contraseñas, pulsa el icono de la llave de su aviso."
 
 /** El ejemplo se ve encima de lo tuyo; si Caudal se ha bloqueado, primero hay que desbloquearlo. */
 @Composable

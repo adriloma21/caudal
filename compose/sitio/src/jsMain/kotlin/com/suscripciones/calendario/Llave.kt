@@ -19,11 +19,12 @@ private fun crearLlave(): Promise<String> = js(
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000
     } }).then(function (c) { return btoa(String.fromCharCode.apply(null, new Uint8Array(c.rawId))); })""",
 )
+/** Un gestor de contraseñas que se pone en medio (1Password) contesta null al cerrarlo, en vez de fallar: eso no abre nada. */
 private fun usarLlave(id: String): Promise<String> = js(
     """navigator.credentials.get({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000,
         allowCredentials: [{ type: 'public-key', id: Uint8Array.from(atob(id), function (c) { return c.charCodeAt(0); }), transports: ['internal'] }]
-    } }).then(function () { return 'si'; })""",
+    } }).then(function (c) { if (!c) throw new Error('cancelado'); return 'si'; })""",
 )
 
 private const val LLAVE = "llave-bloqueo"
