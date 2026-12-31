@@ -130,7 +130,7 @@ val PARADAS: List<Parada> = listOf(
     Parada(Capitulo.ANALIZAR, TIENES, listOf("comparar"), "Comparar con el mundo", "Qué tendrías si el mismo dinero lo hubieras metido en el índice mundial.", dentro = 2) { ensenar(HojaPatrimonio.Comparar) },
     Parada(Capitulo.ANALIZAR, TIENES, listOf("inflacion"), "La inflación", "Cuánto pierde en un año el dinero que se queda quieto en el banco.", dentro = 2) { ensenar(HojaPatrimonio.Inflacion) },
 
-    Parada(Capitulo.AJUSTES, Pestana.AJUSTES, listOf("aspecto", "avisos"), "Aspecto y avisos", "Claro u oscuro, y a qué hora te avisa antes de cada cobro. Además hay un widget para la pantalla de inicio.", deVerdad = true),
+    Parada(Capitulo.AJUSTES, Pestana.AJUSTES, listOf("aspecto", "avisos"), "Tema y avisos", "Claro u oscuro, y a qué hora te avisa antes de cada cobro. Además hay un widget para la pantalla de inicio.", deVerdad = true),
     Parada(Capitulo.AJUSTES, Pestana.AJUSTES, listOf("bloqueo"), "Bloqueo", "Pide tu huella o PIN al abrir la app.", deVerdad = true),
     Parada(Capitulo.AJUSTES, Pestana.AJUSTES, listOf("excel"), "A Excel", "Llévate tus pagos, y tu patrimonio, a una hoja de cálculo.", deVerdad = true),
     Parada(Capitulo.AJUSTES, Pestana.AJUSTES, listOf("copia"), "Copia de seguridad", "Tus datos solo están en este ${APARATO}. Activa la copia para no perderlos. En Ajustes puedes repetir este tour.", deVerdad = true),

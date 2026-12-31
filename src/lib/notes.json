@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.9",
+    "day": "2026-12-31",
+    "title": "Ajustes más claros",
+    "improved": [
+      "Ajustes es ahora una lista corta: ves cómo está cada cosa y la tocas para cambiarla.",
+      "Si la copia de Drive se para o Android bloquea los avisos, sale en rojo en su línea.",
+      "El aviso de que la copia está parada te lleva directamente a arreglarla."
+    ]
+  },
+  {
     "version": "4.8.2",
     "day": "2026-12-31",
     "title": "Mejor cerrada",

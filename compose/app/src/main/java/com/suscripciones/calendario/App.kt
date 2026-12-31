@@ -78,6 +78,7 @@ import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.pantallas.PARADAS
 import com.suscripciones.calendario.pantallas.Tour
 import com.suscripciones.calendario.pantallas.Ajustes
+import com.suscripciones.calendario.pantallas.ApartadoDeAjustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.ContrasenaDeAntes
@@ -199,11 +200,11 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                         Column(Modifier.windowInsetsPadding(lados).padding(if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp, if (siguiente != null) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (m.pestana == Pestana.CALENDARIO) 16.dp else 32.dp)) {
                             if (m.problema.isNotEmpty()) Problema(m.problema)
                             if (m.pestana != Pestana.AJUSTES && m.nube.enlace != null) {
-                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este ${APARATO}. Elige cuál conservar.") { m.pestana = Pestana.AJUSTES }
-                                else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.pestana = Pestana.AJUSTES }
-                                else if (m.nube.problema == Motivo.CIFRADA) Problema("La copia en Drive está parada. Falta su contraseña.") { m.pestana = Pestana.AJUSTES }
-                                else if (m.nube.problema == Motivo.SIN_CONTRASENA) Problema("La copia en Drive está parada. Ponle una contraseña.") { m.pestana = Pestana.AJUSTES }
-                                else if (m.nube.problema == Motivo.ANTIGUA) Problema("La copia en Drive está parada. Una copia de antes tiene otra contraseña.") { m.pestana = Pestana.AJUSTES }
+                                if (m.nube.choque != null) Problema("La copia de Drive no coincide con este ${APARATO}. Elige cuál conservar.") { m.verCopiaDeDrive() }
+                                else if (m.nube.problema == Motivo.SIN_PERMISO) Problema("La copia en Drive está parada. Vuelve a conectar tu cuenta.") { m.verCopiaDeDrive() }
+                                else if (m.nube.problema == Motivo.CIFRADA) Problema("La copia en Drive está parada. Falta su contraseña.") { m.verCopiaDeDrive() }
+                                else if (m.nube.problema == Motivo.SIN_CONTRASENA) Problema("La copia en Drive está parada. Ponle una contraseña.") { m.verCopiaDeDrive() }
+                                else if (m.nube.problema == Motivo.ANTIGUA) Problema("La copia en Drive está parada. Una copia de antes tiene otra contraseña.") { m.verCopiaDeDrive() }
                             }
                             when (m.pestana) {
                                 Pestana.CALENDARIO -> {
@@ -225,7 +226,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                                         if (it.patrimonio.vacio && !m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
                                     }
                                 }
-                                Pestana.AJUSTES -> Ajustes(m, movil)
+                                Pestana.AJUSTES -> Ajustes(m)
                             }
                         }
                     }
@@ -252,7 +253,7 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
     // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
     val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
     val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Repaso -> "Repaso"; Abierta.Tope -> "Tope al mes"; Abierta.Pagos -> "Tarjetas y cuentas"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Notas de versión"; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
+    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Repaso -> "Repaso"; Abierta.Tope -> "Tope al mes"; Abierta.Pagos -> "Tarjetas y cuentas"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.ContrasenaAntigua -> "Copia de antes"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Novedades"; is Abierta.DeAjustes -> que.titulo; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
     if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
@@ -278,6 +279,7 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
         else if (que == Abierta.GuardarCopia) GuardarCopia(m, movil, m::cerrar)
         else if (que == Abierta.Restaurar) RestaurarCopia(m, m::cerrar)
         else if (que == Abierta.Notas) Notas(m.notas, m.version)
+        else if (que is Abierta.DeAjustes) ApartadoDeAjustes(que, m, movil)
     }
 }
 

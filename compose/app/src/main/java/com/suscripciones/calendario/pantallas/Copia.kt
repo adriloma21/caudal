@@ -33,6 +33,7 @@ import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.cuando
+import com.suscripciones.calendario.cobros.cuandoCorto
 import com.suscripciones.calendario.cobros.dinero
 import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.datos.ConContrasena
@@ -70,6 +71,7 @@ import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.OTRO_APARATO
 import com.suscripciones.calendario.ui.OTROS_APARATOS
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 private fun cuantas(n: Int) = if (n == 1) "1 suscripción" else "$n suscripciones"
@@ -82,17 +84,32 @@ private fun distintas(partes: Collection<Parte>) = when (partes.singleOrNull()) 
 @Composable
 private fun Botones(contenido: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { contenido() }
 
-/** El apartado de Ajustes. */
+/** Cómo está la copia de Drive, en dos palabras. `mal`: está parada y hay que hacer algo. */
+class EstadoDeCopia(val texto: String, val mal: Boolean = false)
+fun estadoDeDrive(nube: Nube, hoy: LocalDate): EstadoDeCopia = when {
+    nube.enlace == null -> EstadoDeCopia(if (nube.ocupada) "Conectando…" else "Sin conectar")
+    nube.ocupada -> EstadoDeCopia("Copiando…")
+    nube.problema == Motivo.SIN_RED -> EstadoDeCopia("Sin conexión")
+    nube.problema != null || nube.choque != null || nube.antiguaCerrada != null || !nube.puesta -> EstadoDeCopia("Parada", true)
+    else -> EstadoDeCopia(nube.guardada?.let { cuandoCorto(it, hoy) } ?: "Todavía sin copia")
+}
+
 @Composable
-fun Copia(m: Modelo, movil: Movil) {
-    Suave("Una sola copia con tus suscripciones, tu patrimonio y tus ajustes, siempre cifrada.", tamano = 14.sp)
-    if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que la copia no lo recoge. Míralo en su pestaña.")
-    Texto("En Google Drive", peso = 700)
+private fun SinPatrimonio(m: Modelo) { if (m.patrimonioIlegible) Fallo("Este ${APARATO} no puede descifrar el patrimonio guardado, así que la copia no lo recoge. Míralo en su pestaña.") }
+
+@Composable
+fun CopiaEnDrive(m: Modelo, movil: Movil) {
+    Suave("Tus suscripciones, tu patrimonio y tus ajustes, siempre cifrados.", tamano = 14.sp)
+    SinPatrimonio(m)
     EnDrive(m, movil)
-    Raya()
-    Texto("En un archivo", peso = 700)
-    Suave("La misma copia en un archivo, para guardarlo donde quieras y traerlo de vuelta sin Google.", tamano = 14.sp)
-    Botones { Boton("Guardar en un archivo") { m.abrir(Abierta.GuardarCopia) }; Boton("Restaurar desde un archivo", alTocar = movil::abrirCopia) }
+}
+
+@Composable
+fun CopiaEnArchivo(m: Modelo, movil: Movil) {
+    DisposableEffect(m) { onDispose { m.olvidarAvisoCopia() } }
+    Suave("La misma copia cifrada que la de Drive, en un archivo: para guardarla donde quieras y traerla de vuelta sin Google.", tamano = 14.sp)
+    SinPatrimonio(m)
+    Botones { Boton("Guardar en un archivo") { m.abrirDesdeAjustes(Abierta.GuardarCopia) }; Boton("Restaurar desde un archivo", alTocar = movil::abrirCopia) }
     m.avisoCopia?.let { Suave(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, 14.sp) }
 }
 
@@ -129,7 +146,7 @@ private fun EnDrive(m: Modelo, movil: Movil) {
         }
     } else if (cerrada != null) {
         Suave("La copia de antes de ${deQue(cerrada)} tiene otra contraseña. Escríbela para juntarla con lo demás, o sigue sin ella: se quedará en tu Drive como está.", tamano = 14.sp)
-        Botones { Boton("Escribirla", puede = libre) { m.abrir(Abierta.ContrasenaAntigua) }; Boton("Seguir sin ella", puede = libre) { nube.seguirSinAntiguas() } }
+        Botones { Boton("Escribirla", puede = libre) { m.abrirDesdeAjustes(Abierta.ContrasenaAntigua) }; Boton("Seguir sin ella", puede = libre) { nube.seguirSinAntiguas() } }
     } else {
         Botones { Boton("Copiar ahora", puede = libre, alTocar = nube::sincronizar); Boton("Cambiar contraseña", puede = libre, alTocar = contrasena) }
         Suave("Si olvidas la contraseña, nadie puede abrir la copia.", tamano = 14.sp)

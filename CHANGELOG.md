@@ -2,6 +2,16 @@
 
 <!-- Se genera con «npm run notas» a partir de src/lib/notes.json -->
 
+## 4.9: Ajustes más claros
+
+31 de diciembre de 2026
+
+### Mejorado
+
+- Ajustes es ahora una lista corta: ves cómo está cada cosa y la tocas para cambiarla.
+- Si la copia de Drive se para o Android bloquea los avisos, sale en rojo en su línea.
+- El aviso de que la copia está parada te lleva directamente a arreglarla.
+
 ## 4.8.2: Mejor cerrada
 
 31 de diciembre de 2026

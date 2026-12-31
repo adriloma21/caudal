@@ -49,6 +49,8 @@ sealed interface Abierta {
     /** Lo que trae el archivo elegido, antes de restaurarlo. */
     data object Restaurar : Abierta
     data object Notas : Abierta
+    /** Un apartado de Ajustes. Lo que se abre desde él va encima, y al cerrarlo se vuelve a él. */
+    enum class DeAjustes(val titulo: String) : Abierta { TEMA("Tema"), AVISOS("Avisos"), BLOQUEO("Bloqueo"), DRIVE("Copia en Google Drive"), ARCHIVO("Copia en un archivo"), EXCEL("Exportar a Excel") }
     data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
     /** El formulario: lo escrito está en `Modelo.formulario`. */
     data class Rellenar(val titulo: String) : Abierta
@@ -192,7 +194,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
     fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
     var historial by mutableStateOf<Historial?>(null); private set
-    fun verVersiones() { historial = Historial(nube, ambito); abrir(Abierta.Versiones) }
+    fun verVersiones() { historial = Historial(nube, ambito); abrirDesdeAjustes(Abierta.Versiones) }
     init { aparato.alVolverLaRed { if (nube.problema == Motivo.SIN_RED) nube.sincronizar() } }
 
     /* La copia en un archivo, para guardarla o traerla a mano */
@@ -200,6 +202,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     var copiaHecha: String? = null; private set
     /** Cómo fue la última vez: para contarlo en Ajustes. */
     var avisoCopia by mutableStateOf<String?>(null); private set
+    fun olvidarAvisoCopia() { avisoCopia = null }
     val nombreCopia get() = "Caudal $hoy.caudal"
     /** Prepara el archivo. false si no hay con qué cifrarlo. */
     suspend fun prepararCopia(contrasena: String?): Boolean { avisoCopia = null; copiaHecha = nube.archivo(contrasena); return copiaHecha != null }
@@ -222,7 +225,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             aparato.enPantalla {
                 if (texto == null) { avisoCopia = "No se ha podido leer ese archivo."; return@enPantalla }
                 ambito.launch {
-                    try { contenidoElegido = nube.leerArchivo(texto, null); archivoElegido = texto; abrir(Abierta.Restaurar) }
+                    try { contenidoElegido = nube.leerArchivo(texto, null); archivoElegido = texto; abrirDesdeAjustes(Abierta.Restaurar) }
                     catch (_: FalloNube) { avisoCopia = "Ese archivo no es una copia de Caudal, o es de una versión más nueva." }
                 }
             }
@@ -414,8 +417,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     /** Quien ponga otra contraseña podría abrir la copia: si ya hay una, o hay patrimonio que copiar, antes se confirma que es el dueño. */
     fun abrirContrasena(movil: Movil) {
-        if (!nube.puesta && patrimonio?.patrimonio?.vacio == true) return abrir(Abierta.Contrasena)
-        movil.pedirLlave("Contraseña de la copia") { if (abre(it)) abrir(Abierta.Contrasena) }
+        if (!nube.puesta && patrimonio?.patrimonio?.vacio == true) return abrirDesdeAjustes(Abierta.Contrasena)
+        movil.pedirLlave("Contraseña de la copia") { if (abre(it)) abrirDesdeAjustes(Abierta.Contrasena) }
     }
     fun bloquear(si: Boolean) { puerta = if (si) Puerta.Abierta else salir(puerta, ahora()); cambiar { it.copy(bloqueo = si) } }
     /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */
@@ -440,6 +443,10 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     /** Abre esto y nada más. */
     fun abrir(que: Abierta) = moverse { if (que == Abierta.Buscar) marcadas = null; cerrando = false; pila = listOf(que) }
     fun encima(que: Abierta) = moverse { cerrando = false; pila = pila + que }
+    /** Encima del apartado de Ajustes que esté abierto, para volver a él al cerrar. */
+    fun abrirDesdeAjustes(que: Abierta) = if (abierta is Abierta.DeAjustes) encima(que) else abrir(que)
+    /** Donde se arregla la copia de Drive, desde el aviso de otra pestaña. */
+    fun verCopiaDeDrive() { pestana = Pestana.AJUSTES; abrir(Abierta.DeAjustes.DRIVE) }
     fun cerrar() { cerrando = true }
     fun cerrada() = moverse { pila = pila.dropLast(1); cerrando = false }
 

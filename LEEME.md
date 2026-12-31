@@ -26,7 +26,7 @@ Después, cada persona conecta su propia cuenta y su copia queda en su Drive. Lo
    - SHA-1: `74:E6:8F:E9:9B:47:B7:65:F6:B7:1E:28:74:93:43:E0:55:86:7A:91`
 5. En **Público**, pulsa **Publicar aplicación**. En modo «Prueba» solo entran las cuentas que añadas a mano y el permiso
    caduca a los 7 días.
-6. En la app: **Ajustes > Conectar con Google**.
+6. En la app: **Ajustes > Copia en Google Drive > Conectar con Google**.
 
 La carpeta de las copias va ligada al proyecto de Google: al cambiar de proyecto no se ven las que hizo el anterior.
 Antes de cambiar, guarda la copia en un archivo.
@@ -39,10 +39,10 @@ En el móvil no hay que copiar ninguna clave a la app. Google avisa de que los c
 ## La copia de seguridad
 
 Es una sola, con las suscripciones, el patrimonio y los ajustes, y siempre cifrada con la contraseña que le pongas en
-Ajustes > Copia de seguridad. **Si la olvidas, nadie puede abrirla.** Guárdala en un gestor de contraseñas.
+Ajustes > Copia en Google Drive. **Si la olvidas, nadie puede abrirla.** Guárdala en un gestor de contraseñas.
 
 - En Google Drive: al cambiar algo, la copia que había se guarda como versión anterior y se conservan las 10 más
-  recientes. Se recuperan en Ajustes > Copia de seguridad > Versiones anteriores.
+  recientes. Se recuperan en Ajustes > Copia en Google Drive > Versiones anteriores.
 - En un archivo (`.caudal`): «Guardar en un archivo» y «Restaurar desde un archivo». No hace falta Google.
 - Los ajustes que lleva son el tope mensual, el tema, la hora de los avisos, el bloqueo, el recordatorio de saldos y el
   repaso. Se ponen al restaurar un archivo o al conectar un aparato nuevo; después, cada uno sigue con los suyos.
