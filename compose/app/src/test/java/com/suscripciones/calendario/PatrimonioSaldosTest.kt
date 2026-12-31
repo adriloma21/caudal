@@ -1,57 +1,14 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.cobros.Respuesta
+import com.suscripciones.calendario.fuera.Toque
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.datos.Almacen
-import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Datos
-import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.patrimonio.*
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
-
-internal class CajaDeSaldos : Caja {
-    private val cosas = LinkedHashMap<String, String>()
-    override fun leer(clave: String) = cosas[clave]
-    override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
-}
-
-internal class AparatoDeSaldos(override val caja: Caja, private val cifra: Cifrador) : Aparato {
-    var puestos = 0
-    override val prueba = false
-    override val version = "0"
-    override fun cifrador(nombre: String) = cifra
-    override fun enDisco(hacer: () -> Unit) = hacer()
-    override val disco: CoroutineContext = Dispatchers.Unconfined
-    override fun enPantalla(hacer: () -> Unit) = hacer()
-    override val red: CoroutineContext = Dispatchers.Unconfined
-    override fun reloj() = 0L
-    override fun ponerFuera(): String? { puestos++; return null }
-    override fun quitarAviso(id: Int) {}
-    override fun permisoDrive(correo: String): suspend (caducado: String?) -> String = { "" }
-    override fun drive(permiso: suspend (caducado: String?) -> String): Drive = throw IllegalStateException("sin Drive")
-    override fun alVolverLaRed(hacer: () -> Unit) {}
-    override fun notas() = "[]"
-    override fun cerrar() {}
-}
-
-internal class MovilQueAbre : Movil {
-    override fun pedirPermiso() {}
-    override fun pintarBarras(arriba: Boolean, abajo: Boolean) {}
-    override fun pedirLlave(titulo: String, alResponder: (Respuesta) -> Unit) = alResponder(Respuesta.SI)
-    override fun ocultar(si: Boolean) {}
-    override fun guardarExcel() {}
-    override fun compartirExcel() {}
-    override fun guardarCopia() {}
-    override fun compartirCopia() {}
-    override fun abrirCopia() {}
-    override fun pedirGoogle() {}
-    override fun irse() {}
-}
 
 /** El recordatorio de poner al día lo que hay en los bancos. */
 class PatrimonioSaldosTest {
@@ -92,18 +49,18 @@ class PatrimonioSaldosTest {
     // lo que se guarda en ajustes
 
     @Test fun elAvisoVienePuestoYApagarloSeRecuerda() {
-        val caja = CajaDeSaldos()
-        assertTrue(Datos().avisarSaldos)
-        Almacen(caja).guardar(Datos(avisarSaldos = false, saldosAplazados = dia(12, 5)))
+        val caja = CajaFalsa()
+        assertTrue(Ajustes().avisarSaldos)
+        Almacen(caja).guardar(Datos(ajustes = Ajustes(avisarSaldos = false), saldosAplazados = dia(12, 5)))
         val d = Almacen(caja).leer().datos
-        assertFalse(d.avisarSaldos); assertEquals(dia(12, 5), d.saldosAplazados)
+        assertFalse(d.ajustes.avisarSaldos); assertEquals(dia(12, 5), d.saldosAplazados)
     }
 
     // en la app
 
-    private val caja = CajaDeSaldos(); private val cifrador = CifradorDePrueba()
-    private val aparato = AparatoDeSaldos(caja, cifrador)
-    private fun abrirLaApp(): Modelo = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined)).also { it.abrirBoveda() }
+    private val caja = CajaFalsa(); private val cifrador = CifradorDePrueba()
+    private val aparato = AparatoFalso(caja, cifrador)
+    private fun abrirLaApp(): Modelo = modeloFalso(aparato).also { it.abrirBoveda() }
     private fun con(vararg cuentas: Cuenta): Modelo = abrirLaApp().also { m -> m.patrimonio!!.guardar { it.copy(cuentas = cuentas.toList()) } }
     private val hoy = LocalDate.now()
 
@@ -136,24 +93,31 @@ class PatrimonioSaldosTest {
 
     @Test fun apagadoNoSale() {
         val m = con(cuenta("a", hoy.minusMonths(2)))
-        m.cambiar { it.copy(avisarSaldos = false) }
+        m.cambiar { it.copy(ajustes = Ajustes(avisarSaldos = false)) }
         assertFalse(m.patrimonio!!.tocanSaldos)
     }
 
     @Test fun alCambiarLosBancosSeVuelveAProgramarElAviso() {
-        val m = abrirLaApp(); val antes = aparato.puestos
+        val m = abrirLaApp(); val antes = aparato.fuera
         m.patrimonio!!.guardar { it.copy(cuentas = listOf(cuenta("a", hoy))) }
-        assertTrue(aparato.puestos > antes)
+        assertTrue(aparato.fuera > antes)
     }
 
     @Test fun tocarElAvisoLlevaALosSaldosDespuesDeLaHuella() {
         con(cuenta("a", hoy.minusMonths(2)))
-        val m = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
-        m.verSaldos()
+        val m = modeloFalso(aparato)
+        m.atender(Toque.Saldos)
         assertEquals(Pestana.PATRIMONIO, m.pestana)
         assertNull("con la puerta cerrada no se abre nada", m.abierta)
-        m.desbloquear(MovilQueAbre())
+        m.desbloquear(MovilFalso())
         assertEquals(Abierta.DePatrimonio(HojaPatrimonio.Saldos), m.abierta)
+    }
+
+    @Test fun irseDePatrimonioPorElAvisoDelRepasoLoVuelveACerrar() {
+        con(cuenta("a", hoy.minusMonths(2)))
+        val m = modeloFalso(aparato); m.pestana = Pestana.PATRIMONIO; m.desbloquear(MovilFalso()); m.abrir(Abierta.DePatrimonio(HojaPatrimonio.Saldos)); assertFalse(m.tapada)
+        m.atender(Toque.Repaso); aparato.hora += 120_000; m.pestana = Pestana.PATRIMONIO
+        assertTrue(m.tapada)
     }
 
     @Test fun unaDeudaSeApuntaSeCorrigeYSeQuita() {
@@ -171,8 +135,8 @@ class PatrimonioSaldosTest {
     }
 
     @Test fun tocarElAvisoSinBancosSoloVaAPatrimonio() {
-        val m = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
-        m.verSaldos(); m.desbloquear(MovilQueAbre())
+        val m = modeloFalso(aparato)
+        m.atender(Toque.Saldos); m.desbloquear(MovilFalso())
         assertEquals(Pestana.PATRIMONIO, m.pestana); assertNull(m.abierta)
     }
 }

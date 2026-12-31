@@ -1,7 +1,7 @@
 package com.suscripciones.calendario
 
 import com.suscripciones.calendario.cobros.listadoDe
-import com.suscripciones.calendario.pantallas.filtrar
+import com.suscripciones.calendario.cobros.filtrar
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate

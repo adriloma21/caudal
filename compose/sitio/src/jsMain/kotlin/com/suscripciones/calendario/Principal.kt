@@ -6,10 +6,9 @@ import com.suscripciones.calendario.datos.FalloNube
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.TIPO_COPIA
 import com.suscripciones.calendario.datos.TOPE_COPIA
-import java.io.IOException
 import com.suscripciones.calendario.datos.analizar
 import com.suscripciones.calendario.datos.objeto
-import com.suscripciones.calendario.fuera.Toque
+import com.suscripciones.calendario.patrimonio.igual
 import com.suscripciones.calendario.sitio.Entrada
 import com.suscripciones.calendario.sitio.Vista
 import com.suscripciones.calendario.web.alIntermediario
@@ -18,6 +17,7 @@ import com.suscripciones.calendario.web.descargar
 import com.suscripciones.calendario.web.elegirArchivo
 import com.suscripciones.calendario.web.pedirHttp
 import com.suscripciones.calendario.web.pedirQueNoBorre
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -66,6 +66,7 @@ private class MovilSitio(private val modelo: Modelo, private val aparato: Aparat
             modelo.alConectar(try { if (no != null) throw FalloNube(no); Result.success(aparato.google.pedir(modelo.nube.enlace?.correo, prueba, irse)) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) })
         }
     }
+    override fun puedeCompartir(nombre: String, tipo: String) = com.suscripciones.calendario.web.puedeCompartir(nombre, tipo)
     override fun irse() {}
 }
 
@@ -104,12 +105,10 @@ fun main() {
             caja.alFallar = { modelo.noSeHaGuardado() }
             ambito.launch { aparato.google.acabarDeSalir() }
             aparato.alVolverLaRed { ambito.launch { aparato.google.acabarDeSalir() } }
-            aparato.alTocarAviso = { sub, dia -> modelo.atender(Toque(sub, dia, null)) }
-            aparato.alTocarSaldos = { modelo.verSaldos() }
-            aparato.alTocarRepaso = { modelo.verRepaso() }
+            aparato.alTocar = modelo::atender
             alRelevar = { vista.relevada = true }; vista.relevada = relevada()
             document.getElementById("espera")?.remove()
-            renderComposable("raiz") { Entrada(modelo, movil, vista, aparato.google) }
+            renderComposable("raiz") { Entrada(modelo, movil, vista) }
             modelo.alEntrar(); modelo.alVolver(permisoDeAvisos())
             document.addEventListener("visibilitychange", {
                 if (document.asDynamic().visibilityState == "visible") { modelo.alEntrar(); modelo.alVolver(permisoDeAvisos()) } else modelo.alSalir()

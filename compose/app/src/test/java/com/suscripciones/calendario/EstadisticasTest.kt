@@ -10,7 +10,7 @@ import org.junit.Test
 /** Lo que enseña la app web en las estadísticas y al poner un tope. */
 class EstadisticasTest {
     private val datos = recurso("estadisticas.json"); private val completo = recurso("completo.json"); private val hoy = completo["today"].dia()!!
-    private val grupos = completo["groups"].lista()!!.map { leerSubs(it.objeto()!!["subs"])!! }
+    private val grupos = completo["groups"].lista()!!.map { leerJson<List<Suscripcion>>(it.objeto()!!["subs"])!! }
 
     @Test fun mismasEstadisticas() = datos["stats"].lista()!!.forEachIndexed { n, e ->
         val o = e.objeto()!!; val subs = grupos[o["group"].entero()!!.toInt()]; val ano = o["year"].entero()!!.toInt(); val mes = o["month"].entero()?.toInt()

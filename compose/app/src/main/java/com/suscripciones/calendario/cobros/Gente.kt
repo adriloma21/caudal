@@ -62,7 +62,7 @@ enum class QuienPaga(val nombre: String) { YO("La pago yo"), OTRO("Otra persona"
 data class Nombrada(val nombre: String, val antes: Persona? = null)
 
 /** Cuántos caben en el formulario, según cómo se comparta. */
-private fun caben(f: Formulario) = when (f.comparte) { Comparte.NO -> 0; Comparte.OTRA -> MAXIMO_GENTE; else -> maxOf(f.comparte.personas!! - 1, f.gente.size) }
+private fun caben(f: Formulario) = when (f.comparte) { Comparte.NO -> 0; Comparte.OTRA -> MAXIMO_GENTE; else -> maxOf((f.comparte.personas ?: 1) - 1, f.gente.size) }
 
 /** Las casillas de nombre que se enseñan: los apuntados y una vacía para el siguiente. */
 fun camposDeNombre(f: Formulario): List<String> {

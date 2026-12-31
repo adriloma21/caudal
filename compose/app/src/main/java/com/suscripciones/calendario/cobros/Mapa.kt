@@ -22,6 +22,7 @@ fun conLetras(parcelas: List<Parcela>, letra: Float): Int = parcelas.takeWhile {
  * Reparte un rectángulo en filas que se leen de más a menos, como un texto. Los valores vienen de más a menos y cada uno ocupa según lo que vale.
  * Si el menor quedaría demasiado pequeño para tocarlo, a todos se les da la misma base y lo demás se reparte según su valor: así uno menor nunca iguala a otro mayor.
  */
+@Suppress("CognitiveComplexMethod", "NestedBlockDepth") // busca el mejor corte probándolos todos: partido en trozos se sigue peor
 fun repartir(valores: List<Double>, ancho: Float, alto: Float, letra: Float = 1f): List<Parcela> {
     if (valores.isEmpty()) return emptyList()
     val n = valores.size; val total = valores.sum(); val minimo = maxOf(minOf(.16, .45 / n), minOf(.055, .8 / n))

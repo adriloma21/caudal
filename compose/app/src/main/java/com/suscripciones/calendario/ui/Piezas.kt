@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -72,7 +70,7 @@ fun Boton(texto: String, modifier: Modifier = Modifier, fondo: Color = LocalPale
 
 /** El botón grande que cierra una pantalla. */
 @Composable
-fun Principal(texto: String, modifier: Modifier = Modifier, puede: Boolean = true, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
+fun Principal(texto: String, modifier: Modifier = Modifier.fillMaxWidth(), puede: Boolean = true, alTocar: () -> Unit) = LocalPaleta.current.let { color ->
     Box(modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).clip(CONTROL).background(color.texto).heightIn(min = 54.dp).padding(horizontal = 24.dp), Alignment.Center) { Texto(texto, color = color.fondo, peso = 700) }
 }
 @Composable
@@ -85,9 +83,3 @@ fun Raya() = Box(Modifier.fillMaxWidth().height(1.dp).background(LocalPaleta.cur
 @Composable
 fun Enlace(texto: String, modifier: Modifier = Modifier, puede: Boolean = true, alTocar: () -> Unit) =
     BasicText(texto, modifier.alpha(if (puede) 1f else .5f).tocable(puede = puede, alTocar = alTocar).padding(vertical = 12.dp), estiloDe(14.sp, LocalPaleta.current.textoSuave).copy(textDecoration = TextDecoration.Underline))
-
-/** Se acerca a lo de arriba y a lo de abajo, como un margen negativo. */
-fun Modifier.acercar(arriba: Dp = 0.dp, abajo: Dp = 0.dp) = layout { medible, limites ->
-    val p = medible.measure(limites); val a = arriba.roundToPx()
-    layout(p.width, (p.height - a - abajo.roundToPx()).coerceAtLeast(0)) { p.place(0, -a) }
-}

@@ -1,8 +1,10 @@
 package com.suscripciones.calendario
 
+import java.io.File
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +21,7 @@ class CobrosTest {
         var vistos = 0
         datos["cases"].lista()!!.forEachIndexed { i, caso ->
             // estos casos solo traen lo que hace falta para calcular
-            val subs = caso.objeto()!!["subs"].lista()!!.map { leerSub(JsonObject(it.objeto()!! + BASE))!! }
+            val subs = caso.objeto()!!["subs"].lista()!!.map { leerJson<Suscripcion>(JsonObject(it.objeto()!! + BASE))!! }
             for ((mes, esperado) in caso.objeto()!!["months"].objeto()!!) {
                 assertEquals("caso $i, $mes", esperado.lista()!!.map { it.texto() }, cobrosDelMes(subs, YearMonth.parse(mes), hoy).map { "${it.clave} ${it.centimos} ${nombres[it.estado]}" })
                 vistos += esperado.lista()!!.size
@@ -38,4 +40,7 @@ class CobrosTest {
         assertEquals(listOf("diciembre", "24 de diciembre", "jue, 24 dic", "jueves, 24 de diciembre"), listOf(nombreMes(dia), diaYMes(dia), diaFila(dia), diaLargo(dia)))
     }
 }
-internal fun recurso(nombre: String) = analizar(CobrosTest::class.java.getResource("/$nombre")!!.readText()).objeto()!!
+internal fun recurso(nombre: String) = analizar(File("src/test/resources/$nombre").readText()).objeto()!!
+
+/** Cómo se guarda un valor suelto. */
+internal inline fun <reified T> enJson(valor: T): String = JSON.encodeToJsonElement(valor).texto()!!

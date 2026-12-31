@@ -32,15 +32,25 @@ import java.time.LocalTime
 /* Cómo llaman los textos a este aparato y a lo que en cada sistema es distinto. */
 const val APARATO = "móvil"
 const val COMO_SE_GUARDA = "Se guarda cifrado en este móvil."
+/** Lo que se dice del widget en el tour. */
+const val HAY_WIDGET = " Además hay un widget para la pantalla de inicio."
+/** Cómo se mira un punto de una gráfica. */
+const val COMO_SE_SENALA = "Desliza el dedo"
 const val OTRO_APARATO = "otro móvil"
 const val OTROS_APARATOS = "otros móviles"
 const val AVISOS_CUANDO = "Android puede retrasarlos hasta una hora para ahorrar batería."
 const val AVISO_DE_SALDOS = "Cuando algún saldo lleve un mes sin tocar, sale un recordatorio arriba de Patrimonio y un aviso en el móvil, como mucho una vez al mes."
 const val AVISO_DE_REPASO = "Cuando toque, sale un recordatorio arriba de Cuotas y un aviso en el móvil, para preguntarte si las sigues usando."
 const val AVISOS_BLOQUEADOS = "Android los tiene bloqueados. Actívalos en los ajustes del móvil."
-const val AVISOS_AJUSTES = "Abrir ajustes del móvil"
+/** Por qué aquí no puede haber avisos, si no puede. */
+val SIN_AVISOS: String? = null
+const val SIN_LLAVE = "Tu móvil no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del móvil."
+@Composable
+fun DesbloquearAvisos() = Boton("Abrir ajustes del móvil", alTocar = sistema()::ajustesDeAvisos)
 const val LO_DE_FUERA = "Los avisos y el widget"
 const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."
+
+const val AL_BUSCAR = "Al buscar se envía ese texto a Yahoo Finance y CoinGecko, nunca lo que tienes."
 
 /** El gesto o el botón de volver. */
 @Composable
@@ -58,8 +68,8 @@ interface Sistema {
     fun abrirWeb(web: String)
     /** false si no se ha podido. */
     fun copiar(texto: String): Boolean
-    /** Para que lo envíe quien usa la app. Devuelve lo que hay que decir, o null si ya se ha abierto el menú de compartir. */
-    fun compartir(texto: String): String?
+    /** Para que lo envíe quien usa la app. `alDecir`: lo que hay que contarle si no se ha abierto el menú de compartir. */
+    fun compartir(texto: String, alDecir: (String) -> Unit)
     fun ajustesDeAvisos()
 }
 
@@ -75,8 +85,8 @@ private class SistemaAndroid(private val contexto: Context) : Sistema {
         catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "No hay ningún navegador para abrirla", Toast.LENGTH_LONG).show() }
     }
     override fun copiar(texto: String) = try { contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Cuenta", texto)); true } catch (_: RuntimeException) { false }
-    override fun compartir(texto: String): String? = try { contexto.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null)); null }
-        catch (_: ActivityNotFoundException) { "No se ha podido" }
+    override fun compartir(texto: String, alDecir: (String) -> Unit) = try { contexto.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null)) }
+        catch (_: ActivityNotFoundException) { alDecir("No se ha podido") }
     override fun ajustesDeAvisos() = contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName))
 }
 

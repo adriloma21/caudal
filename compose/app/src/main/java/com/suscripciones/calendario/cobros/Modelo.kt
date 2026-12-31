@@ -1,8 +1,17 @@
+@file:UseSerializers(EnDia::class)
+
 package com.suscripciones.calendario.cobros
 
+import com.suscripciones.calendario.datos.EnDia
+import com.suscripciones.calendario.datos.EnPeriodo
+import kotlinx.serialization.Required
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
 /** Cada cuánto se cobra. Una habitual ("month") o una propia: "3y" es cada 3 años, "18m" cada 18 meses, "2w" cada 2 semanas. */
+@Serializable(EnPeriodo::class)
 data class Periodo(val texto: String) {
     val habitual = Habitual.entries.find { it.clave == texto }
     private val igual = habitual?.igual ?: texto
@@ -29,60 +38,76 @@ enum class Habitual(val clave: String, val nombre: String, val igual: String) {
 }
 enum class Unidad(val clave: Char, val plural: String) { SEMANAS('w', "semanas"), MESES('m', "meses"), ANOS('y', "años") }
 
-enum class Categoria(val clave: String, val nombre: String) {
-    VIDEO("video", "Series y vídeo"), MUSICA("music", "Música"), DEPORTE("sport", "Deporte"), APPS("software", "Apps y nube"),
-    JUEGOS("games", "Juegos"), CASA("home", "Casa"), OTROS("other", "Otros"),
+@Serializable
+enum class Categoria(val nombre: String) {
+    @SerialName("video") VIDEO("Series y vídeo"), @SerialName("music") MUSICA("Música"), @SerialName("sport") DEPORTE("Deporte"),
+    @SerialName("software") APPS("Apps y nube"), @SerialName("games") JUEGOS("Juegos"), @SerialName("home") CASA("Casa"), @SerialName("other") OTROS("Otros"),
 }
 
 /** RENUEVA; UNICO: un solo pago en `ancla` que dura `cada` y caduca; PRUEBA: gratis hasta `ancla`, que es el primer cobro. */
-enum class Tipo { RENUEVA, UNICO, PRUEBA }
+@Serializable
+enum class Tipo { @SerialName("renews") RENUEVA, @SerialName("once") UNICO, @SerialName("trial") PRUEBA }
 
 /** Si se comparte, el precio completo. Sin `personas`, el reparto no es a partes iguales. */
-data class Reparto(val total: Long, val personas: Int? = null)
+@Serializable
+data class Reparto(val total: Long, @SerialName("people") val personas: Int? = null)
 /** Lo que dice el recibo en otra moneda: tu parte, el precio completo si se comparte, y las unidades por euro que se usaron ese `dia`. */
-data class Divisa(val codigo: String, val centimos: Long, val total: Long? = null, val cambio: Double, val dia: LocalDate)
+@Serializable
+data class Divisa(@SerialName("code") val codigo: String, @SerialName("cents") val centimos: Long, val total: Long? = null, @SerialName("rate") val cambio: Double, @SerialName("day") val dia: LocalDate)
 
 /** Condiciones de cobro que valen desde un día hasta que empiezan las siguientes. Los importes, en céntimos de euro; si se comparte, los de tu parte. */
+@Serializable
 data class Tramo(
-    val desde: LocalDate, val ancla: LocalDate, val cada: Periodo, val centimos: Long, val tipo: Tipo = Tipo.RENUEVA,
-    val reparto: Reparto? = null, val divisa: Divisa? = null,
+    @SerialName("from") val desde: LocalDate, @SerialName("anchor") val ancla: LocalDate, @SerialName("every") val cada: Periodo,
+    @SerialName("cents") val centimos: Long, @SerialName("kind") val tipo: Tipo = Tipo.RENUEVA,
+    @SerialName("split") val reparto: Reparto? = null, @SerialName("fx") val divisa: Divisa? = null,
 )
 
-enum class Situacion(val clave: String) { ACTIVA("active"), PAUSADA("paused"), CANCELADA("cancelled") }
+@Serializable
+enum class Situacion { @SerialName("active") ACTIVA, @SerialName("paused") PAUSADA, @SerialName("cancelled") CANCELADA }
 /** Tiempo sin cobros. `hasta` es el primer día en que vuelve a cobrarse. */
-data class Pausa(val desde: LocalDate, val hasta: LocalDate?, val tipo: Situacion = Situacion.PAUSADA)
+@Serializable
+data class Pausa(@SerialName("from") val desde: LocalDate, @SerialName("to") val hasta: LocalDate?, @SerialName("kind") val tipo: Situacion = Situacion.PAUSADA)
 
 /** CADUCA no es un cobro: marca el día en que deja de valer un pago único. */
-enum class Estado { PAGADO, PENDIENTE, FALLIDO, CADUCA }
+@Serializable
+enum class Estado { @SerialName("paid") PAGADO, @SerialName("pending") PENDIENTE, @SerialName("failed") FALLIDO, @SerialName("expires") CADUCA }
 
 /** Un logo conocido, un dibujo o la inicial sobre un color "#b3372b". */
-data class Aspecto(val marca: String? = null, val dibujo: String? = null, val color: String = "#2a2826")
+@Serializable
+data class Aspecto(@SerialName("brand") val marca: String? = null, @SerialName("glyph") val dibujo: String? = null, @Required val color: String = "#2a2826")
 
 /** La respuesta a «¿la sigues usando?» y el día en que se dio. */
-data class Repaso(val dia: LocalDate, val usa: Boolean)
+@Serializable
+data class Repaso(@SerialName("day") val dia: LocalDate, @SerialName("used") val usa: Boolean)
 /** Alguien con quien se comparte. `desde`: el primer cobro que se le cuenta. `pagados`: los días de cobro que ya ha devuelto. */
-data class Persona(val nombre: String, val desde: LocalDate, val pagados: Set<LocalDate> = emptySet())
+@Serializable
+data class Persona(@SerialName("name") val nombre: String, @SerialName("from") val desde: LocalDate, @Required @SerialName("paid") val pagados: Set<LocalDate> = emptySet())
 /** Alguien que ya no está: en los cobros desde `desde` y antes de `hasta` se repartía con los demás. Sin nombre: solo hace falta contarlo. */
-data class Ido(val desde: LocalDate, val hasta: LocalDate)
+@Serializable
+data class Ido(@SerialName("from") val desde: LocalDate, @SerialName("to") val hasta: LocalDate)
 
+@Serializable
 data class Suscripcion(
-    val id: String, val nombre: String, val aspecto: Aspecto, val tramos: List<Tramo>,
-    val pausas: List<Pausa> = emptyList(), val marcas: Map<LocalDate, Estado> = emptyMap(), val categoria: Categoria = Categoria.OTROS,
+    val id: String, @SerialName("name") val nombre: String, @SerialName("look") val aspecto: Aspecto, @SerialName("terms") val tramos: List<Tramo>,
+    @Required @SerialName("gaps") val pausas: List<Pausa> = emptyList(), @Required @SerialName("marks") val marcas: Map<LocalDate, Estado> = emptyMap(),
+    @Required @SerialName("category") val categoria: Categoria = Categoria.OTROS,
     /** Días de antelación del aviso, o null si no se quiere. */
-    val aviso: Int? = null,
+    @Required @SerialName("remind") val aviso: Int? = null,
     /** Con qué correo o usuario se contrató, la web para cancelarla y lo que se quiera recordar. */
-    val cuenta: String? = null, val web: String? = null, val notas: String? = null,
+    @SerialName("account") val cuenta: String? = null, @SerialName("link") val web: String? = null, @SerialName("note") val notas: String? = null,
     /** De qué tarjeta o cuenta sale: un nombre puesto a mano. */
-    val pago: String? = null,
+    @SerialName("paidWith") val pago: String? = null,
     /** Lo último que se contestó en el repaso. */
-    val repaso: Repaso? = null,
+    @SerialName("review") val repaso: Repaso? = null,
     /** Si se comparte, quiénes te devuelven su parte. */
-    val gente: List<Persona> = emptyList(),
+    @SerialName("friends") val gente: List<Persona> = emptyList(),
     /** En una compartida, si la pagas tú a la empresa. Null: no se comparte o no se ha dicho. */
-    val laPago: Boolean? = null,
+    @SerialName("mine") val laPago: Boolean? = null,
     /** Quienes se quitaron, para que lo que ya debían los demás no suba. */
-    val idos: List<Ido> = emptyList(),
+    @SerialName("left") val idos: List<Ido> = emptyList(),
 ) {
+    init { require(tramos.isNotEmpty()) }
     val tramo get() = tramos.last()
     val tipo get() = tramo.tipo
     val situacion get() = pausas.find { it.hasta == null }?.tipo ?: Situacion.ACTIVA

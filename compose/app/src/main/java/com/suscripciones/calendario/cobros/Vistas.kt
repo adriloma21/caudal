@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.cobros
 
+import com.suscripciones.calendario.ui.simple
 import java.time.LocalDate
 import java.time.Month
 
@@ -55,7 +56,7 @@ private val ESTADOS = mapOf(Estado.PAGADO to "Pagado", Estado.PENDIENTE to "Pend
 private fun movimiento(c: Cobro, hoy: LocalDate) = Movimiento(c, largo(c.dia, hoy), "${ESTADOS[c.estado]} · ${dinero(c.centimos)}", listOfNotNull(
     Marca.FALLIDO.takeIf { c.dia <= hoy && c.estado != Estado.FALLIDO }, Marca.PAGADO.takeIf { c.dia <= hoy && c.estado != Estado.PAGADO }, Marca.DESHACER.takeIf { c.dia > hoy && c.estado == Estado.PAGADO }))
 
-enum class Accion(val texto: String) { EDITAR("Editar"), RENOVAR("Renovar"), PAUSAR("Pausar"), REACTIVAR("Reactivar"), BAJA("Dar de baja") }
+enum class Accion(val texto: String, val icono: String) { EDITAR("Editar", "editar"), RENOVAR("Renovar", "renovar"), PAUSAR("Pausar", "pausar"), REACTIVAR("Reactivar", "reactivar"), BAJA("Dar de baja", "baja") }
 /** `elegido`: el cobro que se tocó para llegar aquí. */
 data class Ficha(
     val precio: String, val cadencia: String, val lineas: List<String>, val elegido: Movimiento?, val acciones: List<Accion>, val nota: String?,
@@ -109,5 +110,14 @@ fun lineasDeCambios(subs: List<Suscripcion>, hoy: LocalDate) = cambiosDePrecio(s
 }
 
 /** El tope tal como se escribe: "50,00". */
-fun topeEscrito(tope: Long?) = tope?.let { "${it / 100},${(it % 100).toString().padStart(2, '0')}" } ?: ""
+fun topeEscrito(tope: Long?) = tope?.let(::escrito).orEmpty()
 fun notaDelTope(gastado: Long) = "Ahora gastas ${dinero(gastado)} al mes de media. Los pagos anuales o más largos se reparten entre sus meses."
+
+/** Con menos, se ven de un vistazo y el buscador estorbaría. */
+const val CON_BUSCADOR = 8
+
+/** Las que llevan en el nombre todo lo escrito, en cualquier orden y sin mirar tildes ni mayúsculas. */
+fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
+    val palabras = simple(texto).split(" ")
+    return filas.filter { f -> simple(f.sub.nombre).let { nombre -> palabras.all { it in nombre } } }
+}

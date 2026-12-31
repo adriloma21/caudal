@@ -48,16 +48,16 @@ class PatrimonioDividendosTest {
     @Test fun loEscritoEnElFormulario() {
         assertEquals(dividendo("d", hoy, 1_250, 290), vista("12,50", "2,90").dividendo)
         assertEquals(0L, vista("12").dividendo!!.retencion); assertEquals(0L, vista("12", "0").dividendo!!.retencion)
-        for (mal in listOf("", "0", "doce", "-3")) { assertNotNull(vista(mal).falloNeto); assertNull(vista(mal).dividendo) }
-        assertNotNull(vista("12", "poco").falloRetencion); assertNull(vista("12", "poco").dividendo)
+        for (mal in listOf("", "0", "doce", "-3")) { assertNotNull(vista(mal).fallos[Dato.IMPORTE]); assertNull(vista(mal).dividendo) }
+        assertNotNull(vista("12", "poco").fallos[Dato.RETENCION]); assertNull(vista("12", "poco").dividendo)
     }
 
     @Test fun elDiaNiAntesDeTenerlaNiEnElFuturo() {
-        assertNotNull(vista("5", dia = compra.dia.minusDays(1)).falloDia); assertNotNull(vista("5", dia = hoy.plusDays(1)).falloDia)
-        assertNull(vista("5", dia = compra.dia).falloDia)
+        assertNotNull(vista("5", dia = compra.dia.minusDays(1)).fallos[Dato.DIA]); assertNotNull(vista("5", dia = hoy.plusDays(1)).fallos[Dato.DIA])
+        assertNull(vista("5", dia = compra.dia).fallos[Dato.DIA])
         // lo que llegó por un traspaso se tiene desde que se compró en el fondo de origen
         val traspasado = etf.copy(operaciones = listOf(compra.copy(tipo = Movimiento.ENTRADA, origen = listOf(Origen(hoy.minusDays(900), BigDecimal.ONE, BigDecimal.TEN)))))
-        assertNull(vistaDividendo(traspasado, hoy.minusDays(800), "5", "", hoy, "d").falloDia)
+        assertNull(vistaDividendo(traspasado, hoy.minusDays(800), "5", "", hoy, "d").fallos[Dato.DIA])
     }
 
     @Test fun alCorregirConLosImportesOcultosElBlancoNoCambiaNada() {
@@ -66,7 +66,7 @@ class PatrimonioDividendosTest {
         assertEquals(dividendo("d", antes.dia, 2_000, 0), vista("20", "0", antes.dia, antes, tapado = true).dividendo)
         // con los importes a la vista, borrar la retención es quitarla
         assertEquals(0L, vista("12,50", "", antes.dia, antes).dividendo!!.retencion)
-        assertNotNull(vista("", tapado = true).falloNeto)
+        assertNotNull(vista("", tapado = true).fallos[Dato.IMPORTE])
     }
 
     @Test fun apuntarCorregirYBorrar() {

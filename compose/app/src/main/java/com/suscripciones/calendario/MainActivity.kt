@@ -23,19 +23,17 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.cobros.TIPO_EXCEL
-import com.suscripciones.calendario.fuera.accesoDe
+import com.suscripciones.calendario.cobros.accesoDe
+import com.suscripciones.calendario.datos.TIPO_COPIA
+import com.suscripciones.calendario.datos.TOPE_COPIA
+import com.suscripciones.calendario.datos.leerHasta
 import com.suscripciones.calendario.fuera.Avisador
-import com.suscripciones.calendario.fuera.esDeRepaso
-import com.suscripciones.calendario.fuera.esDeSaldos
 import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.fuera.ir
 import com.suscripciones.calendario.fuera.ponerAccesos
 import com.suscripciones.calendario.fuera.toqueDe
 import java.io.File
 import java.io.IOException
-import com.suscripciones.calendario.datos.TIPO_COPIA
-import com.suscripciones.calendario.datos.TOPE_COPIA
-import com.suscripciones.calendario.datos.leerHasta
 
 class MainActivity : ComponentActivity(), Movil {
     private val dueno: Dueno by viewModels()
@@ -44,7 +42,7 @@ class MainActivity : ComponentActivity(), Movil {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ocultar(modelo.datos.bloqueo)
+        ocultar(modelo.datos.ajustes.bloqueo)
         impedirCapturas(modelo.privado)
         ponerAccesos(this)
         if (savedInstanceState == null) atender(intent)
@@ -60,7 +58,8 @@ class MainActivity : ComponentActivity(), Movil {
     // girar el móvil no es salir
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) modelo.alSalir() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); atender(intent) }
-    private fun atender(i: Intent) { toqueDe(i)?.let(modelo::atender); accesoDe(i)?.let(modelo::ir); if (esDeSaldos(i)) modelo.verSaldos(); if (esDeRepaso(i)) modelo.verRepaso() }
+    // al volver desde «recientes», Android repite el toque anterior
+    private fun atender(i: Intent) { if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) { toqueDe(i)?.let(modelo::atender); accesoDe(i.action)?.let(modelo::ir) } }
     override fun irse() { moveTaskToBack(true) }
 
     override fun pintarBarras(arriba: Boolean, abajo: Boolean) {

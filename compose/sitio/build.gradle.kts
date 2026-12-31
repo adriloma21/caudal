@@ -1,6 +1,7 @@
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     id("org.jetbrains.compose") version "1.13.0"
 }
 
@@ -12,8 +13,8 @@ val app = file("../app")
 val delMovil = tasks.register<Sync>("codigoDelMovil") {
     from(app.resolve("src/main/java")) {
         val c = "com/suscripciones/calendario"
-        include("$c/cobros/**", "$c/datos/**", "$c/patrimonio/*.kt", "$c/Modelo.kt", "$c/ModeloPatrimonio.kt", "$c/Aparato.kt", "$c/Movil.kt", "$c/Ejemplo.kt", "$c/EjemploParaVer.kt",
-            "$c/ui/Marcas.kt", "$c/ui/Iconos.kt", "$c/ui/Servicios.kt", "$c/fuera/Toque.kt", "$c/pantallas/patrimonio/Textos.kt", "$c/pantallas/patrimonio/ListaBancos.kt", "$c/pantallas/patrimonio/ListaLogos.kt", "$c/pantallas/patrimonio/Frases.kt")
+        include("$c/cobros/**", "$c/datos/**", "$c/comun/**", "$c/patrimonio/*.kt", "$c/Modelo.kt", "$c/ModeloPatrimonio.kt", "$c/Aparato.kt", "$c/Movil.kt", "$c/Ejemplo.kt", "$c/EjemploParaVer.kt",
+            "$c/ui/Marcas.kt", "$c/ui/Iconos.kt", "$c/ui/Servicios.kt", "$c/fuera/Avisos.kt", "$c/pantallas/patrimonio/Textos.kt", "$c/pantallas/patrimonio/ListaBancos.kt", "$c/pantallas/patrimonio/ListaLogos.kt", "$c/pantallas/patrimonio/Frases.kt")
         exclude("**/*Android.kt", "**/*Jvm.kt", "**/CifradorDelMovil.kt")
     }
     into(layout.buildDirectory.dir("delMovil"))
@@ -32,9 +33,10 @@ val recursosDelMovil = tasks.register<Sync>("recursosDelMovil") {
 }
 
 kotlin {
+    compilerOptions { allWarningsAsErrors = true }
     js(IR) {
         outputModuleName = "caudal"
-        // aquí no hay tests (los pasa compose/web): sin esto se bajan Karma y Mocha, con sus alertas de seguridad
+        // los tests los lanza probar.mjs: sin esto se bajan Karma y Mocha, con sus alertas de seguridad
         browser { commonWebpackConfig { outputFileName = "caudal.js" }; testTask { enabled = false } }
         // los Long como BigInt del navegador: sin esto cada uno es un objeto, y los cálculos de Patrimonio y Compose crean millones
         compilerOptions { target.set("es2015"); freeCompilerArgs.add("-Xes-long-as-bigint") }
@@ -44,14 +46,20 @@ kotlin {
         all { languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop") }
         jsMain {
             kotlin.srcDir(delMovil)
-            kotlin.srcDir("../web/src/wasmJsMain/kotlin/java")
             resources.srcDir(recursosDelMovil)
             dependencies {
                 implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+                implementation("org.jetbrains.compose.runtime:runtime-saveable:1.13.0")
                 implementation("org.jetbrains.compose.html:html-core:1.13.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             }
+        }
+        // los mismos tests del móvil, menos los de lo que aquí no está: sus pantallas y lo que solo sabe hacer una máquina de Java
+        jsTest {
+            kotlin.srcDir(app.resolve("src/test/java"))
+            kotlin.exclude("**/*Jvm*.kt", "**/pantallas/*Test.kt")
+            dependencies { implementation(kotlin("test")) }
         }
     }
 }

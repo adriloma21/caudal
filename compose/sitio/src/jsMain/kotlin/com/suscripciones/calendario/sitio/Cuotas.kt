@@ -4,13 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
+import com.suscripciones.calendario.cobros.CON_BUSCADOR
 import com.suscripciones.calendario.cobros.Fila
 import com.suscripciones.calendario.cobros.Listado
 import com.suscripciones.calendario.cobros.Tope
-import com.suscripciones.calendario.cobros.bajas
-import com.suscripciones.calendario.cobros.repasables
+import com.suscripciones.calendario.cobros.filtrar
 import com.suscripciones.calendario.cobros.listadoDe
-import com.suscripciones.calendario.ui.simple
+import com.suscripciones.calendario.comun.AvisoRepaso
+import com.suscripciones.calendario.comun.LoQueViene
+import com.suscripciones.calendario.comun.lineaDelRepaso
+import com.suscripciones.calendario.ui.Acceso
+import com.suscripciones.calendario.ui.BarraCon
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.placeholder
@@ -32,19 +36,10 @@ import org.jetbrains.compose.web.dom.Tr
 
 /* Lo mismo que la pestaña del móvil (pantallas/Lista.kt), con sus nombres; la lista a la izquierda y las cifras a la derecha. */
 
-/** Con menos, se ven de un vistazo y el buscador estorbaría. */
-private const val CON_BUSCADOR = 8
-
-/** Las que llevan en el nombre todo lo escrito, en cualquier orden y sin mirar tildes ni mayúsculas. */
-private fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
-    val palabras = simple(texto).split(" ")
-    return filas.filter { f -> simple(f.sub.nombre).let { nombre -> palabras.all { it in nombre } } }
-}
-
 @Composable
 fun Cuotas(m: Modelo, v: Vista) {
     val subs = m.datos.subs; val hoy = m.hoy
-    val l = remember(subs, hoy, m.datos.tope) { listadoDe(subs, hoy, m.datos.tope) }
+    val l = remember(subs, hoy, m.datos.ajustes.tope) { listadoDe(subs, hoy, m.datos.ajustes.tope) }
     val busca = if (subs.size >= CON_BUSCADOR && v.filtro.isNotBlank()) v.filtro else ""
     val grupos = listOf("Por fecha de cobro" to l.activas, "Caducadas" to l.caducadas, "En pausa o canceladas" to l.paradas)
         .map { (titulo, filas) -> titulo to if (busca.isEmpty()) filas else filtrar(filas, busca) }.filter { it.second.isNotEmpty() }
@@ -83,32 +78,18 @@ private fun Resumen(m: Modelo, l: Listado) = Div({ classes("tandas") }) {
         Div({ classes("bloque", "en-mapa") }) { Mapa(m) }
         Div({ classes("bloque", "en-tope") }) {
             val t = l.tope
-            if (t != null) Limite(t) { m.abrir(Abierta.Tope) }
-            else Boton("enlace", alTocar = { m.abrir(Abierta.Tope) }) { Text("Poner un tope al mes") }
+            if (t != null) Limite(t) { m.abrir(Abierta.Hoja.TOPE) }
+            else Boton("enlace", alTocar = { m.abrir(Abierta.Hoja.TOPE) }) { Text("Poner un tope al mes") }
         }
     }
-    Div({ classes("bloque", "en-estadisticas") }) { Entrada("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Estadisticas) } }
-    val hechas = bajas(m.datos.subs)
-    if (hechas.subs.isNotEmpty() || repasables(m.datos.subs).isNotEmpty()) Div({ classes("bloque", "en-repaso") }) {
-        Entrada("actualizar", "Repaso", if (hechas.subs.isEmpty()) "¿Las sigues usando todas?" else "Con las bajas te ahorras ${hechas.texto} al año") { m.abrir(Abierta.Repaso) }
-    }
-    if (hayActivas) Div({ classes("bloque", "en-pagos") }) { Entrada("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Pagos) } }
-    if (hayActivas) Prevision(m.datos.subs, m.hoy)
+    Div({ classes("bloque", "en-estadisticas") }) { Acceso("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Hoja.ESTADISTICAS) } }
+    lineaDelRepaso(m.datos.subs)?.let { Div({ classes("bloque", "en-repaso") }) { Acceso("actualizar", "Repaso", it) { m.abrir(Abierta.Hoja.REPASO) } } }
+    if (hayActivas) Div({ classes("bloque", "en-pagos") }) { Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Hoja.PAGOS) } }
+    if (hayActivas) Div({ classes("bloque", "en-prevision") }) { LoQueViene(m) }
     if (l.categorias.isNotEmpty()) Div({ classes("bloque", "en-categorias") }) {
         H2 { Text("Al mes, por categoría") }
-        for ((c, cuanto, lleno) in l.categorias) Div({ classes("barra") }) {
-            Span({ classes("fila", "entre") }) { Span { Text(c.nombre) }; Span { Text(cuanto) } }
-            Span({ classes("raya"); style { property("width", "${(lleno * 100).toInt()}%") } })
-        }
+        for ((c, cuanto, parte) in l.categorias) BarraCon(c.nombre, cuanto, parte)
     }
-}
-
-/** Lo que se abre desde las cifras. */
-@Composable
-private fun Entrada(icono: String, titulo: String, detalle: String, alTocar: () -> Unit) = Boton("plegable", alTocar = alTocar) {
-    Icono(icono, 22)
-    Span({ classes("linea-texto") }) { Span({ classes("fuerte") }) { Text(titulo) }; Span({ classes("suave", "menor") }) { Text(detalle) } }
-    Icono("seguir", 16)
 }
 
 /** Cuánto queda hasta el tope. Se cambia tocándolo. */

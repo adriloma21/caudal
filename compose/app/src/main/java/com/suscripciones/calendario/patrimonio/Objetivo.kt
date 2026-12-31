@@ -41,7 +41,7 @@ fun repartoObjetivo(r: Resumen, porcentajes: Map<String, Int>): RepartoObjetivo 
 
 /** Lo que le falta a cada una para pesar lo suyo cuando haya `cuanto` más, en céntimos. */
 private fun faltas(o: RepartoObjetivo, cuanto: Long) = o.filas.filter { (it.objetivo ?: 0) > 0 }
-    .map { it to (o.total + cuanto) * it.objetivo!!.toDouble() / 100 - it.valor!! }
+    .map { it to (o.total + cuanto) * (it.objetivo ?: 0) / 100.0 - (it.valor ?: 0L) }
     .sortedByDescending { it.second }
 
 /**
@@ -68,7 +68,7 @@ fun dondeMeter(o: RepartoObjetivo, cuanto: Long): List<Aporte> {
         i++
     }
     return reciben.zip(enteros).filter { it.second > 0 }.map { (fila, meter) ->
-        Aporte(fila.first.activo, meter, (fila.first.valor!! + meter).toDouble() / (o.total + cuanto))
+        Aporte(fila.first.activo, meter, ((fila.first.valor ?: 0L) + meter).toDouble() / (o.total + cuanto))
     }
 }
 

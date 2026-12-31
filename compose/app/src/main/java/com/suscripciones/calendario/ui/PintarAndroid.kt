@@ -31,11 +31,11 @@ import com.suscripciones.calendario.cobros.Aspecto
 fun pintarLogo(contexto: Context, a: Aspecto, nombre: String, lado: Int, tinta: Color) = pintar(lado) { logo(contexto, a, nombre, 0f, lado.toFloat(), tinta) }
 /** Lo mismo que `Ficha`, como imagen. */
 fun pintarFicha(contexto: Context, a: Aspecto, nombre: String, lado: Int) = pintar(lado) {
-    val vivo = vivoDe(a) ?: SIN_COLOR; val hueco = lado * if (a.marca == "synergym") .13f else .225f
+    val vivo = colorDeWidget(a); val hueco = lado * if (a.marca == "synergym") .13f else .225f
     drawRoundRect(vivo, cornerRadius = CornerRadius(lado * .27f)); logo(contexto, a, nombre, hueco, lado - 2 * hueco, tintaSobre(vivo))
 }
-/** El de las marcas en blanco y negro en el widget: se ve en claro y en oscuro. */
-val SIN_COLOR = Color(0xFF454C54)
+/** A las marcas en blanco y negro les toca un gris que se ve en claro y en oscuro. */
+fun colorDeWidget(a: Aspecto) = Color(vivoDe(a) ?: 0xFF454C54)
 
 private fun pintar(lado: Int, dibujar: DrawScope.() -> Unit): Bitmap {
     val imagen = ImageBitmap(lado, lado); CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(imagen), Size(lado.toFloat(), lado.toFloat()), dibujar); return imagen.asAndroidBitmap()

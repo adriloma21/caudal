@@ -32,7 +32,7 @@ internal fun descargar(nombre: String, tipo: String, contenido: ByteArray) {
     val a = document.createElement("a") as HTMLAnchorElement
     val u = url(contenido, tipo)
     a.href = u; a.asDynamic().download = nombre
-    document.body!!.appendChild(a); a.click(); a.remove()
+    document.body?.appendChild(a); a.click(); a.remove()
     window.setTimeout({ js("URL.revokeObjectURL(u)") }, 60_000)
 }
 
@@ -58,14 +58,19 @@ private fun lanzarCompartir(nombre: String, tipo: String, contenido: ByteArray, 
     "(function () { var f = new File([contenido], nombre, { type: tipo }); if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false; navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') alNegarse(); }); return true; })()",
 ) as Boolean
 
-internal fun copiar(texto: String) { window.navigator.asDynamic().clipboard?.writeText(texto) }
+/** false si este navegador no deja copiar. */
+internal fun copiarTexto(texto: String): Boolean {
+    val papeles = window.navigator.asDynamic().clipboard ?: return false
+    papeles.writeText(texto)
+    return true
+}
 internal fun abrirFuera(direccion: String) { if (direccion.startsWith("https://")) window.open(direccion, "_blank", "noopener,noreferrer") }
 
 /** Que el navegador no borre lo guardado si anda justo de sitio. Cada uno decide si hace caso. */
 internal fun pedirQueNoBorre() { js("if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {})") }
 /** El menú de compartir del aparato con ese texto; donde no lo hay, se copia. `alCopiar`: para decirlo. */
 internal fun compartirTexto(texto: String, alCopiar: () -> Unit) {
-    lanzarTexto(texto) { val nav: dynamic = window.navigator.asDynamic(); if (nav.clipboard != null) { nav.clipboard.writeText(texto); alCopiar() } }
+    lanzarTexto(texto) { if (copiarTexto(texto)) alCopiar() }
 }
 private fun lanzarTexto(texto: String, alNegarse: () -> Unit) {
     js("if (!navigator.share) alNegarse(); else navigator.share({ text: texto }).catch(function (e) { if (!e || e.name !== 'AbortError') alNegarse(); });")

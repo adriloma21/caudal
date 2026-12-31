@@ -18,12 +18,12 @@ class PatrimonioNovedadesTest {
         )
         val p = Patrimonio(listOf(a), listOf(Cuenta("x", "bbva", null, 100, hoy, BigDecimal("2.5"), listOf(Saldo(hoy.minusDays(3), 90)))), Meta(5_000_000, hoy.plusYears(2), "Casa"))
         val texto = escribirPatrimonio(p)
-        assertTrue(texto.startsWith("{\"format\":5")); assertEquals(p, leerPatrimonio(texto))
+        assertEquals(p, leerPatrimonio(texto))
     }
 
-    @Test fun sinNadaNuevoSeEscribeComoAntes() {
+    @Test fun loQueNoSeUsaNoSeEscribe() {
         val texto = escribirPatrimonio(Patrimonio(listOf(btc)))
-        assertTrue(texto.startsWith("{\"format\":1")); assertFalse("dividends" in texto || "goal" in texto)
+        assertFalse("dividends" in texto || "goal" in texto)
     }
 
     @Test fun elSaldoDeOtroDiaSeConserva() {

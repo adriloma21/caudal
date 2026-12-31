@@ -1,7 +1,6 @@
 package com.suscripciones.calendario
 
 import com.suscripciones.calendario.patrimonio.*
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -19,7 +18,7 @@ class PatrimonioInflacionTest {
             assertNull(t, leerIpc(t))
     }
 
-    @Test fun pedirNoFallaSinRed(): Unit = runBlocking<Unit> {
+    @Test fun pedirNoFallaSinRed() = enPrueba {
         var pedida = ""
         assertEquals(Ipc(4.0, 2026, 11), pedirIpc { pedida = it; Consulta(200, delIne) })
         assertTrue(pedida, pedida.startsWith("https://servicios.ine.es/"))

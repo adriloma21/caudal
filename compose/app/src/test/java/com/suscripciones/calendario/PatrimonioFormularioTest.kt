@@ -37,11 +37,11 @@ class PatrimonioFormularioTest {
     @Test fun losSaldos() {
         assertEquals(125_030L, leerSaldo("1.250,30")); assertEquals(0L, leerSaldo("0")); assertEquals(0L, leerSaldo("0,00")); for (t in listOf("", "-5", "x")) assertNull(t, leerSaldo(t))
     }
-    @Test fun lasCuentasSeGuardanYLoDeAntesSigueIgual() {
-        val a = activo(compra); val sin = escribirPatrimonio(Patrimonio(listOf(a))); assertTrue(sin.startsWith("{\"format\":1,\"assets\"")); assertEquals(Patrimonio(listOf(a)), leerPatrimonio(sin))
+    @Test fun lasCuentasSeGuardan() {
+        val a = activo(compra); val sin = escribirPatrimonio(Patrimonio(listOf(a))); assertFalse("accounts" in sin); assertEquals(Patrimonio(listOf(a)), leerPatrimonio(sin))
         val p = Patrimonio(listOf(a), listOf(Cuenta("x", "bbva", "Nómina", 125_030, hoy), Cuenta("y", null, "Caja", 0, hoy))); val t = escribirPatrimonio(p)
-        assertTrue(t.startsWith("{\"format\":2")); assertEquals(p, leerPatrimonio(t)); assertEquals(125_030L, p.enBancos)
-        assertNull(leerPatrimonio(t.replace("125030", "-1"))); assertNull(leerPatrimonio(t.replace("\"format\":2", "\"format\":7")))
+        assertEquals(p, leerPatrimonio(t)); assertEquals(125_030L, p.enBancos)
+        assertNull(leerPatrimonio(t.replace("125030", "-1"))); assertNull(leerPatrimonio(t.replace("\"format\":6", "\"format\":7")))
     }
 
     @Test fun escribir() {
@@ -66,9 +66,9 @@ class PatrimonioFormularioTest {
     @Test fun conElTotalYElPrecio() {
         fun de(total: String, precio: String, clase: Clase = Clase.FONDO) = FormularioInversion(hallazgo = mundo, clase = clase, dia = hoy, modo = Modo.CALCULADA, importe = total, otro = precio)
         val v = vista(de("236,41", "71,176")); igual("3.32", v.operacion!!.cantidad); assertEquals("Participaciones: 3,32, por 236,30\u00a0€", v.calculo)
-        assertEquals("lo que da para 3,32", 23630L, posicionDe(activo(v.operacion!!), Mercado(), null, hoy).puesto)
+        assertEquals("lo que da para 3,32", 23630L, posicionDe(activo(v.operacion), Mercado(), null, hoy).puesto)
         igual("3.3215", vista(de("236,41", "71,176").copy(decimales = 4)).operacion!!.cantidad); igual("0.00163385", vista(de("100", "61205", Clase.CRIPTO)).operacion!!.cantidad)
-        assertNotNull(vista(de("0,10", "71,176")).falloCantidad); assertNotNull(vista(de("100", "")).falloPrecio); assertNotNull(vista(de("", "10")).falloImporte); assertNull(vista(de("100", "")).operacion)
+        assertNotNull(vista(de("0,10", "71,176")).fallos[Dato.CANTIDAD]); assertNotNull(vista(de("100", "")).fallos[Dato.PRECIO]); assertNotNull(vista(de("", "10")).fallos[Dato.IMPORTE]); assertNull(vista(de("100", "")).operacion)
         assertNull(vista(de("999999999", "0,000000000000000000000000000001").copy(decimales = 8)).operacion)
     }
     @Test fun lasSieteComprasCuadranConElBanco() {
@@ -140,9 +140,6 @@ class PatrimonioFormularioTest {
             "iShares Dev Wld Idx (IE) S Acc EUR" to "iShares Developed World Index (IE) S Acc EUR", "iShares Core MSCI World UCITS ETF USD (Acc)" to "iShares Core MSCI World UCITS ETF USD (Acc)",
         )) { assertEquals(a, nombreEntero(de, Clase.FONDO)); assertEquals(a, nombreEntero(a, Clase.FONDO)) }
         assertEquals("Inv AB", nombreEntero("Inv AB", Clase.ACCION))
-        // los ya guardados, también; los que puso la persona, no
-        fun leido(fuente: Fuente) = Activo("a", "Mi Stk", Clase.FONDO, fuente, if (fuente == Fuente.YAHOO) "X" else null, operaciones = listOf(compra)).let { leerPatrimonio(escribirPatrimonio(Patrimonio(listOf(it))))!!.activos[0].nombre }
-        assertEquals("Mi Stock", leido(Fuente.YAHOO)); assertEquals("Mi Stk", leido(Fuente.A_MANO))
     }
     @Test fun losDecimalesDeCadaClase() {
         assertEquals(2, decimalesDe(Clase.FONDO)); assertEquals(8, decimalesDe(Clase.CRIPTO)); assertEquals(3, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "1.234")))); assertEquals(8, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "0.123456789"))))
@@ -151,33 +148,33 @@ class PatrimonioFormularioTest {
     @Test fun loQueFalta() {
         val v = vista(FormularioInversion(dia = hoy.plusDays(1), comision = "x"))
         assertNull(v.operacion); assertNull(v.calculo)
-        for (fallo in listOf(v.falloNombre, v.falloCantidad, v.falloImporte, v.falloComision, v.falloDia)) assertNotNull(fallo)
-        val bien = vista(nuevo()); for (fallo in listOf(bien.falloNombre, bien.falloCantidad, bien.falloImporte, bien.falloComision, bien.falloDia)) assertNull(fallo)
-        assertNotNull(vista(nuevo("999999999999999", "999999999999999")).falloImporte)
+        for (fallo in listOf(v.fallos[Dato.NOMBRE], v.fallos[Dato.CANTIDAD], v.fallos[Dato.IMPORTE], v.fallos[Dato.COMISION], v.fallos[Dato.DIA])) assertNotNull(fallo)
+        val bien = vista(nuevo()); for (fallo in listOf(bien.fallos[Dato.NOMBRE], bien.fallos[Dato.CANTIDAD], bien.fallos[Dato.IMPORTE], bien.fallos[Dato.COMISION], bien.fallos[Dato.DIA])) assertNull(fallo)
+        assertNotNull(vista(nuevo("999999999999999", "999999999999999")).fallos[Dato.IMPORTE])
     }
 
     @Test fun ventas() {
         val a = activo(compra)
         val v = vista(f(a, Movimiento.VENTA, "4").copy(comision = "1")); assertNotNull(v.operacion); igual("10", v.disponible); assertEquals("Total: 39,00\u00a0€ sin la comisión", v.calculo)
         assertNotNull(vista(f(a, Movimiento.VENTA, "10")).operacion)
-        val pasada = vista(f(a, Movimiento.VENTA, "10,0001")); assertNull(pasada.operacion); assertEquals("Ese día tenías 10: pon 10 o menos", pasada.falloCantidad)
-        val antes = vista(f(a, Movimiento.VENTA, "1", 21)); assertNull(antes.operacion); igual("0", antes.disponible); assertNotNull(antes.falloCantidad)
+        val pasada = vista(f(a, Movimiento.VENTA, "10,0001")); assertNull(pasada.operacion); assertEquals("Ese día tenías 10: pon 10 o menos", pasada.fallos[Dato.CANTIDAD])
+        val antes = vista(f(a, Movimiento.VENTA, "1", 21)); assertNull(antes.operacion); igual("0", antes.disponible); assertNotNull(antes.fallos[Dato.CANTIDAD])
         assertNotNull(vista(f(a, Movimiento.VENTA, "1", 20)).operacion)
-        assertNotNull(vista(f(a, Movimiento.VENTA, "1").copy(comision = "11")).falloComision)
+        assertNotNull(vista(f(a, Movimiento.VENTA, "1").copy(comision = "11")).fallos[Dato.COMISION])
         assertNull(vista(nuevo().copy(tipo = Movimiento.VENTA)).operacion)
     }
 
     @Test fun unaVentaAntiguaNoDejaSinNadaALaDeDespues() {
         val v = vista(f(activo(compra, venta), Movimiento.VENTA, "5", 15))
-        assertNull(v.operacion); igual("10", v.disponible); assertEquals("Después vendiste más: pon 4 o menos", v.falloCantidad)
+        assertNull(v.operacion); igual("10", v.disponible); assertEquals("Después vendiste más: pon 4 o menos", v.fallos[Dato.CANTIDAD])
         assertNotNull(vista(f(activo(compra, venta), Movimiento.VENTA, "4", 15)).operacion)
     }
 
     @Test fun corregir() {
         val a = activo(compra, venta); fun con(o: Operacion, f: (FormularioInversion) -> FormularioInversion) = vista(f(formularioDe(a, o.tipo, hoy, o)))
-        assertEquals("Después vendiste más: pon 6 o más", con(compra) { it.copy(cantidad = "5") }.falloCantidad)
+        assertEquals("Después vendiste más: pon 6 o más", con(compra) { it.copy(cantidad = "5") }.fallos[Dato.CANTIDAD])
         assertNotNull(con(compra) { it.copy(cantidad = "6") }.operacion)
-        val tarde = con(compra) { it.copy(dia = hoy.minusDays(9)) }; assertNull(tarde.operacion); assertNotNull(tarde.falloDia); assertNull(tarde.falloCantidad)
+        val tarde = con(compra) { it.copy(dia = hoy.minusDays(9)) }; assertNull(tarde.operacion); assertNotNull(tarde.fallos[Dato.DIA]); assertNull(tarde.fallos[Dato.CANTIDAD])
         assertNotNull(con(compra) { it.copy(dia = hoy.minusDays(10)) }.operacion)
         // lo que se corrige no cuenta como ya vendido
         val v = con(venta) { it.copy(cantidad = "10") }; igual("10", v.disponible); assertEquals("v", v.operacion!!.id)

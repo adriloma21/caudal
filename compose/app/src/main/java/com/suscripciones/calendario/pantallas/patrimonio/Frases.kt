@@ -22,10 +22,8 @@ import com.suscripciones.calendario.patrimonio.RepartoObjetivo
 import com.suscripciones.calendario.patrimonio.Ritmo
 import com.suscripciones.calendario.patrimonio.nombreDe
 import com.suscripciones.calendario.patrimonio.siguienteDe
-import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /* Lo que dicen y calculan las pantallas de Patrimonio. Sin nada de Android: lo usan también las de la web. */
 
@@ -78,12 +76,8 @@ internal val RENTABILIDADES = listOf(0, 3, 5, 7)
 
 internal fun dentroDe(anos: Int) = "dentro de $anos ${if (anos == 1) "año" else "años"}"
 
-/** El año de la gráfica que queda bajo el dedo: `parte`, de 0 a 1 a lo ancho. */
-internal fun anoBajo(parte: Float, ultimo: Int): Int = (parte.coerceIn(0f, 1f) * ultimo).roundToInt()
 
 internal fun momentoDe(ano: Int, hoy: LocalDate): String = if (ano == 0) "Hoy" else "D${dentroDe(ano).drop(1)}, en ${hoy.year + ano}"
-
-internal fun alMesEscrito(centimos: Long) = if (centimos == 0L) "" else if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
 
 /** De dónde ha salido la cantidad que viene puesta. */
 internal fun origenDe(a: AlMes) = when (a.de) {
@@ -133,9 +127,6 @@ fun lugarDe(dia: LocalDate, dias: List<Dia>): Float {
     val desde = dias.first().dia.toEpochDay(); val total = dias.last().dia.toEpochDay() - desde
     return if (total <= 0) 0f else ((dia.toEpochDay() - desde).toDouble() / total).toFloat()
 }
-
-/** El día más cercano a un punto de la gráfica, de 0 a 1. */
-fun masCerca(dias: List<Dia>, x: Float): Int = dias.indices.minBy { abs(lugarDe(dias[it].dia, dias) - x) }
 
 fun gananciaDe(d: Dia): Double? = if (d.puesto > 0) (d.valor - d.puesto).toDouble() / d.puesto else null
 

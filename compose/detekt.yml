@@ -1,0 +1,20 @@
+# «gradlew detekt». Solo reglas que pillan código enrevesado o que se calla errores; el estilo no se mira.
+# Los límites son un trinquete: están donde llega hoy el código. Se bajan, no se suben; si algo no cabe, se parte.
+complexity:
+  CyclomaticComplexMethod: {active: true, allowedComplexity: 25, ignoreSimpleWhenEntries: true}
+  CognitiveComplexMethod: {active: true, allowedComplexity: 50}
+  LongMethod: {active: true, allowedLines: 65}
+  LargeClass: {active: true, allowedLines: 600}
+  NestedBlockDepth: {active: true, allowedDepth: 4}
+  ComplexCondition: {active: true, allowedConditions: 5}
+exceptions:
+  # El sistema y el navegador lanzan RuntimeException y Throwable de verdad; Exception a secas, nunca.
+  TooGenericExceptionCaught: {active: true, exceptionNames: [Exception, Error, NullPointerException, IndexOutOfBoundsException, IllegalStateException]}
+  SwallowedException: {active: true, ignoredExceptionTypes: [ActivityNotFoundException, DateTimeException, ExecutionException, NumberFormatException, FalloNube]}
+style:
+  UnusedImport: {active: true}
+  UnusedPrivateFunction: {active: true}
+  UnusedPrivateProperty: {active: true}
+  UnusedParameter: {active: true}
+  UnusedVariable: {active: true}
+  VarCouldBeVal: {active: true}

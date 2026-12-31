@@ -65,12 +65,11 @@ Configuración > Gestionar aplicaciones.
 ## Cambiar la app
 
 La app está en `compose/`, y [compose/LEEME.md](compose/LEEME.md) explica cada carpeta.
-`src/lib` guarda los cálculos de la app web, con los que se comprueban los nuevos.
 
 `sh build-apk.sh` (en Git Bash) pasa los tests y genera el APK. Usa las herramientas de `C:\AndroidDev`
 y compila allí una copia, porque Gradle falla en rutas con acentos o muy largas.
 Para publicar una versión nueva, sube `versionCode` y `versionName` en `compose/app/build.gradle.kts`, apunta los cambios
-en `src/lib/notes.json` y ejecuta `npm run notas`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
+en `compose/app/src/main/assets/notas.json` y ejecuta `node scripts/notas.mjs`. De ahí salen las notas de la app, `CHANGELOG.md` y el texto de la
 release (`node scripts/notas.mjs 3.0`). Un test falla si faltan.
 
 ## Publicar

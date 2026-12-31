@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.datos
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -21,7 +23,6 @@ enum class Motivo(val texto: String) {
     RECHAZADO("Google ha rechazado el acceso a Drive. Vuelve a conectar y acepta el permiso."),
     CIFRADA("La copia de tu Drive está cifrada y este ${APARATO} no tiene la contraseña. No se ha tocado nada."),
     SIN_CONTRASENA("Para copiar a tu Drive falta ponerle una contraseña a la copia."),
-    ANTIGUA("Una copia de antes tiene otra contraseña. No se ha tocado nada."),
     OTRO("Google ha dado un error inesperado. Inténtalo de nuevo más tarde."),
 }
 class FalloNube(val motivo: Motivo, detalle: String = "", causa: Throwable? = null) : Exception("$motivo $detalle", causa)
@@ -29,11 +30,18 @@ class FalloNube(val motivo: Motivo, detalle: String = "", causa: Throwable? = nu
 class Peticion(val metodo: String, val url: String, val permiso: String, val tipo: String?, val cuerpo: String?)
 class Contestacion(val codigo: Int, val texto: String)
 
-/** Un archivo de la carpeta. `nombre`: sin el prefijo. `cambiado`: cuándo, si Drive lo dice. */
-class Fichero(val id: String, val nombre: String, val cambiado: String?)
+/** Un archivo de la carpeta. `nombre`: sin el prefijo. */
+@Serializable
+class Fichero(val id: String, @SerialName("name") val nombre: String)
+@Serializable
+private class Ficheros(val files: List<Fichero>)
+@Serializable
+private class Creado(val id: String)
+@Serializable
+private class Quien(val user: Usuario) { @Serializable class Usuario(val emailAddress: String) }
 
 /**
- * La carpeta oculta de la app en Drive, con los mismos archivos que la app web.
+ * La carpeta oculta de la app en Drive, con la copia y sus versiones anteriores.
  * `permiso(viejo)` da uno vigente; si recibe uno caducado, lo descarta antes. `prefijo` aparta los archivos de la app de prueba.
  * Cómo se llega a la red lo pone cada sistema (`porInternet`).
  */
@@ -59,29 +67,25 @@ class Drive(
             }, "${r.codigo} ${r.texto}",
         )
     }
-    private fun raro(): Nothing = throw FalloNube(Motivo.OTRO, "respuesta sin sentido")
-    private suspend fun crear(nombre: String, sello: String, cuerpo: String): String {
-        val borde = "suscripciones-$sello"; val ficha = buildJsonObject { put("name", nombre); putJsonArray("parents") { add("appDataFolder") } }
-        fun parte(json: String) = "--$borde\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$json\r\n"
-        return analizar(pedir("$subida?uploadType=multipart&fields=id", "POST", "multipart/related; boundary=$borde", "${parte("$ficha")}${parte(cuerpo)}--$borde--")).objeto()?.get("id").texto() ?: raro()
-    }
+    /** No saber si hay copia no es lo mismo que no haberla: ante una respuesta rara no se sigue. */
+    private inline fun <reified T> entender(texto: String): T = leerJson(texto) ?: throw FalloNube(Motivo.OTRO, "respuesta sin sentido")
 
-    suspend fun correo(): String = analizar(pedir("$api/about?fields=user(emailAddress)")).objeto()?.get("user").objeto()?.get("emailAddress").texto() ?: raro()
-
+    suspend fun correo(): String = entender<Quien>(pedir("$api/about?fields=user(emailAddress)")).user.emailAddress
     fun momento(): String = momentoDe(ahora())
     /** Todo lo que hay en la carpeta con este prefijo, lo último cambiado primero. */
     suspend fun todos(): List<Fichero> {
-        val datos = listOf("spaces" to "appDataFolder", "q" to "name != '-' and trashed = false", "orderBy" to "modifiedTime desc", "pageSize" to "1000", "fields" to "files(id,name,modifiedTime)")
-        val o = analizar(pedir("$api/files?" + datos.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" })).objeto() ?: raro()
-        // no saber si hay copia no es lo mismo que no haberla: con la duda no se crea otra
-        return (o["files"].lista() ?: raro()).mapNotNull { f ->
-            val x = f.objeto(); val id = x?.get("id").texto() ?: raro(); val nombre = x?.get("name").texto().orEmpty()
-            if (nombre.startsWith(prefijo)) Fichero(id, nombre.removePrefix(prefijo), x?.get("modifiedTime").texto()) else null
-        }
+        val datos = listOf("spaces" to "appDataFolder", "q" to "name != '-' and trashed = false", "orderBy" to "modifiedTime desc", "pageSize" to "1000", "fields" to "files(id,name)")
+        val texto = pedir("$api/files?" + datos.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" })
+        return entender<Ficheros>(texto).files.filter { it.nombre.startsWith(prefijo) }.map { Fichero(it.id, it.nombre.removePrefix(prefijo)) }
     }
     suspend fun leerTexto(archivo: String): String = pedir("$api/files/$archivo?alt=media")
     /** El cuerpo tiene que ser JSON. El nombre va sin el prefijo. Devuelve el archivo. */
-    suspend fun crearTexto(nombre: String, json: String): String = crear(prefijo + nombre, "${UUID.randomUUID()}", json)
+    suspend fun crearTexto(nombre: String, json: String): String {
+        val borde = "suscripciones-${UUID.randomUUID()}"; val ficha = buildJsonObject { put("name", prefijo + nombre); putJsonArray("parents") { add("appDataFolder") } }
+        fun parte(json: String) = "--$borde\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$json\r\n"
+        val r = pedir("$subida?uploadType=multipart&fields=id", "POST", "multipart/related; boundary=$borde", "${parte("$ficha")}${parte(json)}--$borde--")
+        return entender<Creado>(r).id
+    }
     suspend fun sustituirTexto(archivo: String, json: String) { pedir("$subida/$archivo?uploadType=media", "PATCH", "application/json", json) }
     suspend fun borrarTexto(archivo: String) { pedir("$api/files/$archivo", "DELETE") }
 }

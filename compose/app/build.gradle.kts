@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // La misma clave que la app actual: sin ella, la 2.0 no podría instalarse encima.
@@ -19,12 +20,12 @@ android {
         manifestPlaceholders["nombre"] = if (sufijo.isEmpty()) "@string/app_name" else "Caudal (prueba)"
         minSdk = 26
         targetSdk = 37
-        versionCode = 60
+        versionCode = 61
         // «-Pdrive=http://10.0.2.2:8799»: un APK para el Drive de mentira de drive-falso.mjs. Nunca para publicar.
         val drive = providers.gradleProperty("drive").getOrElse("")
         buildConfigField("String", "DRIVE_FALSO", "\"$drive\"")
         manifestPlaceholders["sinCifrar"] = drive.isNotEmpty()
-        versionName = "4.10.1"
+        versionName = "4.10.2"
         // «-Palpha=2.1-alpha.1», para las versiones de prueba
         providers.gradleProperty("alpha").orNull?.let { versionName = it }
     }
@@ -49,7 +50,10 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions.unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(1, 6) }
 }
+
+kotlin { compilerOptions { allWarningsAsErrors = true } }
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

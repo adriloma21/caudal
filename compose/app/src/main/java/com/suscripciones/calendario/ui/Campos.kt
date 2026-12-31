@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -24,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -33,14 +37,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -73,6 +82,15 @@ import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.diaYMes
 import com.suscripciones.calendario.cobros.nombreMes
 import com.suscripciones.calendario.cobros.semanasDe
+import com.suscripciones.calendario.ui.Ancha
+import com.suscripciones.calendario.ui.DECIMAL
+import com.suscripciones.calendario.ui.Escribir
+import com.suscripciones.calendario.ui.LocalPaleta
+import com.suscripciones.calendario.ui.Suave
+import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.anchoDe
+import com.suscripciones.calendario.ui.estiloDe
+import com.suscripciones.calendario.ui.tocable
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -80,10 +98,9 @@ import java.time.YearMonth
 /** La app está bloqueada: lo que se abre en su propia ventana quedaría por encima del candado. */
 val LocalTapada = compositionLocalOf { false }
 
-val CORREO = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Email)
-val ENLACE = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Uri)
+val CORREO = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email)
+val ENLACE = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
 val DECIMAL = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-val NUMERO = KeyboardOptions(keyboardType = KeyboardType.Number)
 val FRASE = KeyboardOptions(KeyboardCapitalization.Sentences)
 
 /** Donde se escribe. `alEntrar`: con el foco se marca todo, para cambiarlo de una vez. */
@@ -131,8 +148,17 @@ fun CampoTexto(nombre: String, valor: String, modifier: Modifier = Modifier, eje
     Raya()
 }
 
+/** Un fallo a la vista en un formulario, y a qué altura está. */
+class Fallado { val aLaVista = BringIntoViewRequester(); var alto = 0f }
+/** Los del formulario en el que se está, para ir al primero al mandarlo. */
+val LocalFallos = compositionLocalOf<MutableList<Fallado>?> { null }
 @Composable
-fun Fallo(texto: String?, modifier: Modifier = Modifier) { if (texto != null) Texto(texto, modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 14.sp, LocalPaleta.current.mal) }
+fun Fallo(texto: String?) {
+    if (texto == null) return
+    val este = remember { Fallado() }; val todos = LocalFallos.current
+    DisposableEffect(todos) { todos?.add(este); onDispose { todos?.remove(este) } }
+    Texto(texto, Modifier.bringIntoViewRequester(este.aLaVista).onGloballyPositioned { este.alto = it.positionInWindow().y }.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 14.sp, LocalPaleta.current.mal)
+}
 
 /** Botones redondeados de los que se elige uno. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -178,7 +204,7 @@ fun <T> Desplegable(etiqueta: String, opciones: List<Pair<T, String>>, elegida: 
 }
 
 @Composable
-fun <T> CampoElegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, modifier: Modifier = Modifier, sinElegir: String = "", alElegir: (T) -> Unit) = Column(modifier) {
+fun <T> CampoElegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, modifier: Modifier = Modifier, sinElegir: String = "Elegir", alElegir: (T) -> Unit) = Column(modifier) {
     Desplegable(nombre, opciones, elegida, alElegir, Modifier.fillMaxWidth()) { Linea(nombre) { Elegido(opciones.find { it.first == elegida }?.second ?: sinElegir) } }
     Raya()
 }
@@ -188,10 +214,10 @@ private fun RowScope.Elegido(texto: String) = Row(Modifier.weight(1f).heightIn(m
 }
 
 @Composable
-fun CampoDia(nombre: String, dia: LocalDate?, hoy: LocalDate, posibles: ClosedRange<LocalDate>, modifier: Modifier = Modifier, alElegir: (LocalDate) -> Unit) = Column(modifier) {
+fun CampoDia(nombre: String, dia: LocalDate?, hoy: LocalDate, posibles: ClosedRange<LocalDate>, fallo: String? = null, modifier: Modifier = Modifier, alElegir: (LocalDate) -> Unit) = Column(modifier) {
     var abierto by remember { mutableStateOf(false) }; val texto = dia?.let { "${diaCorto(it)} ${it.year}" } ?: "Elegir"
     Linea(nombre, Modifier.tocable("Cambiar") { abierto = true }.semantics { contentDescription = nombre; stateDescription = texto }) { Elegido(texto) }
-    Raya()
+    Raya(); Fallo(fallo)
     if (abierto && !LocalTapada.current) Dialog({ abierto = false }, DialogProperties(usePlatformDefaultWidth = false)) { ElegirDia(nombre, dia, hoy, posibles) { abierto = false; alElegir(it) } }
 }
 
@@ -234,3 +260,17 @@ private fun ElegirDia(titulo: String, dia: LocalDate?, hoy: LocalDate, posibles:
         }
     }
 }
+
+/** El importe grande que se escribe, tan ancho como lo escrito, y al lado su moneda. */
+@Composable
+fun ImporteGrande(valor: String, etiqueta: String, mal: Boolean, alCambiar: (String) -> Unit, moneda: @Composable RowScope.() -> Unit) {
+    val color = LocalPaleta.current; val raya = if (mal) color.mal else color.borde
+    val cifra = estiloDe(44.sp, color.texto, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f); val ancho = anchoDe(valor.ifEmpty { "0,00" }, cifra).coerceIn(20.dp, 230.dp)
+    Row(Modifier.drawBehind { drawRect(raya, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }.padding(bottom = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Escribir(valor, etiqueta, Modifier.width(ancho), "0,00", cifra, DECIMAL, 16, alCambiar = alCambiar)
+        moneda()
+    }
+}
+/** El símbolo que acompaña al importe. */
+@Composable
+fun Signo(texto: String) = Texto(texto, tamano = 44.sp, peso = 700, familia = Ancha, alto = 1.1f, juntar = -.03f)

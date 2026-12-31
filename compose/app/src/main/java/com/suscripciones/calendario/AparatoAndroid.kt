@@ -25,8 +25,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 
 /** Donde guardaba la app web (el complemento Preferences de Capacitor): al actualizar, los datos siguen ahí. */
-class CajaDelMovil(contexto: Context) : Caja {
-    private val prefs: SharedPreferences = contexto.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE)
+class CajaDelMovil(contexto: Context, nombre: String = "CapacitorStorage") : Caja {
+    private val prefs: SharedPreferences = contexto.getSharedPreferences(nombre, Context.MODE_PRIVATE)
     override fun leer(clave: String): String? = prefs.getString(clave, null)
     /** commit y no apply: hay que saber si de verdad se ha guardado. */
     override fun escribir(clave: String, valor: String?): Boolean = prefs.edit().putString(clave, valor).commit()

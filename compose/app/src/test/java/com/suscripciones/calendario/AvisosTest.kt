@@ -9,7 +9,7 @@ import java.time.LocalDateTime
 
 /** El gimnasio se cobra cada día 5 y avisa 3 días antes, a las 10:00. */
 class AvisosTest {
-    private val subs = leerSubs(analizar("""[{"id":"a","name":"Gimnasio","category":"sport","look":{"color":"#111111"},"remind":3,"terms":[{"from":"2026-10-05","anchor":"2026-10-05","every":"month","cents":3000}],"gaps":[],"marks":{}}]"""))!!
+    private val subs = leerSubs("""[{"id":"a","name":"Gimnasio","category":"sport","look":{"color":"#111111"},"remind":3,"terms":[{"from":"2026-10-05","anchor":"2026-10-05","every":"month","cents":3000}],"gaps":[],"marks":{}}]""")!!
     private fun t(s: String) = LocalDateTime.parse(s)
     private fun titulos(visto: String, ahora: String) = avisosPorDar(subs, t(visto), t(ahora)).map { it.titulo }
 

@@ -26,17 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,19 +39,19 @@ import androidx.compose.ui.zIndex
 import com.suscripciones.calendario.cobros.Cobro
 import com.suscripciones.calendario.cobros.Estado
 import com.suscripciones.calendario.cobros.Tanda
+import com.suscripciones.calendario.cobros.cuandoEs
 import com.suscripciones.calendario.cobros.diaCorto
-import com.suscripciones.calendario.cobros.diaFila
 import com.suscripciones.calendario.cobros.diaYMes
 import com.suscripciones.calendario.cobros.dinero
+import com.suscripciones.calendario.cobros.importeDe
 import com.suscripciones.calendario.cobros.tandasDelMes
-import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.Ficha
 import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Paleta
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.ritmo
 import com.suscripciones.calendario.ui.salida
 import com.suscripciones.calendario.ui.tocable
@@ -136,7 +131,6 @@ private fun Clave(cobros: List<Cobro>) {
 
 @Composable
 private fun Tandas(tandas: List<Tanda>, hoy: LocalDate, llave: Any, filtrada: Boolean, onMes: () -> Unit, alAbrir: (Cobro) -> Unit) = key(llave) {
-    val color = LocalPaleta.current
     val llega = remember { Animatable(0f) }
     LaunchedEffect(Unit) { llega.animateTo(1f, tween(220, easing = ritmo(.23f, 1f, .32f, 1f))) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { alpha = llega.value }, Arrangement.spacedBy(24.dp)) {
@@ -146,15 +140,20 @@ private fun Tandas(tandas: List<Tanda>, hoy: LocalDate, llave: Any, filtrada: Bo
                 Titulo(t.titulo, Modifier.weight(1f)); if (filtrada) Boton("Ver el mes", alTocar = onMes)
             }
             if (t.cobros.isEmpty()) Suave("No hay cobros.", tamano = 16.sp)
-            for (c in t.cobros) key(c.clave) { val salida = salida(); Row(Modifier.fillMaxWidth().then(salida.toque).tocable("Ver ${c.sub.nombre}") { alAbrir(c) }.heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Ficha(c.sub, 44.dp, salida)
-                Column(Modifier.weight(1f)) {
-                    Texto(c.sub.nombre, peso = 600, lineas = 1, alto = 1.3f)
-                    val cuando = when (c.dia) { hoy -> "Hoy"; hoy.plusDays(1) -> "Mañana"; else -> diaFila(c.dia).replaceFirstChar(Char::uppercase) }
-                    Texto(if (c.estado == Estado.FALLIDO) "$cuando, falló" else cuando, tamano = 14.sp, color = if (c.estado == Estado.FALLIDO) color.mal else color.textoSuave)
-                }
-                Texto(if (c.estado != Estado.CADUCA) dinero(c.centimos) else if (c.dia > hoy) "Caduca" else if (c.dia == hoy) "Caduca hoy" else "Caducó", peso = 600, cifras = true)
-            } }
+            for (c in t.cobros) key(c.clave) { LineaDeCobro(c, hoy, alAbrir) }
         }
+    }
+}
+
+@Composable
+private fun LineaDeCobro(c: Cobro, hoy: LocalDate, alAbrir: (Cobro) -> Unit) {
+    val color = LocalPaleta.current; val salida = salida()
+    Row(Modifier.fillMaxWidth().then(salida.toque).tocable("Ver ${c.sub.nombre}") { alAbrir(c) }.heightIn(min = 64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Ficha(c.sub, 44.dp, salida)
+        Column(Modifier.weight(1f)) {
+            Texto(c.sub.nombre, peso = 600, lineas = 1, alto = 1.3f)
+            Texto(cuandoEs(c, hoy), tamano = 14.sp, color = if (c.estado == Estado.FALLIDO) color.mal else color.textoSuave)
+        }
+        Texto(importeDe(c, hoy), peso = 600, cifras = true)
     }
 }

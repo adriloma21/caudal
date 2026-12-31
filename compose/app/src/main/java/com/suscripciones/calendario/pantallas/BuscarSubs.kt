@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.cobros.filtrar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.cobros.Fila
 import com.suscripciones.calendario.cobros.Listado
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.ui.CONTROL
@@ -30,17 +30,7 @@ import com.suscripciones.calendario.ui.Escribir
 import com.suscripciones.calendario.ui.Icono
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.Suave
-import com.suscripciones.calendario.ui.simple
 import com.suscripciones.calendario.ui.tocable
-
-/** Con menos, se ven de un vistazo y el buscador estorbaría. */
-internal const val CON_BUSCADOR = 8
-
-/** Las que llevan en el nombre todo lo escrito, en cualquier orden y sin mirar tildes ni mayúsculas. */
-fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
-    val palabras = simple(texto).split(" ")
-    return filas.filter { f -> simple(f.sub.nombre).let { nombre -> palabras.all { it in nombre } } }
-}
 
 @Composable
 internal fun CampoBuscar(busca: MutableState<String>) {

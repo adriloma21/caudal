@@ -2,36 +2,23 @@ package com.suscripciones.calendario.sitio
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
-import com.suscripciones.calendario.cobros.gastoMensual
-import com.suscripciones.calendario.cobros.leerImporte
-import com.suscripciones.calendario.cobros.notaDelTope
-import com.suscripciones.calendario.cobros.topeEscrito
+import com.suscripciones.calendario.comun.ApartadoDeAjustes
+import com.suscripciones.calendario.comun.HojaDe
+import com.suscripciones.calendario.comun.LoAbierto
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
 import kotlinx.browser.window
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.H2
+import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.asList
-import org.jetbrains.compose.web.attributes.ButtonType
-import org.jetbrains.compose.web.attributes.onSubmit
-import org.jetbrains.compose.web.attributes.InputType
-import org.jetbrains.compose.web.attributes.placeholder
-import org.jetbrains.compose.web.attributes.type
-import org.jetbrains.compose.web.dom.Button
-import org.jetbrains.compose.web.dom.Div
-import org.jetbrains.compose.web.dom.Form
-import org.jetbrains.compose.web.dom.H2
-import org.jetbrains.compose.web.dom.Input
-import org.jetbrains.compose.web.dom.Span
-import org.jetbrains.compose.web.dom.Text
 
 /** Lo abierto encima, de abajo arriba. */
 @Composable
@@ -40,43 +27,25 @@ fun Capas(m: Modelo, movil: Movil) {
     if (m.cerrando) LaunchedEffect(m.pila) { m.cerrada() }
     m.pila.forEachIndexed { i, que ->
         key(i, que) {
+            // lo que enseña el patrimonio no se ve con él bloqueado
             when (que) {
-                is Abierta.Detalle -> {
-                    val sub = m.datos.subs.find { it.id == que.id }
-                    if (sub == null) LaunchedEffect(que) { m.cerrada() }
-                    else Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que) }
+                is Abierta.Detalle -> SiEsta(m.datos.subs.find { it.id == que.id }, m) { sub -> Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que.dia) } }
+                is Abierta.DePatrimonio -> SiEsta(m.patrimonio, m) { mesa ->
+                    val hoja = que.hoja
+                    if (m.tapada) Unit
+                    else if (hoja is HojaPatrimonio.Inversion) SiEsta(mesa.patrimonio.activos.find { it.id == hoja.id }, m) { a -> Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(mesa, a) } }
+                    else Dialogo(tituloDe(hoja, mesa), m) { HojaDe(hoja, mesa) }
                 }
-                Abierta.Buscar -> Dialogo("Nueva suscripción", m) { Buscador(m) }
-                Abierta.Varias -> Dialogo("Varias de golpe", m) { Varias(m) }
-                is Abierta.Rellenar -> Dialogo(que.titulo, m) { Rellenar(m) }
-                Abierta.Tope -> Dialogo("Tope al mes", m) { Topar(m) }
-                Abierta.Estadisticas -> Dialogo("Estadísticas", m) { Estadisticas(m) }
-                Abierta.Repaso -> Dialogo("Repaso", m) { RepasoDeSubs(m) }
-                Abierta.Pagos -> Dialogo("Tarjetas y cuentas", m) { Pagos(m) }
-                is Abierta.DePatrimonio -> {
-                    val p = m.patrimonio; val hoja = que.hoja
-                    // sus hojas no se enseñan con Patrimonio bloqueado
-                    if (p == null) LaunchedEffect(que) { m.cerrada() }
-                    else if (m.tapada) Unit
-                    else if (hoja is HojaPatrimonio.Inversion) {
-                        val a = p.patrimonio.activos.find { it.id == hoja.id }
-                        if (a == null) LaunchedEffect(que) { m.cerrada() }
-                        else Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(p, a) }
-                    } else Dialogo(tituloDe(hoja, p), m) { HojaDe(p, hoja) }
-                }
-                // las que enseñan el patrimonio tampoco se ven con él bloqueado
-                Abierta.Versiones -> if (!m.tapada) Dialogo("Versiones anteriores", m) { Versiones(m) }
-                Abierta.Contrasena -> Dialogo("Contraseña de la copia", m) { ContrasenaDeCopias(m) }
-                Abierta.ContrasenaAntigua -> Dialogo("Copia de antes", m) { ContrasenaDeAntes(m) }
-                Abierta.GuardarCopia -> if (!m.tapada) Dialogo("Guardar en un archivo", m) { GuardarCopia(m, movil) }
-                Abierta.Restaurar -> if (!m.tapada) Dialogo("Restaurar copia", m) { RestaurarCopia(m) }
-                // en la web los apartados de Ajustes están todos a la vista
-                is Abierta.DeAjustes -> LaunchedEffect(que) { m.cerrada() }
-                Abierta.Notas -> Dialogo("Notas de versión", m) { Notas(m.notas, m.version) }
+                is Abierta.DeAjustes -> Dialogo(que.titulo, m) { ApartadoDeAjustes(que, m, movil) }
+                is Abierta.Comun -> if (!m.tapada || que !is Abierta.Hoja || !que.privada) Dialogo(que.titulo, m) { LoAbierto(que, m, movil) }
             }
         }
     }
 }
+
+/** Si ya no está, se cierra lo que lo enseñaba. */
+@Composable
+private fun <T : Any> SiEsta(que: T?, m: Modelo, contenido: @Composable (T) -> Unit) = if (que == null) LaunchedEffect(Unit) { m.cerrada() } else contenido(que)
 
 @Composable
 private fun Dialogo(titulo: String, m: Modelo, contenido: @Composable () -> Unit) = Ventana(titulo, "dialogo", m::cerrar) {
@@ -115,23 +84,5 @@ private fun Ventana(titulo: String, clase: String, alCerrar: () -> Unit, conteni
                 onDispose { window.setTimeout({ antes?.takeIf { it.isConnected }?.focus() }, 0) }
             }
         }) { contenido() }
-    }
-}
-
-@Composable
-private fun Topar(m: Modelo) {
-    var texto by remember { mutableStateOf(topeEscrito(m.datos.tope)) }
-    var probado by remember { mutableStateOf(false) }
-    // se lee al momento: la pantalla puede ir un paso por detrás de lo escrito
-    fun valor() = leerImporte(texto)?.takeIf { it > 0 }
-    Form(attrs = { classes("formulario"); onSubmit { it.preventDefault(); probado = true; valor()?.let(m::ponerTope) } }) {
-        Div({ classes("fila", "corta") }) {
-            Input(InputType.Text) { value(texto); placeholder("0,00"); attr("inputmode", "decimal"); attr("maxlength", "16"); attr("aria-label", "Tope al mes en euros"); onInput { texto = it.value }; ref { it.focus(); onDispose { } } }
-            Span({ classes("suave") }) { Text("€ al mes") }
-        }
-        if (probado && valor() == null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text("Escribe un importe, por ejemplo 50") }
-        Div({ classes("suave", "menor") }) { Text(notaDelTope(gastoMensual(m.datos.subs, m.hoy))) }
-        Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar tope") }
-        if (m.datos.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar tope") }
     }
 }

@@ -25,6 +25,6 @@ fun DrawScope.trazar(trazo: Path, x: Float, y: Float, lado: Float, color: Color,
 
 @Composable
 fun Icono(nombre: String, color: Color, modifier: Modifier = Modifier, lado: Dp = 20.dp, grosor: Float = 2f) {
-    val trazo = remember(nombre) { trazoDe(nombre)!! }
+    val trazo = remember(nombre) { trazoDe(nombre) ?: Path() }
     Box(modifier.size(lado).drawBehind { trazar(trazo, 0f, 0f, size.width, color, grosor) })
 }

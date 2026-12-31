@@ -75,7 +75,7 @@ fun frenteAlIndice(r: Resumen, mercado: Mercado, hoy: LocalDate): FrenteAlIndice
     val cotizacion = mercado.cotizaciones[INDICE]?.takeIf { it.divisa == "EUR" && it.precio.signum() > 0 }
     if (puntos.isEmpty()) return FrenteAlIndice(null, r.sinPrecio.size, 0, null)
     val preciosDesde = puntos.first().dia
-    val (entran, antiguas) = (r.abiertas + r.cerradas).filter { it.valor != null && it.primera != null }.partition { it.primera!! >= preciosDesde }
+    val (entran, antiguas) = (r.abiertas + r.cerradas).filter { it.valor != null && it.primera != null }.partition { p -> p.primera?.let { it >= preciosDesde } == true }
     val movido = movidoDe(entran.map { it.activo })
     val metido = enCentimos(movido.filter { it.euros.signum() > 0 }.fold(BigDecimal.ZERO) { s, m -> s + m.euros })
     if (metido <= 0) return FrenteAlIndice(null, r.sinPrecio.size, antiguas.size, preciosDesde)
@@ -91,7 +91,7 @@ fun frenteAlIndice(r: Resumen, mercado: Mercado, hoy: LocalDate): FrenteAlIndice
             desde = movido.minOf { it.dia },
             metido = metido,
             sacado = enCentimos(movido.filter { it.euros.signum() < 0 }.fold(BigDecimal.ZERO) { s, m -> s - m.euros }),
-            valor = entran.sumOf { it.valor!! },
+            valor = entran.sumOf { it.valor ?: 0L },
             dividendos = entran.sumOf { p -> p.activo.dividendos.sumOf { it.neto } },
             indice = enCentimos(BigDecimal.valueOf(participaciones * ahora.toDouble())),
             regalos = entran.any { p -> p.activo.operaciones.any { it.tipo == Movimiento.REGALO } },

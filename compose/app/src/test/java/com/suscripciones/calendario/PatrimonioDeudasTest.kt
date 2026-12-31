@@ -1,7 +1,8 @@
 package com.suscripciones.calendario
 
 import com.suscripciones.calendario.datos.Contenido
-import com.suscripciones.calendario.pantallas.PARADAS
+import com.suscripciones.calendario.datos.escribirContenido
+import com.suscripciones.calendario.datos.leerContenido
 import com.suscripciones.calendario.pantallas.patrimonio.comparar
 import com.suscripciones.calendario.pantallas.patrimonio.contenidoDe
 import com.suscripciones.calendario.pantallas.patrimonio.escalaDe
@@ -11,7 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.math.BigDecimal
 import java.time.LocalDate
 
 class PatrimonioDeudasTest {
@@ -98,13 +98,11 @@ class PatrimonioDeudasTest {
         ))
         val texto = escribirPatrimonio(p)
         assertEquals(p, leerPatrimonio(texto))
-        // una versión anterior las perdería al guardar: mejor que no lo lea
-        assertTrue(texto, texto.startsWith("{\"format\":6"))
     }
 
-    @Test fun sinDeudasSeGuardaComoAntes() {
+    @Test fun sinDeudasNoSeEscriben() {
         val texto = escribirPatrimonio(conBanco)
-        assertFalse(texto, "debts" in texto); assertTrue(texto, texto.startsWith("{\"format\":5"))
+        assertFalse(texto, "debts" in texto)
         assertEquals(emptyList<Deuda>(), leerPatrimonio(texto)!!.deudas)
     }
 
@@ -135,9 +133,5 @@ class PatrimonioDeudasTest {
         assertTrue(p.deudas.isNotEmpty())
         assertEquals(completoDesde(p.cuentas), completoDesde(p.cuentas, p.deudas))
         assertTrue(netoDe(resumenDe(p, mercadoParaVer(hoy), null, hoy), p) > 0)
-    }
-
-    @Test fun elTourEnsenaLasDeudas() {
-        assertTrue(PARADAS.any { "deudas" in it.senala && it.dentro == 1 })
     }
 }

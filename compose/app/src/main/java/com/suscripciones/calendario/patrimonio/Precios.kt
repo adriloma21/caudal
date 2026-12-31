@@ -94,6 +94,7 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
         }
     }
 
+    @Suppress("TooGenericExceptionCaught") // sea lo que sea, no hay precio: se dice y se prueba en otra parte
     private suspend fun pedir(url: String): JsonObject {
         val r = try { red(url) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw Muda(e) }
         if (r.codigo == 429) throw Freno()
@@ -110,13 +111,13 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
 
     /** Con el ISIN Yahoo suele dar una sola bolsa, a veces en dólares. Las demás se buscan por el nombre completo. */
     private suspend fun porIsin(isin: String): List<Hallazgo> {
-        val dados = enYahoo(isin); val base = dados.firstOrNull { it.largo != null }
+        val dados = enYahoo(isin); val base = dados.firstOrNull { it.largo != null }; val largo = base?.largo
         // la bolsa de Stuttgart llama fondo a lo que es un ETF, y deja el nombre a medias
         val propios = dados.map { v -> v.copy(largo = v.largo ?: base?.largo, clase = if (v.clase == Clase.FONDO && dados.any { it.clase == Clase.ETF }) Clase.ETF else v.clase) }
         val seguros = propios.map { it.hallazgo(isin) }
-        if (base == null || base.clase == Clase.FONDO || base.clase == Clase.ACCION && propios.any { it.enEuros }) return seguros
+        if (largo == null || base.clase == Clase.FONDO || base.clase == Clase.ACCION && propios.any { it.enEuros }) return seguros
         return try {
-            val hermanos = enYahoo(base.largo!!).filter { v -> v.largo == base.largo && v.clase == base.clase && v.enEuros && dados.none { it.simbolo == v.simbolo } }.take(8)
+            val hermanos = enYahoo(largo).filter { v -> v.largo == largo && v.clase == base.clase && v.enEuros && dados.none { it.simbolo == v.simbolo } }.take(8)
             when {
                 hermanos.isEmpty() -> seguros
                 // dos acciones de la misma empresa (ordinaria y preferente) se llaman igual: se ofrecen sin asegurar el ISIN
@@ -155,7 +156,7 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
     private suspend fun valor(clave: Clave, desde: LocalDate, guardada: Serie?): Pair<Cotizacion, Serie?> {
         val hoy = Instant.ofEpochMilli(ahora()).atZone(ZoneOffset.UTC).toLocalDate(); val corte = hoy.minusDays(DIARIO)
         val completa = llega(clave, desde, guardada); val quiere = minOf(desde, hoy).minusDays(MARGEN)
-        val de = if (completa) minOf(guardada!!.puntos.last().dia, hoy.minusDays(MARGEN)) else quiere
+        val de = guardada?.takeIf { completa }?.let { minOf(it.puntos.last().dia, hoy.minusDays(MARGEN)) } ?: quiere
         val g = grafica(clave.codigo, maxOf(de, corte), hoy.plusDays(1), "1d")
         val resumen = Instant.ofEpochMilli(g.momento).atZone(g.zona).toLocalDate()
         // de los fondos, el último valor sale antes en la serie que en el resumen, que se queda un día atrás
@@ -210,8 +211,9 @@ class Mercados(private val red: suspend (url: String) -> Consulta = ::pedirWeb, 
         val hoy = hoyEn(ZoneOffset.UTC)
         // CoinGecko no da más de un año: recién abierta la app, una serie que ya llega hasta ahí no se vuelve a pedir entera
         val completa = llega(clave, desde, guardada) || synchronized(pedidas) { clave !in pedidas } && llega(clave, maxOf(desde, hoy.minusDays(TOPE_CRIPTO - 2)), guardada)
-        if (completa && guardada!!.puntos.last().dia >= hoy.minusDays(1)) return null
-        val de = if (completa) guardada!!.puntos.last().dia else minOf(desde, hoy).minusDays(MARGEN)
+        val ultimo = guardada?.takeIf { completa }?.puntos?.last()?.dia
+        if (ultimo != null && ultimo >= hoy.minusDays(1)) return null
+        val de = ultimo ?: minOf(desde, hoy).minusDays(MARGEN)
         val dias = (hoy.toEpochDay() - de.toEpochDay() + 1).coerceIn(2, TOPE_CRIPTO)
         val prices = pedir("$GECKO/coins/${codificar(clave.codigo)}/market_chart?vs_currency=eur&days=$dias&interval=daily")["prices"].lista() ?: throw SinPrecios("precios ilegibles")
         // la marca de medianoche es el cierre del día que acaba
@@ -286,7 +288,7 @@ private class Grafica(val divisa: String, val precio: BigDecimal, val momento: L
 private fun leerGrafica(o: JsonObject): Grafica? {
     val r = o["chart"].objeto()?.get("result").lista()?.firstOrNull().objeto() ?: return null; val m = r["meta"].objeto() ?: return null
     val (divisa, partes) = moneda(m["currency"].texto()) ?: return null
-    val zona = runCatching { ZoneId.of(m["exchangeTimezoneName"].texto()!!) }.getOrNull() ?: return null
+    val zona = m["exchangeTimezoneName"].texto()?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
     val precio = m["regularMarketPrice"].precio()?.movePointLeft(partes) ?: return null; val momento = m["regularMarketTime"].entero()?.takeIf { it > 0 } ?: return null
     val tiempos = r["timestamp"].lista().orEmpty(); val cierres = r["indicators"].objeto()?.get("quote").lista()?.firstOrNull().objeto()?.get("close").lista().orEmpty()
     // si no hay tantos precios como días, no se sabe cuál es de cuál
@@ -298,7 +300,12 @@ private fun punto(ms: Long, zona: ZoneId, precio: JsonElement?, partes: Int = 0)
     return Punto(Instant.ofEpochMilli(ms).atZone(zona).toLocalDate(), p.sinCeros())
 }
 /** Los cierres de Yahoo son Float escritos como Double: 342.42999267578125 es 342,43. Lo demás, a 8 cifras. */
-private fun BigDecimal.sinRuido(): BigDecimal { val f = toFloat(); return if (f > 0 && f.isFinite() && f.toDouble() == toDouble()) BigDecimal(f.toString()) else round(REDONDEO) }
+private fun BigDecimal.sinRuido(): BigDecimal {
+    val f = toFloat()
+    // el número más corto que da ese mismo Float
+    val corto = if (f.toDouble() == toDouble()) (1..9).firstNotNullOfOrNull { n -> round(MathContext(n)).takeIf { it.toFloat() == f } } else null
+    return corto ?: round(REDONDEO)
+}
 /** La moneda y cuántos decimales hay que correr: Londres cotiza en peniques, Johannesburgo en céntimos y Tel Aviv en agorot. */
 private fun moneda(t: String?): Pair<String, Int>? = when (t) { "GBp", "GBX" -> "GBP" to 2; "ZAc" -> "ZAR" to 2; "ILA" -> "ILS" to 2; else -> t?.takeIf { Regex("[A-Z]{3}").matches(it) }?.let { it to 0 } }
 

@@ -242,15 +242,15 @@ fun posicionDe(a: Activo, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): 
 fun resumenDe(p: Patrimonio, mercado: Mercado, cambios: Cambios?, hoy: LocalDate): Resumen {
     val todas = p.activos.map { posicionDe(it, mercado, cambios, hoy) }; val (cerradas, quedan) = todas.partition { it.cerrada }
     val abiertas = quedan.sortedByDescending { it.valor ?: -1 }; val (con, sin) = abiertas.partition { it.valor != null }
-    val valor = con.sumOf { it.valor!! }; val puesto = con.sumOf { it.puesto }
+    val valor = con.sumOf { it.valor ?: 0L }; val puesto = con.sumOf { it.puesto }
     return Resumen(
         abiertas, cerradas.sortedByDescending { c -> c.activo.operaciones.maxOfOrNull { it.dia } ?: LocalDate.MIN },
         valor, puesto, valor - puesto, if (puesto > 0) (valor - puesto).toDouble() / puesto else null, con.mapNotNull { it.hoy }.takeIf { it.isNotEmpty() }?.sum(),
         todas.sumOf { it.realizado }, todas.sumOf { it.comisiones },
         // sin saber lo que vale hoy, lo que se pagó por ella parecería perdido
         alAno = tir(todas.filter { it.valor != null }.flatMap { flujosDe(it.activo, it.valor, hoy) }),
-        reparto = if (valor <= 0) emptyList() else con.groupBy { it.activo.clase }.map { (clase, l) -> l.sumOf { it.valor!! }.let { Parte(clase, it, it.toDouble() / valor) } }.filter { it.valor > 0 }.sortedByDescending { it.valor },
-        sinPrecio = sin, precioMasViejo = con.filter { !it.precio!!.aMano }.minOfOrNull { it.precio!!.dia },
+        reparto = if (valor <= 0) emptyList() else con.groupBy { it.activo.clase }.map { (clase, l) -> l.sumOf { it.valor ?: 0L }.let { Parte(clase, it, it.toDouble() / valor) } }.filter { it.valor > 0 }.sortedByDescending { it.valor },
+        sinPrecio = sin, precioMasViejo = con.mapNotNull { it.precio }.filterNot { it.aMano }.minOfOrNull { it.dia },
     )
 }
 
@@ -281,7 +281,7 @@ private class Linea(a: Activo, mercado: Mercado, cambios: Cambios?) {
     fun valor(d: LocalDate): Long {
         val f = foto(d)?.takeIf { it.cantidad.signum() > 0 } ?: return 0
         // sin serie, lo último que se sabe: lo que se pagó o lo que se escribió a mano
-        val precio = ultimo(d)?.let { aEuros(it.precio, divisor!!) } ?: aMano?.takeIf { puntos.isEmpty() && it.dia <= d && it.dia >= f.apuntado }?.precio ?: f.precio
+        val precio = ultimo(d)?.let { p -> divisor?.let { aEuros(p.precio, it) } } ?: aMano?.takeIf { puntos.isEmpty() && it.dia <= d && it.dia >= f.apuntado }?.precio ?: f.precio
         return enCentimos(f.cantidad * precio)
     }
     private fun ultimo(d: LocalDate): Punto? { val i = puntos.binarySearchBy(d) { it.dia }; return puntos.getOrNull(if (i >= 0) i else -i - 2) }

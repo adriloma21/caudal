@@ -69,7 +69,7 @@ class PatrimonioMudanzasTest {
     @Test fun noSePuedeVenderLoQueSeQuedoEnComision() {
         val a = btc(compra(), mudanzas = listOf(mud("0.5", "0.01")))
         fun vender(c: String) = vistaDe(formularioDe(a, Movimiento.VENTA, hoy).copy(cantidad = c, importe = "200"), hoy, "v")
-        assertNotNull(vender("1").falloCantidad); igual("0.99", vender("1").disponible)
+        assertNotNull(vender("1").fallos[Dato.CANTIDAD]); igual("0.99", vender("1").disponible)
         assertNotNull(vender("0,99").operacion)
     }
 
@@ -96,51 +96,51 @@ class PatrimonioMudanzasTest {
     @Test fun laComisionSePuedeDejarVaciaOEnCero() {
         val a = btc(compra())
         for (c in listOf("", "0", "0,000")) igual("0", vista(a, escrito(a, "0,4", comision = c)).mudanza?.comision)
-        assertNotNull(vista(a, escrito(a, "0,4", comision = "x")).falloComision)
+        assertNotNull(vista(a, escrito(a, "0,4", comision = "x")).fallos[Dato.COMISION])
     }
 
     @Test fun laComisionTieneQueSerMenorQueLoQueSeMueve() {
         val a = btc(compra())
         val v = vista(a, escrito(a, "0,4", comision = "0,4"))
-        assertNull(v.mudanza); assertNotNull(v.falloComision)
+        assertNull(v.mudanza); assertNotNull(v.fallos[Dato.COMISION])
     }
 
     @Test fun hayQueElegirOtroSitio() {
         val a = btc(compra())
-        assertNotNull(vista(a, escrito(a, "0,4", destino = null)).falloDestino)
-        assertNotNull(vista(a, escrito(a, "0,4", destino = bitvavo)).falloDestino)
+        assertNotNull(vista(a, escrito(a, "0,4", destino = null)).fallos[Dato.DESTINO])
+        assertNotNull(vista(a, escrito(a, "0,4", destino = bitvavo)).fallos[Dato.DESTINO])
         assertNull(vista(a, escrito(a, "0,4", destino = bitvavo)).mudanza)
         // otro exchange sin nombre
-        assertNotNull(vista(a, escrito(a, "0,4").copy(a = SitioEscrito(ClaseDeSitio.EXCHANGE, "exchange"))).falloDestino)
+        assertNotNull(vista(a, escrito(a, "0,4").copy(a = SitioEscrito(ClaseDeSitio.EXCHANGE, "exchange"))).fallos[Dato.DESTINO])
     }
 
     @Test fun noSePuedeMoverMasDeLoQueHayAlli() {
         val a = btc(compra("1", id = "c1"), compra("3", id = "c2", lugar = ledger))
         val v = vista(a, escrito(a, "2", destino = ledger).copy(de = bitvavo))
-        assertNull(v.mudanza); assertEquals("Ese día tenías 1 allí: pon 1 o menos", v.falloCantidad)
+        assertNull(v.mudanza); assertEquals("Ese día tenías 1 allí: pon 1 o menos", v.fallos[Dato.CANTIDAD])
     }
 
     @Test fun antesDeComprarNoHabiaNada() {
         val a = btc(compra())
         val v = vista(a, escrito(a, "0,4").copy(dia = hoy.minusDays(40)))
-        assertEquals("Ese día no tenías nada allí", v.falloCantidad)
+        assertEquals("Ese día no tenías nada allí", v.fallos[Dato.CANTIDAD])
     }
 
     @Test fun loVendidoDespuesDesdeAlliNoSePuedeMoverAntes() {
         val a = btc(compra(), op("v", 5, Movimiento.VENTA, "0.7", "200"))
         val v = vista(a, escrito(a, "0,5").copy(dia = hoy.minusDays(20)))
-        assertEquals("Después salieron de allí: pon 0,3 o menos", v.falloCantidad)
+        assertEquals("Después salieron de allí: pon 0,3 o menos", v.fallos[Dato.CANTIDAD])
     }
 
     @Test fun laComisionNoPuedeDejarSinCubrirUnaVentaPosterior() {
         val a = btc(compra(), compra("1", id = "l", lugar = ledger), op("v", 5, Movimiento.VENTA, "2", "200", ledger))
         val v = vista(a, escrito(a, "0,5", comision = "0,01").copy(de = bitvavo, dia = hoy.minusDays(20)))
-        assertNull(v.mudanza); assertNotNull(v.falloComision)
+        assertNull(v.mudanza); assertNotNull(v.fallos[Dato.COMISION])
     }
 
     @Test fun laFechaNoPuedeSerFutura() {
         val a = btc(compra())
-        assertNotNull(vista(a, escrito(a, "0,4").copy(dia = hoy.plusDays(1))).falloDia)
+        assertNotNull(vista(a, escrito(a, "0,4").copy(dia = hoy.plusDays(1))).fallos[Dato.DIA])
     }
 
     @Test fun loQueNoDiceDondeEstaTambienSeMueve() {

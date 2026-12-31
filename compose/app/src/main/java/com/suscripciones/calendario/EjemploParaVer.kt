@@ -19,6 +19,8 @@ import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.Cifrador
+import com.suscripciones.calendario.patrimonio.SinCifrar
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.patrimonio.Clave
 import com.suscripciones.calendario.patrimonio.mercadoParaVer
 import com.suscripciones.calendario.patrimonio.patrimonioParaVer
@@ -63,11 +65,6 @@ private class CajaDelEjemplo : Caja {
     override fun leer(clave: String) = cosas[clave]
     override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
 }
-/** No hace falta cifrar lo inventado, y así no se piden llaves al sistema. */
-private object SinCifrarElEjemplo : Cifrador {
-    override fun cifrar(claro: ByteArray) = claro
-    override fun descifrar(cifrado: ByteArray) = cifrado
-}
 
 /**
  * El aparato del ejemplo: todo en memoria y nada fuera, ni avisos, ni widget, ni Drive.
@@ -81,10 +78,10 @@ class AparatoEjemplo(private val real: Aparato, hoy: LocalDate, tema: Tema) : Ap
     private val mercado = mercadoParaVer(hoy)
     override val preciosFijos: Set<Clave> = mercado.cotizaciones.keys
     init {
-        Almacen(caja).guardar(Datos(suscripcionesParaVer(hoy), tema, tope = 20_000))
-        Boveda(caja, SinCifrarElEjemplo).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) }
+        Almacen(caja).guardar(Datos(suscripcionesParaVer(hoy), Ajustes(tema, tope = 20_000)))
+        Boveda(caja, SinCifrar).run { guardar(patrimonioParaVer(hoy)); guardarMercado(mercado) }
     }
-    override fun cifrador(nombre: String): Cifrador = SinCifrarElEjemplo
+    override fun cifrador(nombre: String): Cifrador = SinCifrar
     override fun enDisco(hacer: () -> Unit) = real.enDisco(hacer)
     override val disco: CoroutineContext get() = real.disco
     override fun enPantalla(hacer: () -> Unit) = real.enPantalla(hacer)

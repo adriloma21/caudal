@@ -1,8 +1,8 @@
 package com.suscripciones.calendario
 
 import com.suscripciones.calendario.cobros.*
-import com.suscripciones.calendario.datos.escribirSub
-import com.suscripciones.calendario.datos.leerSub
+import com.suscripciones.calendario.datos.objetoDe
+import com.suscripciones.calendario.datos.leerJson
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -92,7 +92,7 @@ class GenteTest {
         assertEquals(listOf(500L, 500L, 500L), cuanto(s, "Ana"))
         // desde el siguiente cobro, todo lo de los demás es suyo
         assertEquals(listOf(500L, 500L, 500L, 1000L), cuanto(s, "Ana", dia(10)))
-        assertEquals(s, leerSub(escribirSub(s)))
+        assertEquals(s, leerJson<Suscripcion>(objetoDe(s)))
     }
 
     @Test fun unNombreApuntadoPorErrorSeQuitaSinDejarRastro() {
@@ -177,17 +177,17 @@ class GenteTest {
     }
 
     @Test fun quienPagaSeGuardaYSeLee() {
-        for (p in listOf(true, false)) assertEquals(p, leerSub(escribirSub(sub().copy(laPago = p)))!!.laPago)
-        assertTrue("mine" !in escribirSub(sub()))
-        assertNull(leerSub(JsonObject(escribirSub(sub()) + ("mine" to JsonPrimitive("yes")))))
+        for (p in listOf(true, false)) assertEquals(p, leerJson<Suscripcion>(objetoDe(sub().copy(laPago = p)))!!.laPago)
+        assertTrue("mine" !in objetoDe(sub()))
+        assertNull(leerJson<Suscripcion>(JsonObject(objetoDe(sub()) + ("mine" to JsonPrimitive("yes")))))
     }
 
     @Test fun seGuardaYSeLeeIgual() {
         val s = sub(gente = arrayOf(ana.copy(pagados = setOf(dia(8), dia(7))), Persona("Luis", dia(9))))
-        assertEquals(s, leerSub(escribirSub(s)))
+        assertEquals(s, leerJson<Suscripcion>(objetoDe(s)))
         // quien no apunta a nadie guarda lo mismo que antes
-        assertTrue("friends" !in escribirSub(sub()))
-        assertEquals(emptyList<Persona>(), leerSub(escribirSub(sub()))!!.gente)
-        assertNull(leerSub(JsonObject(escribirSub(s) + ("friends" to JsonPrimitive("Ana")))))
+        assertTrue("friends" !in objetoDe(sub()))
+        assertEquals(emptyList<Persona>(), leerJson<Suscripcion>(objetoDe(sub()))!!.gente)
+        assertNull(leerJson<Suscripcion>(JsonObject(objetoDe(s) + ("friends" to JsonPrimitive("Ana")))))
     }
 }

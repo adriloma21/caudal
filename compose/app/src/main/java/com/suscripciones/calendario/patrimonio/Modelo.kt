@@ -1,5 +1,16 @@
+@file:UseSerializers(EnDia::class, EnDecimal::class)
+
 package com.suscripciones.calendario.patrimonio
 
+import com.suscripciones.calendario.datos.EnDecimal
+import com.suscripciones.calendario.datos.EnDia
+import com.suscripciones.calendario.datos.JSON
+import com.suscripciones.calendario.datos.SinSigno
+import com.suscripciones.calendario.datos.leerJson
+import kotlinx.serialization.Required
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -9,99 +20,150 @@ import java.time.LocalDate
  * Las cantidades y los precios son BigDecimal: una cripto puede llevar muchos decimales. Los totales van en céntimos de euro.
  */
 
-enum class Clase(val clave: String, val nombre: String, val plural: String) {
-    FONDO("fund", "Fondo", "Fondos"), ETF("etf", "ETF", "ETF"), ACCION("stock", "Acción", "Acciones"), CRIPTO("crypto", "Cripto", "Criptos"), OTRO("other", "Otro", "Otros")
+/** En céntimos, y nunca negativo. */
+typealias Centimos = @Serializable(SinSigno::class) Long
+
+@Serializable
+enum class Clase(val nombre: String, val plural: String) {
+    @SerialName("fund") FONDO("Fondo", "Fondos"), @SerialName("etf") ETF("ETF", "ETF"), @SerialName("stock") ACCION("Acción", "Acciones"),
+    @SerialName("crypto") CRIPTO("Cripto", "Criptos"), @SerialName("other") OTRO("Otro", "Otros"),
 }
 /** De dónde sale el precio. A MANO: no hay fuente, lo pone la persona. */
-enum class Fuente(val clave: String) { YAHOO("yahoo"), COINGECKO("coingecko"), A_MANO("manual") }
+@Serializable
+enum class Fuente { @SerialName("yahoo") YAHOO, @SerialName("coingecko") COINGECKO, @SerialName("manual") A_MANO }
 /**
  * Un traspaso son dos operaciones con el mismo `id`: la ENTRADA en el fondo al que llega y, si el de origen está en la app, su SALIDA.
  * No es una venta: no se gana ni se pierde nada, y lo que llega conserva la fecha y el coste de sus compras.
  */
-enum class Movimiento(val clave: String) {
-    COMPRA("buy"), VENTA("sell"), ENTRADA("in"), SALIDA("out"),
+@Serializable
+enum class Movimiento {
+    @SerialName("buy") COMPRA, @SerialName("sell") VENTA, @SerialName("in") ENTRADA, @SerialName("out") SALIDA,
     /** Criptos que llegan sin pagarlas: un bono o una promoción. No cuestan nada, y su `precio` es lo que valían ese día. */
-    REGALO("gift");
+    @SerialName("gift") REGALO;
     val suma get() = this == COMPRA || this == ENTRADA || this == REGALO
 }
 /** Una compra del fondo de origen, o la parte que se traspasó. `cantidad`: de participaciones de aquel fondo; solo sirve para repartir las que llegan. `coste`: en euros, con comisión. */
-data class Origen(val dia: LocalDate, val cantidad: BigDecimal, val coste: BigDecimal)
+@Serializable
+data class Origen(@SerialName("day") val dia: LocalDate, @SerialName("amount") val cantidad: BigDecimal, @SerialName("cost") val coste: BigDecimal)
 
 /** Dónde están unas criptos: la clave de un exchange o de una wallet de la lista (ver Sitio) o, si es otro, la de su clase con el `nombre` que escribió la persona. */
-data class Lugar(val clave: String, val nombre: String? = null)
+@Serializable
+data class Lugar(@SerialName("id") val clave: String, @SerialName("name") val nombre: String? = null) : java.io.Serializable
 
 /** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
+@Serializable
 data class Operacion(
-    val id: String, val dia: LocalDate, val tipo: Movimiento, val cantidad: BigDecimal, val precio: BigDecimal, val comision: Long = 0,
+    val id: String, @SerialName("day") val dia: LocalDate, @SerialName("kind") val tipo: Movimiento,
+    @SerialName("amount") val cantidad: BigDecimal, @SerialName("price") val precio: BigDecimal, @Required @SerialName("fee") val comision: Centimos = 0,
     /** El precio que dio el banco, si se escribió junto al total. Con la cantidad redondeada no da justo lo pagado: para las cuentas vale `precio`. */
-    val cotizado: BigDecimal? = null,
+    @SerialName("quoted") val cotizado: BigDecimal? = null,
     /** Solo en una ENTRADA, y nunca vacío: de qué compras viene. Es una copia: si se borra el fondo de origen, se conserva. */
-    val origen: List<Origen> = emptyList(),
+    @SerialName("origin") val origen: List<Origen> = emptyList(),
     /** Solo de una cripto: dónde está ahora lo comprado o, en una venta, de dónde salió. null: sin indicar. */
-    val lugar: Lugar? = null,
+    @SerialName("place") val lugar: Lugar? = null,
 ) {
     /** El que se enseña. */
     val visto get() = cotizado ?: precio
 }
 /** Un precio que ha escrito la persona, en euros por unidad. */
-data class PrecioAMano(val dia: LocalDate, val precio: BigDecimal)
+@Serializable
+data class PrecioAMano(@SerialName("day") val dia: LocalDate, @SerialName("price") val precio: BigDecimal)
 
 /** Un dividendo o un interés cobrado. `neto`: lo que llegó; `retencion`: lo que Hacienda se quedó antes. En céntimos. */
-data class Dividendo(val id: String, val dia: LocalDate, val neto: Long, val retencion: Long = 0)
+@Serializable
+data class Dividendo(val id: String, @SerialName("day") val dia: LocalDate, @SerialName("net") val neto: Centimos, @Required @SerialName("tax") val retencion: Centimos = 0)
 /** Criptos que pasan de un sitio a otro: no es una venta. `cantidad`: lo que sale de `de`; `comision`: las que se quedan por el camino, en unidades. */
-data class Mudanza(val id: String, val dia: LocalDate, val cantidad: BigDecimal, val de: Lugar?, val a: Lugar?, val comision: BigDecimal = BigDecimal.ZERO)
+@Serializable
+data class Mudanza(
+    val id: String, @SerialName("day") val dia: LocalDate, @SerialName("amount") val cantidad: BigDecimal,
+    @SerialName("from") val de: Lugar? = null, @SerialName("to") val a: Lugar? = null, @Required @SerialName("fee") val comision: BigDecimal = BigDecimal.ZERO,
+)
 /** Una aportación que se repite cada mes. `euros` en céntimos; `diaDelMes` de 1 a 31; `saltado`: la última fecha a la que se dijo «este mes no». */
-data class Plan(val euros: Long, val diaDelMes: Int, val desde: LocalDate, val saltado: LocalDate? = null)
+@Serializable
+data class Plan(@SerialName("amount") val euros: Centimos, @SerialName("dayOfMonth") val diaDelMes: Int, @SerialName("since") val desde: LocalDate, @SerialName("skipped") val saltado: LocalDate? = null)
 /** Adónde se quiere llegar, en céntimos, y para cuándo si se ha puesto fecha. */
-data class Meta(val euros: Long, val fecha: LocalDate? = null, val nombre: String? = null)
+@Serializable
+data class Meta(@SerialName("amount") val euros: Centimos, @SerialName("day") val fecha: LocalDate? = null, @SerialName("name") val nombre: String? = null)
 /** Un saldo de antes. */
-data class Saldo(val dia: LocalDate, val saldo: Long)
+@Serializable
+data class Saldo(@SerialName("day") val dia: LocalDate, @SerialName("balance") val saldo: Centimos)
 
 /** `codigo`: con el que se pregunta a la fuente, por ejemplo «IWDA.AS» o «bitcoin». `sigla`: la que se enseña, si la tiene. */
+@Serializable
 data class Activo(
-    val id: String, val nombre: String, val clase: Clase, val fuente: Fuente, val codigo: String? = null, val isin: String? = null, val sigla: String? = null,
+    val id: String, @SerialName("name") val nombre: String, @SerialName("class") val clase: Clase, @SerialName("source") val fuente: Fuente,
+    @SerialName("code") val codigo: String? = null, val isin: String? = null, @SerialName("ticker") val sigla: String? = null,
     /** En el orden en que se apuntaron; para los cálculos se ordenan por día. */
-    val operaciones: List<Operacion> = emptyList(), val aMano: PrecioAMano? = null, val nota: String? = null,
-    val dividendos: List<Dividendo> = emptyList(), val mudanzas: List<Mudanza> = emptyList(), val plan: Plan? = null,
+    @Required @SerialName("moves") val operaciones: List<Operacion> = emptyList(), @SerialName("manual") val aMano: PrecioAMano? = null,
+    @SerialName("note") val nota: String? = null, @SerialName("dividends") val dividendos: List<Dividendo> = emptyList(),
+    @SerialName("transfers") val mudanzas: List<Mudanza> = emptyList(), val plan: Plan? = null,
     /** Cuánto se quiere que pese sobre lo invertido, de 0 a 100. */
-    val objetivo: Int? = null,
+    @SerialName("target") val objetivo: Int? = null,
 )
 /** Dinero en un banco. `banco`: su clave en la lista de bancos, o null si es otro. `saldo`: en céntimos, el que escribió la persona `dia`. */
+@Serializable
 data class Cuenta(
-    val id: String, val banco: String?, val nombre: String?, val saldo: Long, val dia: LocalDate,
+    val id: String, @SerialName("bank") val banco: String? = null, @SerialName("name") val nombre: String? = null,
+    @SerialName("balance") val saldo: Centimos, @SerialName("day") val dia: LocalDate,
     /** El interés anual que paga, en tanto por ciento, si es remunerada. */
-    val tae: BigDecimal? = null,
+    @SerialName("rate") val tae: BigDecimal? = null,
     /** Los saldos que se escribieron antes, del más antiguo al más nuevo. */
-    val antes: List<Saldo> = emptyList(),
+    @SerialName("past") val antes: List<Saldo> = emptyList(),
 )
-enum class TipoDeuda(val clave: String, val nombre: String) { HIPOTECA("mortgage", "Hipoteca"), PRESTAMO("loan", "Préstamo"), OTRA("other", "Otra deuda") }
+@Serializable
+enum class TipoDeuda(val nombre: String) { @SerialName("mortgage") HIPOTECA("Hipoteca"), @SerialName("loan") PRESTAMO("Préstamo"), @SerialName("other") OTRA("Otra deuda") }
 /**
  * Dinero que se debe: se resta del total. `pendiente`: lo que quedaba por pagar, en céntimos, el que escribió la persona `dia`; 0 si ya está pagada.
  * No es una inversión que pierde: no entra en las ganancias ni en la rentabilidad.
  */
+@Serializable
 data class Deuda(
-    val id: String, val tipo: TipoDeuda, val nombre: String?, val pendiente: Long, val dia: LocalDate,
+    val id: String, @SerialName("kind") val tipo: TipoDeuda, @SerialName("name") val nombre: String? = null,
+    @SerialName("balance") val pendiente: Centimos, @SerialName("day") val dia: LocalDate,
     /** Lo que quedaba antes, de lo más antiguo a lo más nuevo. */
-    val antes: List<Saldo> = emptyList(),
+    @SerialName("past") val antes: List<Saldo> = emptyList(),
 )
-data class Patrimonio(val activos: List<Activo> = emptyList(), val cuentas: List<Cuenta> = emptyList(), val meta: Meta? = null, val deudas: List<Deuda> = emptyList()) {
+@Serializable
+data class Patrimonio(
+    @Required @SerialName("assets") val activos: List<Activo> = emptyList(), @SerialName("accounts") val cuentas: List<Cuenta> = emptyList(),
+    @SerialName("goal") val meta: Meta? = null, @SerialName("debts") val deudas: List<Deuda> = emptyList(),
+) {
+    /** Sube cuando una versión anterior perdería algo al guardar: así no lo lee. */
+    @Required @SerialName("format") private val formato = FORMATO
+    init { require(formato in 1..FORMATO) }
     val vacio get() = activos.isEmpty() && cuentas.isEmpty() && deudas.isEmpty()
+    /** Lo que los tipos no dicen: una entrada sin sus compras contaría como dinero nuevo, y una cantidad a cero acabaría dividiendo. */
+    internal val cuadra get() = activos.all { a ->
+        (a.objetivo ?: 0) in 0..100 && (a.plan?.diaDelMes ?: 1) in 1..31 && a.mudanzas.all { it.cantidad.signum() > 0 } && a.operaciones.all { o ->
+            (o.tipo == Movimiento.ENTRADA) == o.origen.isNotEmpty() && o.cotizado?.signum() != 0 && o.origen.all { it.cantidad.signum() > 0 }
+        }
+    }
     /** Lo que se debe, en céntimos. */
     val debe get() = deudas.sumOf { it.pendiente }
-    /** Lleva algo que las versiones hasta la 3.10 no entienden. */
-    val conNovedades get() = meta != null || cuentas.any { it.tae != null || it.antes.isNotEmpty() } || activos.any { it.dividendos.isNotEmpty() || it.mudanzas.isNotEmpty() || it.plan != null || it.objetivo != null }
     /** Lo que hay en los bancos, en céntimos. */
     val enBancos get() = cuentas.sumOf { it.saldo }
 }
 
+private const val FORMATO = 6
+fun escribirPatrimonio(p: Patrimonio): String = JSON.encodeToString(p)
+/** null si no se entiende entero o es de una versión más nueva. */
+fun leerPatrimonio(texto: String?): Patrimonio? = leerJson<Patrimonio>(texto)?.takeIf { it.cuadra }
+/** Por lo que se guardaría: para BigDecimal «1E+2» y «100» no son iguales, y tras guardarlo parecería un cambio. */
+internal fun igual(a: Patrimonio, b: Patrimonio) = a == b || escribirPatrimonio(a) == escribirPatrimonio(b)
+
 /** Un producto en una fuente. */
+@Serializable
 data class Clave(val fuente: Fuente, val codigo: String)
 /** En la moneda en la que cotiza. `momento`: el del precio, no el de la consulta (ms). `anterior`: el cierre del día antes. */
+@Serializable
 data class Cotizacion(val precio: BigDecimal, val divisa: String, val momento: Long, val anterior: BigDecimal? = null)
+@Serializable
 data class Punto(val dia: LocalDate, val precio: BigDecimal)
 /** Precios pasados en su moneda, del más antiguo al más nuevo y uno por día como mucho. */
+@Serializable
 data class Serie(val divisa: String, val puntos: List<Punto>)
 /** Lo último que se sabe de los precios. `consultado`: ms de la última consulta que fue bien. */
+@Serializable
 data class Mercado(val consultado: Long = 0, val cotizaciones: Map<Clave, Cotizacion> = emptyMap(), val series: Map<Clave, Serie> = emptyMap())
 /** Lo que se encuentra al buscar un producto. `mercado`: dónde cotiza, para distinguir los que se llaman igual. */
 data class Hallazgo(val nombre: String, val clase: Clase, val clave: Clave, val sigla: String? = null, val isin: String? = null, val mercado: String? = null)

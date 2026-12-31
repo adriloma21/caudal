@@ -50,7 +50,7 @@ jobs:
           if [ $falta = true ]; then
             mkdir notas
             node scripts/notas.mjs "$v" > notas/notas.md
-            jq -er --arg v "$v" '.[] | select(.version == $v) | "\(.version): \(.title)"' src/lib/notes.json > notas/titulo
+            jq -er --arg v "$v" '.[] | select(.version == $v) | "\(.version): \(.title)"' compose/app/src/main/assets/notas.json > notas/titulo
           fi
           echo "La $v: falta=$falta"
           { echo "version=$v"; echo "falta=$falta"; } >> "$GITHUB_OUTPUT"
@@ -90,7 +90,7 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" >/dev/null'
       - name: Tests y APK sin firmar
         working-directory: compose
-        run: sh gradlew testDebugUnitTest assembleRelease --console=plain
+        run: sh gradlew detekt testDebugUnitTest assembleRelease --console=plain
       - uses: actions/upload-artifact@v7
         with:
           name: apk
