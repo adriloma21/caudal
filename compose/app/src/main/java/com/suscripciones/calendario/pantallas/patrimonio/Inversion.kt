@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.suscripciones.calendario.comun.*
+import com.suscripciones.calendario.comun.AltoGrafica
+import com.suscripciones.calendario.comun.GraficaInversiones
+import com.suscripciones.calendario.comun.Realce
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Patrimonio
@@ -44,6 +47,7 @@ import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.ui.*
 import com.suscripciones.calendario.ui.Acciones
 import com.suscripciones.calendario.ui.Hito
+import com.suscripciones.calendario.ui.Seccion
 import kotlin.math.max
 
 /** La ficha de una inversión. Va dentro de un Pliego de `colorDe(a)`. */
@@ -59,7 +63,7 @@ fun DetalleInversion(a: Activo, m: Mesa) {
                 var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }
                 val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, dias) }
-                Column { Titulo("Evolución", Modifier.padding(bottom = 8.dp)); Grafica(dias, plazo, m.tapado, lineaDe(fondo, color.fondo, color.texto), cambio) { plazo = it } }
+                Seccion("Evolución") { GraficaInversiones(dias, plazo, m.tapado, cambio, AltoGrafica.HOJA, logo) { plazo = it } }
             }
             ComoVa(p, m)
             LoApuntado(p, m)
@@ -82,8 +86,8 @@ private fun Portada(p: Posicion, m: Mesa, logo: Emblema, fondo: Color, tinta: Co
             Column(Modifier.asomar(tarde = true), Arrangement.spacedBy(2.dp)) {
                 if (portada.nota != null) Texto(portada.nota, tamano = 17.sp, color = tinta, alto = 1.35f)
                 else {
-                    Variacion(p.gananciaConDividendos, p.rentabilidadConDividendos, m.tapado, cuando = "en total", tamano = 17.sp, tinta = tinta)
-                    p.hoy?.let { Variacion(it, parteDeHoy(p.valor ?: 0, it), m.tapado, cuando = if (p.precio?.dia == m.hoy) "hoy" else "el último día", tamano = 15.sp, peso = 500, tinta = tinta) }
+                    Variacion(p.gananciaConDividendos, p.rentabilidadConDividendos, m.tapado, "en total", Realce.FUERTE, tinta = tinta)
+                    p.hoy?.let { Variacion(it, parteDeHoy(p.valor ?: 0, it), m.tapado, if (p.precio?.dia == m.hoy) "hoy" else "el último día", Realce.FLOJO, tinta = tinta) }
                 }
             }
         }

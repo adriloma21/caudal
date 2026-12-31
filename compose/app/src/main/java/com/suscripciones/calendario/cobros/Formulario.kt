@@ -13,6 +13,10 @@ val TIPOS = listOf(Tipo.RENUEVA to "Se renueva", Tipo.UNICO to "Pago único", Ti
 const val EURO = "EUR"
 val DIAS_POSIBLES: ClosedRange<LocalDate> = LocalDate.of(2000, 1, 1)..LocalDate.of(2100, 12, 31)
 
+/** Las que se pueden elegir, y la que ya tenía si no está entre ellas. */
+fun monedasDe(f: Formulario): List<Pair<String, String>> =
+    listOf(EURO to "Euros (€)") + MONEDAS.map { (clave, m) -> clave to "${m.first} (${m.second})" } + listOf(f.moneda to f.moneda).filter { f.moneda != EURO && f.moneda !in MONEDAS }
+
 private fun escrito(centimos: Long) = "${centimos / 100},${"%02d".format(centimos % 100)}"
 
 /** Lo escrito en el formulario, tal cual. `habitual` es null con una frecuencia personalizada. */

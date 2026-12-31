@@ -1,16 +1,17 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.pantallas.patrimonio.logoDe
-import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
+import com.suscripciones.calendario.comun.Curva
 import com.suscripciones.calendario.pantallas.patrimonio.*
+import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
+import com.suscripciones.calendario.pantallas.patrimonio.logoDe
 import com.suscripciones.calendario.patrimonio.*
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class PatrimonioPantallasTest {
     private val hoy = LocalDate.parse("2026-12-24")
@@ -67,10 +68,15 @@ class PatrimonioPantallasTest {
         assertTrue("lo que vale más va más arriba", e.y(21_000) < e.y(8_000))
         for (v in listOf(0L, 1L, 5_000_000L)) { val igual = escalaDe(listOf(dia("2026-01-01", v, v), dia("2026-01-02", v, v))); assertTrue(igual.y(v) in 0f..1f); assertTrue(igual.abajo >= 0) }
     }
+    @Test fun loPuestoSaltaElDiaDeLaCompra() {
+        assertEquals(listOf(0f to .8f, .5f to .8f, .5f to .2f), Curva(listOf(0f, .5f), listOf(1f, 1f), listOf(.8f, .2f), saltos = true).trazos)
+        assertEquals(listOf(0f to .8f, .5f to .2f), Curva(listOf(0f, .5f), listOf(1f, 1f), listOf(.8f, .2f)).trazos)
+    }
     @Test fun elDedoEncuentraElDiaMasCercano() {
         // faltan días: manda la fecha, no el orden
         val dias = listOf(dia("2026-01-01", 1, 1), dia("2026-01-02", 1, 1), dia("2026-01-11", 1, 1))
-        assertEquals(.1f, lugarDe(dias[1].dia, dias), 1e-6f); assertEquals(0, masCerca(dias, 0f)); assertEquals(1, masCerca(dias, .4f)); assertEquals(2, masCerca(dias, .6f)); assertEquals(2, masCerca(dias, 1f))
+        val curva = Curva(dias.map { lugarDe(it.dia, dias) }, dias.map { 0f })
+        assertEquals(.1f, curva.xs[1], 1e-6f); assertEquals(0, curva.cerca(0f)); assertEquals(1, curva.cerca(.4f)); assertEquals(2, curva.cerca(.6f)); assertEquals(2, curva.cerca(1f))
         assertEquals(0f, lugarDe(dias[0].dia, dias.take(1)), 0f)
         assertEquals(.5, gananciaDe(dia("2026-01-01", 150, 100))!!, 1e-9); assertNull(gananciaDe(dia("2026-01-01", 150, 0)))
     }

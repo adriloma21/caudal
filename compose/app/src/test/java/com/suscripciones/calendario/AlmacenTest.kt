@@ -8,26 +8,25 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 class AlmacenTest {
-    private class Memoria(vararg p: Pair<String, String>) : Caja { val m = linkedMapOf(*p); override fun leer(clave: String) = m[clave]; override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) m.remove(clave) else m[clave] = valor; return true } }
     private val gimnasio = """{"id":"a","name":"Gimnasio","category":"sport","look":{"color":"#111111"},"remind":1,"terms":[{"from":"2026-10-05","anchor":"2026-10-05","every":"month","cents":3000}],"gaps":[],"marks":{"2026-12-05":"failed"}}"""
 
-    @Test fun vacio() { val l = Almacen(Memoria()).leer(); assertFalse(l.danados); assertEquals(Datos(), l.datos) }
+    @Test fun vacio() { val l = Almacen(CajaFalsa()).leer(); assertFalse(l.danados); assertEquals(Datos(), l.datos) }
     @Test fun loQueGuardabaLaAppWeb() {
-        val l = Almacen(Memoria("data" to """{"subs":[$gimnasio],"theme":"dark","time":"21:30","budget":5000,"lock":true}""")).leer()
+        val l = Almacen(CajaFalsa("data" to """{"subs":[$gimnasio],"theme":"dark","time":"21:30","budget":5000,"lock":true}""")).leer()
         assertFalse(l.danados); assertEquals(listOf(Tema.OSCURO, LocalTime.of(21, 30), 5000L, true, 1), listOf(l.datos.ajustes.tema, l.datos.ajustes.hora, l.datos.ajustes.tope, l.datos.ajustes.bloqueo, l.datos.subs.size))
         assertEquals(mapOf(LocalDate.parse("2026-12-05") to Estado.FALLIDO), l.datos.subs[0].marcas)
-        val m = Memoria(); Almacen(m).guardar(l.datos); assertEquals(l.datos, Almacen(m).leer().datos)
+        val m = CajaFalsa(); Almacen(m).guardar(l.datos); assertEquals(l.datos, Almacen(m).leer().datos)
     }
-    @Test fun versionesAntiguasSinHoraNiTope() { val l = Almacen(Memoria("data" to """{"subs":[$gimnasio],"theme":"auto"}""")).leer(); assertFalse(l.danados); assertEquals(Datos(l.datos.subs), l.datos) }
+    @Test fun versionesAntiguasSinHoraNiTope() { val l = Almacen(CajaFalsa("data" to """{"subs":[$gimnasio],"theme":"auto"}""")).leer(); assertFalse(l.danados); assertEquals(Datos(l.datos.subs), l.datos) }
     @Test fun loQueNoSeEntiendeSeApartaEntero() {
         for (malo in listOf("""{"subs":[$gimnasio,{"id":1}]}""", "no es json", """{"subs":3}""", """{"subs":[${gimnasio.replace("month", "siglo")}]}""", """{"subs":[${gimnasio.replace("sport", "otra")}]}""")) {
-            val m = Memoria("data" to malo); val l = Almacen(m).leer(7); assertTrue(malo, l.danados); assertEquals(malo, m.m["data-damaged-7"])
-            val n = m.m.size; assertEquals(l.datos, Almacen(m).mirar()); assertEquals(n, m.m.size)
+            val m = CajaFalsa("data" to malo); val l = Almacen(m).leer(7); assertTrue(malo, l.danados); assertEquals(malo, m.cosas["data-damaged-7"])
+            val n = m.cosas.size; assertEquals(l.datos, Almacen(m).mirar()); assertEquals(n, m.cosas.size)
         }
     }
-    @Test fun mirarSinEstrenar() = assertNull(Almacen(Memoria()).mirar())
+    @Test fun mirarSinEstrenar() = assertNull(Almacen(CajaFalsa()).mirar())
     @Test fun cambiosYEnlace() {
-        val m = Memoria("backup" to """{"email":"ana@ejemplo.es","stamp":null,"base":null,"savedAt":null}""", "rates" to "roto"); val a = Almacen(m)
+        val m = CajaFalsa("backup" to """{"email":"ana@ejemplo.es","stamp":null,"base":null,"savedAt":null}""", "rates" to "roto"); val a = Almacen(m)
         assertEquals(Enlace("ana@ejemplo.es", null, null, null), a.enlace); assertNull(a.cambios)
         val e = Enlace("ana@ejemplo.es", "s", "[]", "d"); a.enlace = e; assertEquals(e, a.enlace); a.enlace = null; assertNull(a.enlace)
     }

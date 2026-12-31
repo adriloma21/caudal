@@ -1,14 +1,5 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.patrimonio.Ipc
-import com.suscripciones.calendario.patrimonio.pedirIpc
-import com.suscripciones.calendario.patrimonio.precioDelDia
-import com.suscripciones.calendario.patrimonio.Serie
-import com.suscripciones.calendario.patrimonio.Clave
-import com.suscripciones.calendario.patrimonio.Cuenta
-import com.suscripciones.calendario.patrimonio.Deuda
-import com.suscripciones.calendario.patrimonio.TipoDeuda
-import com.suscripciones.calendario.patrimonio.conDeuda
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,9 +7,14 @@ import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.Clase
+import com.suscripciones.calendario.patrimonio.Clave
+import com.suscripciones.calendario.patrimonio.Cuenta
+import com.suscripciones.calendario.patrimonio.Deuda
 import com.suscripciones.calendario.patrimonio.FormularioInversion
 import com.suscripciones.calendario.patrimonio.Hallazgo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.patrimonio.INDICE
+import com.suscripciones.calendario.patrimonio.Ipc
 import com.suscripciones.calendario.patrimonio.Mercado
 import com.suscripciones.calendario.patrimonio.Mercados
 import com.suscripciones.calendario.patrimonio.Mesa
@@ -26,30 +22,35 @@ import com.suscripciones.calendario.patrimonio.Movimiento
 import com.suscripciones.calendario.patrimonio.Operacion
 import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.PrecioAMano
+import com.suscripciones.calendario.patrimonio.Serie
 import com.suscripciones.calendario.patrimonio.SinPrecios
+import com.suscripciones.calendario.patrimonio.TipoDeuda
+import com.suscripciones.calendario.patrimonio.VistaPatrimonio
 import com.suscripciones.calendario.patrimonio.apuntar
-import com.suscripciones.calendario.patrimonio.INDICE
-import com.suscripciones.calendario.patrimonio.conIndice
-import com.suscripciones.calendario.patrimonio.faltaIndice
 import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.clave
+import com.suscripciones.calendario.patrimonio.conDeuda
+import com.suscripciones.calendario.patrimonio.conIndice
 import com.suscripciones.calendario.patrimonio.conSaldo
 import com.suscripciones.calendario.patrimonio.escritoDe
+import com.suscripciones.calendario.patrimonio.faltaIndice
 import com.suscripciones.calendario.patrimonio.formularioDe
 import com.suscripciones.calendario.patrimonio.lugarProbable
 import com.suscripciones.calendario.patrimonio.modoDe
+import com.suscripciones.calendario.patrimonio.pedirIpc
+import com.suscripciones.calendario.patrimonio.precioDelDia
 import com.suscripciones.calendario.patrimonio.sinOperacion
 import com.suscripciones.calendario.patrimonio.tocaSaldos
 import com.suscripciones.calendario.patrimonio.vistaDe
+import java.io.IOException
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 /** Lo que Patrimonio necesita del modelo de la app. */
 interface Casa {
@@ -82,6 +83,7 @@ class ModeloPatrimonio(private val casa: Casa, private val boveda: Boveda, abier
     override var patrimonio by mutableStateOf(abierto.patrimonio); private set
     override var mercado by mutableStateOf(abierto.mercado); private set
     override val cambios get() = casa.cambios; override val hoy get() = casa.hoy; override val cuenta get() = casa.cuenta
+    override val vista = VistaPatrimonio()
     override var actualizando by mutableStateOf(false); private set
     override var sinPrecios by mutableStateOf(false); private set
     override var tapado by mutableStateOf(abierto.tapado); private set

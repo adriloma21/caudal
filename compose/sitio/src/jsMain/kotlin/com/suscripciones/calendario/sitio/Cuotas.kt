@@ -78,13 +78,13 @@ private fun Resumen(m: Modelo, l: Listado) = Div({ classes("tandas") }) {
         Div({ classes("bloque", "en-mapa") }) { Mapa(m) }
         Div({ classes("bloque", "en-tope") }) {
             val t = l.tope
-            if (t != null) Limite(t) { m.abrir(Abierta.Tope) }
-            else Boton("enlace", alTocar = { m.abrir(Abierta.Tope) }) { Text("Poner un tope al mes") }
+            if (t != null) Limite(t) { m.abrir(Abierta.Hoja.TOPE) }
+            else Boton("enlace", alTocar = { m.abrir(Abierta.Hoja.TOPE) }) { Text("Poner un tope al mes") }
         }
     }
-    Div({ classes("bloque", "en-estadisticas") }) { Acceso("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Estadisticas) } }
-    lineaDelRepaso(m.datos.subs)?.let { Div({ classes("bloque", "en-repaso") }) { Acceso("actualizar", "Repaso", it) { m.abrir(Abierta.Repaso) } } }
-    if (hayActivas) Div({ classes("bloque", "en-pagos") }) { Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Pagos) } }
+    Div({ classes("bloque", "en-estadisticas") }) { Acceso("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Hoja.ESTADISTICAS) } }
+    lineaDelRepaso(m.datos.subs)?.let { Div({ classes("bloque", "en-repaso") }) { Acceso("actualizar", "Repaso", it) { m.abrir(Abierta.Hoja.REPASO) } } }
+    if (hayActivas) Div({ classes("bloque", "en-pagos") }) { Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Hoja.PAGOS) } }
     if (hayActivas) Div({ classes("bloque", "en-prevision") }) { LoQueViene(m) }
     if (l.categorias.isNotEmpty()) Div({ classes("bloque", "en-categorias") }) {
         H2 { Text("Al mes, por categoría") }

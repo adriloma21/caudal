@@ -7,6 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.ModeloPatrimonio
 import com.suscripciones.calendario.comun.*
+import com.suscripciones.calendario.comun.AltoGrafica
+import com.suscripciones.calendario.comun.GraficaInversiones
+import com.suscripciones.calendario.comun.Realce
 import com.suscripciones.calendario.pantallas.patrimonio.*
 import com.suscripciones.calendario.patrimonio.*
 import com.suscripciones.calendario.ui.*
@@ -29,7 +32,7 @@ fun FichaInversion(p: ModeloPatrimonio, a: Activo) {
                 var plazo by remember(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, p.mercado, p.cambios, p.hoy, plazo) { evolucion(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, a.id) }
                 val cambio = remember(a, dias, plazo) { cambioEnPlazo(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, dias) }
-                Seccion("Evolución") { GraficaInversiones(dias, plazo, p.tapado, cambio, 150) { plazo = it } }
+                Seccion("Evolución") { GraficaInversiones(dias, plazo, p.tapado, cambio, AltoGrafica.HOJA) { plazo = it } }
             }
             ComoVa(pos, p)
         }
@@ -50,7 +53,7 @@ private fun Cabeza(p: ModeloPatrimonio, pos: Posicion) {
             if (portada.nota != null) Text(portada.nota)
             else {
                 Div { Variacion(pos.gananciaConDividendos, pos.rentabilidadConDividendos, p.tapado, "en total") }
-                pos.hoy?.let { Div { Variacion(it, parteDeHoy(pos.valor ?: 0, it), p.tapado, if (pos.precio?.dia == p.hoy) "hoy" else "el último día", "menor") } }
+                pos.hoy?.let { Div { Variacion(it, parteDeHoy(pos.valor ?: 0, it), p.tapado, if (pos.precio?.dia == p.hoy) "hoy" else "el último día", Realce.FLOJO) } }
             }
         }
     }

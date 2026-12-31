@@ -130,7 +130,7 @@ fun Mes(m: Modelo, v: Vista) {
             }
             Clave(cobros)
             if (subs.isEmpty()) Div({ classes("vacio") }) {
-                Boton("boton negro principal", alTocar = { m.abrir(Abierta.Buscar) }) { Text("Añade tu primera suscripción") }
+                Boton("boton negro principal", alTocar = { m.abrir(Abierta.Hoja.BUSCAR) }) { Text("Añade tu primera suscripción") }
                 if (!m.ejemplo) VerUnEjemplo(m)
             }
         }

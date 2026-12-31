@@ -1,12 +1,12 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.pantallas.patrimonio.anoBajo
+import com.suscripciones.calendario.comun.Curva
 import com.suscripciones.calendario.pantallas.patrimonio.momentoDe
 import com.suscripciones.calendario.patrimonio.*
-import org.junit.Assert.*
-import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
 
 /** Cuánto se podría llegar a tener: las cuentas del interés compuesto y lo que se propone aportar. */
 class PatrimonioProyeccionTest {
@@ -77,12 +77,13 @@ class PatrimonioProyeccionTest {
     }
 
     @Test fun elAnoQueQuedaBajoElDedo() {
-        assertEquals(0, anoBajo(0f, 10))
-        assertEquals(10, anoBajo(1f, 10))
-        assertEquals(3, anoBajo(.26f, 10))
+        val anos = (0..10).map { it / 10f }.let { Curva(it, it) }
+        assertEquals(0, anos.cerca(0f))
+        assertEquals(10, anos.cerca(1f))
+        assertEquals(3, anos.cerca(.26f))
         // fuera de la gráfica se queda en el extremo
-        assertEquals(0, anoBajo(-.3f, 10))
-        assertEquals(10, anoBajo(1.4f, 10))
+        assertEquals(0, anos.cerca(-.3f))
+        assertEquals(10, anos.cerca(1.4f))
     }
 
     @Test fun cadaPuntoDiceEnQueAnoCae() {

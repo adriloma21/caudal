@@ -9,6 +9,8 @@ import kotlinx.browser.window
 /* Las palabras que cambian según dónde corre Caudal. En la web vale para cualquier ordenador o teléfono. */
 const val APARATO = "dispositivo"
 const val COMO_SE_GUARDA = "Se guarda cifrado en este navegador. Si borras sus datos se pierde: haz una copia desde Ajustes."
+const val HAY_WIDGET = ""
+const val COMO_SE_SENALA = "Pasa el ratón o el dedo"
 const val OTRO_APARATO = "otro aparato"
 const val OTROS_APARATOS = "otros aparatos"
 const val AVISOS_CUANDO = "Llegan mientras Caudal esté abierto en el navegador."

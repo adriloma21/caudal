@@ -6,27 +6,22 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.suscripciones.calendario.cobros.cuando
 import com.suscripciones.calendario.comun.Emblema
+import com.suscripciones.calendario.comun.Realce
 import com.suscripciones.calendario.comun.Teclado
 import com.suscripciones.calendario.comun.TipoCasilla
+import com.suscripciones.calendario.datos.texto
 import com.suscripciones.calendario.pantallas.patrimonio.TAPADO
-import com.suscripciones.calendario.pantallas.patrimonio.dentroDe
-import com.suscripciones.calendario.pantallas.patrimonio.euros
-import com.suscripciones.calendario.pantallas.patrimonio.momentoDe
 import com.suscripciones.calendario.pantallas.patrimonio.sentido
 import com.suscripciones.calendario.pantallas.patrimonio.textoVariacion
 import com.suscripciones.calendario.pantallas.patrimonio.variacionLeida
-import com.suscripciones.calendario.patrimonio.Futuro
 import com.suscripciones.calendario.sitio.Boton
-import com.suscripciones.calendario.sitio.Donde
 import com.suscripciones.calendario.sitio.Icono
-import com.suscripciones.calendario.sitio.Leyenda
-import com.suscripciones.calendario.sitio.Lienzo
 import com.suscripciones.calendario.sitio.Medidor
 import com.suscripciones.calendario.sitio.Tono
 import com.suscripciones.calendario.sitio.Trazo
-import com.suscripciones.calendario.sitio.area
-import com.suscripciones.calendario.sitio.linea
+import com.suscripciones.calendario.sitio.importe
 import com.suscripciones.calendario.sitio.tonoDe
 import java.time.LocalDate
 import org.jetbrains.compose.web.attributes.InputType
@@ -140,9 +135,9 @@ fun Respuesta(cifra: String, debajo: String, mal: Boolean = false, encima: Strin
 }
 /** Lo que se gana o se pierde, con su flecha y su signo: el color solo no basta. */
 @Composable
-fun Variacion(centimos: Long?, parte: Double?, tapado: Boolean, cuando: String = "", clase: String = "fuerte") {
+fun Variacion(centimos: Long?, parte: Double?, tapado: Boolean, cuando: String = "", realce: Realce = Realce.NORMAL) {
     val s = sentido(centimos, parte)
-    Span({ classes("variacion", clase); if (s < 0) classes("mal"); attr("aria-label", "${variacionLeida(centimos, parte, tapado)} $cuando".trim()) }) {
+    Span({ classes("variacion", if (realce == Realce.FLOJO) "suave" else "fuerte"); if (s < 0) classes("mal"); attr("aria-label", "${variacionLeida(centimos, parte, tapado)} $cuando".trim()) }) {
         if (s != 0) Icono(if (s > 0) "sube" else "cae", 16, 2.5)
         Span { Text("${textoVariacion(centimos, parte, tapado)} $cuando".trim()) }
     }
@@ -165,7 +160,7 @@ fun ImporteOculto(debajo: String) = Div({ classes("importe-oculto") }) {
 
 /** Donde se escribe una línea. `teclado`: el que saca el móvil. */
 @Composable
-private fun Linea(valor: String, ejemplo: String, maximo: Int, teclado: String, mal: Boolean, etiqueta: String? = null, marcarTodo: Boolean = false, alEscribir: (String) -> Unit) = Input(InputType.Text) {
+internal fun Linea(valor: String, ejemplo: String, maximo: Int, teclado: String, mal: Boolean, etiqueta: String? = null, marcarTodo: Boolean = false, alEscribir: (String) -> Unit) = Input(InputType.Text) {
     value(valor); placeholder(ejemplo); attr("maxlength", "$maximo"); attr("autocomplete", "off"); attr("inputmode", teclado)
     if (etiqueta != null) attr("aria-label", etiqueta)
     if (mal) attr("aria-invalid", "true")
@@ -208,8 +203,8 @@ fun <T> CampoElegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T,
 /** Donde se escribe un número al lado de algo. `ultima` solo lo usa el teclado del móvil. */
 @Composable
 fun Casilla(valor: String, etiqueta: String, ejemplo: String, unidad: String, tipo: TipoCasilla, mal: Boolean = false, @Suppress("UNUSED_PARAMETER") ultima: Boolean = false, alEscribir: (String) -> Unit) = when (tipo) {
-    TipoCasilla.IMPORTE -> Span({ classes("saldo-caja") }) { Linea(valor, ejemplo, 16, "decimal", mal, etiqueta, true, alEscribir); Trozo(unidad, "suave") }
-    TipoCasilla.PORCENTAJE -> Span({ classes("fila", "corta") }) { Linea(valor, ejemplo, 3, "numeric", mal, etiqueta, true) { t -> alEscribir(t.filter { it in '0'..'9' }) }; Text(unidad) }
+    TipoCasilla.IMPORTE -> Span({ classes("saldo-caja") }) { Linea(valor, ejemplo, tipo.maximo, "decimal", mal, etiqueta, true, alEscribir); Trozo(unidad, "suave") }
+    TipoCasilla.PORCENTAJE, TipoCasilla.NUMERO -> Span({ classes("fila", "corta") }) { Linea(valor, ejemplo, tipo.maximo, "numeric", mal, etiqueta, true) { t -> alEscribir(t.filter { it in '0'..'9' }) }; Text(unidad) }
 }
 
 /* ── filas ── */
@@ -293,7 +288,7 @@ fun BarraDeReparto(peso: Double, quiere: Int?) = Div({ classes("barra-objetivo")
 @Composable
 fun BarraComparada(nombre: String, valor: String, rentabilidad: Double, ancho: Float, principal: Boolean) = Div({ classes("barra") }) {
     Span({ classes("fila", "entre") }) { Span { Text(nombre) }; Trozo(valor, "fuerte") }
-    Variacion(null, rentabilidad, false, "sobre lo metido", "menor")
+    Variacion(null, rentabilidad, false, "sobre lo metido", Realce.FLOJO)
     Span({ classes("raya"); if (!principal) classes("floja"); style { property("width", tanto(ancho)) } })
 }
 /** El año que se mira y las flechas para cambiarlo. */
@@ -302,28 +297,4 @@ fun PasarAno(ano: Int, anos: IntRange, alCambiar: (Int) -> Unit) = Div({ classes
     Trozo("$ano", "cifra", "media", "ano")
     for ((icono, nombre, otro) in listOf(Triple("volver", "Año anterior", ano - 1), Triple("seguir", "Año siguiente", ano + 1)))
         Boton("boton cuadrado", nombre, { if (otro in anos) alCambiar(otro) }) { Span({ if (otro !in anos) classes("apagado") }) { Icono(icono) } }
-}
-
-/* ── una gráfica ── */
-
-/** Año a año: lo que habría y, a trazos, lo que se habría puesto. Empieza en cero, para que se vea cuánto es cada cosa. */
-@Composable
-fun CurvaDeFuturo(anos: List<Futuro>, hoy: LocalDate, tapado: Boolean) = Div {
-    var elegido by remember(anos) { mutableStateOf<Int?>(null) }; val fin = anos.last(); val visto = elegido?.let(anos::getOrNull) ?: fin
-    val tope = maxOf(fin.total, fin.puesto, 1L).toDouble()
-    fun y(centimos: Long) = (1 - centimos / tope).toFloat()
-    val xs = remember(anos) { anos.indices.map { it.toFloat() / anos.lastIndex } }
-    val trazos = remember(anos) {
-        val total = anos.mapIndexed { i, a -> Donde(xs[i], y(a.total)) }
-        area(total) + linea(anos.mapIndexed { i, a -> Donde(xs[i], y(a.puesto)) }, "g-puesto") + linea(total, "g-vale")
-    }
-    Div({ classes("lectura") }) { Pista(momentoDe(visto.anos, hoy)); Fuerte("Tendrías ${euros(visto.total, tapado)}"); Normal("Habrías puesto ${euros(visto.puesto, tapado)}") }
-    Lienzo(
-        180, trazos, xs, { i -> listOf(y(anos[i].total), y(anos[i].puesto)) }, elegido,
-        "Gráfica de cómo crecería ${dentroDe(fin.anos)}" + if (tapado) "" else ": de ${euros(anos.first().total)} hoy a ${euros(fin.total)}, de los que habrías puesto ${euros(fin.puesto)}",
-        momentoDe(visto.anos, hoy) + if (tapado) "" else ": tendrías ${euros(visto.total)}, habrías puesto ${euros(visto.puesto)}",
-    ) { elegido = it }
-    Div({ classes("fila", "entre", "suave", "menor") }) { Span { Text("Hoy") }; Span { Text("En ${fin.anos} años") } }
-    Leyenda("Lo que tendrías" to "entera", "Lo que habrías puesto" to "trazos")
-    Pista("Pasa el ratón o el dedo por la gráfica para ver cada año.")
 }

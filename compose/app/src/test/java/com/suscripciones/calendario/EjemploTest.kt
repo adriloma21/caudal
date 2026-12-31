@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
@@ -8,14 +9,8 @@ import com.suscripciones.calendario.cobros.cobrosEntre
 import com.suscripciones.calendario.patrimonio.mercadoParaVer
 import com.suscripciones.calendario.patrimonio.patrimonioParaVer
 import java.time.LocalDate
-import com.suscripciones.calendario.datos.Caja
-import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.fuera.Permiso
-import com.suscripciones.calendario.patrimonio.Cifrador
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,38 +18,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Lo que hay guardado de verdad: aquí se ve si el ejemplo ha tocado algo. */
-private class CajaReal : Caja {
-    val cosas = LinkedHashMap<String, String>()
-    var escrituras = 0
-    override fun leer(clave: String) = cosas[clave]
-    override fun escribir(clave: String, valor: String?): Boolean { escrituras++; if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
-}
-
-private class AparatoReal(private val cifra: Cifrador) : Aparato {
-    override val caja = CajaReal()
-    var fuera = 0; var drives = 0; var cerrado = false
-    override val prueba = false
-    override val version = "4.2"
-    override fun cifrador(nombre: String) = cifra
-    override fun enDisco(hacer: () -> Unit) = hacer()
-    override val disco: CoroutineContext = Dispatchers.Unconfined
-    override fun enPantalla(hacer: () -> Unit) = hacer()
-    override val red: CoroutineContext = Dispatchers.Unconfined
-    override fun reloj() = 0L
-    override fun ponerFuera(): String? { fuera++; return null }
-    override fun quitarAviso(id: Int) {}
-    override fun permisoDrive(correo: String): suspend (caducado: String?) -> String = { "" }
-    override fun drive(permiso: suspend (caducado: String?) -> String): Drive { drives++; throw IllegalStateException("sin Drive") }
-    override fun alVolverLaRed(hacer: () -> Unit) {}
-    override fun notas() = "[]"
-    override fun cerrar() { cerrado = true }
-}
-
 /** El ejemplo se abre encima de lo tuyo y no lo toca. */
 class EjemploTest {
-    private val aparato = AparatoReal(CifradorDePrueba())
-    private fun modelo() = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
+    private val aparato = AparatoFalso()
+    private fun modelo() = modeloFalso(aparato)
     private val gimnasio = Inicio("Mi gimnasio", Categoria.DEPORTE, Aspecto(dibujo = "dumbbell"))
 
     @Test fun traeDatosInventadosSinMarcas() {
@@ -113,7 +80,7 @@ class EjemploTest {
 
     @Test fun elAvisoDeLosSaldosSacaDelEjemplo() {
         val m = modelo(); m.verEjemplo()
-        m.verSaldos()
+        m.atender(Toque.Saldos)
         assertNull(m.ejemploAbierto)
     }
 
@@ -148,14 +115,14 @@ class EjemploTest {
 
 /** Varias de golpe, desde el buscador. */
 class VariasModeloTest {
-    private val aparato = AparatoReal(CifradorDePrueba())
-    private val m = Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
+    private val aparato = AparatoFalso()
+    private val m = modeloFalso(aparato)
     private val uno = Inicio("Música", Categoria.MUSICA, Aspecto(dibujo = "music"))
     private val dos = Inicio("Gimnasio", Categoria.DEPORTE, Aspecto(dibujo = "dumbbell"))
 
     @Test fun seGuardanTodasALaVez() {
-        m.abrir(Abierta.Buscar); m.marcar(uno); m.marcar(dos); m.seguirConLasMarcadas()
-        assertEquals(Abierta.Varias, m.abierta)
+        m.abrir(Abierta.Hoja.BUSCAR); m.marcar(uno); m.marcar(dos); m.seguirConLasMarcadas()
+        assertEquals(Abierta.Hoja.VARIAS, m.abierta)
         m.varias.forEachIndexed { i, r -> m.escribirRapida(i, r.copy(importe = "1$i")) }
         m.guardarVarias()
         assertEquals(listOf("Música", "Gimnasio"), m.datos.subs.map { it.nombre })
@@ -164,21 +131,21 @@ class VariasModeloTest {
     }
 
     @Test fun siFaltaUnImporteNoSeGuardaNinguna() {
-        m.abrir(Abierta.Buscar); m.marcar(uno); m.marcar(dos); m.seguirConLasMarcadas()
+        m.abrir(Abierta.Hoja.BUSCAR); m.marcar(uno); m.marcar(dos); m.seguirConLasMarcadas()
         m.escribirRapida(0, m.varias[0].copy(importe = "5"))
         m.guardarVarias()
         assertTrue(m.datos.subs.isEmpty()); assertEquals(1, m.intentosVarias); assertFalse(m.cerrando)
     }
 
     @Test fun marcarOtraVezLaQuitaYAbrirElBuscadorEmpiezaDeCero() {
-        m.abrir(Abierta.Buscar); m.elegirVarias(true); m.marcar(uno); m.marcar(uno)
+        m.abrir(Abierta.Hoja.BUSCAR); m.elegirVarias(true); m.marcar(uno); m.marcar(uno)
         assertEquals(emptyList<Inicio>(), m.marcadas)
-        m.marcar(dos); m.abrir(Abierta.Buscar)
+        m.marcar(dos); m.abrir(Abierta.Hoja.BUSCAR)
         assertNull(m.marcadas)
     }
 
     @Test fun quitarLaUltimaCierra() {
-        m.abrir(Abierta.Buscar); m.marcar(uno); m.seguirConLasMarcadas()
+        m.abrir(Abierta.Hoja.BUSCAR); m.marcar(uno); m.seguirConLasMarcadas()
         m.quitarRapida(0)
         assertTrue(m.cerrando)
     }

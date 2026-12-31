@@ -59,44 +59,28 @@ import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.calendario.Calendario
 import com.suscripciones.calendario.cobros.Cobro
 import com.suscripciones.calendario.cobros.Estado
-import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.cobros.cobrosDelMes
 import com.suscripciones.calendario.cobros.desmarcar
-import com.suscripciones.calendario.cobros.formasDePago
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.proximoDeTodas
-import com.suscripciones.calendario.cobros.vistaDe
-import com.suscripciones.calendario.comun.ContrasenaDeCopias
-import com.suscripciones.calendario.comun.GuardarCopia
 import com.suscripciones.calendario.comun.HojaDe
-import com.suscripciones.calendario.comun.LasEstadisticas
-import com.suscripciones.calendario.comun.Pagos
-import com.suscripciones.calendario.comun.RepasoDeSubs
-import com.suscripciones.calendario.comun.RestaurarCopia
-import com.suscripciones.calendario.comun.Topar
-import com.suscripciones.calendario.comun.Versiones
+import com.suscripciones.calendario.comun.LoAbierto
 import com.suscripciones.calendario.comun.avisoDeLaCopia
 import com.suscripciones.calendario.comun.emblemaDe
 import com.suscripciones.calendario.datos.Actualizar
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.ApartadoDeAjustes
-import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.HayQueActualizar
 import com.suscripciones.calendario.pantallas.HayVersionNueva
 import com.suscripciones.calendario.pantallas.Lista
-import com.suscripciones.calendario.pantallas.Notas
-import com.suscripciones.calendario.pantallas.PARADAS
 import com.suscripciones.calendario.pantallas.Proximo
-import com.suscripciones.calendario.pantallas.Rellenar
 import com.suscripciones.calendario.pantallas.Tour
-import com.suscripciones.calendario.pantallas.Varias
 import com.suscripciones.calendario.pantallas.patrimonio.DetalleInversion
 import com.suscripciones.calendario.pantallas.patrimonio.PestanaPatrimonio
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
-import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.AlVolver
@@ -136,16 +120,13 @@ fun App(m: Modelo, movil: Movil) {
     val paso = m.tour?.takeIf { !m.tapada && !m.obligada }
     val hitos = remember { Hitos() }
     LaunchedEffect(m) { if (!m.obligada) m.estrenar() }
-    // acabado el tour, Patrimonio vuelve a ir por donde se deje
-    LaunchedEffect(m.tour == null) { if (m.tour == null) hitos.dentro = null }
     CompositionLocalProvider(LocalHitos provides hitos) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.detras(paso != null)) { key(visto) { Pantalla(visto, movil, velada = paso != null) } }
             if (paso != null) {
                 val oscura = when (m.datos.ajustes.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-                fun ir(i: Int) = with(PARADAS[i]) { hitos.dentro = dentro; m.irEnElTour(i, pestana, deVerdad, abre) }
                 CompositionLocalProvider(LocalPaleta provides if (oscura) OSCURA else CLARA) {
-                    Tour(paso, listOf(visto, visto.pila, visto.patrimonio), visto.abierta != null, hitos, ::ir, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
+                    Tour(paso, listOf(visto, visto.pila, visto.patrimonio), visto.abierta != null, hitos, m::irEnElTour, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
                 }
             }
         }
@@ -155,7 +136,7 @@ fun App(m: Modelo, movil: Movil) {
 @Composable
 private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
     val oscura = when (m.datos.ajustes.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    val secreto = m.datos.ajustes.bloqueo || m.privado || m.pila.any { it == Abierta.Contrasena || it == Abierta.GuardarCopia || it == Abierta.Restaurar }
+    val secreto = m.datos.ajustes.bloqueo || m.privado || m.pila.any { it == Abierta.Hoja.CONTRASENA || it == Abierta.Hoja.GUARDAR_COPIA || it == Abierta.Hoja.RESTAURAR }
     LaunchedEffect(secreto) { movil.ocultar(secreto) }
     LaunchedEffect(m.privado) { movil.impedirCapturas(m.privado) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
@@ -200,7 +181,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                                 Pestana.CALENDARIO -> {
                                     Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
                                     if (subs.isEmpty()) {
-                                        Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Buscar) }
+                                        Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Hoja.BUSCAR) }
                                         if (!m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
                                     }
                                 }
@@ -209,8 +190,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                                     if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
                                     if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
                                     else m.patrimonio?.let {
-                                        dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(it, rollo) }
-                                        if (it.patrimonio.vacio && !m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
+                                        dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(m, it, rollo) }
                                     }
                                 }
                                 Pestana.AJUSTES -> Ajustes(m)
@@ -228,7 +208,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
             }
             // lo que ya estaba abierto se puede acabar, y la copia se guarda encima
             if (m.obligada) Box(Modifier.fillMaxSize().detras(m.abierta != null)) { HayQueActualizar(m, movil::irse) }
-            m.pila.forEachIndexed { i, que -> key(i) { val ultima = i == m.pila.lastIndex; Box(Modifier.fillMaxSize().detras(!ultima)) { Abierto(que, m, movil, subs, ultima && m.cerrando) } } }
+            m.pila.forEachIndexed { i, que -> key(i) { val ultima = i == m.pila.lastIndex; Box(Modifier.fillMaxSize().detras(!ultima)) { Abierto(que, m, movil, ultima && m.cerrando) } } }
         }
         if (m.tapada) Candado(m.cerrada, m.datos.ajustes.bloqueo, { m.desbloquear(movil) }) { if (m.datos.ajustes.bloqueo) movil.irse() else m.salirDePatrimonio() }
     }
@@ -238,43 +218,28 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
 private fun Modifier.detras(si: Boolean) = if (si) focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().onPreviewKeyEvent { true }.clearAndSetSemantics { } else this
 
 @Composable
-private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcion>, cerrando: Boolean) {
-    // al eliminarla ya no está, pero se sigue viendo mientras baja la hoja
-    val ultima = remember(que) { arrayOfNulls<Suscripcion>(1) }
-    val sub = (que as? Abierta.Detalle)?.let { d -> subs.find { it.id == d.id } ?: ultima[0] }?.also { ultima[0] = it }
-    val titulo = when (que) { Abierta.Estadisticas -> "Estadísticas"; Abierta.Repaso -> "Repaso"; Abierta.Tope -> "Tope al mes"; Abierta.Pagos -> "Tarjetas y cuentas"; Abierta.Versiones -> "Versiones anteriores"; Abierta.Contrasena -> "Contraseña de la copia"; Abierta.GuardarCopia -> "Guardar en un archivo"; Abierta.Restaurar -> "Restaurar copia"; Abierta.Notas -> "Novedades"; is Abierta.DeAjustes -> que.titulo; is Abierta.Rellenar -> que.titulo; Abierta.Buscar -> "Nueva suscripción"; Abierta.Varias -> "Varias de golpe"; is Abierta.Detalle -> sub?.nombre ?: ""; is Abierta.DePatrimonio -> m.patrimonio?.let { tituloDe(que.hoja, it) }.orEmpty() }
-    if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
-    if (que is Abierta.Detalle) {
-        if (sub == null) return LaunchedEffect(que) { m.cerrada() }
-        key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { Detalle(m, sub, que.dia) } }
-    } else Hoja(titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
-        if (que == Abierta.Buscar) Buscador(m.marcadas, m::elegirVarias, m::marcar, m::seguirConLasMarcadas, m::nueva)
-        else if (que == Abierta.Varias) Varias(m.varias, m.intentosVarias, m.hoy, m::escribirRapida, m::quitarRapida, m::guardarVarias)
-        else if (que is Abierta.Rellenar) m.formulario?.let { f ->
-            val v = remember(f, subs, m.datos.ajustes.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.ajustes.tope, m.cambios, m.hoy) }
-            val formas = remember(subs, m.hoy) { formasDePago(subs, m.hoy) }
-            Rellenar(f, v, formas, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
-        } else if (que == Abierta.Estadisticas) LasEstadisticas(m)
-        else if (que == Abierta.Repaso) RepasoDeSubs(m)
-        else if (que == Abierta.Pagos) Pagos(m)
-        else if (que == Abierta.Tope) Topar(m)
-        else if (que == Abierta.Versiones) Versiones(m)
-        else if (que == Abierta.Contrasena) ContrasenaDeCopias(m)
-        else if (que == Abierta.GuardarCopia) GuardarCopia(m, movil)
-        else if (que == Abierta.Restaurar) RestaurarCopia(m)
-        else if (que == Abierta.Notas) Notas(m.notas, m.version)
-        else if (que is Abierta.DeAjustes) ApartadoDeAjustes(que, m, movil)
+private fun Abierto(que: Abierta, m: Modelo, movil: Movil, cerrando: Boolean) = when (que) {
+    is Abierta.Detalle -> MientrasCierra(que, m.datos.subs.find { it.id == que.id }, m) { sub ->
+        Pliego(sub.nombre, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { Detalle(m, sub, que.dia) }
     }
+    is Abierta.DePatrimonio -> MientrasCierra(que, m.patrimonio, m) { mesa ->
+        val hoja = que.hoja
+        if (hoja is HojaPatrimonio.Inversion) MientrasCierra(que, mesa.patrimonio.activos.find { it.id == hoja.id }, m) { a ->
+            Pliego(a.nombre, LocalPaleta.current.fondoDe(emblemaDe(a)), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) }
+        } else Hoja(tituloDe(hoja, mesa), que, cerrando, m::cerrar, m::cerrada, desplaza = hoja != HojaPatrimonio.Buscar) { HojaDe(hoja, mesa) }
+    }
+    is Abierta.DeAjustes -> Hoja(que.titulo, que, cerrando, m::cerrar, m::cerrada) { ApartadoDeAjustes(que, m, movil) }
+    is Abierta.Comun -> Hoja(que.titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Hoja.BUSCAR) { LoAbierto(que, m, movil) }
 }
 
+private class Ultimo<T : Any> { var visto: T? = null }
+/** Al eliminarlo ya no está, pero se sigue viendo mientras baja la hoja. */
 @Composable
-private fun DePatrimonio(h: HojaPatrimonio, llave: Any, titulo: String, m: Modelo, cerrando: Boolean) {
-    val mesa = m.patrimonio ?: return LaunchedEffect(llave) { m.cerrada() }
-    if (h !is HojaPatrimonio.Inversion) return Hoja(titulo, llave, cerrando, m::cerrar, m::cerrada, desplaza = h != HojaPatrimonio.Buscar) { HojaDe(h, mesa) }
-    // al eliminarla ya no está, pero se sigue viendo mientras se cierra
-    val ultima = remember(llave) { arrayOfNulls<Activo>(1) }
-    val a = (mesa.patrimonio.activos.find { it.id == h.id } ?: ultima[0])?.also { ultima[0] = it } ?: return LaunchedEffect(llave) { m.cerrada() }
-    key(llave) { Pliego(titulo.ifEmpty { a.nombre }, LocalPaleta.current.fondoDe(emblemaDe(a)), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) } }
+private fun <T : Any> MientrasCierra(llave: Any, ahora: T?, m: Modelo, contenido: @Composable (T) -> Unit) = key(llave) {
+    val ultimo = remember { Ultimo<T>() }
+    val visto = ahora ?: ultimo.visto
+    ultimo.visto = visto
+    if (visto == null) LaunchedEffect(Unit) { m.cerrada() } else contenido(visto)
 }
 
 /** Lo que se acaba de hacer, unos segundos, por si no se quería. */
@@ -317,7 +282,7 @@ private fun Barra(m: Modelo) {
                 }
             }
             val apunta = m.enPatrimonio && m.patrimonio != null
-            Box(Modifier.hito("mas").tocable { if (apunta) m.patrimonio?.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = if (apunta) "Apuntar una compra" else "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
+            Box(Modifier.hito("mas").tocable { if (apunta) m.patrimonio?.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Hoja.BUSCAR) }.size(56.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(color.texto).semantics { contentDescription = if (apunta) "Apuntar una compra" else "Añadir suscripción" }, Alignment.Center) { Icono("mas", color.fondo, lado = 24.dp) }
         }
     }
 }

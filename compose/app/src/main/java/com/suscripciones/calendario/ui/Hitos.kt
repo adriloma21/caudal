@@ -27,8 +27,6 @@ import androidx.compose.ui.unit.toSize
 class Hitos {
     val sitios = mutableStateMapOf<String, Rect>()
     var buscado by mutableStateOf(emptyList<String>())
-    /** El apartado de Patrimonio que el tour quiere a la vista. */
-    var dentro by mutableStateOf<Int?>(null)
     /** Lo que ocupa el globo del tour debajo de lo señalado, en píxeles: al traerlo a la vista se le deja ese sitio. */
     var globo = 0
     private val cajas = HashMap<String, LayoutCoordinates>()

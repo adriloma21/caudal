@@ -88,7 +88,7 @@ fun Ajustes(m: Modelo) {
     Apartado("Ayuda") {
         Linea("Tour por la app") { m.empezarTour() }
         Linea("Ver un ejemplo") { m.verEjemplo() }
-        Linea("Novedades", estado = m.version) { m.abrir(Abierta.Notas) }
+        Linea("Novedades", estado = m.version) { m.abrir(Abierta.Hoja.NOTAS) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Suave(LICENCIAS)

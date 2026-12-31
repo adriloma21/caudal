@@ -14,7 +14,7 @@ val delMovil = tasks.register<Sync>("codigoDelMovil") {
     from(app.resolve("src/main/java")) {
         val c = "com/suscripciones/calendario"
         include("$c/cobros/**", "$c/datos/**", "$c/comun/**", "$c/patrimonio/*.kt", "$c/Modelo.kt", "$c/ModeloPatrimonio.kt", "$c/Aparato.kt", "$c/Movil.kt", "$c/Ejemplo.kt", "$c/EjemploParaVer.kt",
-            "$c/ui/Marcas.kt", "$c/ui/Iconos.kt", "$c/ui/Servicios.kt", "$c/fuera/Toque.kt", "$c/pantallas/patrimonio/Textos.kt", "$c/pantallas/patrimonio/ListaBancos.kt", "$c/pantallas/patrimonio/ListaLogos.kt", "$c/pantallas/patrimonio/Frases.kt")
+            "$c/ui/Marcas.kt", "$c/ui/Iconos.kt", "$c/ui/Servicios.kt", "$c/fuera/Avisos.kt", "$c/pantallas/patrimonio/Textos.kt", "$c/pantallas/patrimonio/ListaBancos.kt", "$c/pantallas/patrimonio/ListaLogos.kt", "$c/pantallas/patrimonio/Frases.kt")
         exclude("**/*Android.kt", "**/*Jvm.kt", "**/CifradorDelMovil.kt")
     }
     into(layout.buildDirectory.dir("delMovil"))

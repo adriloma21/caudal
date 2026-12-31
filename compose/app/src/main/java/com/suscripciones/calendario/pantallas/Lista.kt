@@ -92,10 +92,10 @@ fun Lista(m: Modelo) {
     if (l.activas.isNotEmpty()) {
         if (gastos.isNotEmpty()) Mapa(gastos, alAbrir)
         Column(Modifier.hito("cuotas-mas"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val alTope = { m.abrir(Abierta.Tope) }
+            val alTope = { m.abrir(Abierta.Hoja.TOPE) }
             if (l.tope != null) Limite(l.tope, alTope) else Enlace("Poner un tope al mes", alTocar = alTope)
             Accesos(m)
-            Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Pagos) }
+            Acceso("card", "Tarjetas y cuentas", "Lo que sale de cada una en 30 días") { m.abrir(Abierta.Hoja.PAGOS) }
             LoQueViene(m)
         }
         Grupo("Por fecha de cobro", l.activas, alAbrir)
@@ -107,8 +107,8 @@ fun Lista(m: Modelo) {
 
 @Composable
 private fun Accesos(m: Modelo) {
-    Acceso("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Estadisticas) }
-    lineaDelRepaso(m.datos.subs)?.let { Acceso("actualizar", "Repaso", it) { m.abrir(Abierta.Repaso) } }
+    Acceso("barras", "Estadísticas", "Lo que has pagado cada mes") { m.abrir(Abierta.Hoja.ESTADISTICAS) }
+    lineaDelRepaso(m.datos.subs)?.let { Acceso("actualizar", "Repaso", it) { m.abrir(Abierta.Hoja.REPASO) } }
 }
 
 private const val HUECO = 4f

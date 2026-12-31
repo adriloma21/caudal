@@ -18,13 +18,15 @@ import java.time.LocalTime
 private const val BUENA = "contraseña uno"; private const val OTRA = "contraseña dos"; private const val TERCERA = "contraseña tres"
 private const val ITERACIONES = 1000
 
-private fun sub(id: String) = LocalDate.of(2026, 12, 23).let { Suscripcion(id, "Sub$id", Aspecto(color = "#111111"), listOf(Tramo(it, it, Periodo("month"), 2999)), categoria = Categoria.DEPORTE, aviso = 1) }
+private fun sub(id: String) = LocalDate.of(2026, 12, 23).let { Suscripcion(id, "Sub: $id", Aspecto(color = "#111111"), listOf(Tramo(it, it, Periodo("month"), 2999)), categoria = Categoria.DEPORTE, aviso = 1) }
 private val a = sub("a"); private val b = sub("b"); private val c = sub("c")
 private fun escribirCopia(sello: String, guardada: String, subs: List<Suscripcion>) = """{"format":1,"stamp":"$sello","savedAt":"$guardada","subs":${escribirSubs(subs)}}"""
 /** Un archivo con solo las suscripciones, cerrado con OTRA. */
 private suspend fun soloSubs(subs: List<Suscripcion>) = cerrar(escribirCopia("s", "2026-12-20T10:00:00.000Z", subs), nuevaLlave(OTRA, ITERACIONES))
-private fun activo(id: String) = MONEDA.copy(id = id, nombre = "Nombre$id", isin = "ES000$id")
+private fun activo(id: String) = MONEDA.copy(id = id, nombre = "Nombre: $id", isin = "ES: $id")
 private val A = Patrimonio(listOf(activo("a"))); private val B = Patrimonio(listOf(activo("b"))); private val C = Patrimonio(listOf(activo("c"), activo("d")))
+
+private val SECRETOS = listOf("Sub:", "Nombre:", "ES:", "subs\"", "wealth\"")
 
 /** Un Drive de mentira que entiende las búsquedas de la app. */
 private class Carpeta {
@@ -60,8 +62,8 @@ private class Carpeta {
     val nombres get() = archivos.values.map { it.nombre }
     fun cuerpo(nombre: String) = archivos.values.single { it.nombre == nombre }.cuerpo
     fun foto() = archivos.values.map { it.nombre to it.cuerpo }
-    /** Ningún archivo deja leer nada de dentro. */
-    fun nadaALaVista() { for (f in archivos.values) for (secreto in listOf("Suba", "Subb", "Subc", "Nombre", "ES000", "subs", "wealth")) assertFalse("$secreto en ${f.nombre}", secreto in f.cuerpo) }
+    /** Ningún archivo deja leer nada de dentro. Con signos que no salen en lo cifrado: unas letras sueltas podrían aparecer por azar. */
+    fun nadaALaVista() { for (f in archivos.values) for (secreto in SECRETOS) assertFalse("$secreto en ${f.nombre}", secreto in f.cuerpo) }
 }
 
 private class Telefono(val e: Carpeta, override var subs: List<Suscripcion>, var wealth: Patrimonio?, val ambito: CoroutineScope, inicial: Enlace? = null) : Aqui {
@@ -213,7 +215,7 @@ class CopiaUnicaTest {
 
     @Test fun elArchivoVaCifradoYOtroMovilLoRestaura() = prueba { e ->
         val t = Telefono(e, listOf(a), A, this); val archivo = t.nube.archivo(BUENA)!!
-        for (secreto in listOf("Suba", "Nombre", "ES000", "wealth")) assertFalse(secreto in archivo)
+        for (secreto in SECRETOS) assertFalse(secreto in archivo)
         val n = Telefono(e, listOf(c), B, this); assertNull(n.nube.leerArchivo(archivo, null)); assertNull(n.nube.leerArchivo(archivo, OTRA))
         val dentro = n.nube.leerArchivo(archivo, BUENA)!!; assertEquals(listOf(a), dentro.subs); assertEquals(A, dentro.patrimonio)
         assertTrue(n.nube.restaurar(dentro)); n.quieta(); assertEquals(listOf(a), n.subs); assertEquals(A, n.wealth)
@@ -319,24 +321,12 @@ class CopiaUnicaTest {
     }
     /** Al volver a la app estando en Patrimonio, la copia se baja una vez y no dos. */
     @Test fun volverALaAppEnPatrimonioBajaLaCopiaUnaVez() = prueba { e ->
-        val cifra = CifradorDePrueba(); val cosas = HashMap<String, String>()
-        val caja = object : Caja { override fun leer(clave: String) = cosas[clave]; override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true } }
+        val cifra = CifradorDePrueba(); val caja = CajaFalsa()
         var reloj = 0L; val vida = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext[Job]))
-        val aparato = object : Aparato {
-            override val prueba = false; override val version = "0"; override val caja = caja
+        val aparato = object : AparatoFalso(caja, cifra) {
             override val preciosFijos = A.activos.mapNotNull { it.clave }.toSet()
-            override fun cifrador(nombre: String) = cifra
-            override fun enDisco(hacer: () -> Unit) = hacer()
-            override val disco = Dispatchers.Unconfined; override val red = Dispatchers.Unconfined
-            override fun enPantalla(hacer: () -> Unit) = hacer()
             override fun reloj() = reloj
-            override fun ponerFuera(): String? = null
-            override fun quitarAviso(id: Int) {}
-            override fun permisoDrive(correo: String): suspend (String?) -> String = { "p" }
             override fun drive(permiso: suspend (String?) -> String) = e.drive()
-            override fun alVolverLaRed(hacer: () -> Unit) {}
-            override fun notas() = "[]"
-            override fun cerrar() {}
         }
         // un móvil con la copia ya puesta, y con suscripciones y patrimonio
         val otro = Telefono(e, listOf(a), A, this); otro.conectar(); otro.poner()
@@ -344,7 +334,7 @@ class CopiaUnicaTest {
         assertTrue(Boveda(caja, cifra).guardar(A))
         val m = Modelo(aparato, vida)
         suspend fun quieto() { yield(); while (m.nube.ocupada) delay(2); yield() }
-        m.pestana = Pestana.PATRIMONIO; m.abrirBoveda(); m.desbloquear(MovilQueAbre()); quieto()
+        m.pestana = Pestana.PATRIMONIO; m.abrirBoveda(); m.desbloquear(MovilFalso()); quieto()
         reloj += 600_000; val bajadas = e.contarBajadas()
         m.alVolver(Permiso.SI); quieto(); assertEquals(1, bajadas())
     }

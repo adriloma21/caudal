@@ -13,7 +13,6 @@ import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Pestana
 import com.suscripciones.calendario.R
 import com.suscripciones.calendario.cobros.Acceso
-import com.suscripciones.calendario.cobros.accesoDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -34,10 +33,6 @@ fun ponerAccesos(c: Context) {
     } catch (e: RuntimeException) { Log.e("accesos", "", e) }
 }
 
-fun accesoDe(i: Intent): Acceso? =
-    // al volver desde «recientes», Android repite el toque anterior
-    if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) null else accesoDe(i.action)
-
 // solo cuenta el último acceso tocado
 private var pendiente: Job? = null
 
@@ -52,7 +47,7 @@ fun Modelo.ir(a: Acceso) {
         Acceso.PATRIMONIO -> null
         Acceso.SUSCRIPCION -> ambito.launch {
             snapshotFlow { !tapada }.first { it }
-            abrir(Abierta.Buscar)
+            abrir(Abierta.Hoja.BUSCAR)
         }
         Acceso.COMPRA -> ambito.launch {
             // el patrimonio se lee aparte, y la hoja no puede abrirse antes

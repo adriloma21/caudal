@@ -1,7 +1,5 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.comun.avisoDeLaCopia
-import com.suscripciones.calendario.ui.SIN_AVISOS
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,11 +10,11 @@ import com.suscripciones.calendario.Google
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.Pestana
+import com.suscripciones.calendario.comun.avisoDeLaCopia
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
+import com.suscripciones.calendario.ui.SIN_AVISOS
 import kotlinx.browser.document
-import org.w3c.dom.HTMLMetaElement
-import org.w3c.dom.asList
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.web.dom.Aside
@@ -25,6 +23,8 @@ import org.jetbrains.compose.web.dom.Main
 import org.jetbrains.compose.web.dom.Nav
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLMetaElement
+import org.w3c.dom.asList
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
@@ -39,9 +39,8 @@ fun Entrada(m: Modelo, movil: Movil, v: Vista, google: Google) {
     val paso = m.tour?.takeIf { !m.tapada && !v.relevada }
     // la primera vez, sin nada guardado, el tour sale solo
     LaunchedEffect(m) { m.estrenar() }
-    val dentro = paso?.let(::apartadoDelTour)
     if (ejemplo == null) Sitio(m, movil, v, google, velada = paso != null)
-    else key(ejemplo) { val suya = remember { Vista(ejemplo.hoy) }; LaunchedEffect(dentro) { dentro?.let { suya.apartado = it } }; Sitio(ejemplo, movil, suya, google, velada = paso != null) }
+    else key(ejemplo) { val suya = remember { Vista(ejemplo.hoy) }; Sitio(ejemplo, movil, suya, google, velada = paso != null) }
     if (paso != null) Tour(m, paso, ejemplo ?: m)
 }
 
@@ -76,7 +75,7 @@ private fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google, velada: Boo
                 else when (m.pestana) {
                     Pestana.CALENDARIO -> Mes(m, v)
                     Pestana.LISTA -> Cuotas(m, v)
-                    Pestana.PATRIMONIO -> Patrimonio(m, v)
+                    Pestana.PATRIMONIO -> Patrimonio(m)
                     Pestana.AJUSTES -> Ajustes(m, movil)
                 }
             }
@@ -131,10 +130,8 @@ private fun Candado(m: Modelo, movil: Movil) = Div({ classes("tapa") }) {
 /** En Patrimonio se añade una inversión; en lo demás, una suscripción. */
 private fun anadir(m: Modelo) {
     val p = m.patrimonio
-    if (m.enPatrimonio && p != null) p.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Buscar)
+    if (m.enPatrimonio && p != null) p.abrir(HojaPatrimonio.Buscar) else m.abrir(Abierta.Hoja.BUSCAR)
 }
-
-private val ICONO = mapOf(Pestana.CALENDARIO to "calendario", Pestana.LISTA to "lista", Pestana.PATRIMONIO to "patrimonio", Pestana.AJUSTES to "ajustes")
 
 @Composable
 private fun Lado(m: Modelo) = Aside({ classes("lado") }) {
@@ -143,13 +140,13 @@ private fun Lado(m: Modelo) = Aside({ classes("lado") }) {
         Span({ classes("fila") }) { Icono("mas", 18, 2.5); Text("Añadir") }
         Span({ classes("tecla") }) { Text("N") }
     }
-    Nav { for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", p.nombre, { m.pestana = p }) { Icono(ICONO.getValue(p)); Span { Text(p.nombre) } } }
+    Nav { for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", p.nombre, { m.pestana = p }) { Icono(p.icono); Span { Text(p.nombre) } } }
     Div({ classes("copia", "suave") }) { Text(if (m.ejemplo) "En el ejemplo no se guarda nada" else m.nube.enlace?.correo ?: "Los datos se guardan en este navegador") }
 }
 
 @Composable
 private fun Abajo(m: Modelo) = Nav({ classes("abajo") }) {
-    for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", alTocar = { m.pestana = p }) { Icono(ICONO.getValue(p), 21); Span { Text(p.nombre) } }
+    for (p in Pestana.entries) Boton(if (m.pestana == p) "pestana si" else "pestana", alTocar = { m.pestana = p }) { Icono(p.icono, 21); Span { Text(p.nombre) } }
     Boton("boton negro mas", if (m.enPatrimonio) "Apuntar una compra" else "Añadir suscripción", { anadir(m) }) { Icono("mas", 22, 2.5) }
 }
 

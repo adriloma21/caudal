@@ -12,12 +12,15 @@ import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.desmarcar
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.situar
+import com.suscripciones.calendario.comun.PARADAS
 import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
+import com.suscripciones.calendario.patrimonio.Apartado
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.caducado
 import com.suscripciones.calendario.patrimonio.libroDelPatrimonio
 import com.suscripciones.calendario.patrimonio.patrimonioDeEjemplo
 import java.io.IOException
@@ -32,31 +35,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class Pestana(val nombre: String, val icono: String) { CALENDARIO("Mes", "calendario"), LISTA("Cuotas", "lista"), PATRIMONIO("Patrimonio", "patrimonio"), AJUSTES("Ajustes", "ajustes") }
-/** Lo que hay en la hoja de abajo. */
+/** Lo que hay abierto encima de la pestaña. */
 sealed interface Abierta {
     data class Detalle(val id: String, val dia: LocalDate? = null) : Abierta
-    data object Buscar : Abierta
-    /** Las marcadas en el buscador, para ponerles importe y día: en `Modelo.varias`. */
-    data object Varias : Abierta
-    data object Estadisticas : Abierta
-    /** Preguntar, una a una, si se siguen usando. */
-    data object Repaso : Abierta
-    data object Tope : Abierta
-    /** Qué sale de cada tarjeta o cuenta. */
-    data object Pagos : Abierta
-    data object Versiones : Abierta
-    /** La contraseña de la copia. */
-    data object Contrasena : Abierta
-    /** Guardar la copia en un archivo. */
-    data object GuardarCopia : Abierta
-    /** Lo que trae el archivo elegido, antes de restaurarlo. */
-    data object Restaurar : Abierta
-    data object Notas : Abierta
+    data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
     /** Un apartado de Ajustes. Lo que se abre desde él va encima, y al cerrarlo se vuelve a él. */
     enum class DeAjustes(val titulo: String) : Abierta { TEMA("Tema"), AVISOS("Avisos"), BLOQUEO("Bloqueo"), DRIVE("Copia en Google Drive"), ARCHIVO("Copia en un archivo"), EXCEL("Exportar a Excel") }
-    data class DePatrimonio(val hoja: HojaPatrimonio) : Abierta
+    /** Las que el móvil y la web comparten: las pinta `LoAbierto`. */
+    sealed interface Comun : Abierta { val titulo: String }
     /** El formulario: lo escrito está en `Modelo.formulario`. */
-    data class Rellenar(val titulo: String) : Abierta
+    data class Rellenar(override val titulo: String) : Comun
+    /** `privada`: puede enseñar el patrimonio. */
+    enum class Hoja(override val titulo: String, val privada: Boolean = false) : Comun {
+        BUSCAR("Nueva suscripción"), VARIAS("Varias de golpe"), ESTADISTICAS("Estadísticas"), REPASO("Repaso"), TOPE("Tope al mes"), PAGOS("Tarjetas y cuentas"),
+        VERSIONES("Versiones anteriores", true), CONTRASENA("Contraseña de la copia"), GUARDAR_COPIA("Guardar en un archivo", true), RESTAURAR("Restaurar copia", true), NOTAS("Novedades"),
+    }
 }
 
 /** Lo que toca archivos puede fallar por muchos motivos, y ninguno debe cerrar la app. null: ha fallado. */
@@ -139,15 +132,15 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
         if (ejemplo || tour != null) return
         antesDelTour = pestana; salirDelEjemplo(); verEjemplo(); tour = 0
     }
-    /** `deVerdad`: la parada se enseña sobre lo tuyo y no sobre el ejemplo. */
-    fun irEnElTour(parada: Int, donde: Pestana, deVerdad: Boolean, abre: Modelo.() -> Unit = {}) {
+    fun irEnElTour(i: Int) {
         if (tour == null) return
-        tour = parada
-        if (deVerdad) salirDelEjemplo() else verEjemplo()
-        val visto = if (deVerdad) this else ejemploAbierto ?: return
+        val parada = PARADAS[i]; tour = i
+        if (parada.deVerdad) salirDelEjemplo() else verEjemplo()
+        val visto = if (parada.deVerdad) this else ejemploAbierto ?: return
         // lo abierto en la parada anterior se quita de golpe, y se abre lo de esta
-        visto.quitarLoAbierto(); visto.pestana = donde; visto.abre()
+        visto.quitarLoAbierto(); visto.pestana = parada.pestana; parada.dentro?.let(visto::mirar); parada.abre(visto)
     }
+    private fun mirar(a: Apartado) { ambito.launch { abierto()?.vista?.apartado = a } }
     private var vaciados = 0
     private fun quitarLoAbierto() = moverse { vaciados++; pila = emptyList(); cerrando = false }
     /** Una hoja del patrimonio, en cuanto se haya podido leer. Si mientras tanto se ha ido a otra parte, ya no. */
@@ -218,7 +211,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun conectar(movil: Movil) = nube.conectar { CompletableDeferred<String>().also { esperaGoogle = it; movil.pedirGoogle() }.await() }
     fun alConectar(r: Result<String>) { esperaGoogle?.let { e -> r.fold(e::complete, e::completeExceptionally) } }
     var historial by mutableStateOf<Historial?>(null); private set
-    fun verVersiones(movil: Movil) { historial = Historial(nube, ambito); abrirPrivada(Abierta.Versiones, movil) }
+    fun verVersiones(movil: Movil) { historial = Historial(nube, ambito); abrirPrivada(Abierta.Hoja.VERSIONES, movil) }
     init { aparato.alVolverLaRed { if (nube.motivo == Motivo.SIN_RED) nube.sincronizar() } }
 
     /* La copia en un archivo, para guardarla o traerla a mano */
@@ -247,7 +240,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
             aparato.enPantalla {
                 if (texto == null) { avisoCopia = "No se ha podido leer ese archivo."; return@enPantalla }
                 ambito.launch {
-                    try { elegido = Elegido(texto, nube.leerArchivo(texto, null)); abrirDesdeAjustes(Abierta.Restaurar) }
+                    try { elegido = Elegido(texto, nube.leerArchivo(texto, null)); abrirDesdeAjustes(Abierta.Hoja.RESTAURAR) }
                     catch (_: FalloNube) { avisoCopia = "Ese archivo no es una copia de Caudal, o es de una versión más nueva." }
                 }
             }
@@ -291,7 +284,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     fun dejarVersion() { val v = publicada?.ultima ?: return; noAhora = v; aparato.enDisco { caja.escribir("version-no-ahora", v) } }
     /** Antes se abre el patrimonio: si hay algo en él, la copia pide la huella. */
-    fun guardarCopiaAntesDeActualizar() { olvidarAvisoCopia(); ambito.launch { abierto(); abrir(Abierta.GuardarCopia) } }
+    fun guardarCopiaAntesDeActualizar() { olvidarAvisoCopia(); ambito.launch { abierto(); abrir(Abierta.Hoja.GUARDAR_COPIA) } }
 
     private var pidiendo = false; private var ida = false
     fun pedirCambios() {
@@ -333,7 +326,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun marcar(i: Inicio) { val antes = marcadas.orEmpty(); marcadas = if (i in antes) antes - i else antes + i }
     fun seguirConLasMarcadas() {
         val elegidas = marcadas.orEmpty(); if (elegidas.isEmpty()) return
-        varias = elegidas.map { Rapida(it, dia = hoy) }; intentosVarias = 0; abrir(Abierta.Varias)
+        varias = elegidas.map { Rapida(it, dia = hoy) }; intentosVarias = 0; abrir(Abierta.Hoja.VARIAS)
     }
     fun escribirRapida(i: Int, r: Rapida) { varias = varias.mapIndexed { j, x -> if (j == i) r else x } }
     fun quitarRapida(i: Int) { if (varias.size == 1) cerrar() else varias = varias.filterIndexed { j, _ -> j != i } }
@@ -348,29 +341,28 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
 
     /** Se ha tocado un aviso, su botón «Pagado» o un cobro del widget. */
     fun atender(t: Toque) {
-        if (datos.subs.none { it.id == t.sub }) { t.pagado?.let(aparato::quitarAviso); return }
-        acabarTour(); salirDelEjemplo()
-        mirarFecha()
-        // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
-        if (privado && !datos.ajustes.bloqueo) salirDePatrimonio()
-        // con la app bloqueada, se apunta y se abre al desbloquear; mientras, el aviso sigue ahí
-        if (t.pagado != null) { if (tapada) porPagar += t else pagar(t) }
-        Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
-    }
-
-    private fun pagar(t: Toque) { t.pagado?.let(aparato::quitarAviso); cambiarSub(t.sub) { saldar(it, t.dia, hoy) } }
-
-    /** Se ha tocado el aviso de los saldos: a Patrimonio y, si hay bancos, a ponerlos al día. */
-    fun verSaldos() {
-        acabarTour(); salirDelEjemplo()
-        pestana = Pestana.PATRIMONIO; pila = emptyList(); cerrando = false
-        ambito.launch {
-            val mesa = abierto() ?: return@launch
-            // si mientras se leía ya se ha ido a otra parte, no se le trae de vuelta
-            if (!enPatrimonio || mesa.patrimonio.cuentas.isEmpty()) return@launch
-            Abierta.DePatrimonio(HojaPatrimonio.Saldos).let { if (tapada) espera = it else abrir(it) }
+        if (t is Toque.UnCobro && datos.subs.none { it.id == t.sub }) { t.pagado?.let(aparato::quitarAviso); return }
+        acabarTour(); salirDelEjemplo(); mirarFecha()
+        when (t) {
+            is Toque.UnCobro -> {
+                // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
+                if (privado && !datos.ajustes.bloqueo) salirDePatrimonio()
+                // con la app bloqueada, se apunta y se abre al desbloquear; mientras, el aviso sigue ahí
+                if (t.pagado != null) { if (tapada) porPagar += t else pagar(t) }
+                abrirSinTapar(Abierta.Detalle(t.sub, t.dia))
+            }
+            Toque.Repaso -> { irLimpia(Pestana.LISTA); abrirSinTapar(Abierta.Hoja.REPASO) }
+            Toque.Saldos -> {
+                irLimpia(Pestana.PATRIMONIO)
+                // si mientras se leía ya se ha ido a otra parte, no se le trae de vuelta
+                ambito.launch { if (abierto()?.patrimonio?.cuentas?.isNotEmpty() == true && enPatrimonio) abrirSinTapar(Abierta.DePatrimonio(HojaPatrimonio.Saldos)) }
+            }
         }
     }
+    private fun irLimpia(p: Pestana) { pestana = p; pila = emptyList(); cerrando = false }
+    /** Si hay que pedir la huella, se abre después. */
+    private fun abrirSinTapar(que: Abierta) { if (tapada) espera = que else abrir(que) }
+    private fun pagar(t: Toque.UnCobro) { t.pagado?.let(aparato::quitarAviso); cambiarSub(t.sub) { saldar(it, t.dia, hoy) } }
 
     /* El repaso de las suscripciones */
     /** Cuándo se volverá a preguntar, si se sabe. */
@@ -382,13 +374,6 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun repasar(id: String, usa: Boolean, baja: Boolean = false) = cambiarSub(id) { s -> s.copy(repaso = Repaso(hoy, usa)).let { if (baja) situar(it, Situacion.CANCELADA, hoy) else it } }
     fun acabarRepaso() = cambiar { it.copy(repasoDesde = hoy, repasoAplazado = null) }
     fun aplazarRepaso() = cambiar { it.copy(repasoAplazado = hoy) }
-    /** Se ha tocado el aviso del repaso: a Cuotas, con él abierto. */
-    fun verRepaso() {
-        acabarTour(); salirDelEjemplo(); mirarFecha()
-        pestana = Pestana.LISTA; pila = emptyList(); cerrando = false
-        Abierta.Repaso.let { if (tapada) espera = it else abrir(it) }
-    }
-
     fun ponerTope(tope: Long?) { if (cerrando) return; ajustar { it.copy(tope = tope) }; cerrar() }
 
     /** El patrimonio, una vez abierta la bóveda: se lee la primera vez que hace falta. */
@@ -421,7 +406,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     private val casa = object : Casa {
         override val hoy get() = this@Modelo.hoy; override val cambios get() = this@Modelo.cambios; override val cuenta get() = nube.enlace?.correo; override val cerrando get() = this@Modelo.cerrando
         override val copiaPorRecuperar get() = nube.motivo == Motivo.CIFRADA
-        override fun recuperarCopia() = this@Modelo.abrir(Abierta.Contrasena)
+        override fun recuperarCopia() = this@Modelo.abrir(Abierta.Hoja.CONTRASENA)
         override fun alCambiar() { nube.alCambiar(); ponerFuera() }
         override fun alRestaurar() = ponerFuera()
         override val avisarSaldos get() = datos.ajustes.avisarSaldos; override val saldosAplazados get() = datos.saldosAplazados
@@ -435,7 +420,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     val enPatrimonio get() = pestana == Pestana.PATRIMONIO
     /** Se ve algo del patrimonio: su pestaña, una de sus hojas o, si hay algo en él, una copia que lo lleva. */
-    val privado get() = !ejemplo && (enPatrimonio || pila.any { it is Abierta.DePatrimonio || ((it == Abierta.Versiones || it == Abierta.Restaurar || it == Abierta.GuardarCopia) && patrimonio?.patrimonio?.vacio == false) })
+    val privado get() = !ejemplo && (enPatrimonio || pila.any { it is Abierta.DePatrimonio || (it is Abierta.Hoja && it.privada && patrimonio?.patrimonio?.vacio == false) })
     fun salirDePatrimonio() = moverse { if (enPatrimonio) vista = Pestana.CALENDARIO; pila = emptyList(); cerrando = false; if (espera is Abierta.DePatrimonio) espera = null }
     /** Salir de Patrimonio cierra su puerta como salir de la app: si se vuelve enseguida no pregunta otra vez. */
     private inline fun moverse(cambiar: () -> Unit) {
@@ -453,7 +438,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     /** La última vez no se ha abierto. Android ya lo cuenta en su ventana; la web lo dice ella. */
     var negada by mutableStateOf(false); private set
     private var espera: Abierta? = null
-    private var porPagar = emptyList<Toque>()
+    private var porPagar = emptyList<Toque.UnCobro>()
     private var preguntando = false; private var preguntado = -2000L
     private fun ahora() = aparato.reloj()
     private fun pasar(p: Puerta) { puerta = p; if (!tapada) { porPagar.also { porPagar = emptyList() }.forEach(::pagar); espera?.let { espera = null; abrir(it) } } }
@@ -467,8 +452,8 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     /** Quien ponga otra contraseña podría abrir la copia: si ya hay una, o hay patrimonio que copiar, antes se confirma que es el dueño. */
     fun abrirContrasena(movil: Movil) {
-        if (!nube.puesta && patrimonio?.patrimonio?.vacio == true) return abrirDesdeAjustes(Abierta.Contrasena)
-        movil.pedirLlave("Contraseña de la copia") { if (abre(it)) abrirDesdeAjustes(Abierta.Contrasena) }
+        if (!nube.puesta && patrimonio?.patrimonio?.vacio == true) return abrirDesdeAjustes(Abierta.Hoja.CONTRASENA)
+        movil.pedirLlave("Contraseña de la copia") { if (abre(it)) abrirDesdeAjustes(Abierta.Hoja.CONTRASENA) }
     }
     fun bloquear(si: Boolean) { puerta = if (si) Puerta.Abierta else salir(puerta, ahora()); ajustar { it.copy(bloqueo = si) } }
     /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */
@@ -491,7 +476,7 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     val nombreExcel get() = "${if (excelDePatrimonio) "Patrimonio" else "Suscripciones"} $hoy.xlsx"
 
     /** Abre esto y nada más. */
-    fun abrir(que: Abierta) = if (obligada && que != Abierta.GuardarCopia) Unit else moverse { if (que == Abierta.Buscar) marcadas = null; cerrando = false; pila = listOf(que) }
+    fun abrir(que: Abierta) = if (obligada && que != Abierta.Hoja.GUARDAR_COPIA) Unit else moverse { if (que == Abierta.Hoja.BUSCAR) marcadas = null; cerrando = false; pila = listOf(que) }
     fun encima(que: Abierta) = moverse { cerrando = false; pila = pila + que }
     /** Encima del apartado de Ajustes que esté abierto, para volver a él al cerrar. */
     fun abrirDesdeAjustes(que: Abierta) = if (abierta is Abierta.DeAjustes) encima(que) else abrir(que)

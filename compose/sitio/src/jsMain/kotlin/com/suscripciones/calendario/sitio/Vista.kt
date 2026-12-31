@@ -3,7 +3,6 @@ package com.suscripciones.calendario.sitio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.suscripciones.calendario.patrimonio.Plazo
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -16,8 +15,4 @@ class Vista(hoy: LocalDate) {
     var filtro by mutableStateOf("")
     var hecho by mutableStateOf<Hecho?>(null)
     var relevada by mutableStateOf(false)
-    var apartado by mutableStateOf(Apartado.RESUMEN)
-    var soloInversiones by mutableStateOf(false)
-    var plazo by mutableStateOf(Plazo.ANO)
-    var vendidas by mutableStateOf(false)
 }

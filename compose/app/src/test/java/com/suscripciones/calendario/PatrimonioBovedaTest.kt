@@ -1,6 +1,5 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.JSON
 import com.suscripciones.calendario.datos.leerJson
 import com.suscripciones.calendario.patrimonio.*
@@ -17,14 +16,8 @@ internal val FONDO = Activo(
 )
 internal val MONEDA = Activo("a2", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin")
 
-private class CajaDePrueba : Caja {
-    val cosas = LinkedHashMap<String, String>(); var llena: (String) -> Boolean = { false }
-    override fun leer(clave: String) = cosas[clave]
-    override fun escribir(clave: String, valor: String?): Boolean { if (llena(clave)) return false; if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
-}
-
 class PatrimonioBovedaTest {
-    private val caja = CajaDePrueba(); private val cifrador = CifradorDePrueba(); private val boveda = Boveda(caja, cifrador)
+    private val caja = CajaFalsa(); private val cifrador = CifradorDePrueba(); private val boveda = Boveda(caja, cifrador)
     private val p = Patrimonio(listOf(FONDO, MONEDA))
     private val mercado = Clave(Fuente.YAHOO, "IWDA.AS").let { c ->
         Mercado(1_766_000_000_123, mapOf(c to Cotizacion(BigDecimal("101.25"), "USD", 1_766_000_000_000, BigDecimal("100")), Clave(Fuente.COINGECKO, "bitcoin") to Cotizacion(BigDecimal("80000.1"), "EUR", 5)), mapOf(c to Serie("USD", listOf(Punto(DIA, BigDecimal("99.10")), Punto(DIA.plusDays(1), BigDecimal("100"))))))

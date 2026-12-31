@@ -123,7 +123,7 @@ private fun Resumen(m: Modelo, recienHecho: Boolean, alRepetir: () -> Unit) {
 @Composable
 fun AvisoRepaso(m: Modelo) {
     val n = porRepasar(m.datos.subs, m.hoy).size
-    Aviso(null, "Toca repasar tus suscripciones", if (n == 1) "¿Sigues usando la que tienes?" else "¿Sigues usando las $n? Es una pregunta por cada una.", "Repasar", { m.abrir(Abierta.Repaso) }, "Ahora no", m::aplazarRepaso)
+    Aviso(null, "Toca repasar tus suscripciones", if (n == 1) "¿Sigues usando la que tienes?" else "¿Sigues usando las $n? Es una pregunta por cada una.", "Repasar", { m.abrir(Abierta.Hoja.REPASO) }, "Ahora no", m::aplazarRepaso)
 }
 
 /** Lo que se dice en la entrada al repaso, o null si no hay nada que repasar. */

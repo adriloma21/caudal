@@ -7,15 +7,8 @@ import androidx.compose.runtime.remember
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
-import com.suscripciones.calendario.comun.ContrasenaDeCopias
-import com.suscripciones.calendario.comun.GuardarCopia
 import com.suscripciones.calendario.comun.HojaDe
-import com.suscripciones.calendario.comun.LasEstadisticas
-import com.suscripciones.calendario.comun.Pagos
-import com.suscripciones.calendario.comun.RepasoDeSubs
-import com.suscripciones.calendario.comun.RestaurarCopia
-import com.suscripciones.calendario.comun.Topar
-import com.suscripciones.calendario.comun.Versiones
+import com.suscripciones.calendario.comun.LoAbierto
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
@@ -33,42 +26,26 @@ fun Capas(m: Modelo, movil: Movil) {
     if (m.cerrando) LaunchedEffect(m.pila) { m.cerrada() }
     m.pila.forEachIndexed { i, que ->
         key(i, que) {
+            // lo que enseña el patrimonio no se ve con él bloqueado
             when (que) {
-                is Abierta.Detalle -> {
-                    val sub = m.datos.subs.find { it.id == que.id }
-                    if (sub == null) LaunchedEffect(que) { m.cerrada() }
-                    else Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que.dia) }
+                is Abierta.Detalle -> SiEsta(m.datos.subs.find { it.id == que.id }, m) { sub -> Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que.dia) } }
+                is Abierta.DePatrimonio -> SiEsta(m.patrimonio, m) { mesa ->
+                    val hoja = que.hoja
+                    if (m.tapada) Unit
+                    else if (hoja is HojaPatrimonio.Inversion) SiEsta(mesa.patrimonio.activos.find { it.id == hoja.id }, m) { a -> Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(mesa, a) } }
+                    else Dialogo(tituloDe(hoja, mesa), m) { HojaDe(hoja, mesa) }
                 }
-                Abierta.Buscar -> Dialogo("Nueva suscripción", m) { Buscador(m) }
-                Abierta.Varias -> Dialogo("Varias de golpe", m) { Varias(m) }
-                is Abierta.Rellenar -> Dialogo(que.titulo, m) { Rellenar(m) }
-                Abierta.Tope -> Dialogo("Tope al mes", m) { Topar(m) }
-                Abierta.Estadisticas -> Dialogo("Estadísticas", m) { LasEstadisticas(m) }
-                Abierta.Repaso -> Dialogo("Repaso", m) { RepasoDeSubs(m) }
-                Abierta.Pagos -> Dialogo("Tarjetas y cuentas", m) { Pagos(m) }
-                is Abierta.DePatrimonio -> {
-                    val p = m.patrimonio; val hoja = que.hoja
-                    // sus hojas no se enseñan con Patrimonio bloqueado
-                    if (p == null) LaunchedEffect(que) { m.cerrada() }
-                    else if (m.tapada) Unit
-                    else if (hoja is HojaPatrimonio.Inversion) {
-                        val a = p.patrimonio.activos.find { it.id == hoja.id }
-                        if (a == null) LaunchedEffect(que) { m.cerrada() }
-                        else Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(p, a) }
-                    } else Dialogo(tituloDe(hoja, p), m) { HojaDe(hoja, p) }
-                }
-                // las que enseñan el patrimonio tampoco se ven con él bloqueado
-                Abierta.Versiones -> if (!m.tapada) Dialogo("Versiones anteriores", m) { Versiones(m) }
-                Abierta.Contrasena -> Dialogo("Contraseña de la copia", m) { ContrasenaDeCopias(m) }
-                Abierta.GuardarCopia -> if (!m.tapada) Dialogo("Guardar en un archivo", m) { GuardarCopia(m, movil) }
-                Abierta.Restaurar -> if (!m.tapada) Dialogo("Restaurar copia", m) { RestaurarCopia(m) }
                 // en la web los apartados de Ajustes están todos a la vista
                 is Abierta.DeAjustes -> LaunchedEffect(que) { m.cerrada() }
-                Abierta.Notas -> Dialogo("Notas de versión", m) { Notas(m.notas, m.version) }
+                is Abierta.Comun -> if (!m.tapada || que !is Abierta.Hoja || !que.privada) Dialogo(que.titulo, m) { LoAbierto(que, m, movil) }
             }
         }
     }
 }
+
+/** Si ya no está, se cierra lo que lo enseñaba. */
+@Composable
+private fun <T : Any> SiEsta(que: T?, m: Modelo, contenido: @Composable (T) -> Unit) = if (que == null) LaunchedEffect(Unit) { m.cerrada() } else contenido(que)
 
 @Composable
 private fun Dialogo(titulo: String, m: Modelo, contenido: @Composable () -> Unit) = Ventana(titulo, "dialogo", m::cerrar) {

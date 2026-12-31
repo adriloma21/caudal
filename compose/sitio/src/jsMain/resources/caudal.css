@@ -136,7 +136,7 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
 .bloque > .menor + .menor, .bloque > .cifra + .menor, .al-mes > h2 + * { margin-top: 4px; }
 .bloque > * + .boton, .bloque > .boton + *, .bloque > * + div:has(> .boton), .bloque > * + .enlace { margin-top: 12px; }
 .bloque > .linea + .linea { margin-top: 0; }
-.bloque > .linea:last-child { border-bottom: 0; }
+.bloque > :is(.linea, .dato):last-child { border-bottom: 0; }
 .renglon { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 3px 0; border-radius: 10px; }
 .renglon:hover { background: var(--sup); }
 .renglon.pagado { color: var(--suave); }
@@ -388,15 +388,12 @@ input[aria-invalid="true"] { border-color: var(--mal); }
     .resumen > .bloque { grid-row: 2; }
     .resumen > .mal { grid-row: 3; }
     .resumen > .avisos-resumen:empty + .evolucion + .bloque { margin-top: 20px; }
-    .resumen .grafica { height: clamp(220px, calc(100vh - 500px), 800px) !important; }
+    .resumen .grafica { height: clamp(220px, calc(100vh - 540px), 800px) !important; }
 }
 .avisos-resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 16px; margin-top: 20px; }
 .avisos-resumen:empty { display: none; }
 .avisos-resumen > .aviso-aporte { margin: 0; }
 .cinta.parada { display: block; width: 100%; text-align: left; text-decoration: underline; text-underline-offset: 3px; flex: none; }
-.donde { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; align-content: start; }
-@media (min-width: 1200px) { .donde { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.donde > h2 { grid-column: 1 / -1; }
 .patrimonio .cabecera { gap: 20px; }
 .cabecera-fin { margin-left: auto; display: flex; gap: 8px; }
 .seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border-radius: 12px; background: var(--sup); flex: none; }
@@ -410,8 +407,7 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .variacion.en-dos { justify-content: flex-end; white-space: nowrap; }
 .evolucion { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 20px; min-width: 0; }
 .evolucion > .seg { align-self: flex-start; }
-.lectura { min-height: 92px; }
-.lectura .periodo { margin-top: 8px; }
+.lectura { min-height: 62px; }
 .grafica { position: relative; width: 100%; flex: none; cursor: crosshair; touch-action: pan-y; }
 .g-dibujo { display: block; position: absolute; inset: 0; }
 .g-dibujo svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -427,7 +423,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .leyenda .fila { gap: 6px; }
 .g-clave { width: 18px; height: 0; border-top: 2px solid var(--tinta); }
 .g-clave.trazos { border-top: 2px dashed var(--suave); }
-.evolucion + .mapa { margin-top: 16px; }
 .patrimonio .mapa { flex: none; }
 .parcela-valor { font-size: 15px; font-weight: 700; }
 
@@ -450,8 +445,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 /* de tres en tres; la última fila se reparte el ancho, sin huecos */
 .analisis .ir { flex: 1 1 calc(33.33% - 14px); min-width: min(280px, 100%); min-height: 96px; padding: 18px; border: 1px solid var(--linea); border-radius: 14px; }
 .analisis:has(> .ir:nth-child(4):last-child) .ir { flex-basis: 40%; }
-.titulo-tabla { margin-top: 24px; }
-.titulo-tabla + .suave, .titulo-tabla + div > .renglon:first-child { margin-top: 12px; }
 .sin-fuerza { font-weight: 400; }
 .boton.chico { white-space: nowrap; }
 .insignia .sigla { text-align: center; }
@@ -603,6 +596,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .servicio .elegida { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tinta); color: var(--fondo); }
 /* «Seguir» se queda abajo aunque haya muchos servicios */
 .seguir-varias { position: sticky; bottom: -10px; width: 100%; justify-content: center; min-height: 46px; margin-top: 12px; box-shadow: 0 0 0 14px var(--tarjeta); }
+/* se ve entero aunque no se pueda pulsar: tiene los servicios debajo */
+.seguir-varias:disabled { opacity: 1; background: var(--sup); color: var(--suave); }
 .rapida { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--linea); }
 .nombre-rapida { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .importe-rapido input { flex: 1; min-width: 0; }
@@ -670,3 +665,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .repaso .respuesta .cifra { font-size: clamp(26px, 8.5vw, 42px); overflow-wrap: anywhere; }
 .apilado > div { text-align: center; }
 .bloque > .barra { margin-top: 12px; }
+.separados { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tengo { display: flex; flex-direction: column; gap: 24px; margin-top: 24px; }
+.hito > .bienes, .tengo .hito { margin-top: 0; }
+.hito.donde { margin-top: 24px; }
+@media (min-width: 1200px) { .hito.donde > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } }

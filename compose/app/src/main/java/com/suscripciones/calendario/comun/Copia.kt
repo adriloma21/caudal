@@ -76,7 +76,7 @@ fun CopiaEnArchivo(m: Modelo, movil: Movil) {
     Pista("La misma copia cifrada que la de Drive, en un archivo: para guardarla donde quieras y traerla de vuelta sin Google.")
     SinPatrimonio(m)
     Botones {
-        Boton("Guardar en un archivo") { m.abrirPrivada(Abierta.GuardarCopia, movil) }
+        Boton("Guardar en un archivo") { m.abrirPrivada(Abierta.Hoja.GUARDAR_COPIA, movil) }
         Boton("Restaurar desde un archivo", alTocar = movil::abrirCopia)
     }
     m.avisoCopia?.let { Pista(it, vivo = true) }

@@ -1,47 +1,17 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.Almacen
-import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Datos
-import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.datos.analizar
 import com.suscripciones.calendario.datos.objetoDe
 import com.suscripciones.calendario.datos.leerJson
-import com.suscripciones.calendario.patrimonio.Cifrador
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
-
-private class CajaDeRepaso : Caja {
-    val cosas = LinkedHashMap<String, String>()
-    override fun leer(clave: String) = cosas[clave]
-    override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
-}
-
-private class AparatoDeRepaso : Aparato {
-    override val caja = CajaDeRepaso()
-    override val prueba = false
-    override val version = "0"
-    override fun cifrador(nombre: String): Cifrador = CifradorDePrueba()
-    override fun enDisco(hacer: () -> Unit) = hacer()
-    override val disco: CoroutineContext = Dispatchers.Unconfined
-    override fun enPantalla(hacer: () -> Unit) = hacer()
-    override val red: CoroutineContext = Dispatchers.Unconfined
-    override fun reloj() = 0L
-    override fun ponerFuera(): String? = null
-    override fun quitarAviso(id: Int) {}
-    override fun permisoDrive(correo: String): suspend (caducado: String?) -> String = { "" }
-    override fun drive(permiso: suspend (caducado: String?) -> String): Drive = throw IllegalStateException("sin Drive")
-    override fun alVolverLaRed(hacer: () -> Unit) {}
-    override fun notas() = "[]"
-    override fun cerrar() {}
-}
 
 /** El repaso de cada pocos meses: a cuáles se pregunta, cuándo toca y cuánto se ahorra. */
 class RepasoTest {
@@ -150,7 +120,7 @@ class RepasoTest {
 
     @Test fun losAjustesDelRepasoSeGuardan() {
         assertEquals(3, Ajustes().repasoCada)
-        val caja = CajaDeRepaso()
+        val caja = CajaFalsa()
         val d = Datos(ajustes = Ajustes(repasoCada = 6), repasoDesde = dia(12, 1), repasoAplazado = dia(12, 5))
         Almacen(caja).guardar(d)
         assertEquals(d, Almacen(caja).leer().datos)
@@ -163,9 +133,9 @@ class RepasoTest {
     // el modelo
 
     private fun modelo(vararg subs: Suscripcion, datos: Datos = Datos()): Modelo {
-        val aparato = AparatoDeRepaso()
+        val aparato = AparatoFalso()
         Almacen(aparato.caja).guardar(datos.copy(subs = subs.toList()))
-        return Modelo(aparato, CoroutineScope(Dispatchers.Unconfined))
+        return modeloFalso(aparato)
     }
 
     @Test fun empiezaAContarAlAbrirLaAppConAlgoQuePreguntar() {
@@ -198,8 +168,8 @@ class RepasoTest {
 
     @Test fun elAvisoTocadoAbreElRepasoEnCuotas() {
         val m = modelo(sub("a", 100))
-        m.verRepaso()
+        m.atender(Toque.Repaso)
         assertEquals(Pestana.LISTA, m.pestana)
-        assertEquals(Abierta.Repaso, m.abierta)
+        assertEquals(Abierta.Hoja.REPASO, m.abierta)
     }
 }

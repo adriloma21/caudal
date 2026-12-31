@@ -91,7 +91,6 @@ import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.anchoDe
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.tocable
-import com.suscripciones.calendario.ui.vivo
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -102,7 +101,6 @@ val LocalTapada = compositionLocalOf { false }
 val CORREO = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Email)
 val ENLACE = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Uri)
 val DECIMAL = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-val NUMERO = KeyboardOptions(keyboardType = KeyboardType.Number)
 val FRASE = KeyboardOptions(KeyboardCapitalization.Sentences)
 
 /** Donde se escribe. `alEntrar`: con el foco se marca todo, para cambiarlo de una vez. */

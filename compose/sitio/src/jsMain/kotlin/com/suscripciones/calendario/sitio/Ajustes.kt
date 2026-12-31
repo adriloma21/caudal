@@ -16,8 +16,6 @@ import com.suscripciones.calendario.Instalar
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.abre
-import com.suscripciones.calendario.cobros.fechaCompleta
-import com.suscripciones.calendario.datos.Nota
 import com.suscripciones.calendario.datos.Tema
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
@@ -25,7 +23,6 @@ import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.Hr
 import org.jetbrains.compose.web.dom.H3
 import org.jetbrains.compose.web.dom.Section
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
@@ -62,7 +59,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
             m.patrimonio?.let { p -> Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, p.patrimonio, movil) } }
             Seccion("Ejemplo") { Pista("La app llena de datos inventados, para ver todo lo que hace. Lo tuyo no se toca."); Div { Boton(alTocar = m::verEjemplo) { Text("Ver un ejemplo") } } }
             Seccion("Tour por la app") { Pista("Un paseo por toda la app, por apartados, con datos inventados."); Div { Boton(alTocar = m::empezarTour) { Text("Repetir el tour") } } }
-            Seccion("Notas de versión") { Pista("Tienes la versión ${m.version}."); Div { Boton(alTocar = { m.abrir(Abierta.Notas) }) { Text("Ver qué ha cambiado") } } }
+            Seccion("Novedades") { Pista("Tienes la versión ${m.version}."); Div { Boton(alTocar = { m.abrir(Abierta.Hoja.NOTAS) }) { Text("Ver qué ha cambiado") } } }
         }
         if (!Instalar.puesta) Section({ classes("solo-web") }) {
             Div({ classes("suave", "menor") }) { Text("Solo en la web") }
@@ -85,18 +82,3 @@ private fun ComoApp() {
     } else Pista("Si tu navegador lo permite, verás «Instalar» en la barra de direcciones o en su menú. En Safari para Mac está en el menú Archivo, «Añadir al Dock».")
 }
 
-/** Lo que ha cambiado en cada versión. */
-@Composable
-fun Notas(notas: List<Nota>, instalada: String) {
-    for (n in notas) Div({ classes("nota-version") }) {
-        Div({ classes("fila") }) {
-            H2 { Text(n.version) }
-            if (n.version == instalada) Span({ classes("marca-tuya") }) { Text("Tu versión") }
-        }
-        Div({ classes("suave", "menor") }) { Text(listOfNotNull(n.titulo, n.dia?.let(::fechaCompleta)).joinToString(" · ")) }
-        for ((clase, lineas) in n.cambios) Div({ classes("cambios") }) {
-            Div({ classes("fila", "suave", "fuerte", "menor") }) { Icono(clase.icono, 16); Span { Text(clase.nombre) } }
-            for (l in lineas) Div({ classes("cambio") }) { Text(l) }
-        }
-    }
-}

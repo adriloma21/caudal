@@ -3,6 +3,7 @@ package com.suscripciones.calendario.pantallas
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Inicio
+import com.suscripciones.calendario.comun.propiasDe
 import com.suscripciones.calendario.ui.buscarServicios
 import org.junit.Assert.assertEquals
 import org.junit.Test

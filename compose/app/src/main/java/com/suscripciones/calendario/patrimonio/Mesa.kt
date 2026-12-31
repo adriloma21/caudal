@@ -1,5 +1,8 @@
 package com.suscripciones.calendario.patrimonio
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.cobros.Cambios
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -39,9 +42,20 @@ sealed interface HojaPatrimonio {
     data class Deuda(val id: String? = null) : HojaPatrimonio
 }
 
+/** Las partes de la pestaña: así cada una cabe en poco más de una pantalla. */
+enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo que tengo"), ANALIZAR("Analizar") }
+/** Por dónde se va en la pestaña. No se guarda. */
+class VistaPatrimonio {
+    var apartado by mutableStateOf(Apartado.RESUMEN)
+    var soloInversiones by mutableStateOf(false)
+    var plazo by mutableStateOf(Plazo.ANO)
+    var vendidas by mutableStateOf(false)
+}
+
 /** Lo que las pantallas de Patrimonio leen y piden. Lo cumple el modelo de la app; todo es estado de Compose. */
 interface Mesa {
     val patrimonio: Patrimonio; val mercado: Mercado; val cambios: Cambios?; val hoy: LocalDate
+    val vista: VistaPatrimonio
     val actualizando: Boolean
     /** El último intento de poner al día los precios falló. */
     val sinPrecios: Boolean

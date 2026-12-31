@@ -1,8 +1,6 @@
 package com.suscripciones.calendario.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,25 +39,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -74,17 +62,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.comun.Emblema
+import com.suscripciones.calendario.comun.Realce
 import com.suscripciones.calendario.comun.Teclado
 import com.suscripciones.calendario.comun.TipoCasilla
 import com.suscripciones.calendario.pantallas.patrimonio.TAPADO
-import com.suscripciones.calendario.pantallas.patrimonio.anoBajo
-import com.suscripciones.calendario.pantallas.patrimonio.dentroDe
-import com.suscripciones.calendario.pantallas.patrimonio.euros
-import com.suscripciones.calendario.pantallas.patrimonio.momentoDe
 import com.suscripciones.calendario.pantallas.patrimonio.sentido
 import com.suscripciones.calendario.pantallas.patrimonio.textoVariacion
 import com.suscripciones.calendario.pantallas.patrimonio.variacionLeida
-import com.suscripciones.calendario.patrimonio.Futuro
 import com.suscripciones.calendario.ui.Ancha
 import com.suscripciones.calendario.ui.CampoTexto
 import com.suscripciones.calendario.ui.DECIMAL
@@ -95,8 +79,6 @@ import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.hito
-import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /*
  * Las piezas de Patrimonio. La web tiene este mismo archivo, con las mismas firmas y su propio aspecto.
@@ -169,13 +151,17 @@ fun Tocable(etiqueta: String, alTocar: () -> Unit, contenido: @Composable () -> 
 
 /** El corrector cambiaría las siglas y el ISIN. */
 private val SIN_CORREGIR = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false)
+/** Donde se escribe lo que se busca. */
+@Composable
+internal fun Buscar(texto: String, ejemplo: String, teclado: KeyboardOptions, maximo: Int, alEscribir: (String) -> Unit) = LocalPaleta.current.let { color ->
+    Row(Modifier.fillMaxWidth().clip(CONTROL).background(color.superficie).heightIn(min = 54.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Icono("buscar", color.textoSuave, lado = 19.dp); Escribir(texto, ejemplo, Modifier.weight(1f).padding(vertical = 12.dp), ejemplo, teclado = teclado, maximo = maximo, alCambiar = alEscribir)
+    }
+}
 /** Lo que se busca, fijo arriba, y lo encontrado. Ocupa siempre lo mismo: la hoja no sube y baja según lo que haya. */
 @Composable
 fun ConBuscador(texto: String, ejemplo: String, alEscribir: (String) -> Unit, contenido: @Composable () -> Unit) = Column(Modifier.fillMaxHeight()) {
-    val color = LocalPaleta.current
-    Row(Modifier.fillMaxWidth().clip(CONTROL).background(color.superficie).heightIn(min = 54.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Icono("buscar", color.textoSuave, lado = 19.dp); Escribir(texto, ejemplo, Modifier.weight(1f).padding(vertical = 12.dp), ejemplo, teclado = SIN_CORREGIR, maximo = 80, alCambiar = alEscribir)
-    }
+    Buscar(texto, ejemplo, SIN_CORREGIR, 80, alEscribir = alEscribir)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 24.dp)) { contenido() }
 }
 
@@ -214,10 +200,11 @@ fun Respuesta(cifra: String, debajo: String, mal: Boolean = false, encima: Strin
 }
 /** Lo que se gana o se pierde, con su flecha y su signo: el color solo no basta. `tinta`: sobre un color vivo, todo va con ella. */
 @Composable
-fun Variacion(centimos: Long?, parte: Double?, tapado: Boolean, cuando: String = "", modifier: Modifier = Modifier, tamano: TextUnit = 14.sp, peso: Int = 600, tinta: Color? = null) {
+fun Variacion(centimos: Long?, parte: Double?, tapado: Boolean, cuando: String = "", realce: Realce = Realce.NORMAL, tinta: Color? = null) {
+    val (tamano, peso) = when (realce) { Realce.NORMAL -> 14.sp to 600; Realce.FUERTE -> 18.sp to 700; Realce.FLOJO -> 15.sp to 500 }
     val color = LocalPaleta.current; val s = sentido(centimos, parte); val tono = tinta ?: if (s < 0) color.mal else color.texto
     val leida = AnnotatedString("${variacionLeida(centimos, parte, tapado)} $cuando".trim())
-    Row(modifier.clearAndSetSemantics { text = leida }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.clearAndSetSemantics { text = leida }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         if (s != 0) Icono(if (s > 0) "sube" else "cae", tono, lado = with(LocalDensity.current) { tamano.toDp() }, grosor = 2.5f)
         Texto("${textoVariacion(centimos, parte, tapado)} $cuando".trim(), Modifier.weight(1f, false), tamano, tono, peso, cifras = true, alto = 1.3f)
     }
@@ -262,10 +249,10 @@ fun Casilla(valor: String, etiqueta: String, ejemplo: String, unidad: String, ti
     Row(Modifier.llevaA(foco).clip(CONTROL).background(color.superficie).heightIn(min = 48.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         val suyo = Modifier.focusRequester(foco).padding(vertical = 12.dp)
         when (tipo) {
-            TipoCasilla.IMPORTE -> Escribir(valor, etiqueta, suyo.width(if (letraGrande()) 180.dp else 108.dp), ejemplo, estilo, KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = seguir), 16, marcarTodo = true, alCambiar = alEscribir)
-            TipoCasilla.PORCENTAJE -> Escribir(valor, etiqueta, suyo.width(anchoDe("100", estilo)), ejemplo, estilo, KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = seguir), 3, marcarTodo = true, vale = Char::isDigit, alCambiar = alEscribir)
+            TipoCasilla.IMPORTE -> Escribir(valor, etiqueta, suyo.width(if (letraGrande()) 180.dp else 108.dp), ejemplo, estilo, KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = seguir), tipo.maximo, marcarTodo = true, alCambiar = alEscribir)
+            TipoCasilla.PORCENTAJE, TipoCasilla.NUMERO -> Escribir(valor, etiqueta, suyo.width(anchoDe("100", estilo)), ejemplo, estilo, KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = seguir), tipo.maximo, marcarTodo = true, vale = Char::isDigit, alCambiar = alEscribir)
         }
-        Suave(unidad, tamano = 16.sp)
+        if (unidad.isNotEmpty()) Suave(unidad, tamano = 16.sp)
     }
 }
 
@@ -389,65 +376,4 @@ fun PasarAno(ano: Int, anos: IntRange, alCambiar: (Int) -> Unit) = Row(Modifier.
         val puede = otro in anos
         Box(Modifier.alpha(if (puede) 1f else .35f).tocable(puede = puede) { alCambiar(otro) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = nombre }, Alignment.Center) { Icono(icono, color.texto) }
     }
-}
-
-/* ── una gráfica ── */
-
-/** Año a año: lo que habría y, a trazos, lo que se habría puesto. Empieza en cero, para que se vea cuánto es cada cosa. */
-@Composable
-fun CurvaDeFuturo(anos: List<Futuro>, hoy: LocalDate, tapado: Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-    val color = LocalPaleta.current; val fin = anos.last()
-    // el año que se está mirando con el dedo; sin él, se dice el último
-    var elegido by remember(anos) { mutableStateOf<Int?>(null) }; val visto = elegido?.let(anos::getOrNull) ?: fin
-    val leida = "Gráfica de cómo crecería ${dentroDe(fin.anos)}" + if (tapado) "" else ": de ${euros(anos.first().total)} hoy a ${euros(fin.total)}, de los que habrías puesto ${euros(fin.puesto)}"
-    // va encima de la gráfica, para que el dedo no lo tape
-    Column(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
-        Suave(momentoDe(visto.anos, hoy), tamano = 14.sp)
-        Texto("Tendrías ${euros(visto.total, tapado)}", tamano = 18.sp, peso = 700, cifras = true, alto = 1.3f)
-        Texto("Habrías puesto ${euros(visto.puesto, tapado)}", tamano = 15.sp, peso = 600, cifras = true)
-    }
-    Box(Modifier.fillMaxWidth().height(180.dp).semantics {
-        // para quien no ve la gráfica es un control que se sube y se baja, y dice cada año
-        contentDescription = leida
-        stateDescription = momentoDe(visto.anos, hoy) + if (tapado) "" else ": tendrías ${euros(visto.total)}, habrías puesto ${euros(visto.puesto)}"
-        progressBarRangeInfo = ProgressBarRangeInfo(visto.anos.toFloat(), 0f..fin.anos.toFloat())
-        setProgress { a ->
-            val i = a.roundToInt(); val ahora = elegido ?: fin.anos
-            // con pocos años, el paso del lector es menor que uno: que avance al menos uno
-            elegido = (if (i != ahora) i else if (a > ahora) i + 1 else if (a < ahora) i - 1 else i).coerceIn(0, anos.lastIndex); true
-        }
-    }.pointerInput(anos) {
-        // deslizando, como en las otras gráficas
-        detectHorizontalDragGestures({ elegido = anoEn(it.x, anos.lastIndex) }, { elegido = null }, { elegido = null }) { toque, _ -> toque.consume(); elegido = anoEn(toque.position.x, anos.lastIndex) }
-    }.pointerInput(anos) {
-        // dejando el dedo (o el botón del ratón) quieto; a partir de ahí la pantalla no se desplaza hasta soltar
-        detectDragGesturesAfterLongPress({ elegido = anoEn(it.x, anos.lastIndex) }, { elegido = null }, { elegido = null }) { toque, _ -> toque.consume(); elegido = anoEn(toque.position.x, anos.lastIndex) }
-    }.drawBehind {
-        val tope = maxOf(fin.total, fin.puesto, 1L).toDouble(); val lado = LADO.toPx()
-        fun punto(i: Int, centimos: Long) = Offset(lado + (size.width - 2 * lado) * i / anos.lastIndex, (size.height - lado) - (size.height - 2 * lado) * (centimos / tope).toFloat())
-        fun linea(que: (Futuro) -> Long) = Path().apply { anos.forEachIndexed { i, a -> punto(i, que(a)).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
-        val total = linea { it.total }
-        drawPath(Path().apply { addPath(total); lineTo(size.width - lado, size.height); lineTo(lado, size.height); close() }, color.texto.copy(alpha = .08f))
-        drawPath(linea { it.puesto }, color.textoSuave, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
-        drawPath(total, color.texto, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawLine(color.linea, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-        val i = elegido?.takeIf { it in anos.indices } ?: return@drawBehind
-        val arriba = punto(i, anos[i].total); val abajo = punto(i, anos[i].puesto)
-        drawLine(color.borde, Offset(arriba.x, 0f), Offset(arriba.x, size.height), 1.5.dp.toPx())
-        drawCircle(color.fondo, 6.dp.toPx(), abajo); drawCircle(color.textoSuave, 4.dp.toPx(), abajo)
-        drawCircle(color.fondo, 7.dp.toPx(), arriba); drawCircle(color.texto, 5.dp.toPx(), arriba)
-    })
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.SpaceBetween) { Suave("Hoy"); Suave("En ${fin.anos} años") }
-    FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) { Leyenda("Lo que tendrías", color.texto, false); Leyenda("Lo que habrías puesto", color.textoSuave, true) }
-    Suave("Mantén pulsada la gráfica y muévete por ella para ver cada año.", tamano = 14.sp)
-}
-
-/** Lo que se deja a cada lado, para que el punto del extremo no se corte. */
-private val LADO = 6.dp
-private fun PointerInputScope.anoEn(x: Float, ultimo: Int): Int = LADO.toPx().let { lado -> anoBajo((x - lado) / (size.width - 2 * lado), ultimo) }
-
-@Composable
-private fun Leyenda(texto: String, tono: Color, trazos: Boolean) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(18.dp, 10.dp).drawBehind { drawLine(tono, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx(), pathEffect = if (trazos) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null) })
-    Suave(texto)
 }
