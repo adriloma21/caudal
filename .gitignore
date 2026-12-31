@@ -5,6 +5,9 @@ dist/
 .DS_Store
 .claude/settings.local.json
 
+# Planes y diseños de trabajo: se quedan en el ordenador
+docs/superpowers/
+
 # Claves y copias de seguridad reales: nunca se suben
 .env
 .env.*
