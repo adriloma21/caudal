@@ -59,4 +59,4 @@ La clave de firma no está en el repositorio. Los detalles están en [Compilar y
 
 ---
 
-El calendario es una adaptación de [Payment calendar de Curve UI](https://curveui.com/components/payment-calendar) (licencia MIT). Los logos pertenecen a sus marcas.
+El calendario es una adaptación de [Payment calendar de Curve UI](https://curveui.com/components/payment-calendar) (licencia MIT). Los nombres y logotipos pertenecen a sus dueños y solo se usan para identificar cada servicio. Caudal no tiene relación con ellos ni cuenta con su patrocinio.
