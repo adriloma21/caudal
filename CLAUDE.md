@@ -13,6 +13,16 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 - Al publicar, sube `versionCode` y `versionName`, apunta los cambios en `src/lib/notes.json` y ejecuta `npm run notas`.
 - `src/` es lo que queda de la app web antigua: sus cálculos son el resultado esperado de muchos tests (`compose/herramientas.mjs`) y `src/lib/notes.json` guarda las novedades. No se ejecuta como app.
 
+## La web
+
+`sitio/` es lo que se ve en caudal.adriloma.com. Se sube a mano, a Cloudflare Pages (proyecto `caudal`):
+
+    npx --yes wrangler@latest pages deploy sitio --project-name caudal --branch develop   # pruebas: https://develop.caudal-6vi.pages.dev
+    npx --yes wrangler@latest pages deploy sitio --project-name caudal --branch main      # producción
+
+- Los cambios van a `develop` y se prueban allí. Con el visto bueno de Adrián se pasan a `main` con un PR y se despliegan en producción.
+- Ese PR se fusiona con «merge», no con «squash»: si no, las dos ramas se separan.
+
 ## Cuidado
 
 - La clave de firma (`android/signing/`) no se sube nunca.
