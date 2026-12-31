@@ -438,4 +438,14 @@ class CopiaUnicaTest {
         reloj += 600_000; val bajadas = e.contarBajadas()
         m.alVolver(Permiso.SI); quieto(); assertEquals(1, bajadas())
     }
+
+    /** Lo que se lee en la línea de Ajustes, y si sale en rojo. */
+    @Test fun laLineaDeAjustesDiceComoEstaLaCopia() = prueba { e ->
+        val hoy = Instant.parse("2026-12-24T10:00:00Z").atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        fun Telefono.dice() = com.suscripciones.calendario.pantallas.estadoDeDrive(nube, hoy).let { it.texto to it.mal }
+        val uno = Telefono(e, listOf(a), A, this); assertEquals("Sin conectar" to false, uno.dice())
+        uno.conectar(); assertEquals("falta la contraseña", "Parada" to true, uno.dice())
+        uno.poner(); uno.dice().let { (texto, mal) -> assertTrue(texto, texto.startsWith("Hoy, ")); assertFalse(mal) }
+        e.caido = true; uno.mirar(); assertEquals("Sin conexión" to false, uno.dice())
+    }
 }

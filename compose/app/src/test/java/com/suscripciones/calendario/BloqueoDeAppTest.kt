@@ -50,4 +50,17 @@ class BloqueoDeAppTest {
         m.abrirContrasena(movil); assertEquals(1, movil.veces); assertNull(m.abierta)
         movil.respuesta = Respuesta.SI; m.abrirContrasena(movil); assertEquals(Abierta.Contrasena, m.abierta)
     }
+
+    @Test fun loAbiertoDesdeUnApartadoDeAjustesVuelveAEl() {
+        val m = modelo(); m.abrir(Abierta.DeAjustes.DRIVE); m.abrirContrasena(MovilQueContesta(Respuesta.SI))
+        assertEquals(listOf(Abierta.DeAjustes.DRIVE, Abierta.Contrasena), m.pila)
+        m.cerrar(); m.cerrada(); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
+        m.verVersiones(); m.cerrar(); m.cerrada(); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
+        m.cerrar(); m.cerrada(); assertNull(m.abierta)
+    }
+
+    @Test fun elAvisoDeLaCopiaLlevaDondeSeArregla() {
+        val m = modelo(); m.verCopiaDeDrive()
+        assertEquals(Pestana.AJUSTES, m.pestana); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
+    }
 }

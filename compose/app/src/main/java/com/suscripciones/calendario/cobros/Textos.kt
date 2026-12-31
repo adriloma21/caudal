@@ -29,6 +29,7 @@ private fun cifra(centimos: Long): String {
 private fun formato(patron: String) = DateTimeFormatter.ofPattern(patron, ES)
 private val MES = formato("LLLL"); private val DIA_MES = formato("d 'de' MMMM"); private val CORTO = formato("d MMM")
 private val COMPLETA = formato("d 'de' MMMM 'de' yyyy"); private val CUANDO = formato("d 'de' MMMM 'a las' HH:mm")
+private val RELOJ = formato("HH:mm")
 private val FILA = formato("EEE, d MMM"); private val LARGO = formato("EEEE, d 'de' MMMM"); private val SEMANA = formato("EEE")
 
 fun nombreMes(mes: TemporalAccessor): String = MES.format(mes)
@@ -39,6 +40,11 @@ fun diaLargo(dia: LocalDate): String = LARGO.format(dia)
 fun fechaCompleta(dia: LocalDate): String = COMPLETA.format(dia)
 /** "24 de diciembre a las 10:05", en la hora de aquí. */
 fun cuando(momento: String): String = runCatching { CUANDO.format(Instant.parse(momento).atZone(ZoneId.systemDefault())) }.getOrDefault(momento)
+/** Lo mismo, para donde hay poco sitio. */
+fun cuandoCorto(momento: String, hoy: LocalDate): String = runCatching {
+    val m = Instant.parse(momento).atZone(ZoneId.systemDefault()); val dia = m.toLocalDate()
+    when (dia) { hoy -> "Hoy, ${RELOJ.format(m)}"; hoy.minusDays(1) -> "Ayer, ${RELOJ.format(m)}"; else -> diaCorto(dia) + if (dia.year == hoy.year) "" else " ${dia.year}" }
+}.getOrDefault(momento)
 fun diaSemana(dia: LocalDate): String = SEMANA.format(dia)
 
 /** Las semanas, de lunes a domingo, que enseña la hoja de un mes. */
