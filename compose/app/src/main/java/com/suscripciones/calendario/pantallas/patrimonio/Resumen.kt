@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.pantallas.patrimonio
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,42 +50,24 @@ import com.suscripciones.calendario.cobros.altoDelMapa
 import com.suscripciones.calendario.cobros.conLetras
 import com.suscripciones.calendario.cobros.cuando
 import com.suscripciones.calendario.cobros.repartir
-import com.suscripciones.calendario.patrimonio.Clase
+import com.suscripciones.calendario.comun.*
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Plazo
-import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Resumen
+import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.dividendos
-import com.suscripciones.calendario.patrimonio.gananciaConDividendos
-import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.evolucion
-import com.suscripciones.calendario.patrimonio.resumenDe
+import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.netoDe
+import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
+import com.suscripciones.calendario.patrimonio.resumenDe
 import com.suscripciones.calendario.patrimonio.tieneDe
-import com.suscripciones.calendario.ui.LocalHitos
-import com.suscripciones.calendario.ui.hito
-import com.suscripciones.calendario.ui.AlVolver
-import com.suscripciones.calendario.ui.Ancha
-import com.suscripciones.calendario.ui.Opciones
-import com.suscripciones.calendario.ui.CONTROL
-import com.suscripciones.calendario.ui.Enlace
-import com.suscripciones.calendario.ui.Fallo
-import com.suscripciones.calendario.ui.Icono
-import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Principal
-import com.suscripciones.calendario.ui.Suave
-import com.suscripciones.calendario.ui.Texto
-import com.suscripciones.calendario.ui.Titulo
-import com.suscripciones.calendario.ui.estiloDe
-import com.suscripciones.calendario.ui.salida
-import com.suscripciones.calendario.ui.tintaSobre
-import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.*
 import java.time.Instant
 import kotlin.math.min
-import com.suscripciones.calendario.ui.COMO_SE_GUARDA
 
 /** Los tres apartados de la pestaña: así cada uno cabe en poco más de una pantalla. */
 private enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo que tengo"), ANALIZAR("Analizar") }
@@ -94,7 +76,7 @@ private enum class Apartado(val nombre: String) { RESUMEN("Resumen"), TENGO("Lo 
 @Composable
 fun PestanaPatrimonio(m: Mesa, rollo: ScrollState) {
     if (m.patrimonio.vacio) return Vacia(m)
-    val r = remember(m.patrimonio, m.mercado, m.cambios, m.hoy) { resumenDe(m.patrimonio, m.mercado, m.cambios, m.hoy) }
+    val r = resumenDe(m)
     var apartado by rememberSaveable { mutableStateOf(Apartado.RESUMEN) }
     val delTour = LocalHitos.current?.dentro
     // al cambiar de apartado lo de arriba no se mueve: si el otro es más corto, se le deja justo el hueco que falta para no saltar
@@ -207,14 +189,7 @@ private fun Encabezado(titulo: String, control: @Composable () -> Unit) =
 @Composable
 private fun ApartadoAnalizar(r: Resumen, m: Mesa) {
     val bancos = m.patrimonio.enBancos; val partes = remember(r, bancos) { repartoCon(r.reparto, bancos) }
-    Column(Modifier.hito("analizar"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AccesoObjetivo(r, m)
-        AccesoProyeccion(r, m)
-        AccesoComparar(r, m)
-        AccesoInflacion(m)
-        if (m.patrimonio.activos.isNotEmpty()) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { m.abrir(HojaPatrimonio.Ventas) }
-        Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (m.patrimonio.activos.any { it.clase == Clase.FONDO }) m.abrir(HojaPatrimonio.Traspaso) else m.traspasarA(null) }
-    }
+    Column(Modifier.hito("analizar"), Arrangement.spacedBy(6.dp)) { Analizar(r, m) }
     if (partes.size > 1) Column { Titulo(if (bancos > 0) "Dónde está" else "Por clase", Modifier.padding(bottom = 8.dp)); Reparto(partes, m.tapado) }
 }
 
@@ -222,7 +197,7 @@ private fun ApartadoAnalizar(r: Resumen, m: Mesa) {
 private fun Vacia(m: Mesa) {
     Texto("Patrimonio", Modifier.semantics { heading() }, 30.sp, peso = 700, familia = Ancha, alto = 1.2f, juntar = -.02f)
     Texto("Apunta tus fondos, ETF, acciones y criptos: cuándo compraste y a qué precio. Aquí verás cuánto valen ahora y cómo van. También el dinero que tengas en el banco.", tamano = 17.sp)
-    Principal("Apunta tu primera compra", Modifier.fillMaxWidth()) { m.abrir(HojaPatrimonio.Buscar) }
+    Principal("Apunta tu primera compra") { m.abrir(HojaPatrimonio.Buscar) }
     Ir("banco", "Añadir un banco", "El dinero que tienes en cuentas") { m.abrir(HojaPatrimonio.Bancos) }
     if (m.cuenta != null && m.copiaPorRecuperar) Enlace("Recuperar la copia de mi Drive", alTocar = m::recuperarCopia)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -238,18 +213,14 @@ private fun Cabecera(r: Resumen, m: Mesa) = Column(Modifier.hito("patrimonio")) 
         Texto("Patrimonio", Modifier.weight(1f).semantics { heading() }, 18.sp, peso = 700, alto = 1.3f)
         Box(Modifier.tocable { m.tapar(!m.tapado) }.size(48.dp).clip(CONTROL).background(color.superficie).semantics { contentDescription = if (m.tapado) "Mostrar los importes" else "Ocultar los importes" }, Alignment.Center) { Icono(if (m.tapado) "ocultar" else "ver", color.texto, lado = 22.dp) }
     }
-    if (conPrecio || cuentas.isNotEmpty() || hayDeudas) BasicText(
-            euros(netoDe(r, m.patrimonio), m.tapado), Modifier.fillMaxWidth().padding(top = 4.dp), estiloDe(52.sp, peso = 700, familia = Ancha, cifras = true, alto = 1.1f, juntar = -.04f),
-            // con la letra del móvil grande, el mínimo también tiene que caber
-            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((18 / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp, 52.sp, 1.sp),
-        )
+    if (conPrecio || cuentas.isNotEmpty() || hayDeudas) CifraGrande(euros(netoDe(r, m.patrimonio), m.tapado), 52.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
     // con deudas, lo de arriba es el resultado: aquí, de dónde sale
     if (hayDeudas) Texto("Tienes ${euros(tieneDe(r, m.patrimonio), m.tapado)} y debes ${euros(m.patrimonio.debe, m.tapado)}", Modifier.padding(top = 4.dp), 15.sp, peso = 600, cifras = true)
     if (cuentas.isNotEmpty()) Suave((if (conPrecio) "${euros(r.valor, m.tapado)} invertidos y " else "") + "${euros(bancos, m.tapado)} en bancos", Modifier.padding(top = 4.dp), 15.sp, cifras = true)
     if (conPrecio) {
-        Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, Modifier.padding(top = 6.dp), if (cuentas.isEmpty() && !hayDeudas) "en total" else "invirtiendo", 17.sp)
+        Variacion(r.gananciaConDividendos, r.rentabilidadConDividendos, m.tapado, if (cuentas.isEmpty() && !hayDeudas) "en total" else "invirtiendo", Modifier.padding(top = 6.dp), 17.sp)
         // un sábado, el último cambio es el del viernes
-        r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, Modifier.padding(top = 2.dp), if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", 15.sp, 500) }
+        r.hoy?.let { Variacion(it, parteDeHoy(r.valor, it), m.tapado, if (r.abiertas.any { p -> p.hoy != null && p.precio?.dia == m.hoy }) "hoy" else "el último día", Modifier.padding(top = 2.dp), 15.sp, 500) }
         if (r.sinPrecio.isNotEmpty()) Suave("No cuenta ${inversiones(r.sinPrecio.size)} sin precio.", tamano = 15.sp)
     } else if (m.patrimonio.activos.isNotEmpty()) Suave(if (r.abiertas.isEmpty()) "Ahora mismo no tienes nada invertido." else if (m.actualizando) "Buscando los precios…" else "Todavía no se sabe el precio de lo que tienes. Actualiza o ponlo tú.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, 16.sp)
 }
@@ -258,14 +229,14 @@ private const val HUECO = 4f
 /** En qué está el dinero: cada inversión ocupa según lo que vale. */
 @Composable
 private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
-    val alto = altoDelMapa(posiciones.size); val letra = LocalDensity.current.fontScale
+    val color = LocalPaleta.current; val alto = altoDelMapa(posiciones.size); val letra = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
         val ancho = maxWidth.value
         val parcelas = remember(posiciones, ancho, letra) { repartir(posiciones.map { (it.valor ?: 0).toDouble() }, ancho + HUECO, alto + HUECO, letra) }; val escritas = conLetras(parcelas, letra)
         // el importe en grande, solo mientras quepa en todas las que valen más
         val grandes = parcelas.takeWhile { it.alto - HUECO >= 110 * letra }.size
         for (parcela in parcelas) key(posiciones[parcela.i].activo.id) {
-            val p = posiciones[parcela.i]; val a = p.activo; val fondo = colorDe(a); val tinta = tintaSobre(fondo); val suPeso = peso((p.valor ?: 0).toDouble() / total); val importe = euros(p.valor ?: 0)
+            val p = posiciones[parcela.i]; val a = p.activo; val logo = emblemaDe(a); val fondo = color.fondoDe(logo); val tinta = color.tintaDe(logo); val suPeso = peso((p.valor ?: 0).toDouble() / total); val importe = euros(p.valor ?: 0)
             val w = parcela.ancho - HUECO; val h = parcela.alto - HUECO; val escrito = parcela.i < escritas
             val salida = salida(); val abrir = { m.abrir(HojaPatrimonio.Inversion(a.id)) }
             Box(
@@ -274,16 +245,44 @@ private fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
                 if (escrito) Alignment.TopStart else Alignment.Center,
             ) {
                 // en una parcela sin letras, dos de la misma gestora no se distinguirían por el logo: allí va la sigla
-                val suLogo = logoDe(a); val repetido = suLogo != null && posiciones.count { logoDe(it.activo) == suLogo } > 1
+                val repetido = logo.trazo != null && posiciones.count { emblemaDe(it.activo).trazo == logo.trazo } > 1
                 // el logo, si cabe encima de las letras
-                val logo = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
-                if (logo >= 15) Sello(if (escrito || !repetido) suLogo?.dibujado else null, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, logo.dp, tinta, salida.parte("logo"))
+                val lado = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
+                if (lado >= 15) Sello(if (escrito || !repetido) logo else logo.copy(trazo = null), lado.dp, salida.parte("logo"), tinta)
                 if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
                     Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1 + ((h - 70 - 46 * letra) / (17 * letra)).toInt().coerceIn(0, 2), alto = 1.15f, alMedir = salida.nombre.alMedir)
                     BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (parcela.i < grandes) 28.sp else 20.sp, 1.sp))
                 }
             }
         }
+    }
+}
+
+/** Una inversión en una lista. `parte`: lo que pesa en el total, de 0 a 1. */
+@Composable
+private fun FilaInversion(p: Posicion, parte: Double?, m: Mesa) {
+    val salida = salida(); val a = p.activo; val grande = letraGrande(); val precio = p.precio
+    val cuanto = @Composable { alinear: Alignment.Horizontal ->
+        Column(horizontalAlignment = alinear) {
+            if (precio == null && !p.cerrada) Boton("Poner precio", Modifier.semantics { contentDescription = "Poner precio a ${a.nombre}" }) { m.abrir(HojaPatrimonio.Precio(a.id)) }
+            else if (p.cerrada && soloTraspasada(a)) Suave("Traspasado", tamano = 14.sp)
+            else if (p.cerrada) Variacion(p.realizado + p.dividendos, null, m.tapado, tamano = 16.sp)
+            else p.valor?.let { Texto(euros(it, m.tapado), peso = 600, cifras = true, alto = 1.3f); if (p.rentabilidadConDividendos != null) Variacion(null, p.rentabilidadConDividendos, m.tapado) }
+        }
+    }
+    val debajo = when {
+        p.cerrada -> a.clase.nombre
+        precio == null -> if (m.actualizando && a.clave != null) "Buscando su precio…" else "Sin precio"
+        else -> listOfNotNull(a.clase.nombre, parte?.let(::peso)).joinToString(" · ")
+    }
+    Row(Modifier.fillMaxWidth().then(salida.toque).tocable { m.abrir(HojaPatrimonio.Inversion(a.id)) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Insignia(remember(a) { emblemaDe(a) }, salida)
+        Column(Modifier.weight(1f)) {
+            Texto(a.nombre, peso = 600, lineas = 4, alto = 1.3f); Suave(debajo, tamano = 14.sp, cifras = true)
+            if (precio != null && !p.cerrada && atrasado(precio.dia, m.hoy)) Suave(textoDelPrecio(precio, m.hoy), tamano = 14.sp)
+            if (grande) cuanto(Alignment.Start)
+        }
+        if (!grande) cuanto(Alignment.End)
     }
 }
 

@@ -18,8 +18,13 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -112,11 +117,14 @@ fun Ojo(titulo: String, texto: String) = LocalPaleta.current.let { color ->
     }
 }
 
-/** Campos y el botón que los manda. */
+/** Campos y el botón que los manda. Si algo falla, se va al primer fallo. */
 @Composable
-fun Formulario(boton: String, puede: Boolean, alMandar: () -> Unit, campos: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { campos() }
-    Principal(boton, puede = puede, alTocar = alMandar)
+fun Formulario(boton: String, puede: Boolean = true, alMandar: () -> Unit, campos: @Composable () -> Unit) {
+    val fallos = remember { mutableListOf<Fallado>() }; var intentos by remember { mutableIntStateOf(0) }
+    // los fallos se pintan en el fotograma siguiente
+    LaunchedEffect(intentos) { if (intentos > 0) { repeat(2) { withFrameNanos { } }; fallos.minByOrNull { it.alto }?.aLaVista?.bringIntoView() } }
+    CompositionLocalProvider(LocalFallos provides fallos, campos)
+    Principal(boton, puede = puede) { intentos++; alMandar() }
 }
 /** Lo escrito en un campo secreto. Con `remember` y no `rememberSaveable`: Android lo guardaría fuera de la app. */
 typealias Escrito = TextFieldState
@@ -124,7 +132,7 @@ val Escrito.texto get() = text.toString()
 fun Escrito.vaciar() = clearText()
 /** Donde se escribe una contraseña: no se ve, no se copia y el teclado no la aprende. `alAcabar`: null si detrás hay otro campo. */
 @Composable
-fun Secreto(nombre: String, escrito: Escrito, ver: Boolean, mal: Boolean, nueva: Boolean, alAcabar: (() -> Unit)?) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+fun Secreto(nombre: String, escrito: Escrito, ver: Boolean, mal: Boolean, nueva: Boolean, alAcabar: (() -> Unit)?) = Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val color = LocalPaleta.current
     Suave(nombre, Modifier.clearAndSetSemantics { }, 14.sp)
     BasicSecureTextField(

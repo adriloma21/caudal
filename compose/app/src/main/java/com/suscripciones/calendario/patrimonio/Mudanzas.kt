@@ -6,7 +6,7 @@ import java.time.LocalDate
 /* Criptos que pasan de un sitio a otro. No es una venta: lo que se puso no cambia, y la comisión de red solo deja menos cantidad. */
 
 /** Lo escrito en «Mover de sitio». `de` null: de lo que no dice dónde está. */
-data class FormularioMudanza(val dia: LocalDate, val cantidad: String = "", val de: Lugar? = null, val a: SitioEscrito = SitioEscrito(), val comision: String = "")
+data class FormularioMudanza(val dia: LocalDate, val cantidad: String = "", val de: Lugar? = null, val a: SitioEscrito = SitioEscrito(), val comision: String = "") : java.io.Serializable
 
 /** `mudanza` es null mientras algo no valga. `disponible`: lo que había ese día en el sitio del que salen. */
 data class VistaMudanza(

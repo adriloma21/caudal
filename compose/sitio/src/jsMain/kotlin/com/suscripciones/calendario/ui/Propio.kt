@@ -21,6 +21,7 @@ const val LO_DE_FUERA = "Los avisos"
 const val AVISOS_BLOQUEADOS = "El navegador los tiene bloqueados. Actívalos en el candado que hay junto a la dirección."
 const val TEXTO_SIN_ALTA = "La copia en Google Drive todavía no está disponible en la web. Mientras tanto, puedes guardarla en un archivo."
 const val SIN_LLAVE = "Este dispositivo o su navegador no tienen huella, cara ni PIN que pedir."
+const val AL_BUSCAR = "Al buscar se envía ese texto a Yahoo Finance (a través del intermediario de Caudal) y a CoinGecko, nunca cuánto tienes."
 /** Los avisos bloqueados solo se cambian en el propio navegador. */
 @Composable
 fun DesbloquearAvisos() {}

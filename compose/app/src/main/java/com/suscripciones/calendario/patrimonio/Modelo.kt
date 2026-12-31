@@ -48,7 +48,7 @@ data class Origen(@SerialName("day") val dia: LocalDate, @SerialName("amount") v
 
 /** Dónde están unas criptos: la clave de un exchange o de una wallet de la lista (ver Sitio) o, si es otro, la de su clase con el `nombre` que escribió la persona. */
 @Serializable
-data class Lugar(@SerialName("id") val clave: String, @SerialName("name") val nombre: String? = null)
+data class Lugar(@SerialName("id") val clave: String, @SerialName("name") val nombre: String? = null) : java.io.Serializable
 
 /** `precio`: euros por unidad, sin la comisión. `comision`: en céntimos. */
 @Serializable

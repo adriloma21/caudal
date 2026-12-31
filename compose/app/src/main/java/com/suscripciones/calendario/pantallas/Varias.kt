@@ -78,5 +78,5 @@ fun Varias(varias: List<Rapida>, intentos: Int, hoy: LocalDate, alCambiar: (Int,
             CampoDia("Fecha de pago", r.dia, hoy, DIAS_POSIBLES) { alCambiar(i, r.copy(dia = it)) }
         }
     } }
-    Principal(if (varias.size == 1) "Añadir suscripción" else "Añadir ${varias.size} suscripciones", Modifier.fillMaxWidth(), alTocar = alGuardar)
+    Principal(if (varias.size == 1) "Añadir suscripción" else "Añadir ${varias.size} suscripciones", alTocar = alGuardar)
 }

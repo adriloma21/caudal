@@ -48,6 +48,7 @@ kotlin {
             resources.srcDir(recursosDelMovil)
             dependencies {
                 implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+                implementation("org.jetbrains.compose.runtime:runtime-saveable:1.13.0")
                 implementation("org.jetbrains.compose.html:html-core:1.13.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")

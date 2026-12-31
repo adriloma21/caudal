@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.ImporteGrande
+import com.suscripciones.calendario.ui.Signo
 import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,6 @@ fun Topar(tope: Long?, gastado: Long, alGuardar: (Long?) -> Unit) {
         if (mal) Fallo("Escribe un importe, por ejemplo 50")
     }
     Suave(notaDelTope(gastado), tamano = 14.sp)
-    Principal("Guardar tope", Modifier.fillMaxWidth()) { probado = true; if (centimos != null) alGuardar(centimos) }
+    Principal("Guardar tope") { probado = true; if (centimos != null) alGuardar(centimos) }
     if (habia) Box(Modifier.fillMaxWidth().tocable { alGuardar(null) }.heightIn(min = 48.dp), Alignment.Center) { Texto("Quitar tope", color = LocalPaleta.current.mal) }
 }

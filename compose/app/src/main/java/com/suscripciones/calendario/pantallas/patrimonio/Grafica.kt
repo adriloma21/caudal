@@ -56,14 +56,7 @@ import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.patrimonio.CambioPlazo
 import com.suscripciones.calendario.patrimonio.Dia
 import com.suscripciones.calendario.patrimonio.Plazo
-import com.suscripciones.calendario.ui.CONTROL
-import com.suscripciones.calendario.ui.CRECE
-import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Opciones
-import com.suscripciones.calendario.ui.Suave
-import com.suscripciones.calendario.ui.Texto
-import com.suscripciones.calendario.ui.contraste
-import com.suscripciones.calendario.ui.tocable
+import com.suscripciones.calendario.ui.*
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -84,7 +77,7 @@ internal fun Grafica(dias: List<Dia>, plazo: Plazo, tapado: Boolean, linea: Colo
         Column(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { 46.sp.toDp() }).clearAndSetSemantics { }) {
             Suave(if (d != null) fechaCompleta(d.dia) else "Del ${diaCorto(dias.first().dia)} ${dias.first().dia.year} al ${diaCorto(dias.last().dia)} ${dias.last().dia.year}", tamano = 14.sp)
             if (d == null) Texto(if (tapado) "Desliza el dedo para ver cada día" else rango, tamano = 15.sp, peso = 600, cifras = true)
-            else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Texto(euros(d.valor, tapado), tamano = 17.sp, peso = 700, cifras = true, alto = 1.3f); Variacion(null, gananciaDe(d), tapado, Modifier.weight(1f, false)) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Texto(euros(d.valor, tapado), tamano = 17.sp, peso = 700, cifras = true, alto = 1.3f); Variacion(null, gananciaDe(d), tapado, modifier = Modifier.weight(1f, false)) }
         }
         Lienzo(dias, plazo, linea, elegido, "Evolución" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.valor)}, ") + variacionLeida(null, gananciaDe(x), tapado) }, alto) { elegido = it }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(16.dp)) { Clave("Lo que vale", linea, false); Clave("Lo que has puesto", color.textoSuave, true) }

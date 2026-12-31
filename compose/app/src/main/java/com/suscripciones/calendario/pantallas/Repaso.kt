@@ -81,7 +81,7 @@ fun RepasoDeSubs(
             Suave("${vistas.size + 1} de ${vistas.size + cola.size}", tamano = 14.sp, cifras = true)
             Pregunta(sub, hoy)
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                Principal("Sí, la uso", Modifier.fillMaxWidth()) { contestar(sub, true) }
+                Principal("Sí, la uso") { contestar(sub, true) }
                 Boton("No la uso", Modifier.fillMaxWidth()) { noLaUso = sub.id }
                 Enlace("No lo sé: pasar a la siguiente") { visto(sub) }
             }
@@ -120,7 +120,7 @@ private fun Baja(sub: Suscripcion, hoy: LocalDate, alHecha: () -> Unit, alLuego:
         }
     }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-        Principal("Ya la he dado de baja", Modifier.fillMaxWidth(), alTocar = alHecha)
+        Principal("Ya la he dado de baja", alTocar = alHecha)
         Boton("Todavía no", Modifier.fillMaxWidth(), alTocar = alLuego)
         Enlace("Volver a la pregunta", alTocar = alVolver)
     }

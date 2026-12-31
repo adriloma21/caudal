@@ -98,10 +98,11 @@ import com.suscripciones.calendario.pantallas.Topar
 import com.suscripciones.calendario.pantallas.Varias
 import com.suscripciones.calendario.comun.Versiones
 import com.suscripciones.calendario.comun.avisoDeLaCopia
-import com.suscripciones.calendario.pantallas.patrimonio.ContenidoHoja
+import com.suscripciones.calendario.comun.HojaDe
+import com.suscripciones.calendario.comun.emblemaDe
+import com.suscripciones.calendario.ui.fondoDe
 import com.suscripciones.calendario.pantallas.patrimonio.DetalleInversion
 import com.suscripciones.calendario.pantallas.patrimonio.PestanaPatrimonio
-import com.suscripciones.calendario.pantallas.patrimonio.colorDe
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
@@ -182,7 +183,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
         val alBorde by remember(siguiente == null, altoHora) { derivedStateOf { siguiente != null && rollo.value < altoProximo - altoHora } }
         // la ficha también llega hasta la hora
         val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).firstNotNullOfOrNull { a ->
-            when (a) { is Abierta.Detalle -> subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }; is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { colorDe(it) }; else -> null }
+            when (a) { is Abierta.Detalle -> subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }; is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { color.fondoDe(emblemaDe(it)) }; else -> null }
         }
         val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && !m.obligada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
         // el candado invierte los colores
@@ -284,11 +285,11 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
 @Composable
 private fun DePatrimonio(h: HojaPatrimonio, llave: Any, titulo: String, m: Modelo, cerrando: Boolean) {
     val mesa = m.patrimonio ?: return LaunchedEffect(llave) { m.cerrada() }
-    if (h !is HojaPatrimonio.Inversion) return Hoja(titulo, llave, cerrando, m::cerrar, m::cerrada, desplaza = h != HojaPatrimonio.Buscar) { ContenidoHoja(h, mesa) }
+    if (h !is HojaPatrimonio.Inversion) return Hoja(titulo, llave, cerrando, m::cerrar, m::cerrada, desplaza = h != HojaPatrimonio.Buscar) { HojaDe(h, mesa) }
     // al eliminarla ya no está, pero se sigue viendo mientras se cierra
     val ultima = remember(llave) { arrayOfNulls<Activo>(1) }
     val a = (mesa.patrimonio.activos.find { it.id == h.id } ?: ultima[0])?.also { ultima[0] = it } ?: return LaunchedEffect(llave) { m.cerrada() }
-    key(llave) { Pliego(titulo.ifEmpty { a.nombre }, colorDe(a), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) } }
+    key(llave) { Pliego(titulo.ifEmpty { a.nombre }, LocalPaleta.current.fondoDe(emblemaDe(a)), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) } }
 }
 
 @Composable

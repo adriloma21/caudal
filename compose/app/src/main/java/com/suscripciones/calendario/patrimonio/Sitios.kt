@@ -17,7 +17,7 @@ fun claseDe(l: Lugar): ClaseDeSitio? = sitioDe(l.clave)?.clase ?: ClaseDeSitio.e
 fun nombreDe(l: Lugar): String = l.nombre ?: sitioDe(l.clave)?.nombre ?: claseDe(l)?.otro ?: "Otro sitio"
 
 /** Lo elegido al apuntar. `clase` null: sin indicar. `cual`: la clave, o la de la clase si es otro, y entonces vale `nombre`. */
-data class SitioEscrito(val clase: ClaseDeSitio? = null, val cual: String? = null, val nombre: String = "", /** El guardado, por si no está en esta lista. */ val era: Lugar? = null) {
+data class SitioEscrito(val clase: ClaseDeSitio? = null, val cual: String? = null, val nombre: String = "", /** El guardado, por si no está en esta lista. */ val era: Lugar? = null) : java.io.Serializable {
     val esOtro get() = clase != null && cual == clase.clave
     val fallo get() = if (clase == null) null else if (cual == null) (if (clase == ClaseDeSitio.WALLET) "Elige en qué wallet" else "Elige en qué exchange") else if (esOtro && nombre.isBlank()) "Ponle un nombre" else null
     val lugar: Lugar? get() = if (clase == null) era else if (cual == null) null else Lugar(cual, nombre.trim().takeIf { esOtro })

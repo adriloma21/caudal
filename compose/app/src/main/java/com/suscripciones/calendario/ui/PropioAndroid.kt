@@ -46,6 +46,8 @@ fun DesbloquearAvisos() = Boton("Abrir ajustes del móvil", alTocar = sistema():
 const val LO_DE_FUERA = "Los avisos y el widget"
 const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."
 
+const val AL_BUSCAR = "Al buscar se envía ese texto a Yahoo Finance y CoinGecko, nunca lo que tienes."
+
 /** El gesto o el botón de volver. */
 @Composable
 fun AlVolver(activo: Boolean = true, hacer: () -> Unit) = BackHandler(activo, hacer)

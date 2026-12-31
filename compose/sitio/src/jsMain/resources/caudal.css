@@ -437,8 +437,7 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .aviso-aporte + .aviso-aporte { margin-top: 12px; }
 /* dos enlaces juntos, en la cabecera de Bancos */
 .fila.enlaces { flex: none; gap: 20px; }
-/* actualizar los saldos: cada banco con su casilla al lado */
-.saldo-fila { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+/* un importe al lado de lo suyo */
 .saldo-caja { display: flex; align-items: center; gap: 6px; flex: none; }
 .saldo-caja input { width: 120px; min-height: 44px; border: 1px solid var(--campo); border-radius: 10px; padding: 0 12px; background: var(--sup); font-size: 16px; text-align: right; outline: none; }
 .saldo-caja input:focus { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
@@ -457,7 +456,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .titulo-tabla + .suave, .titulo-tabla + div > .renglon:first-child { margin-top: 12px; }
 .sin-fuerza { font-weight: 400; }
 .boton.chico { white-space: nowrap; }
-.insignia.banco { font-weight: 800; }
 .insignia .sigla { text-align: center; }
 .sigla { font-weight: 700; line-height: 1; }
 
@@ -469,7 +467,15 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .dialogo-cuerpo > * + * { margin-top: 12px; }
 .dialogo-cuerpo > * + .suave.menor { margin-top: 8px; }
 .formulario > .fila > .fuerte, .dialogo-cuerpo > .fuerte { font-size: 16px; }
+/* en una hoja, un bloque es un título con lo suyo: la ficha y las páginas los separan con una raya */
+.dialogo-cuerpo .bloque { padding: 0; border: 0; margin-top: 0; }
+.dialogo-cuerpo > * + .bloque { margin-top: 20px; }
+.dialogo-cuerpo .bloque h3 { margin: 0 0 8px; }
+.dialogo-cuerpo .bloque > .campo + .campo { margin-top: 16px; }
+.dialogo-cuerpo .bloque > .dato { margin-top: 0; }
+.rejilla .renglon > .icono { display: none; }
 .importe.suelto { align-items: baseline; }
+.bajo-importe { margin-top: 12px; }
 .importe-oculto { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0; text-align: center; }
 .importe-oculto .puntos { font-size: 44px; font-weight: 700; font-stretch: 112%; line-height: 1.1; }
 .signo { font-size: 30px; font-weight: 700; color: var(--suave); }
@@ -480,12 +486,13 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .boton:disabled, .boton[disabled] { opacity: .4; cursor: default; filter: none; }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: 12px; }
 .objetivo { padding: 10px 0; border-bottom: 1px solid var(--linea); }
-.objetivo input { width: 58px; min-height: 36px; padding: 0 8px; border: 1px solid var(--campo); border-radius: 9px; background: var(--sup); text-align: right; outline: none; }
-.objetivo input:focus { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+.objetivo .corta input { width: 58px; min-height: 36px; padding: 0 8px; border: 1px solid var(--campo); border-radius: 9px; background: var(--sup); text-align: right; outline: none; }
+.objetivo .corta input:focus { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
 .barra-objetivo { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--sup); }
 .barra-objetivo .tiene { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--tinta); }
 .barra-objetivo .quiere { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: var(--tinta); box-shadow: 0 0 0 2px var(--tarjeta); }
 .hallazgos { display: flex; flex-direction: column; gap: 2px; }
+.hallazgos > .menor { margin-top: 8px; }
 .botones { flex-wrap: wrap; margin-top: 12px; }
 .portada-nota { font-size: 13px; }
 .operacion { align-items: flex-start; padding: 8px 0; }

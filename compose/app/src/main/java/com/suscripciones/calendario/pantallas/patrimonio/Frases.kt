@@ -22,7 +22,6 @@ import com.suscripciones.calendario.patrimonio.RepartoObjetivo
 import com.suscripciones.calendario.patrimonio.Ritmo
 import com.suscripciones.calendario.patrimonio.nombreDe
 import com.suscripciones.calendario.patrimonio.siguienteDe
-import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -82,8 +81,6 @@ internal fun dentroDe(anos: Int) = "dentro de $anos ${if (anos == 1) "año" else
 internal fun anoBajo(parte: Float, ultimo: Int): Int = (parte.coerceIn(0f, 1f) * ultimo).roundToInt()
 
 internal fun momentoDe(ano: Int, hoy: LocalDate): String = if (ano == 0) "Hoy" else "D${dentroDe(ano).drop(1)}, en ${hoy.year + ano}"
-
-internal fun alMesEscrito(centimos: Long) = if (centimos == 0L) "" else if (centimos % 100 == 0L) "${centimos / 100}" else "${BigDecimal.valueOf(centimos, 2)}".replace('.', ',')
 
 /** De dónde ha salido la cantidad que viene puesta. */
 internal fun origenDe(a: AlMes) = when (a.de) {

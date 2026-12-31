@@ -1,6 +1,5 @@
 package com.suscripciones.calendario.sitio
 
-import org.jetbrains.compose.web.attributes.type
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -9,28 +8,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.fechaCompleta
+import com.suscripciones.calendario.pantallas.patrimonio.bancoDe
 import com.suscripciones.calendario.pantallas.patrimonio.escalaDe
 import com.suscripciones.calendario.pantallas.patrimonio.euros
 import com.suscripciones.calendario.pantallas.patrimonio.gananciaDe
 import com.suscripciones.calendario.pantallas.patrimonio.lugarDe
-import com.suscripciones.calendario.pantallas.patrimonio.momentoDe
+import com.suscripciones.calendario.pantallas.patrimonio.nombreDe
 import com.suscripciones.calendario.pantallas.patrimonio.parteDe
 import com.suscripciones.calendario.pantallas.patrimonio.variacionLeida
 import com.suscripciones.calendario.patrimonio.CambioPlazo
 import com.suscripciones.calendario.patrimonio.Cuenta
-import com.suscripciones.calendario.patrimonio.Dia
-import com.suscripciones.calendario.pantallas.patrimonio.nombreDe
 import com.suscripciones.calendario.patrimonio.Deuda
-import com.suscripciones.calendario.patrimonio.primerDia
+import com.suscripciones.calendario.patrimonio.Dia
 import com.suscripciones.calendario.patrimonio.DiaTotal
-import com.suscripciones.calendario.patrimonio.completoDesde
-import com.suscripciones.calendario.pantallas.patrimonio.bancoDe
-import com.suscripciones.calendario.patrimonio.Futuro
 import com.suscripciones.calendario.patrimonio.Plazo
+import com.suscripciones.calendario.patrimonio.completoDesde
+import com.suscripciones.calendario.patrimonio.primerDia
 import com.suscripciones.calendario.patrimonio.primerSaldo
-import java.time.LocalDate
+import com.suscripciones.calendario.ui.Variacion
 import kotlin.math.abs
 import org.jetbrains.compose.web.attributes.ButtonType
+import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Span
@@ -191,30 +189,4 @@ fun GraficaTotal(dias: List<DiaTotal>, cuentas: List<Cuenta>, deudas: List<Deuda
     // solo cuando el plazo elegido llegaría más atrás
     if (tarde != null && dias.first().dia == completo) Div({ classes("suave", "menor") }) { Text("Empieza cuando apuntaste $tarde: antes no se sabía ${if (ultimo.third) "cuánto debías" else "cuánto había en todos tus bancos"}.") }
     Div({ classes("bajo-grafica") }) { Span(); Plazos(plazo, alPlazo) }
-}
-
-/** Año a año: lo que habría y, a trazos, lo que se habría puesto. Empieza en cero, para que se vea cuánto es cada cosa. */
-@Composable
-fun Curva(anos: List<Futuro>, hoy: LocalDate, tapado: Boolean) {
-    var elegido by remember(anos) { mutableStateOf<Int?>(null) }; val fin = anos.last(); val visto = elegido?.let(anos::getOrNull) ?: fin
-    val tope = maxOf(fin.total, fin.puesto, 1L).toDouble()
-    fun y(centimos: Long) = (1 - centimos / tope).toFloat()
-    val xs = remember(anos) { anos.indices.map { it.toFloat() / anos.lastIndex } }
-    val trazos = remember(anos) {
-        val total = anos.mapIndexed { i, a -> Donde(xs[i], y(a.total)) }
-        area(total) + linea(anos.mapIndexed { i, a -> Donde(xs[i], y(a.puesto)) }, "g-puesto") + linea(total, "g-vale")
-    }
-    Div({ classes("lectura") }) {
-        Div({ classes("suave", "menor") }) { Text(momentoDe(visto.anos, hoy)) }
-        Div({ classes("fuerte") }) { Text("Tendrías ${euros(visto.total, tapado)}") }
-        Div { Text("Habrías puesto ${euros(visto.puesto, tapado)}") }
-    }
-    Lienzo(
-        180, trazos, xs, { i -> listOf(y(anos[i].total), y(anos[i].puesto)) }, elegido,
-        "Gráfica de cómo crecería" + if (tapado) "" else ": de ${euros(anos.first().total)} hoy a ${euros(fin.total)}, de los que habrías puesto ${euros(fin.puesto)}",
-        momentoDe(visto.anos, hoy) + if (tapado) "" else ": tendrías ${euros(visto.total)}, habrías puesto ${euros(visto.puesto)}",
-    ) { elegido = it }
-    Div({ classes("fila", "entre", "suave", "menor") }) { Span { Text("Hoy") }; Span { Text("En ${fin.anos} años") } }
-    Leyenda("Lo que tendrías" to "entera", "Lo que habrías puesto" to "trazos")
-    Div({ classes("suave", "menor") }) { Text("Pasa el ratón o el dedo por la gráfica para ver cada año.") }
 }

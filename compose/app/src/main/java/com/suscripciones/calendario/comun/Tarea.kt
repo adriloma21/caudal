@@ -55,15 +55,17 @@ internal fun PedirClave(clave: ClaveEscrita, boton: String, tarea: Tarea, usar: 
     }
     if (clave.nueva) Ojo("Si la olvidas, nadie puede recuperarla", "Ni Google ni Caudal la saben. Perderías la copia. Guárdala en un gestor de contraseñas o apúntala en un sitio seguro.")
     Formulario(if (tarea.enMarcha) ESPERA else boton, !tarea.enMarcha, ::mandar) {
-        Secreto(if (clave.nueva) "Contraseña nueva" else "Contraseña", clave.una, ver, clave.falta, clave.nueva, if (clave.nueva) null else ::mandar)
-        if (clave.falta) Fallo("Escribe la contraseña")
-        if (clave.nueva) {
-            Secreto("Repítela", clave.otra, ver, clave.distinta, true, ::mandar)
-            if (clave.distinta) Fallo("No coinciden")
-            Pista("Varias palabras que solo tú juntarías valen más que una con símbolos.")
+        Campos {
+            Secreto(if (clave.nueva) "Contraseña nueva" else "Contraseña", clave.una, ver, clave.falta, clave.nueva, if (clave.nueva) null else ::mandar)
+            if (clave.falta) Fallo("Escribe la contraseña")
+            if (clave.nueva) {
+                Secreto("Repítela", clave.otra, ver, clave.distinta, true, ::mandar)
+                if (clave.distinta) Fallo("No coinciden")
+                Pista("Varias palabras que solo tú juntarías valen más que una con símbolos.")
+            }
+            Enlace(if (ver) "Ocultar lo escrito" else "Ver lo escrito") { ver = !ver }
+            Fallo(tarea.fallo)
         }
-        Enlace(if (ver) "Ocultar lo escrito" else "Ver lo escrito") { ver = !ver }
-        Fallo(tarea.fallo)
     }
 }
 internal const val ESPERA = "Espera…"

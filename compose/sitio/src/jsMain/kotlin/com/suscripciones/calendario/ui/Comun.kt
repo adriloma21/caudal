@@ -1,11 +1,15 @@
 package com.suscripciones.calendario.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.sitio.Icono
 import java.time.LocalTime
+import kotlinx.browser.window
+import kotlinx.coroutines.awaitAnimationFrame
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -18,6 +22,7 @@ import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Label
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLElement
 
 /*
  * Las piezas con las que se escriben las pantallas de `comun`, que son las mismas en el móvil y en la web.
@@ -93,13 +98,25 @@ fun Confirmar(texto: String, si: String, no: String = "Conservar", puede: Boolea
 @Composable
 fun Ojo(titulo: String, texto: String) = Div({ classes("borrar", "fijo") }) { Span({ classes("fuerte") }) { Text(titulo) }; Span { Text(texto) } }
 
-/** Campos y el botón que los manda. */
+/** Campos y el botón que los manda. Si algo falla, se va al primer fallo. */
 @Composable
-fun Formulario(boton: String, puede: Boolean, alMandar: () -> Unit, campos: @Composable () -> Unit) =
-    Form(attrs = { classes("formulario"); attr("novalidate", ""); onSubmit { it.preventDefault(); alMandar() } }) {
+fun Formulario(boton: String, puede: Boolean = true, alMandar: () -> Unit, campos: @Composable () -> Unit) {
+    var intentos by remember { mutableStateOf(0) }; val aqui = remember { arrayOfNulls<HTMLElement>(1) }
+    // los fallos se pintan después de mandarlo
+    LaunchedEffect(intentos) { if (intentos > 0) { window.awaitAnimationFrame(); window.awaitAnimationFrame(); aqui[0]?.querySelector("[role=alert]")?.asDynamic()?.scrollIntoView(js("({ block: 'center' })")) } }
+    Form(attrs = {
+        classes("formulario"); attr("novalidate", ""); onSubmit { it.preventDefault(); intentos++; alMandar() }
+        ref { e ->
+            aqui[0] = e
+            // con el dedo sacaría el teclado encima de lo que se viene a leer
+            if (window.matchMedia("(pointer: fine)").matches) e.querySelector(".importe input")?.asDynamic()?.focus(js("({ preventScroll: true })"))
+            onDispose { aqui[0] = null }
+        }
+    }) {
         campos()
         Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit); if (!puede) attr("disabled", "") }) { Text(boton) }
     }
+}
 /** Lo escrito en un campo. Se lee al momento: la pantalla puede ir un paso por detrás. */
 class Escrito { var texto by mutableStateOf(""); fun vaciar() { texto = "" } }
 /** Donde se escribe una contraseña. `alAcabar` solo lo usa el teclado del móvil: aquí Intro manda el formulario. */

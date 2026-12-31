@@ -1,8 +1,5 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.ui.Opciones
-import com.suscripciones.calendario.ui.Pista
-import com.suscripciones.calendario.ui.Fallo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,17 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Modelo
-import com.suscripciones.calendario.ui.SERVICIOS
-import com.suscripciones.calendario.cobros.borradorDe
-import com.suscripciones.calendario.cobros.Rapida
 import com.suscripciones.calendario.cobros.AVISOS
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Comparte
-import com.suscripciones.calendario.cobros.QuienPaga
-import com.suscripciones.calendario.cobros.camposDeNombre
-import com.suscripciones.calendario.cobros.conNombre
-import com.suscripciones.calendario.cobros.formasDePago
 import com.suscripciones.calendario.cobros.DIAS_POSIBLES
 import com.suscripciones.calendario.cobros.EURO
 import com.suscripciones.calendario.cobros.Fallo
@@ -29,17 +19,31 @@ import com.suscripciones.calendario.cobros.Formulario
 import com.suscripciones.calendario.cobros.Habitual
 import com.suscripciones.calendario.cobros.Inicio
 import com.suscripciones.calendario.cobros.MONEDAS
+import com.suscripciones.calendario.cobros.QuienPaga
+import com.suscripciones.calendario.cobros.Rapida
 import com.suscripciones.calendario.cobros.TIPOS
 import com.suscripciones.calendario.cobros.Tipo
 import com.suscripciones.calendario.cobros.Unidad
+import com.suscripciones.calendario.cobros.borradorDe
+import com.suscripciones.calendario.cobros.camposDeNombre
+import com.suscripciones.calendario.cobros.conNombre
+import com.suscripciones.calendario.cobros.formasDePago
 import com.suscripciones.calendario.cobros.vistaDe
+import com.suscripciones.calendario.comun.Teclado
 import com.suscripciones.calendario.ui.COLORES
+import com.suscripciones.calendario.ui.Campo
+import com.suscripciones.calendario.ui.CampoDia
+import com.suscripciones.calendario.ui.CampoElegir
 import com.suscripciones.calendario.ui.DIBUJOS
+import com.suscripciones.calendario.ui.Elegir
+import com.suscripciones.calendario.ui.Fallo
+import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Pista
+import com.suscripciones.calendario.ui.SERVICIOS
 import com.suscripciones.calendario.ui.buscarServicios
-import java.time.LocalDate
 import org.jetbrains.compose.web.attributes.ButtonType
-import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.InputType
+import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.placeholder
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
@@ -137,7 +141,7 @@ fun Varias(m: Modelo) {
                         Elegir("Cada cuánto se cobra ${r.inicio.nombre}", CADAS, r.cada) { x -> cambiar { it.copy(cada = x) } }
                     }
                     if (mal) Fallo("Escribe un importe, por ejemplo 12,99")
-                    CampoDia("Fecha de pago", r.dia, DIAS_POSIBLES) { x -> cambiar { it.copy(dia = x) } }
+                    CampoDia("Fecha de pago", r.dia, m.hoy, DIAS_POSIBLES) { x -> cambiar { it.copy(dia = x) } }
                 }
             }
         }
@@ -210,20 +214,13 @@ fun Rellenar(m: Modelo) {
             if (f.paga == QuienPaga.OTRO && f.sub?.gente?.isNotEmpty() == true) Pista("Al guardar se borran los nombres apuntados y lo que te debían.")
         }
 
-        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE) != null) { x -> cambiar { it.copy(nombre = x) } }
-        Fallo(error(Fallo.NOMBRE))
+        Campo("Nombre", f.nombre, "Mi gimnasio", error(Fallo.NOMBRE), 60) { x -> cambiar { it.copy(nombre = x) } }
 
         Div({ classes("pareja", "los-detalles") }) {
-            Label(attrs = { classes("campo") }) {
-                Span { Text(v.etiquetaDia) }
-                Input(InputType.Date) {
-                    value(f.dia.toString()); attr("min", DIAS_POSIBLES.start.toString()); attr("max", DIAS_POSIBLES.endInclusive.toString()); attr("required", "")
-                    onInput { e -> runCatching { LocalDate.parse(e.value) }.getOrNull()?.takeIf { it in DIAS_POSIBLES }?.let { dia -> cambiar { it.copy(dia = dia, diaTocado = true) } } }
-                }
-            }
-            Label(attrs = { classes("campo") }) { Span { Text("Aviso") }; Elegir("Aviso", AVISOS, f.aviso) { x -> cambiar { it.copy(aviso = x, avisoTocado = true) } } }
+            CampoDia(v.etiquetaDia, f.dia, hoy, DIAS_POSIBLES, error(Fallo.DIA)) { x -> cambiar { it.copy(dia = x, diaTocado = true) } }
+            CampoElegir("Aviso", AVISOS, f.aviso) { x -> cambiar { it.copy(aviso = x, avisoTocado = true) } }
         }
-        Fallo(error(Fallo.DIA)); Pista(v.pistaDia)
+        Pista(v.pistaDia)
         Label(attrs = { classes("campo", "la-categoria") }) { Span { Text("Categoría") }; Elegir("Categoría", Categoria.entries.map { it to it.nombre }, f.categoria) { x -> cambiar { it.copy(categoria = x) } } }
 
         Div({ classes("se-paga") }) {
@@ -234,10 +231,9 @@ fun Rellenar(m: Modelo) {
         }
 
         Div({ classes("pareja") }) {
-            Campo("Cuenta", f.cuenta, "Correo o usuario", maximo = 80, teclado = "email") { x -> cambiar { it.copy(cuenta = x) } }
-            Campo("Web para cancelar", f.web, "Opcional", error(Fallo.WEB) != null, 500, "url") { x -> cambiar { it.copy(web = x) } }
+            Campo("Cuenta", f.cuenta, "Correo o usuario", maximo = 80, teclado = Teclado.CORREO) { x -> cambiar { it.copy(cuenta = x) } }
+            Campo("Web para cancelar", f.web, "Opcional", error(Fallo.WEB), 500, Teclado.ENLACE) { x -> cambiar { it.copy(web = x) } }
         }
-        Fallo(error(Fallo.WEB))
         Label(attrs = { classes("campo") }) {
             Span { Text("Notas") }
             TextArea(f.notas) { placeholder("Permanencia, número de socio…"); attr("maxlength", "500"); attr("rows", "2"); onInput { e -> cambiar { it.copy(notas = e.value) } } }

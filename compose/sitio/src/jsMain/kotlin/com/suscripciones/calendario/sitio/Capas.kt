@@ -1,9 +1,5 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.comun.ContrasenaDeCopias
-import com.suscripciones.calendario.comun.GuardarCopia
-import com.suscripciones.calendario.comun.RestaurarCopia
-import com.suscripciones.calendario.comun.Versiones
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,15 +14,18 @@ import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.leerImporte
 import com.suscripciones.calendario.cobros.notaDelTope
 import com.suscripciones.calendario.cobros.topeEscrito
+import com.suscripciones.calendario.comun.ContrasenaDeCopias
+import com.suscripciones.calendario.comun.GuardarCopia
+import com.suscripciones.calendario.comun.HojaDe
+import com.suscripciones.calendario.comun.RestaurarCopia
+import com.suscripciones.calendario.comun.Versiones
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
 import kotlinx.browser.window
-import org.w3c.dom.HTMLElement
-import org.w3c.dom.asList
 import org.jetbrains.compose.web.attributes.ButtonType
-import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.InputType
+import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.placeholder
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
@@ -36,6 +35,8 @@ import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLElement
+import org.w3c.dom.asList
 
 /** Lo abierto encima, de abajo arriba. */
 @Composable
@@ -66,7 +67,7 @@ fun Capas(m: Modelo, movil: Movil) {
                         val a = p.patrimonio.activos.find { it.id == hoja.id }
                         if (a == null) LaunchedEffect(que) { m.cerrada() }
                         else Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(p, a) }
-                    } else Dialogo(tituloDe(hoja, p), m) { HojaDe(p, hoja) }
+                    } else Dialogo(tituloDe(hoja, p), m) { HojaDe(hoja, p) }
                 }
                 // las que enseñan el patrimonio tampoco se ven con él bloqueado
                 Abierta.Versiones -> if (!m.tapada) Dialogo("Versiones anteriores", m) { Versiones(m) }

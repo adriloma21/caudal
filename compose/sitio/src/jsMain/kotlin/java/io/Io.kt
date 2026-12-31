@@ -2,6 +2,9 @@ package java.io
 
 /* Lo poco de java.io que usa la app, para el navegador. */
 
+/** Lo que en Android se guarda al girar la pantalla; aquí no hace falta nada. */
+interface Serializable
+
 open class IOException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
 
 abstract class OutputStream : AutoCloseable {

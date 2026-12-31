@@ -40,12 +40,10 @@ import com.suscripciones.calendario.patrimonio.DiaTotal
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.completoDesde
-import com.suscripciones.calendario.patrimonio.primerSaldo
 import com.suscripciones.calendario.patrimonio.primerDia
+import com.suscripciones.calendario.patrimonio.primerSaldo
 import com.suscripciones.calendario.patrimonio.totalEnElTiempo
-import com.suscripciones.calendario.ui.LocalPaleta
-import com.suscripciones.calendario.ui.Suave
-import com.suscripciones.calendario.ui.Texto
+import com.suscripciones.calendario.ui.*
 import kotlin.math.roundToInt
 
 /**

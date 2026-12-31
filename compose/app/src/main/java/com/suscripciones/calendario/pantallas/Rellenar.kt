@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.ui.ImporteGrande
+import com.suscripciones.calendario.ui.Signo
 import com.suscripciones.calendario.ui.hito
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,7 +136,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>
     Column(Modifier.hito("formulario-mas")) {
         CampoTexto("Nombre", f.nombre, Modifier.sitio(Fallo.NOMBRE), "Mi gimnasio") { alCambiar(f.copy(nombre = it)) }
         Fallo(error(Fallo.NOMBRE))
-        CampoDia(v.etiquetaDia, f.dia, hoy, DIAS_POSIBLES, Modifier.sitio(Fallo.DIA)) { alCambiar(f.copy(dia = it, diaTocado = true)) }
+        CampoDia(v.etiquetaDia, f.dia, hoy, DIAS_POSIBLES, modifier = Modifier.sitio(Fallo.DIA)) { alCambiar(f.copy(dia = it, diaTocado = true)) }
         Fallo(error(Fallo.DIA)); v.pistaDia?.let { Pista(it) }
         CampoElegir("Aviso", AVISOS, f.aviso) { alCambiar(f.copy(aviso = it, avisoTocado = true)) }
         CampoElegir("Categoría", CATEGORIAS, f.categoria) { alCambiar(f.copy(categoria = it)) }
@@ -174,7 +176,7 @@ fun ColumnScope.Rellenar(f: Formulario, v: VistaFormulario, formas: List<String>
     }
     v.nota?.let { Suave(it) }
     v.exceso?.let { Problema(it) }
-    Principal(v.boton, Modifier.fillMaxWidth(), alTocar = alGuardar)
+    Principal(v.boton, alTocar = alGuardar)
 }
 
 @Composable

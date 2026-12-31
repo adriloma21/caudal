@@ -1,51 +1,15 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.ui.Fallo
-import com.suscripciones.calendario.pantallas.patrimonio.nombreDe
-import com.suscripciones.calendario.ui.COMO_SE_GUARDA
-import com.suscripciones.calendario.patrimonio.netoDe
-import com.suscripciones.calendario.patrimonio.tieneDe
-import com.suscripciones.calendario.patrimonio.dividendos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.ModeloPatrimonio
 import com.suscripciones.calendario.cobros.cuando
-import com.suscripciones.calendario.pantallas.patrimonio.atrasado
-import com.suscripciones.calendario.pantallas.patrimonio.bancoDe
-import com.suscripciones.calendario.pantallas.patrimonio.cuandoEs
-import com.suscripciones.calendario.pantallas.patrimonio.cuandoSeLlega
-import com.suscripciones.calendario.pantallas.patrimonio.cuandoToca
-import com.suscripciones.calendario.pantallas.patrimonio.estadoDelReparto
-import com.suscripciones.calendario.pantallas.patrimonio.euros
-import com.suscripciones.calendario.pantallas.patrimonio.inversiones
-import com.suscripciones.calendario.pantallas.patrimonio.parteDeHoy
-import com.suscripciones.calendario.pantallas.patrimonio.peso
-import com.suscripciones.calendario.pantallas.patrimonio.repartoCon
-import com.suscripciones.calendario.pantallas.patrimonio.soloTraspasada
-import com.suscripciones.calendario.pantallas.patrimonio.textoDelPrecio
-import com.suscripciones.calendario.patrimonio.Activo
-import com.suscripciones.calendario.ui.APARATO
-import com.suscripciones.calendario.patrimonio.Clase
-import com.suscripciones.calendario.patrimonio.Cuenta
-import com.suscripciones.calendario.patrimonio.HojaPatrimonio
-import com.suscripciones.calendario.patrimonio.Posicion
-import com.suscripciones.calendario.patrimonio.Resumen
-import com.suscripciones.calendario.patrimonio.aportacionesPendientes
-import com.suscripciones.calendario.patrimonio.avanceDe
-import com.suscripciones.calendario.patrimonio.cambioEnPlazo
-import com.suscripciones.calendario.patrimonio.clave
-import com.suscripciones.calendario.patrimonio.evolucion
-import com.suscripciones.calendario.patrimonio.gananciaConDividendos
-import com.suscripciones.calendario.patrimonio.interesAlMes
-import com.suscripciones.calendario.patrimonio.nombreDe
-import com.suscripciones.calendario.patrimonio.porcentajesDe
-import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
-import com.suscripciones.calendario.patrimonio.repartoObjetivo
-import com.suscripciones.calendario.patrimonio.resumenDe
-import com.suscripciones.calendario.patrimonio.ritmoDeAhorro
-import com.suscripciones.calendario.patrimonio.totalEnElTiempo
+import com.suscripciones.calendario.comun.*
+import com.suscripciones.calendario.pantallas.patrimonio.*
+import com.suscripciones.calendario.patrimonio.*
+import com.suscripciones.calendario.ui.*
 import java.time.Instant
 import kotlin.math.roundToLong
 import kotlinx.browser.window
@@ -106,14 +70,14 @@ private fun Lleno(m: Modelo, p: ModeloPatrimonio, v: Vista) {
             when (v.apartado) {
                 // en el orden del móvil; en ancho, la gráfica a un lado y el aviso y la meta al otro
                 Apartado.RESUMEN -> Div({ classes("resumen") }) {
-                    Div({ classes("avisos-resumen") }) { AvisoSaldos(p); Aportaciones(p) }
+                    Div({ classes("avisos-resumen") }) { AvisoSaldos(p); AvisoAportaciones(p) }
                     Evolucion(r, p, v)
-                    Meta(r, p)
+                    Div({ classes("bloque", "la-meta") }) { TarjetaMeta(r, p) }
                     if (p.sinPrecios && !p.actualizando) Fallo("No se han podido actualizar los precios. Se usan los últimos que se saben.")
                 }
                 Apartado.TENGO -> { Tengo(r, p, v); Precios(r, p) }
                 Apartado.ANALIZAR -> {
-                    Analizar(r, p)
+                    Div({ classes("analisis") }) { Analizar(r, p) }
                     if (repartoCon(r.reparto, p.patrimonio.enBancos).size > 1) Div({ classes("bloque", "donde") }) { Reparto(r, p) }
                 }
             }
@@ -157,7 +121,7 @@ private fun Evolucion(r: Resumen, p: ModeloPatrimonio, v: Vista) {
             val cambio = remember(p.patrimonio, dias, v.plazo) { cambioEnPlazo(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo, dias) }
             key("inversiones") { GraficaInversiones(dias, v.plazo, p.tapado, cambio, altura) { v.plazo = it } }
             Div({ classes("suave", "menor") }) {
-                Text("Has puesto ${euros(r.puesto, p.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, p.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${com.suscripciones.calendario.pantallas.patrimonio.tanto(it, 1)}" }.orEmpty()))
+                Text("Has puesto ${euros(r.puesto, p.tapado)}" + (if (r.dividendos > 0) " y cobrado ${euros(r.dividendos, p.tapado)} en dividendos" else "") + (r.alAno?.let { ". Al año, ${tanto(it, 1)}" }.orEmpty()))
             }
         } else {
             val dias = remember(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) { totalEnElTiempo(p.patrimonio, p.mercado, p.cambios, p.hoy, v.plazo) }
@@ -175,78 +139,11 @@ private fun Mosaico(r: Resumen, p: ModeloPatrimonio) {
     // en ancho se reparte con las medidas del hueco, para que las parcelas no salgan aplastadas
     val ancha = window.innerWidth > 760
     MosaicoDe(valoradas.map { it.valor!!.toDouble() }, if (ancha) (window.innerWidth - 290).coerceIn(500, 2000).toFloat() else (window.innerWidth - 32).coerceIn(280, 700).toFloat(), if (ancha && window.innerWidth >= 1400) 270f else 232f) { i, parcela, escrita ->
-        val pos = valoradas[i]; val a = pos.activo; val cuanto = euros(pos.valor!!, p.tapado); val suPeso = peso(pos.valor!!.toDouble() / todo)
-        Parcela(parcela, tonoDe(com.suscripciones.calendario.pantallas.patrimonio.colorNumero(a)), "${a.nombre}, $cuanto, $suPeso", escrita, { p.abrir(HojaPatrimonio.Inversion(a.id)) }) {
-            Sello(com.suscripciones.calendario.pantallas.patrimonio.logoDe(a), com.suscripciones.calendario.pantallas.patrimonio.selloDe(a.sigla, a.nombre), if (parcela.alto >= 100 && escrita) 34 else 20)
+        val pos = valoradas[i]; val a = pos.activo; val logo = emblemaDe(a); val cuanto = euros(pos.valor!!, p.tapado); val suPeso = peso(pos.valor!!.toDouble() / todo)
+        Parcela(parcela, tonoDe(logo), "${a.nombre}, $cuanto, $suPeso", escrita, { p.abrir(HojaPatrimonio.Inversion(a.id)) }) {
+            Sello(logo, if (parcela.alto >= 100 && escrita) 34 else 20)
             if (escrita) Span({ classes("parcela-letras") }) { Span { Text(a.nombre) }; Span({ classes("parcela-valor") }) { Text(if (p.tapado) suPeso else cuanto) } }
         }
-    }
-}
-
-@Composable
-private fun Aportaciones(p: ModeloPatrimonio) {
-    val pendientes = remember(p.patrimonio, p.hoy) { aportacionesPendientes(p.patrimonio, p.hoy) }
-    for ((a, toca) in pendientes) key(a.id) {
-        val plan = a.plan ?: return@key
-        Div({ classes("aviso-aporte") }) {
-            Div({ classes("fila") }) {
-                InsigniaActivo(a, 38)
-                Span({ classes("linea-texto") }) {
-                    Span({ classes("fuerte") }) { Text("Toca aportar ${if (p.tapado) "" else "${euros(plan.euros)} "}a ${a.nombre}") }
-                    Span({ classes("suave", "menor") }) { Text(cuandoToca(toca, p.hoy)) }
-                }
-            }
-            Div({ classes("fila") }) {
-                Boton("boton negro", alTocar = { apuntarAportacion(p, a, plan, toca) }) { Text("Apuntar compra") }
-                Boton("boton claro", alTocar = { cambiarActivo(p, a.id) { it.copy(plan = it.plan?.copy(saltado = toca)) } }) { Text("Este mes no") }
-            }
-            Div({ classes("suave", "menor") }) { Text("Sale rellena aproximada: compruébala antes de guardar.") }
-        }
-    }
-}
-
-@Composable
-private fun Meta(r: Resumen, p: ModeloPatrimonio) {
-    val meta = p.patrimonio.meta
-    Div({ classes("bloque", "la-meta") }) {
-        if (meta == null) Ir("moneda", "Ponte una meta", "Cuánto quieres tener y para cuándo") { p.abrir(HojaPatrimonio.Meta) }
-        else {
-            val ritmo = remember(p.patrimonio, p.hoy) { ritmoDeAhorro(p.patrimonio, p.hoy) }
-            val a = avanceDe(meta, r.valor + p.patrimonio.enBancos, ritmo, p.hoy)
-            Boton("meta", "Ver tu meta", { p.abrir(HojaPatrimonio.Meta) }) {
-                Span({ classes("fila", "entre") }) { H2 { Text(meta.nombre ?: "Tu meta") }; Span({ classes("fuerte") }) { Text("${a.tanto}\u00a0%") } }
-                Medidor(a.parte)
-                Span({ classes("suave", "menor") }) { Text(cuandoSeLlega(a, ritmo)) }
-            }
-        }
-    }
-}
-
-/** Las cuentas que se miran de vez en cuando. */
-@Composable
-private fun Analizar(r: Resumen, p: ModeloPatrimonio) = Div({ classes("analisis") }) {
-    val quiere = porcentajesDe(p.patrimonio)
-    // con una sola inversión no hay nada que repartir
-    if (quiere.isNotEmpty() || r.abiertas.size >= 2)
-        Ir("barras", "Tu reparto", if (quiere.isEmpty()) "Di cuánto quieres en cada inversión" else estadoDelReparto(repartoObjetivo(r, quiere))) { p.abrir(HojaPatrimonio.Objetivo) }
-    if (r.valor + p.patrimonio.enBancos > 0) Ir("sube", "Cómo puede crecer", "Cuánto podrías tener dentro de unos años") { p.abrir(HojaPatrimonio.Proyeccion) }
-    if (r.abiertas.any { it.valor != null } || r.cerradas.isNotEmpty()) Ir("barras", "Comparar con el mundo", "Qué tendrías metiendo lo mismo en el índice mundial") { p.abrir(HojaPatrimonio.Comparar) }
-    Ir("cae", "Comparar con la inflación", "Cuánto pierde al año el dinero quieto en el banco") { p.abrir(HojaPatrimonio.Inflacion) }
-    if (p.patrimonio.activos.isNotEmpty()) Ir("nota", "Ventas por año", "Lo ganado al vender y los dividendos") { p.abrir(HojaPatrimonio.Ventas) }
-    Ir("renovar", "Apuntar un traspaso", "De un fondo a otro, con su fecha y su coste") { if (p.patrimonio.activos.any { it.clase == Clase.FONDO }) p.abrir(HojaPatrimonio.Traspaso) else p.traspasarA(null) }
-}
-
-@Composable
-private fun FilaCuenta(p: ModeloPatrimonio, c: Cuenta, parte: Double?) {
-    val b = bancoDe(c.banco); val nombre = nombreDe(c)
-    Boton("renglon", alTocar = { p.abrir(HojaPatrimonio.Saldo(c.banco, c.id)) }) {
-        InsigniaBanco(b, nombre)
-        Span({ classes("renglon-texto") }) {
-            Span({ classes("nombre") }) { Text(nombre) }
-            Span({ classes("suave", "menor") }) { Text(listOfNotNull(c.nombre?.takeIf { b != null }, "Saldo ${cuandoEs(c.dia, p.hoy)}", parte?.let(::peso)).joinToString(" · ")) }
-            interesAlMes(c.saldo, c.tae)?.let { Span({ classes("suave", "menor") }) { Text("Te da unos ${euros(it, p.tapado)} al mes") } }
-        }
-        Span({ classes("monto") }) { Text(euros(c.saldo, p.tapado)) }
     }
 }
 
@@ -270,7 +167,7 @@ private fun Tengo(r: Resumen, p: ModeloPatrimonio, v: Vista) {
                 Boton("enlace", alTocar = { p.abrir(HojaPatrimonio.Bancos) }) { Text("Añadir banco") }
             }
         }
-        Div({ classes("bienes", "los-bancos") }) { for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(p, c, if (todo > 0) c.saldo.toDouble() / todo else null) } }
+        Div({ classes("bienes", "los-bancos") }) { for (c in cuentas.sortedByDescending { it.saldo }) key(c.id) { FilaCuenta(c, if (todo > 0) c.saldo.toDouble() / todo else null, p) } }
     }
     val deudas = p.patrimonio.deudas
     if (deudas.isEmpty()) Div({ classes("una-deuda") }) { Ir("moneda", "Añadir una deuda", "Hipoteca o préstamo: se resta de tu total") { p.abrir(HojaPatrimonio.Deuda()) } }
@@ -279,7 +176,7 @@ private fun Tengo(r: Resumen, p: ModeloPatrimonio, v: Vista) {
             H2 { Text("Lo que debes") }
             Boton("enlace", alTocar = { p.abrir(HojaPatrimonio.Deuda()) }) { Text("Añadir deuda") }
         }
-        Div({ classes("bienes", "las-deudas") }) { for (d in deudas.sortedByDescending { it.pendiente }) key(d.id) { FilaDeuda(p, d) } }
+        Div({ classes("bienes", "las-deudas") }) { for (d in deudas.sortedByDescending { it.pendiente }) key(d.id) { FilaDeuda(d, p) } }
     }
     if (r.cerradas.isNotEmpty()) {
         val nombre = if (r.cerradas.any { soloTraspasada(it.activo) }) "ya vendidas o traspasadas" else "ya vendidas"
@@ -297,7 +194,7 @@ private fun FilaPosicion(p: ModeloPatrimonio, pos: Posicion, parte: Double?) {
     val a = pos.activo; val precio = pos.precio
     Div({ classes("bien", "fila-tabla"); if (pos.cerrada) classes("apagada"); onClick { p.abrir(HojaPatrimonio.Inversion(a.id)) } }) {
         Boton("nombre-tabla", alTocar = { p.abrir(HojaPatrimonio.Inversion(a.id)) }) {
-            InsigniaActivo(a, 34)
+            Insignia(emblemaDe(a))
             Span({ classes("linea-texto") }) {
                 Span { Text(a.nombre) }
                 Span({ classes("suave", "menor", "sin-fuerza") }) {
@@ -348,5 +245,3 @@ private fun Precios(r: Resumen, p: ModeloPatrimonio) {
         Div({ classes("suave", "menor") }) { Text("Son orientativos: vienen de Yahoo Finance y CoinGecko y pueden llegar con retraso.") }
     }
 }
-
-internal fun cambiarActivo(p: ModeloPatrimonio, id: String, cambio: (Activo) -> Activo) = p.guardar { x -> x.copy(activos = x.activos.map { if (it.id == id) cambio(it) else it }) }

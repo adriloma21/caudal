@@ -69,7 +69,7 @@ fun Ajustes(m: Modelo) {
     // en el ejemplo no hay nada que ajustar: avisos, bloqueo y copias son de lo tuyo
     if (m.ejemplo) {
         Suave("Estás en el ejemplo. Nada de lo que hagas aquí se guarda ni toca lo tuyo. Los ajustes de verdad están fuera.", tamano = 16.sp)
-        Principal("Salir del ejemplo", Modifier.fillMaxWidth()) { m.salirDelEjemplo() }
+        Principal("Salir del ejemplo") { m.salirDelEjemplo() }
         return
     }
     Apartado(null) {
