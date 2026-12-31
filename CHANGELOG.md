@@ -6,6 +6,10 @@
 
 31 de diciembre de 2026
 
+### Añadido
+
+- Uber Eats, con su logo, entre los servicios que puedes añadir.
+
 ### Mejorado
 
 - En la web, Ajustes es la misma lista corta que en el móvil: ves cómo está cada cosa y la abres para cambiarla.

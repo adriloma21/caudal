@@ -3,6 +3,9 @@
   "version": "4.10.2",
   "day": "2026-12-31",
   "title": "Ajustes de la web y arreglos",
+  "added": [
+   "Uber Eats, con su logo, entre los servicios que puedes añadir."
+  ],
   "improved": [
    "En la web, Ajustes es la misma lista corta que en el móvil: ves cómo está cada cosa y la abres para cambiarla.",
    "Los periodos de la gráfica del patrimonio van juntos en una barra, y todas las gráficas del móvil se leen dejando el dedo pulsado.",

@@ -77,7 +77,10 @@ class FormularioTest {
         assertEquals(pares("remind").map { it[0].entero()?.toInt() to it[1].texto() }, AVISOS)
         assertEquals(pares("categories").map { it[0].texto() to it[1].texto() }, Categoria.entries.map { enJson(it) to it.nombre })
         assertEquals(pares("currencies").map { it[0].texto() to (it[1] as JsonArray).map { t -> t.texto() } }, MONEDAS.map { (k, m) -> k to listOf(m.first, m.second) })
-        for (b in pares("finds")) assertEquals("buscar ${b[0]}", b[1].lista()!!.map { inicio(it.objeto()!!) }, buscarServicios(b[0].texto()!!))
+        // los que no estaban en la app antigua
+        val nuevos = listOf("Uber Eats")
+        for (b in pares("finds")) assertEquals("buscar ${b[0]}", b[1].lista()!!.map { inicio(it.objeto()!!) }, buscarServicios(b[0].texto()!!).filter { it.nombre !in nuevos })
+        assertEquals(nuevos, buscarServicios("uber").map { it.nombre })
     }
 
     @Test fun primeraFuenteQueResponda() = enPrueba {
