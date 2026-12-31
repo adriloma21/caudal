@@ -144,3 +144,21 @@ test("solo olvida la llave si Google dice que ya no vale", async () => {
   assert.equal((await permiso("__Host-caudal-google=roto.roto")).status, 401);
   assert.equal((await permiso("")).status, 401);
 });
+
+test("el tráiler se sirve a trozos", async () => {
+  const { onRequestGet } = await import("../../functions/trailer-1.mp4.js");
+  const ASSETS = { fetch: async () => new Response("0123456789", { headers: { ETag: '"a"', "Content-Type": "video/mp4", "Content-Length": "10" } }) };
+  const trozo = async (headers = {}) => {
+    const r = await onRequestGet({ request: new Request(WEB + "/trailer-1.mp4", { headers }), env: { ASSETS } });
+    return [r.status, r.headers.get("Content-Range"), await r.text()];
+  };
+  assert.deepEqual(await trozo(), [200, null, "0123456789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=0-1" }), [206, "bytes 0-1/10", "01"]);
+  assert.deepEqual(await trozo({ Range: "bytes=7-" }), [206, "bytes 7-9/10", "789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=7-99" }), [206, "bytes 7-9/10", "789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=-3" }), [206, "bytes 7-9/10", "789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=10-" }), [416, "bytes */10", ""]);
+  assert.deepEqual(await trozo({ Range: "bytes=raro" }), [200, null, "0123456789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=0-1", "If-Range": '"b"' }), [200, null, "0123456789"]);
+  assert.deepEqual(await trozo({ Range: "bytes=0-1", "If-Range": '"a"' }), [206, "bytes 0-1/10", "01"]);
+});
