@@ -26,10 +26,7 @@ class Instant private constructor(private val ms: Long) : Comparable<Instant>, T
     override fun campo(letra: Char): Int? = null
     fun toEpochMilli() = ms
     val epochSecond get() = ms.floorDiv(1000L)
-    fun plusMillis(n: Long) = Instant(ms + n)
-    fun minusMillis(n: Long) = Instant(ms - n)
     fun plusSeconds(n: Long) = Instant(ms + n * 1000)
-    fun minusSeconds(n: Long) = Instant(ms - n * 1000)
     fun atZone(zona: ZoneId) = ZonedDateTime(this, zona)
     fun isAfter(o: Instant) = ms > o.ms
     fun isBefore(o: Instant) = ms < o.ms
@@ -99,7 +96,6 @@ class ZoneOffset private constructor(private val segundos: Int) : ZoneId() {
     override fun segundosEn(ms: Long) = segundos.toLong()
     companion object {
         val UTC = ZoneOffset(0)
-        fun ofHours(h: Int) = ZoneOffset(h * 3600)
     }
 }
 

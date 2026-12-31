@@ -1,0 +1,24 @@
+complexity:
+  CognitiveComplexMethod: {active: true, allowedComplexity: 15}
+  CyclomaticComplexMethod: {active: true, allowedComplexity: 14}
+  LongMethod: {active: true, allowedLines: 60}
+  LargeClass: {active: true, allowedLines: 600}
+  NestedBlockDepth: {active: true, allowedDepth: 4}
+  LongParameterList: {active: true}
+  ComplexCondition: {active: true}
+potential-bugs:
+  UnsafeCallOnNullableType: {active: true}
+  UnsafeCast: {active: true}
+  ElseCaseInsteadOfExhaustiveWhen: {active: true}
+  CastNullableToNonNullableType: {active: true}
+exceptions:
+  SwallowedException: {active: true}
+  TooGenericExceptionCaught: {active: true}
+style:
+  MaxLineLength: {active: true, maxLineLength: 160}
+  UnusedImport: {active: true}
+  UnusedPrivateFunction: {active: true}
+  UnusedPrivateProperty: {active: true}
+  UnusedParameter: {active: true}
+  UnusedVariable: {active: true}
+  VarCouldBeVal: {active: true}

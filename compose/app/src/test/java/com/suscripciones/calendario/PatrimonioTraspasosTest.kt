@@ -86,13 +86,13 @@ class PatrimonioTraspasosTest {
 
     @Test fun loQueFaltaEnUnTraspaso() {
         fun falla(f: FormularioInversion) = vistaDe(f, hoy, "x").also { assertNull(it.operacion); assertNull(it.salida) }
-        val b = dos.de("B"); val mano = llega(b, 100, "10", "700"); val v = falla(mano).fallosDeOrigen.single(); assertNotNull(v.dia); assertNotNull(v.coste); assertNull(v.cantidad)
-        assertNotNull(falla(mano.copy(compras = listOf(CompraDeOrigen(hoy.minusDays(99), "10")))).fallosDeOrigen[0].dia)
-        assertNotNull(falla(mano.copy(compras = List(2) { CompraDeOrigen(hoy.minusDays(200), "10") })).fallosDeOrigen[0].cantidad)
-        val app = mano.copy(desde = dos.de("A")); assertNotNull(falla(app).falloSalen); assertEquals("Ese día tenías 20: pon 20 o menos", falla(app.copy(salen = "20,01")).falloSalen)
-        assertNotNull(falla(app.copy(salen = "1", dia = hoy.minusDays(801))).falloSalen); assertNotNull(falla(app.copy(desde = b, salen = "1")).falloSalen)
+        val b = dos.de("B"); val mano = llega(b, 100, "10", "700"); val v = falla(mano).fallosDeOrigen.single(); assertEquals(setOf(Dato.DIA, Dato.IMPORTE), v.keys)
+        assertNotNull(falla(mano.copy(compras = listOf(CompraDeOrigen(hoy.minusDays(99), "10")))).fallosDeOrigen[0][Dato.DIA])
+        assertNotNull(falla(mano.copy(compras = List(2) { CompraDeOrigen(hoy.minusDays(200), "10") })).fallosDeOrigen[0][Dato.CANTIDAD])
+        val app = mano.copy(desde = dos.de("A")); assertNotNull(falla(app).fallos[Dato.SALEN]); assertEquals("Ese día tenías 20: pon 20 o menos", falla(app.copy(salen = "20,01")).fallos[Dato.SALEN])
+        assertNotNull(falla(app.copy(salen = "1", dia = hoy.minusDays(801))).fallos[Dato.SALEN]); assertNotNull(falla(app.copy(desde = b, salen = "1")).fallos[Dato.SALEN])
         // vendidas después: ya no se pueden traspasar antes
-        val vendido = dos.de("A").let { it.copy(operaciones = it.operaciones + venta("v", 50, "18")) }; assertEquals("Después salieron más de ese fondo: pon 2 o menos", falla(app.copy(desde = vendido, salen = "3")).falloSalen)
+        val vendido = dos.de("A").let { it.copy(operaciones = it.operaciones + venta("v", 50, "18")) }; assertEquals("Después salieron más de ese fondo: pon 2 o menos", falla(app.copy(desde = vendido, salen = "3")).fallos[Dato.SALEN])
         assertNotNull(vistaDe(app.copy(salen = "20"), hoy, "x").operacion)
         // un traspaso no lleva comisión, aunque se hubiera escrito antes de elegirlo
         assertEquals(0L, vistaDe(app.copy(salen = "20", comision = "5"), hoy, "x").operacion!!.comision)

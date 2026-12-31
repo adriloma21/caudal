@@ -3,7 +3,6 @@ package com.suscripciones.calendario.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 
 @Immutable
 class Paleta(
@@ -33,4 +32,3 @@ val LocalPaleta = staticCompositionLocalOf { CLARA }
 val Archivo = familia(100f)
 /** Para títulos y cifras grandes. */
 val Ancha = familia(110f)
-val CIFRAS = TextStyle(fontFamily = Archivo, fontFeatureSettings = "tnum")

@@ -24,11 +24,10 @@ import com.suscripciones.calendario.cobros.lineasWidget
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.fuera.abrir
-import com.suscripciones.calendario.ui.SIN_COLOR
+import com.suscripciones.calendario.ui.colorDeWidget
 import com.suscripciones.calendario.ui.pintarFicha
 import com.suscripciones.calendario.ui.pintarLogo
 import com.suscripciones.calendario.ui.tintaSobre
-import com.suscripciones.calendario.ui.vivoDe
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -82,7 +81,7 @@ class ChargesWidget : AppWidgetProvider() {
             val primera = lineas.firstOrNull()
             v.setViewVisibility(R.id.widget_hero, if (primera == null) View.GONE else View.VISIBLE)
             if (primera != null) {
-                val s = sub(primera.sub); val fondo = vivoDe(s.aspecto) ?: SIN_COLOR; val tinta = tintaSobre(fondo)
+                val s = sub(primera.sub); val fondo = colorDeWidget(s.aspecto); val tinta = tintaSobre(fondo)
                 v.setInt(R.id.widget_hero_back, "setColorFilter", fondo.toArgb()); v.setImageViewBitmap(R.id.widget_hero_icon, pintarLogo(c, s.aspecto, s.nombre, 72, tinta))
                 for (id in listOf(R.id.widget_hero_title, R.id.widget_hero_price, R.id.widget_hero_when)) v.setTextColor(id, tinta.toArgb())
                 v.setTextViewText(R.id.widget_hero_title, primera.nombre); v.setTextViewText(R.id.widget_hero_when, cuandoEs(primera))

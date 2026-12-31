@@ -7,3 +7,14 @@ plugins {
 
 // Las fechas de los tests son las de España: en un servidor en hora UTC fallarían sin que el código esté mal.
 subprojects { tasks.withType<Test>().configureEach { systemProperty("user.timezone", "Europe/Madrid") } }
+
+// El linter: «gradlew detekt». Mira el código del móvil y el de la web, y no entra en el APK.
+repositories { mavenCentral() }
+val detekt by configurations.creating
+dependencies { detekt("dev.detekt:detekt-cli:2.0.0-alpha.8:all@jar") }
+tasks.register<JavaExec>("detekt") {
+    group = "verification"
+    classpath = detekt
+    mainClass = "dev.detekt.cli.Main"
+    args("--input", listOf("app/src/main", "sitio/src/jsMain").joinToString(File.pathSeparator), "--config", "detekt.yml")
+}

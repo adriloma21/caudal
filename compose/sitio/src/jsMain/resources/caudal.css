@@ -404,7 +404,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .cifra.enorme { font-size: 54px; line-height: 1; }
 .total-cambios { padding-bottom: 3px; }
 .variacion { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
-.variacion.en-dos { justify-content: flex-end; white-space: nowrap; }
 .evolucion { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 20px; min-width: 0; }
 .evolucion > .seg { align-self: flex-start; }
 .lectura { min-height: 62px; }
@@ -440,7 +439,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .meta > .medidor { display: block; }
 .ir { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; border-radius: 10px; }
 .ir:hover { background: var(--sup); }
-.insignia.negra.chica { width: 34px; height: 34px; border-radius: 10px; }
 .analisis { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
 /* de tres en tres; la última fila se reparte el ancho, sin huecos */
 .analisis .ir { flex: 1 1 calc(33.33% - 14px); min-width: min(280px, 100%); min-height: 96px; padding: 18px; border: 1px solid var(--linea); border-radius: 14px; }
@@ -498,10 +496,7 @@ button.linea:hover { background: var(--sup); }
 @media (max-width: 1180px) {
     .patrimonio > .hoja { padding-left: 22px; padding-right: 22px; }
     .patrimonio .cabecera { gap: 12px; }
-    .con-letra { display: none; }
     .cifra.enorme { font-size: 44px; }
-    .variacion.en-dos { white-space: normal; text-align: right; }
-    .variacion.en-dos > span:last-child { width: min-content; }
 }
 @media (max-width: 960px) {
     .patrimonio { flex-direction: column; overflow: auto; }
@@ -600,7 +595,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .seguir-varias:disabled { opacity: 1; background: var(--sup); color: var(--suave); }
 .rapida { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--linea); }
 .nombre-rapida { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.importe-rapido input { flex: 1; min-width: 0; }
 @media (pointer: coarse) { .cinta.ejemplo .boton { min-height: 44px; } }
 
 /* el tour: un velo con agujeros en lo señalado y un globo que sale de ello */
@@ -649,7 +643,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .apilado { display: flex; flex-direction: column; gap: 8px; }
 .apilado > .boton { min-height: 44px; }
 .ahorro { padding: 16px; border-radius: 16px; background: var(--sup); }
-.los-nombres > * + *, .se-paga > * + * { margin-top: 8px; }
 .en-aviso-repaso > .aviso-aporte { margin: 0; }
 .persona:last-child { border-bottom: 0; padding-bottom: 0; }
 /* lo que el tour señala, y las hojas de Cuotas */

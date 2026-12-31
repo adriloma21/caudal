@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.ui.ICONOS
 import com.suscripciones.calendario.ui.MARCAS
+import com.suscripciones.calendario.ui.vivoDe
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
@@ -17,21 +18,14 @@ import org.jetbrains.compose.web.dom.Text
 
 /* Los colores de una suscripción: los mismos que en el móvil. */
 
-private fun viveza(c: Long): Int { val p = listOf(16, 8, 0).map { (c shr it and 0xFF).toInt() }; return p.max() - p.min() }
-private fun masVivo(vararg colores: Long): Long? = colores.maxBy(::viveza).takeIf { viveza(it) >= 45 }
 private fun hex(c: Long) = "#" + (c and 0xFFFFFF).toString(16).padStart(6, '0')
 private fun canal(v: Int): Double { val x = v / 255.0; return if (x <= 0.04045) x / 12.92 else kotlin.math.exp(2.4 * kotlin.math.ln((x + 0.055) / 1.055)) }
 private fun luz(c: Long) = 0.2126 * canal((c shr 16 and 0xFF).toInt()) + 0.7152 * canal((c shr 8 and 0xFF).toInt()) + 0.0722 * canal((c and 0xFF).toInt())
 
 /** El color que llena lo de una suscripción y lo que se lee encima. Las marcas en blanco y negro usan los del texto. */
 class Tono(val fondo: String, val tinta: String)
-fun tonoDe(a: Aspecto): Tono {
-    val marca = MARCAS[a.marca]
-    val c = if (a.marca == "synergym") 0x1FB5A8L else if (marca != null) masVivo(marca.fondo and 0xFFFFFF, marca.tinta and 0xFFFFFF)
-    else masVivo(a.color.removePrefix("#").toLongOrNull(16) ?: 0x2A2826L)
-    // blanco si contrasta bastante; si no, casi negro
-    return if (c == null) Tono("var(--tinta)", "var(--fondo)") else Tono(hex(c), tintaSobre(c))
-}
+fun tonoDe(a: Aspecto): Tono = vivoDe(a)?.let(::tonoDe) ?: Tono("var(--tinta)", "var(--fondo)")
+/** Blanco si contrasta bastante; si no, casi negro. */
 fun tintaSobre(c: Long) = if (1.05 / (luz(c) + 0.05) >= 4.5) "#ffffff" else "#050505"
 /** El color de una inversión y lo que se lee encima. */
 fun tonoDe(color: Long) = Tono(hex(color), tintaSobre(color))

@@ -60,3 +60,13 @@ val COMUNES = listOf(
 val COLORES = listOf("#b3372b", "#b35a12", "#8a6a00", "#3f7a35", "#20756b", "#2b5fb3", "#6a4aa8", "#a83a78", "#2a2826")
 /** Los dibujos que se pueden elegir y cómo se llaman. */
 val DIBUJOS = listOf("dumbbell" to "Pesa", "tv" to "Televisión", "music" to "Música", "cloud" to "Nube", "game" to "Juego", "wifi" to "Wifi", "phone" to "Móvil", "bolt" to "Energía", "home" to "Casa", "shield" to "Seguro", "car" to "Coche", "book" to "Libro", "health" to "Salud", "news" to "Prensa", "study" to "Estudios", "pet" to "Mascota", "card" to "Tarjeta")
+
+/** Lo lejos que está un color del gris, de 0 a 255. */
+private fun viveza(c: Long): Int { val p = listOf(16, 8, 0).map { (c shr it and 0xFF).toInt() }; return p.max() - p.min() }
+/** El más vivo de los colores, o null si todos son casi grises. */
+fun masVivo(vararg colores: Long): Long? = colores.maxBy(::viveza).takeIf { viveza(it) >= 45 }
+/** El color que llena lo que es de una suscripción, o null si su marca es en blanco y negro. */
+fun vivoDe(a: Aspecto): Long? {
+    val marca = MARCAS[a.marca]
+    return if (a.marca == "synergym") 0xFF1FB5A8 else if (marca != null) masVivo(marca.fondo, marca.tinta) else masVivo(a.color.removePrefix("#").toLongOrNull(16)?.or(0xFF000000) ?: 0xFF2A2826)
+}

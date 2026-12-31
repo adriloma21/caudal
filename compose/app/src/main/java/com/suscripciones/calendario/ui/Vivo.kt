@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -27,19 +26,8 @@ import androidx.compose.ui.unit.em
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Suscripcion
 
-/** Lo lejos que está un color del gris, de 0 a 255. */
-private fun viveza(c: Long): Int { val p = listOf(16, 8, 0).map { (c shr it and 0xFF).toInt() }; return p.max() - p.min() }
-/** El más vivo de los colores, o null si todos son casi grises. */
-fun masVivo(vararg colores: Long): Long? = colores.maxBy(::viveza).takeIf { viveza(it) >= 45 }
-
-/** El color que llena lo que es de una suscripción, o null si su marca es en blanco y negro. */
-fun vivoDe(a: Aspecto): Color? {
-    val marca = MARCAS[a.marca]
-    val c = if (a.marca == "synergym") 0xFF1FB5A8 else if (marca != null) masVivo(marca.fondo, marca.tinta) else masVivo(colorDe(a.color).toArgb().toLong() and 0xFFFFFFFF)
-    return c?.let { Color(it) }
-}
 /** A las marcas en blanco y negro les toca el color del texto, que se ve en claro y en oscuro. */
-fun Paleta.vivo(a: Aspecto): Color = vivoDe(a) ?: texto
+fun Paleta.vivo(a: Aspecto): Color = vivoDe(a)?.let { Color(it) } ?: texto
 private val NEGRO = Color(0xFF050505)
 /** Lo que se lee encima: blanco si contrasta bastante; si no, casi negro. */
 fun tintaSobre(fondo: Color): Color = if (contraste(Color.White, fondo) >= 4.5f) Color.White else NEGRO

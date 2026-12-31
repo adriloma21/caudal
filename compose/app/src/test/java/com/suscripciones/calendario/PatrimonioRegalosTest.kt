@@ -48,7 +48,7 @@ class PatrimonioRegalosTest {
     @Test fun apuntarUnRegalo() {
         val h = Hallazgo("Bitcoin", Clase.CRIPTO, Clave(Fuente.COINGECKO, "bitcoin"), "BTC")
         val f = FormularioInversion(hallazgo = h, nombre = h.nombre, clase = h.clase, dia = hoy).conTipo(Movimiento.REGALO); assertEquals(Modo.TOTAL, f.modo)
-        val vacio = vistaDe(f, hoy, "x"); assertNull(vacio.operacion); assertNotNull(vacio.falloCantidad); assertEquals("Escribe lo que valía el regalo, por ejemplo 50", vacio.falloImporte)
+        val vacio = vistaDe(f, hoy, "x"); assertNull(vacio.operacion); assertNotNull(vacio.fallos[Dato.CANTIDAD]); assertEquals("Escribe lo que valía el regalo, por ejemplo 50", vacio.fallos[Dato.IMPORTE])
         // la comisión que se escribió antes de elegirlo no cuenta
         val lleno = f.copy(cantidad = "0,00062", importe = "50", comision = "2", sitio = SitioEscrito(ClaseDeSitio.EXCHANGE, "bitvavo")); assertEquals("Te regalaron 50,00\u00a0€", vistaDe(lleno, hoy, "x").calculo)
         val p = apuntar(Patrimonio(), lleno, hoy, ids()); val o = p.activos.single().operaciones.single()
@@ -65,8 +65,8 @@ class PatrimonioRegalosTest {
     @Test fun elegirDondeEsta() {
         val c = op("c", 10, Movimiento.COMPRA, "1", "10"); val p = Patrimonio(listOf(btc(c))); val f = formularioDe(p.activos[0], c.tipo, hoy, c, p); assertNull("las de antes, sin indicar", f.sitio.clase)
         fun con(s: SitioEscrito) = vistaDe(f.copy(sitio = s), hoy, "x")
-        assertEquals("Elige en qué exchange", con(SitioEscrito(ClaseDeSitio.EXCHANGE)).falloSitio); assertEquals("Elige en qué wallet", con(SitioEscrito(ClaseDeSitio.WALLET)).falloSitio); assertNull(con(SitioEscrito(ClaseDeSitio.WALLET)).operacion)
-        assertEquals("Ponle un nombre", con(SitioEscrito(ClaseDeSitio.WALLET, "wallet", " ")).falloSitio); assertEquals(Lugar("wallet", "La azul"), con(SitioEscrito(ClaseDeSitio.WALLET, "wallet", " La azul ")).operacion!!.lugar)
+        assertEquals("Elige en qué exchange", con(SitioEscrito(ClaseDeSitio.EXCHANGE)).fallos[Dato.SITIO]); assertEquals("Elige en qué wallet", con(SitioEscrito(ClaseDeSitio.WALLET)).fallos[Dato.SITIO]); assertNull(con(SitioEscrito(ClaseDeSitio.WALLET)).operacion)
+        assertEquals("Ponle un nombre", con(SitioEscrito(ClaseDeSitio.WALLET, "wallet", " ")).fallos[Dato.SITIO]); assertEquals(Lugar("wallet", "La azul"), con(SitioEscrito(ClaseDeSitio.WALLET, "wallet", " La azul ")).operacion!!.lugar)
         assertEquals("el nombre de otro no se queda en uno de la lista", ledger, con(SitioEscrito(ClaseDeSitio.WALLET, "ledger", "La azul")).operacion!!.lugar); assertEquals(c, con(SitioEscrito()).operacion)
         // de un fondo no se guarda, aunque se hubiera elegido antes de cambiar la clase
         assertNull(vistaDe(FormularioInversion(nombre = "x", clase = Clase.FONDO, dia = hoy, cantidad = "1", importe = "1", sitio = SitioEscrito(ClaseDeSitio.WALLET)), hoy, "x").operacion!!.lugar)

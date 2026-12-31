@@ -46,10 +46,7 @@ private fun diasDesdeCivil(ano: Int, mes: Int, dia: Int): Long {
 class LocalDate private constructor(val year: Int, val monthValue: Int, val dayOfMonth: Int) : Comparable<LocalDate>, TemporalAccessor {
     val month get() = Month.of(monthValue)
     val dayOfWeek get() = DayOfWeek.entries[(toEpochDay() + 3).mod(7)]
-    val dayOfYear get() = (toEpochDay() - diasDesdeCivil(year, 1, 1)).toInt() + 1
-    val isLeapYear get() = bisiesto(year)
     fun lengthOfMonth() = largoDe(year, monthValue)
-    fun lengthOfYear() = if (bisiesto(year)) 366 else 365
 
     override fun campo(letra: Char): Int? = when (letra) { 'y' -> year; 'M', 'L' -> monthValue; 'd' -> dayOfMonth; 'E' -> dayOfWeek.value; else -> null }
 
@@ -57,7 +54,6 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
     fun plusDays(n: Long) = if (n == 0L) this else ofEpochDay(toEpochDay() + n)
     fun minusDays(n: Long) = plusDays(-n)
     fun plusWeeks(n: Long) = plusDays(n * 7)
-    fun minusWeeks(n: Long) = plusDays(-n * 7)
     fun plusMonths(n: Long): LocalDate {
         if (n == 0L) return this
         val total = year * 12L + (monthValue - 1) + n
@@ -68,8 +64,6 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
     fun plusYears(n: Long) = plusMonths(n * 12)
     fun minusYears(n: Long) = plusMonths(-n * 12)
     fun withDayOfMonth(dia: Int) = of(year, monthValue, dia)
-    fun withMonth(mes: Int) = of(year, mes, minOf(dayOfMonth, largoDe(year, mes)))
-    fun withYear(ano: Int) = of(ano, monthValue, minOf(dayOfMonth, largoDe(ano, monthValue)))
     fun with(ajuste: TemporalAdjuster): LocalDate = ajuste.ajustar(this)
 
     fun atStartOfDay(): LocalDateTime = LocalDateTime.of(this, LocalTime.MIDNIGHT)
@@ -79,7 +73,6 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
 
     fun isAfter(o: LocalDate) = compareTo(o) > 0
     fun isBefore(o: LocalDate) = compareTo(o) < 0
-    fun isEqual(o: LocalDate) = compareTo(o) == 0
     fun format(f: DateTimeFormatter) = f.format(this)
 
     override fun compareTo(other: LocalDate): Int =
@@ -202,9 +195,6 @@ class LocalDateTime private constructor(private val fecha: LocalDate, private va
         val s = t.mod(86400L).toInt()
         return of(LocalDate.ofEpochDay(t.floorDiv(86400L)), LocalTime.of(s / 3600, s / 60 % 60, s % 60, horaDelDia.nano))
     }
-    fun plusMinutes(n: Long) = plusSeconds(n * 60)
-    fun minusMinutes(n: Long) = plusSeconds(-n * 60)
-    fun plusHours(n: Long) = plusSeconds(n * 3600)
     fun plusDays(n: Long) = of(fecha.plusDays(n), horaDelDia)
     fun minusDays(n: Long) = plusDays(-n)
 

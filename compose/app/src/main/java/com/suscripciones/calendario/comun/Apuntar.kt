@@ -12,6 +12,8 @@ import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.pantallas.patrimonio.*
 import com.suscripciones.calendario.patrimonio.*
+import com.suscripciones.calendario.patrimonio.Dato
+import com.suscripciones.calendario.patrimonio.Fallos
 import com.suscripciones.calendario.patrimonio.Sitio
 import com.suscripciones.calendario.ui.*
 import java.math.BigDecimal
@@ -79,12 +81,11 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
     val cripto = f.clase == Clase.CRIPTO; val fondo = f.clase == Clase.FONDO && !venta
     // sobre lo último escrito: dos pulsaciones seguidas no deben pisarse
     fun cambiar(t: (FormularioInversion) -> FormularioInversion) { m.formulario?.let { m.escribir(t(it)) } }
-    fun visto(fallo: String?) = fallo.takeIf { f.intentos > 0 }
-    val falloCantidad = visto(falloTapado(v.falloCantidad, m.tapado && venta))
+    val fallos = v.fallos.si(f.intentos > 0); val falloCantidad = falloTapado(fallos[Dato.CANTIDAD], m.tapado && venta)
 
     Formulario("Guardar ${if (f.corrige != null) "cambios" else palabras.nombre}", alMandar = m::guardarFormulario) {
         if (f.activo == null && f.hallazgo == null) {
-            Campo("Nombre", f.nombre, "Mi fondo", visto(v.falloNombre), 80) { x -> cambiar { it.copy(nombre = x) } }
+            Campo("Nombre", f.nombre, "Mi fondo", fallos[Dato.NOMBRE], 80) { x -> cambiar { it.copy(nombre = x) } }
             Seccion("Clase") { Opciones(CLASES, f.clase) { x -> cambiar { it.copy(clase = x, decimales = decimalesDe(x), tipo = if (x != it.clase) Movimiento.COMPRA else it.tipo) } } }
         }
         val tipos = listOfNotNull(
@@ -93,8 +94,8 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
         )
         if (tipos.size > 1) Seccion("Tipo") { Opciones(tipos, f.tipo) { x -> cambiar { it.conTipo(x) } } }
         if (regalo) Pista("Para bonos y promociones: criptos que te dieron sin pagarlas. No suman a lo que has puesto; todo lo que valgan cuenta como ganancia.")
-        if (traspaso) DeDonde(f, v, m, ::cambiar, ::visto)
-        CampoDia(if (traspaso) "Día del traspaso" else "Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, visto(v.falloDia)) { x -> cambiar { it.copy(dia = x) } }
+        if (traspaso) DeDonde(f, v, m, ::cambiar)
+        CampoDia(if (traspaso) "Día del traspaso" else "Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, fallos[Dato.DIA]) { x -> cambiar { it.copy(dia = x) } }
         Seccion("Lo que sabes") { Opciones(MODOS, f.modo) { x -> cambiar { it.con(x) } } }
         Campos {
             if (!calculada) Campo(palabras.cuantas, f.cantidad, "0", falloCantidad, 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(cantidad = x) } }
@@ -105,9 +106,9 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
                 Modo.TOTAL -> if (fondo) "Importe neto en euros" else if (regalo) "Lo que valía en euros" else "Total en euros"
                 Modo.CALCULADA -> if (fondo && traspaso) "Importe del traspaso" else if (fondo) "Lo que pediste invertir" else if (regalo) "Lo que valía en euros" else "Total en euros"
             }
-            Campo(importe, f.importe, "0,00", visto(v.falloImporte), 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(importe = x) } }
-            if (calculada) Campo(if (fondo) "Valor liquidativo" else "Precio de cada una", f.otro, "0,00", visto(v.falloPrecio), 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(otro = x) } }
-            if (!traspaso && !regalo) Campo("Comisión en euros", f.comision, "Opcional", visto(v.falloComision), 16, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(comision = x) } }
+            Campo(importe, f.importe, "0,00", fallos[Dato.IMPORTE], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(importe = x) } }
+            if (calculada) Campo(if (fondo) "Valor liquidativo" else "Precio de cada una", f.otro, "0,00", fallos[Dato.PRECIO], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(otro = x) } }
+            if (!traspaso && !regalo) Campo("Comisión en euros", f.comision, "Opcional", fallos[Dato.COMISION], 16, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(comision = x) } }
             Nota(
                 if (traspaso) "Lo que llegó a este fondo, como sale en la orden. Algunos bancos la llaman «Alta switch»."
                 else if (fondo && calculada) "El valor liquidativo sale en la orden ya ejecutada."
@@ -125,7 +126,7 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
             Nota(if (cripto) "Los mismos con los que tu exchange enseña la cantidad, para que cuadre." else "Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.")
         }
         if (cripto) Seccion(if (venta) "Desde dónde vendiste" else "Dónde están") {
-            ElegirSitio(f.sitio, true, visto(v.falloSitio)) { t -> cambiar { it.copy(sitio = t(it.sitio)) } }
+            ElegirSitio(f.sitio, true, fallos[Dato.SITIO]) { t -> cambiar { it.copy(sitio = t(it.sitio)) } }
             if (!venta) Nota("Si luego las mueves, apúntalo en «Mover de sitio», en su ficha. No cuenta como venta.")
         }
     }
@@ -141,6 +142,9 @@ private fun NoCuadra(o: Operacion, f: FormularioInversion, m: Mesa, cambiar: ((F
         Botones { Boton(if (total) "Calcular la cantidad" else "Usar ese precio") { cambiar { it.conPrecio(real) } } }
     } else if (total && esElImportePedido(o, f.clase, m.serieDelFormulario)) Fallo("Ese total parece lo que pediste invertir. Pon el importe neto de la orden, que suele ser algo menos.")
 }
+
+/** Los fallos no se enseñan hasta que se intenta guardar. */
+private fun Fallos.si(verlos: Boolean): Fallos = if (verlos) this else emptyMap()
 
 /** Cuántas había ese día y el botón que las escribe todas. */
 @Composable
@@ -161,13 +165,14 @@ private fun ElegirSitio(s: SitioEscrito, sinIndicar: Boolean, fallo: String?, ca
 
 /** El fondo del que viene: uno de los que están, y se descuenta de él, o las compras que se hicieron en otro. */
 @Composable
-private fun DeDonde(f: FormularioInversion, v: VistaInversion, m: Mesa, cambiar: ((FormularioInversion) -> FormularioInversion) -> Unit, visto: (String?) -> String?) = Seccion("De dónde viene") {
+private fun DeDonde(f: FormularioInversion, v: VistaInversion, m: Mesa, cambiar: ((FormularioInversion) -> FormularioInversion) -> Unit) = Seccion("De dónde viene") {
+    val fallos = v.fallos.si(f.intentos > 0)
     val fondos = m.patrimonio.activos.filter { it.clase == Clase.FONDO && it.id != f.activo?.id && (f.clave == null || it.clave != f.clave) }
     if (fondos.isNotEmpty()) Opciones(fondos.map { it.id to it.nombre } + (null to "Otro que no está aquí"), f.desde?.id) { id ->
         cambiar { it.copy(desde = fondos.find { a -> a.id == id }, salen = if (id == it.desde?.id) it.salen else "") }
     }
     if (f.desde != null) {
-        Campo("Cuántas salieron", f.salen, "0", visto(falloTapado(v.falloSalen, m.tapado)), 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(salen = x) } }
+        Campo("Cuántas salieron", f.salen, "0", falloTapado(fallos[Dato.SALEN], m.tapado), 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(salen = x) } }
         v.enOrigen?.let { hay -> Tenias(hay, "", "Todas", m) { x -> cambiar { it.copy(salen = x) } } }
         return@Seccion Pista("Salen primero las que compraste antes. No cuenta como venta.")
     }
@@ -175,13 +180,13 @@ private fun DeDonde(f: FormularioInversion, v: VistaInversion, m: Mesa, cambiar:
     fun poner(i: Int, t: (CompraDeOrigen) -> CompraDeOrigen) = cambiar { x -> x.copy(compras = x.compras.mapIndexed { n, c -> if (n == i) t(c) else c }) }
     Nota("Cuándo compraste el fondo de origen y lo que te costó, con comisión. Tu banco lo guarda aunque lo hayas traspasado.")
     f.compras.forEachIndexed { i, c ->
-        val fallos = v.fallosDeOrigen.getOrNull(i)
+        val suyos = v.fallosDeOrigen.getOrNull(i).orEmpty().si(f.intentos > 0)
         Pareja {
-            CampoDia(if (varias) "Día de la compra ${i + 1}" else "Día de la compra", c.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, visto(fallos?.dia)) { x -> poner(i) { it.copy(dia = x) } }
-            Campo("Lo que te costó en euros", c.coste, "0,00", visto(fallos?.coste), 24, teclado = Teclado.DECIMAL) { x -> poner(i) { it.copy(coste = x) } }
+            CampoDia(if (varias) "Día de la compra ${i + 1}" else "Día de la compra", c.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, suyos[Dato.DIA]) { x -> poner(i) { it.copy(dia = x) } }
+            Campo("Lo que te costó en euros", c.coste, "0,00", suyos[Dato.IMPORTE], 24, teclado = Teclado.DECIMAL) { x -> poner(i) { it.copy(coste = x) } }
         }
         if (varias) {
-            Campo("Participaciones de aquel fondo", c.cantidad, "0", visto(fallos?.cantidad), 24, teclado = Teclado.DECIMAL) { x -> poner(i) { it.copy(cantidad = x) } }
+            Campo("Participaciones de aquel fondo", c.cantidad, "0", suyos[Dato.CANTIDAD], 24, teclado = Teclado.DECIMAL) { x -> poner(i) { it.copy(cantidad = x) } }
             Botones { Boton("Quitar esta compra") { cambiar { x -> x.copy(compras = x.compras.filterIndexed { n, _ -> n != i }) } } }
         }
     }
@@ -231,11 +236,11 @@ internal fun HojaDividendo(a: Activo, id: String?, m: Mesa) {
     var probado by rememberSaveable(a.id, id) { mutableStateOf(false) }
     fun vista() = vistaDividendo(a, dia, neto, retencion, m.hoy, suyo, antes)
     Formulario(if (antes == null) "Guardar dividendo" else "Guardar cambios", alMandar = { probado = true; vista().dividendo?.let { d -> m.guardar { conDividendo(it, a.id, d) }; m.cerrar() } }) {
-        val v = vista()
+        val v = vista(); val fallos = v.fallos.si(probado)
         Campos {
-            CampoDia("Día en que llegó", dia, m.hoy, DIAS_POSIBLES.start..m.hoy, v.falloDia) { dia = it }
-            Campo("Lo que te llegó en euros", neto, "0,00", v.falloNeto.takeIf { probado }, 16, teclado = Teclado.DECIMAL) { neto = it }
-            Campo("Retención en euros", retencion, "Opcional", v.falloRetencion.takeIf { probado }, 16, teclado = Teclado.DECIMAL) { retencion = it }
+            CampoDia("Día en que llegó", dia, m.hoy, DIAS_POSIBLES.start..m.hoy, v.fallos[Dato.DIA]) { dia = it }
+            Campo("Lo que te llegó en euros", neto, "0,00", fallos[Dato.IMPORTE], 16, teclado = Teclado.DECIMAL) { neto = it }
+            Campo("Retención en euros", retencion, "Opcional", fallos[Dato.RETENCION], 16, teclado = Teclado.DECIMAL) { retencion = it }
             v.dividendo?.takeIf { it.retencion > 0 && !m.tapado }?.let { Fuerte("Antes de la retención eran ${euros(it.neto + it.retencion)}") }
             Nota("La retención es lo que Hacienda se quedó antes de que te llegara el dinero. Si no la sabes, déjala en blanco.")
         }
@@ -255,19 +260,18 @@ internal fun HojaMudanza(a: Activo, id: String?, m: Mesa) {
     var probado by rememberSaveable(a.id, id) { mutableStateOf(false) }
     val suyo = rememberSaveable(a.id, id) { id ?: nuevoId('m') }
     fun vista() = vistaDeMudanza(a, f, m.hoy, suyo)
-    fun visto(fallo: String?) = fallo.takeIf { probado }
     Pista("Para cuando pasas criptos de un exchange a tu wallet, o al revés. No es una venta: no ganas ni pierdes nada.")
     Formulario(if (id == null) "Guardar cambio de sitio" else "Guardar cambios", alMandar = { probado = true; vista().mudanza?.let { nueva -> m.guardar { conMudanza(it, a.id, nueva) }; m.cerrar() } }) {
-        val v = vista(); val mudanza = v.mudanza; val llegan = v.llegan
+        val v = vista(); val fallos = v.fallos.si(probado); val mudanza = v.mudanza; val llegan = v.llegan
         Campos {
-            CampoDia("Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, visto(v.falloDia)) { f = f.copy(dia = it) }
+            CampoDia("Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, fallos[Dato.DIA]) { f = f.copy(dia = it) }
             CampoElegir("Salen de", (porLugar(a.copy(mudanzas = a.mudanzas.filter { it.id != suyo })).partes.map { it.first } + f.de).distinct().map { it to comoSeLlama(it) }, f.de) { f = f.copy(de = it) }
-            Campo("Cuántas salen", f.cantidad, "0", visto(falloTapado(v.falloCantidad, m.tapado)), 24, teclado = Teclado.DECIMAL) { f = f.copy(cantidad = it) }
+            Campo("Cuántas salen", f.cantidad, "0", falloTapado(fallos[Dato.CANTIDAD], m.tapado), 24, teclado = Teclado.DECIMAL) { f = f.copy(cantidad = it) }
             Tenias(v.disponible, " allí", "Todas", m) { f = f.copy(cantidad = it) }
         }
-        Seccion("Van a") { ElegirSitio(f.a, false, visto(v.falloDestino)) { t -> f = f.copy(a = t(f.a)) } }
+        Seccion("Van a") { ElegirSitio(f.a, false, fallos[Dato.DESTINO]) { t -> f = f.copy(a = t(f.a)) } }
         Campos {
-            Campo("Comisión de red", f.comision, "Opcional", visto(v.falloComision), 24, teclado = Teclado.DECIMAL) { f = f.copy(comision = it) }
+            Campo("Comisión de red", f.comision, "Opcional", fallos[Dato.COMISION], 24, teclado = Teclado.DECIMAL) { f = f.copy(comision = it) }
             Nota("Lo que se queda por el camino, en ${a.sigla ?: "la propia cripto"} y contado dentro de las que salen.")
             if (mudanza != null && llegan != null) Fuerte("Llegan ${textoCantidad(llegan)} a ${comoSeLlama(mudanza.a)}", vivo = true)
         }

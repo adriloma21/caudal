@@ -7,7 +7,6 @@ import java.time.temporal.ChronoUnit
 
 /** `cobro`: avisa de un cobro normal, que se puede dar por pagado desde el propio aviso. */
 data class Aviso(val id: Int, val cuando: LocalDateTime, val titulo: String, val texto: String, val sub: String, val dia: LocalDate, val cobro: Boolean)
-val ANTELACION: List<Pair<Int?, String>> = listOf(null to "Sin aviso", 0 to "El mismo día", 1 to "1 día antes", 2 to "2 días antes", 3 to "3 días antes", 7 to "1 semana antes", 14 to "2 semanas antes", 30 to "1 mes antes")
 val HORA: LocalTime = LocalTime.of(10, 0)
 private const val DIAS = 400L
 private const val MAXIMO = 200 // Android admite 500 alarmas por app
