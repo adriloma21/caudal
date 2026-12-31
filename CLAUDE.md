@@ -10,7 +10,7 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 - No lances dos Gradle a la vez.
 - Si tocas algo que comparte la web, comprueba que sigue compilando: `cd compose && node web/probar.mjs`.
 - Los tests no abren las pantallas: un error al pintar en Compose los pasa todos. Pinta cada pantalla nueva antes de darla por buena.
-- Al publicar, sube `versionCode` y `versionName`, apunta los cambios en `src/lib/notes.json` y ejecuta `npm run notas`.
+- Al publicar, sigue la lista de «Publicar una versión».
 - `src/` es lo que queda de la app web antigua: sus cálculos son el resultado esperado de muchos tests (`compose/herramientas.mjs`) y `src/lib/notes.json` guarda las novedades. No se ejecuta como app.
 
 ## La web
@@ -29,6 +29,25 @@ La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálcul
 - La imagen para compartir (`sitio/miniatura-2.jpg`) lleva lo importante en el cuadrado central, porque WhatsApp a veces la recorta. Si cambia, cámbiale el nombre: guardan la anterior.
 - `sitio/version.json` es lo que lee la app para avisar de una versión nueva u obligar a actualizar. `ultima` se sube cuando el APK ya está publicado, y `minima` solo si Adrián lo pide: deja sin app a quien tenga una anterior. Solo cuenta lo que hay en producción.
 - El servidor se prueba con `node --test compose/intermediario/probar.mjs`.
+
+## Publicar una versión
+
+Hazlo todo sin que Adrián tenga que pedirlo. Solo espera su visto bueno para fusionar en `main` y desplegar en producción.
+
+Antes, en `develop`:
+1. Sube `versionCode` y `versionName`, apunta los cambios en `src/lib/notes.json` y ejecuta `npm run notas`.
+2. Haz en la web lo que sea nuevo en Android, y al revés, o di por qué no.
+3. Pasa los tests de Android y de la web, y pinta las pantallas nuevas en claro, en oscuro y con la letra grande.
+4. Pon al día lo que haya dejado de ser verdad en `sitio/` (portada, privacidad y condiciones, con su fecha), `README.md` y sus capturas, `LEEME.md` y `compose/LEEME.md`. Todo dato nuevo que salga del aparato va en la privacidad.
+5. Despliega en `develop` y pruébalo allí.
+
+Con el visto bueno:
+1. Despliega la web en producción y compruébala. Después, PR a `main` con «merge», y espera a que salga la release con su APK.
+2. Pon la versión en `ultima`, en `sitio/version.json`, y despliega otra vez. `minima` no se toca si Adrián no lo pide.
+3. Actualiza la wiki (`caudal.wiki.git`): trae antes lo que haya, las páginas empiezan sin título y sus capturas también cuentan. Busca en ella y en el README lo que ya no sea cierto, como «muy pronto».
+4. Termina con un resumen corto: qué se ha publicado, qué no se ha probado y qué tiene que hacer él.
+
+Si se añade el logo o el nombre de una marca, el aviso de que pertenece a su dueño sigue en Ajustes, condiciones, README y wiki, y no se usa como reclamo.
 
 ## Reparto del trabajo
 
