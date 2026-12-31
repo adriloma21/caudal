@@ -9,9 +9,18 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 
 - No lances dos Gradle a la vez.
 - Si tocas algo que comparte la web, pásale sus tests: `cd compose && node sitio/probar.mjs` (son los del móvil, en Node).
+- `sh ./gradlew detekt` pasa el linter (segundos, móvil y web). Sus límites están en `compose/detekt.yml` y solo se bajan: si una función no cabe, se parte en piezas que signifiquen algo. Un aviso del compilador es un error.
 - Los tests no abren las pantallas: un error al pintar en Compose los pasa todos. Pinta cada pantalla nueva antes de darla por buena.
 - Al publicar, sigue la lista de «Publicar una versión».
 - `compose/app/src/test/resources/*.json` son miles de resultados que calculó la app web antigua. Ya no se generan: si un cálculo cambia a propósito, se corrigen a mano.
+
+## Cómo se escribe
+
+- Una cosa se escribe una vez. Lo que dicen y hacen las hojas y los formularios va en `comun/`, con piezas que se llaman igual en `ui/` del móvil y de la web; cada una las pinta a su manera.
+- Las opciones cerradas son un `enum` o una `sealed interface`, nunca un texto ni varios `Boolean`, y el `when` las nombra todas: sin `else`, el compilador avisa si falta una.
+- Sin `!!`. Lo que puede faltar se decide donde se lee.
+- Antes de crear una clase, un parámetro o una opción, mira si ya hay una que sirva. Lo que solo se usa una vez no se abstrae.
+- Quita lo que deje de usarse en el mismo cambio.
 
 ## La web
 

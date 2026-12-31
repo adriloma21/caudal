@@ -200,7 +200,7 @@ private fun Globo(paso: Int, parada: Parada, alIr: (Int) -> Unit, alAcabar: () -
             Salir("Ahora no", Modifier.align(Alignment.CenterHorizontally), alAcabar)
         } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { siguienteCapitulo(paso)?.let { s -> Salir("Saltar apartado", Modifier) { alIr(s) } } }
-            Principal(if (ultimo) "Terminar" else "Siguiente") { if (ultimo) alAcabar() else alIr(paso + 1) }
+            Principal(if (ultimo) "Terminar" else "Siguiente", Modifier) { if (ultimo) alAcabar() else alIr(paso + 1) }
         }
     }
 }

@@ -1,8 +1,9 @@
 # La app, en Kotlin con Jetpack Compose
 
 - `cobros/`: todos los cálculos: cobros, edición, gasto, tope, monedas, avisos, widget, bloqueo y el archivo de Excel (`Excel.kt`).
-- `pantallas/`: la lista, el detalle, el buscador, el formulario, el tope, las estadísticas, los ajustes, el candado, las versiones de la copia y las notas. `App.kt` las une con la barra de abajo y `Modelo.kt` guarda cada cambio.
-- `patrimonio/`: los fondos, ETF, acciones y criptos. `Cuentas.kt` calcula, `Precios.kt` pregunta a Yahoo y CoinGecko, `Boveda.kt` lo guarda cifrado. Las ventas salen de lo más antiguo (FIFO) y en criptos cuenta la moneda entera, esté en el exchange o la wallet que esté, como dice la consulta V1550-25 de la DGT. Sus pantallas están en `pantallas/patrimonio/` y las une `ModeloPatrimonio.kt`. Las deudas se restan del resultado y de la gráfica «Todo» (`Total.kt`); no cuentan en las ganancias, la meta, el reparto ni la proyección, y la gráfica empieza cuando se sabe lo de todos los bancos y deudas.
+- `comun/`: lo que hay dentro de las hojas y los formularios, escrito una vez para el móvil y la web con piezas que se llaman igual en la `ui/` de cada uno.
+- `pantallas/`: lo que solo es del móvil: la lista, el detalle, los ajustes, el candado y el tour. `App.kt` las une con la barra de abajo y `Modelo.kt` guarda cada cambio.
+- `patrimonio/`: los fondos, ETF, acciones y criptos. `Cuentas.kt` calcula, `Precios.kt` pregunta a Yahoo y CoinGecko, `Boveda.kt` lo guarda cifrado. Las ventas salen de lo más antiguo (FIFO) y en criptos cuenta la moneda entera, esté en el exchange o la wallet que esté, como dice la consulta V1550-25 de la DGT. Sus pantallas están en `comun/` y las une `ModeloPatrimonio.kt`. Las deudas se restan del resultado y de la gráfica «Todo» (`Total.kt`); no cuentan en las ganancias, la meta, el reparto ni la proyección, y la gráfica empieza cuando se sabe lo de todos los bancos y deudas.
 - `pantallas/Tour.kt`: el tour de la primera apertura (se repite desde Ajustes), por apartados. Cada parada dice qué abrir; se pinta sobre el ejemplo, salvo la parte de Ajustes, y cada pantalla marca con `hito` (`ui/Hitos.kt`) lo que se puede señalar.
 - `EjemploParaVer.kt`: «Ver un ejemplo». Es otro `Modelo` sobre un `Aparato` en memoria, con datos inventados: no guarda, no avisa y no toca el widget ni Drive.
 - `ui/`: las piezas comunes. `Vivo.kt` saca el color de cada marca, `Hoja.kt` es la ventana que sube desde abajo y `Pliego.kt` la pantalla que crece desde lo que se toca.
@@ -14,7 +15,7 @@
 
 Hasta la 4.0 hubo versiones de prueba (alphas): sus notas siguen en Releases. Ahora los cambios se prueban en `develop`.
 
-Tests y APK, con las herramientas de `C:\AndroidDev` y desde una ruta sin acentos: `gradlew testDebugUnitTest assembleRelease`.
+Tests y APK, con las herramientas de `C:\AndroidDev` y desde una ruta sin acentos: `gradlew detekt testDebugUnitTest assembleRelease`. `detekt` es el linter (`detekt.yml`).
 Para probar algo sin tocar tus datos: `gradlew assembleRelease -Psufijo=.prueba`. Se instala aparte, como «Caudal (prueba)», con datos inventados.
 Para probar la copia sin cuenta ni internet: `node compose/drive-falso.mjs` y `gradlew assembleRelease -Pdrive=http://10.0.2.2:8799`. Ese APK no se publica.
 
