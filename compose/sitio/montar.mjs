@@ -1,7 +1,8 @@
 // Junta lo que se sube a Cloudflare Pages en `publicar/`: la web de presentación (sitio/) y la app en /demo.
-//   node compose/sitio/montar.mjs   y después, desde la raíz:  npx wrangler pages deploy publicar --project-name caudal --branch develop
+//   node compose/sitio/montar.mjs develop   y después, desde la raíz:  npx wrangler pages deploy publicar --project-name caudal --branch develop
+// Con `develop`, la imagen que sale al compartir el enlace se pide a develop y no a producción, donde aún puede no estar.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -14,4 +15,8 @@ if (!existsSync(path.join(hecha, 'caudal.js'))) throw new Error('Falta la app co
 rmSync(publicar, { recursive: true, force: true })
 cpSync(path.join(raiz, 'sitio'), publicar, { recursive: true })
 cpSync(hecha, path.join(publicar, 'demo'), { recursive: true, filter: (f) => !f.endsWith('.map') })
+if (process.argv[2] === 'develop') for (const f of readdirSync(publicar).filter((f) => f.endsWith('.html'))) {
+  const html = path.join(publicar, f)
+  writeFileSync(html, readFileSync(html, 'utf8').replace('og:image" content="https://caudal.adriloma.com/', 'og:image" content="https://develop.caudal-6vi.pages.dev/'))
+}
 console.log('Listo en', publicar)

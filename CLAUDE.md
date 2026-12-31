@@ -17,7 +17,7 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 
 La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálculos y datos de Android, con pantallas propias para el ordenador) y un servidor mínimo en `/api` (`functions/` y `compose/intermediario/`: precios y permiso de Google). `montar.mjs` lo junta todo en `publicar/`, que se sube a mano a Cloudflare Pages (proyecto `caudal`):
 
-    node compose/sitio/montar.mjs      # unos 2 minutos
+    node compose/sitio/montar.mjs develop   # unos 2 minutos; para producción, sin «develop»
     npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch develop   # pruebas: https://develop.caudal-6vi.pages.dev
     npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch main      # producción: caudal.adriloma.com
 
@@ -26,6 +26,7 @@ La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálcul
 - Ese PR se fusiona con «merge», no con «squash»: si no, las dos ramas se separan.
 - La web tiene su diseño: menú a la izquierda, calendario a todo lo ancho y ventanas centradas. No se cambia por el del móvil. Una pantalla o un ajuste nuevo en Android hay que hacerlo también en `compose/sitio`, con sus textos.
 - `compose/web` no se publica: solo pasa los tests del móvil sobre el navegador.
+- La imagen para compartir (`sitio/miniatura-2.jpg`) lleva lo importante en el cuadrado central, porque WhatsApp a veces la recorta. Si cambia, cámbiale el nombre: guardan la anterior.
 - El servidor se prueba con `node --test compose/intermediario/probar.mjs`.
 
 ## Reparto del trabajo
