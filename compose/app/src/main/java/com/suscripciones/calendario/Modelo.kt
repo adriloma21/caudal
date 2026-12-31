@@ -299,16 +299,17 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
 
     /** Se ha tocado un aviso, su botón «Pagado» o un cobro del widget. */
     fun atender(t: Toque) {
-        if (t.pagado != null) aparato.quitarAviso(t.pagado)
-        if (datos.subs.none { it.id == t.sub }) return
+        if (datos.subs.none { it.id == t.sub }) { t.pagado?.let(aparato::quitarAviso); return }
         acabarTour(); salirDelEjemplo()
         mirarFecha()
         // un aviso no debe pedir la huella solo porque se dejó abierto Patrimonio
         if (privado && !datos.bloqueo) salirDePatrimonio()
-        if (t.pagado != null) cambiarSub(t.sub) { saldar(it, t.dia, hoy) }
-        // con la app bloqueada, se abre al desbloquear
+        // con la app bloqueada, se apunta y se abre al desbloquear; mientras, el aviso sigue ahí
+        if (t.pagado != null) { if (tapada) porPagar += t else pagar(t) }
         Abierta.Detalle(t.sub, t.dia).let { if (tapada) espera = it else abrir(it) }
     }
+
+    private fun pagar(t: Toque) { t.pagado?.let(aparato::quitarAviso); cambiarSub(t.sub) { saldar(it, t.dia, hoy) } }
 
     /** Se ha tocado el aviso de los saldos: a Patrimonio y, si hay bancos, a ponerlos al día. */
     fun verSaldos() {
@@ -399,9 +400,10 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     /** El móvil no tiene PIN ni huella: Patrimonio se abre sin preguntar, y conviene decirlo. */
     var sinLlave by mutableStateOf(false); private set
     private var espera: Abierta? = null
+    private var porPagar = emptyList<Toque>()
     private var preguntando = false; private var preguntado = -2000L
     private fun ahora() = aparato.reloj()
-    private fun pasar(p: Puerta) { puerta = p; if (!tapada) espera?.let { espera = null; abrir(it) } }
+    private fun pasar(p: Puerta) { puerta = p; if (!tapada) { porPagar.also { porPagar = emptyList() }.forEach(::pagar); espera?.let { espera = null; abrir(it) } } }
     fun alSalir() { puerta = salir(puerta, ahora()) }
     fun alEntrar() { if (conLlave) pasar(entrar(puerta, ahora())) }
     /** Al volver se pregunta sola, salvo que la vuelta sea la de la propia pregunta al cancelarla. */
@@ -409,6 +411,11 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     fun desbloquear(movil: Movil) {
         preguntando = true
         movil.pedirLlave(if (datos.bloqueo) "Desbloquea Caudal" else "Abre tu patrimonio") { preguntando = false; preguntado = ahora(); sinLlave = it == Respuesta.SIN_LLAVE; if (abre(it)) pasar(Puerta.Abierta) }
+    }
+    /** Quien ponga otra contraseña podría abrir la copia: si ya hay una, o hay patrimonio que copiar, antes se confirma que es el dueño. */
+    fun abrirContrasena(movil: Movil) {
+        if (!nube.puesta && patrimonio?.patrimonio?.vacio == true) return abrir(Abierta.Contrasena)
+        movil.pedirLlave("Contraseña de la copia") { if (abre(it)) abrir(Abierta.Contrasena) }
     }
     fun bloquear(si: Boolean) { puerta = if (si) Puerta.Abierta else salir(puerta, ahora()); cambiar { it.copy(bloqueo = si) } }
     /** Quien espera la huella o el PIN. Aquí, para que no se pierda si Android rehace la pantalla mientras tanto. */

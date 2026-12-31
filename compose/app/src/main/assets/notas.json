@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.8.2",
+  "day": "2026-12-31",
+  "title": "Mejor cerrada",
+  "improved": [
+   "Cambiar la contraseña de la copia pide tu huella o tu PIN.",
+   "Con la app bloqueada, el botón «Pagado» de un aviso no apunta nada hasta que la desbloqueas.",
+   "Un teclado conectado al móvil no puede tocar nada mientras la app está bloqueada."
+  ]
+ },
+ {
   "version": "4.8.1",
   "day": "2026-12-31",
   "title": "Cambiar la contraseña",

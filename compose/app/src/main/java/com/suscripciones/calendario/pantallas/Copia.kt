@@ -112,7 +112,7 @@ private fun EnDrive(m: Modelo, movil: Movil) {
     }
     if (!explicado) Fallo(problema?.texto)
     val cerrada = nube.antiguaCerrada
-    val contrasena = { m.abrir(Abierta.Contrasena) }
+    val contrasena = { m.abrirContrasena(movil) }
     if (sinPermiso) Botones { Boton(if (!libre) "Conectando…" else "Volver a conectar", puede = libre) { m.conectar(movil) } }
     else if (choque != null) {
         val delPatrimonio = m.patrimonio?.patrimonio

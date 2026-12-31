@@ -14,13 +14,13 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 
-private class CajaDeSaldos : Caja {
+internal class CajaDeSaldos : Caja {
     private val cosas = LinkedHashMap<String, String>()
     override fun leer(clave: String) = cosas[clave]
     override fun escribir(clave: String, valor: String?): Boolean { if (valor == null) cosas.remove(clave) else cosas[clave] = valor; return true }
 }
 
-private class AparatoDeSaldos(override val caja: Caja, private val cifra: Cifrador) : Aparato {
+internal class AparatoDeSaldos(override val caja: Caja, private val cifra: Cifrador) : Aparato {
     var puestos = 0
     override val prueba = false
     override val version = "0"
