@@ -23,13 +23,3 @@ internal suspend fun pedirHttp(ruta: String, metodo: String = "GET", cabeceras: 
     return Contestado(codigoDe(r), textoDe(r))
 }
 internal suspend fun alIntermediario(metodo: String, ruta: String) = pedirHttp(ruta, metodo, mapOf("X-Caudal" to "1"))
-
-private fun bajaBytes(ruta: String): Promise<JsAny> = js(
-    "fetch(ruta).then(async r => { if (!r.ok) throw new Error(ruta); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); })",
-)
-
-/** Un archivo de los que acompañan a la web. */
-internal suspend fun recurso(nombre: String): ByteArray {
-    val r: JsAny = bajaBytes(nombre).await()
-    return kotlin.io.encoding.Base64.Default.decode(r.toString())
-}

@@ -69,26 +69,6 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Entre qué valores va la gráfica. No empieza en cero, para que los cambios se vean; por eso debajo se dice entre qué valores se mueve. */
-class Escala(val abajo: Long, val arriba: Long) {
-    /** 0 arriba del todo y 1 abajo, como se dibuja. */
-    fun y(valor: Long): Float = ((arriba - valor).toDouble() / (arriba - abajo)).toFloat()
-}
-fun escalaDe(dias: List<Dia>): Escala {
-    val menor = dias.minOf { minOf(it.valor, it.puesto) }; val mayor = dias.maxOf { maxOf(it.valor, it.puesto) }
-    // con todo igual, la línea va por el medio y no se divide entre cero
-    val aire = maxOf((mayor - menor) / 12, maxOf(mayor, -mayor) / 200, 1L)
-    // solo el total con deudas puede quedar por debajo de cero
-    return Escala(if (menor >= 0) maxOf(0L, menor - aire) else menor - aire, mayor + aire)
-}
-/** Dónde cae un día, de 0 a 1. Por fecha y no por orden: puede faltar alguno. */
-fun lugarDe(dia: LocalDate, dias: List<Dia>): Float {
-    val desde = dias.first().dia.toEpochDay(); val total = dias.last().dia.toEpochDay() - desde
-    return if (total <= 0) 0f else ((dia.toEpochDay() - desde).toDouble() / total).toFloat()
-}
-/** El día más cercano a un punto de la gráfica, de 0 a 1. */
-fun masCerca(dias: List<Dia>, x: Float): Int = dias.indices.minBy { abs(lugarDe(dias[it].dia, dias) - x) }
-fun gananciaDe(d: Dia): Double? = if (d.puesto > 0) (d.valor - d.puesto).toDouble() / d.puesto else null
 /** El color de la línea: el de la inversión, si se ve sobre el fondo. */
 internal fun lineaDe(vivo: Color, fondo: Color, texto: Color) = if (contraste(vivo, fondo) >= 3f) vivo else texto
 

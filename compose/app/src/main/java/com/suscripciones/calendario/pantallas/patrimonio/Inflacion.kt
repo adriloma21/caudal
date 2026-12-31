@@ -45,11 +45,6 @@ import com.suscripciones.calendario.ui.estiloDe
 import java.time.LocalDate
 import kotlin.math.abs
 
-/** 4.0 → «4,0»; 2.25 → «2,25». */
-private fun enCifra(tasa: Double) = tasa.toString().removeSuffix(".0").let { if ('.' in it) it else "$it.0" }.replace('.', ',')
-
-private fun hasta(i: Ipc) = "${nombreMes(LocalDate.of(i.anio, i.mes, 1)).lowercase()} de ${i.anio}"
-
 /** Lo que pierde en un año el dinero que se queda quieto, porque las cosas suben. */
 @Composable
 internal fun ContraLaInflacion(m: Mesa) {

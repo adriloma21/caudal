@@ -111,7 +111,7 @@ internal fun FilaInversion(p: Posicion, parte: Double?, m: Mesa) {
         else -> listOfNotNull(a.clase.nombre, parte?.let(::peso)).joinToString(" · ")
     }
     Row(Modifier.fillMaxWidth().then(salida.toque).tocable { m.abrir(HojaPatrimonio.Inversion(a.id)) }.heightIn(min = 68.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Insignia(remember(a) { logoDe(a) }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, colorDe(a), salida = salida)
+        Insignia(remember(a) { logoDe(a)?.dibujado }, remember(a.sigla, a.nombre) { selloDe(a.sigla, a.nombre) }, colorDe(a), salida = salida)
         Column(Modifier.weight(1f)) {
             Texto(a.nombre, peso = 600, lineas = 4, alto = 1.3f); Suave(debajo, tamano = 14.sp, cifras = true)
             if (precio != null && !p.cerrada && atrasado(precio.dia, m.hoy)) Suave(textoDelPrecio(precio, m.hoy), tamano = 14.sp)

@@ -7,18 +7,7 @@ plugins {
 repositories { google(); mavenCentral() }
 
 val app = file("../app")
-val version = Regex("versionName = \"(.+?)\"").find(app.resolve("build.gradle.kts").readText())!!.groupValues[1]
-
-// la letra, el logo y las novedades son los de la app del móvil
-val delMovil = tasks.register<Sync>("delMovil") {
-    from(app.resolve("src/main/res/font/archivo.ttf"))
-    from(app.resolve("src/main/res/drawable-nodpi/synergym.png"))
-    from(app.resolve("src/main/assets/notas.json"))
-    val numero = version
-    inputs.property("version", numero)
-    into(layout.buildDirectory.dir("delMovil"))
-    doLast { destinationDir.resolve("version.txt").writeText(numero) }
-}
+// Este proyecto no se publica: la web es `../sitio`. Compila el código del móvil para el navegador y le pasa sus pruebas.
 
 // Las pruebas son las mismas del móvil: se copian cambiando solo lo que en el navegador se dice de otra forma.
 val pruebasDelMovil = tasks.register("pruebasDelMovil") {
@@ -81,7 +70,6 @@ kotlin {
             kotlin.srcDir(app.resolve("src/main/java"))
             kotlin.srcDir("../skia/src")
             kotlin.exclude("**/*Android.kt", "**/*Jvm.kt", "**/MainActivity.kt", "**/ChargesWidget.kt", "**/fuera/Avisador.kt", "**/fuera/Google.kt", "**/patrimonio/CifradorDelMovil.kt")
-            resources.srcDir(delMovil)
             dependencies {
                 implementation("org.jetbrains.compose.ui:ui:1.13.0")
                 implementation("org.jetbrains.compose.foundation:foundation:1.13.0")

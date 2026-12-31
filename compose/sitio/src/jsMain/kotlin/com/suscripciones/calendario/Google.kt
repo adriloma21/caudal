@@ -7,7 +7,10 @@ import com.suscripciones.calendario.datos.analizar
 import com.suscripciones.calendario.datos.entero
 import com.suscripciones.calendario.datos.objeto
 import com.suscripciones.calendario.datos.texto
+import com.suscripciones.calendario.web.alIntermediario
+import com.suscripciones.calendario.web.enDireccion
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -17,7 +20,7 @@ import kotlinx.coroutines.launch
  * página no puede leer. Aquí solo vive el permiso de una hora. Solo llega a la carpeta propia de Caudal en Drive.
  */
 
-private fun irA(ruta: String): Unit = js("{ location.assign(ruta); }")
+private fun irA(ruta: String) = window.location.assign(ruta)
 
 /** `disponible`: el intermediario tiene puesta la cuenta de Google. */
 class Google(private val caja: Caja, prueba: Boolean, private val ahora: () -> Long) {

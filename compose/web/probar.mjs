@@ -1,4 +1,4 @@
-// Las pruebas del móvil sobre la versión web:  cd compose && node web/probar.mjs
+// Las pruebas del móvil, ejecutadas como las ejecutaría un navegador:  cd compose && node web/probar.mjs
 // No vale la tarea de Gradle: el dibujo de Compose no carga en Node y ella lo toma por un fallo, así que se arrancan aquí.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'

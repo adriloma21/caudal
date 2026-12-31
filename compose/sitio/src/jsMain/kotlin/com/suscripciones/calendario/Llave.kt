@@ -6,42 +6,42 @@ import kotlin.js.Promise
 import kotlinx.coroutines.await
 
 /*
- * El bloqueo de la web es el del propio aparato (huella, cara o PIN), con WebAuthn: la primera vez se crea una llave y después se pide que la use.
- * Solo abre la pantalla: no cifra los datos.
+ * El bloqueo de la web usa la huella, la cara o el PIN del aparato (Face ID, Touch ID, Windows Hello) con WebAuthn:
+ * la primera vez se crea una llave en él y después se pide que la use. Como en el móvil, solo tapa la pantalla.
  */
 
-private fun hayBloqueo(): Promise<JsAny> = js("(window.PublicKeyCredential ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false)).then(v => v ? 'si' : 'no')")
-private fun crearLlave(): Promise<JsAny> = js(
+private fun hayHello(): Promise<String> = js("(window.PublicKeyCredential ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false)).then(function (v) { return v ? 'si' : 'no'; })")
+private fun crearLlave(): Promise<String> = js(
     """navigator.credentials.create({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Caudal' },
         user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Caudal', displayName: 'Caudal' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000
-    } }).then(c => btoa(String.fromCharCode.apply(null, new Uint8Array(c.rawId))))""",
+    } }).then(function (c) { return btoa(String.fromCharCode.apply(null, new Uint8Array(c.rawId))); })""",
 )
-private fun usarLlave(id: String): Promise<JsAny> = js(
+private fun usarLlave(id: String): Promise<String> = js(
     """navigator.credentials.get({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000,
-        allowCredentials: [{ type: 'public-key', id: Uint8Array.from(atob(id), c => c.charCodeAt(0)), transports: ['internal'] }]
-    } }).then(() => 'si')""",
+        allowCredentials: [{ type: 'public-key', id: Uint8Array.from(atob(id), function (c) { return c.charCodeAt(0); }), transports: ['internal'] }]
+    } }).then(function () { return 'si'; })""",
 )
 
 private const val LLAVE = "llave-bloqueo"
 
-private suspend fun contesta(p: Promise<JsAny>): String { val r: JsAny = p.await(); return r.toString() }
+private suspend fun contesta(p: Promise<String>): String = p.await()
 
 private var fallos = 0
 
 internal suspend fun llaveDelAparato(caja: Caja): Respuesta {
     try {
-        if (contesta(hayBloqueo()) != "si") return Respuesta.SIN_LLAVE
+        if (contesta(hayHello()) != "si") return Respuesta.SIN_LLAVE
         val hecha = caja.leer(LLAVE)
         if (hecha == null) caja.escribir(LLAVE, contesta(crearLlave())) else contesta(usarLlave(hecha))
         fallos = 0
         return Respuesta.SI
     } catch (_: Throwable) {
-        // Si la llave se ha borrado (al restablecer el PIN, o en otro navegador), no se distingue de cancelar:
-        // al segundo intento fallido se olvida y el siguiente crea otra, que el aparato también comprueba.
+        // Si la llave se ha borrado (al restablecer el PIN de Windows, o en otro navegador), no se distingue de cancelar:
+        // al segundo intento fallido se olvida y el siguiente crea otra, que Windows Hello también comprueba.
         if (++fallos >= 2) { fallos = 0; caja.escribir(LLAVE, null) }
         return Respuesta.NO
     }

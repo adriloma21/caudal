@@ -104,10 +104,6 @@ private fun Total(dias: List<DiaTotal>, tapado: Boolean, conDeudas: Boolean) {
     Lienzo(dias, elegido, "Tu total en el tiempo" + if (tapado) "" else ". $rango", { x -> fechaCompleta(x.dia) + ": " + (if (tapado) "" else "${euros(x.total)}. ") + parteDe(x, tapado) }) { elegido = it }
 }
 
-private fun parteDe(d: DiaTotal, tapado: Boolean): String =
-    if (d.deudas == 0L) "${euros(d.invertido, tapado)} invertidos y ${euros(d.bancos, tapado)} en bancos"
-    else "${euros(d.invertido, tapado)} invertidos, ${euros(d.bancos, tapado)} en bancos y ${euros(d.deudas, tapado)} de deuda"
-
 @Composable
 private fun Lienzo(dias: List<DiaTotal>, elegido: Int?, nombre: String, leer: (DiaTotal) -> String, alElegir: (Int?) -> Unit) {
     val color = LocalPaleta.current

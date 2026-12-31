@@ -15,15 +15,17 @@ App Android (Kotlin y Compose) en `compose/`. `compose/LEEME.md` explica cada ca
 
 ## La web
 
-La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/web`, el mismo código que Android compilado a Kotlin/Wasm) y un servidor mínimo en `/api` (`functions/` y `compose/intermediario/`: precios y permiso de Google). `montar.mjs` lo junta todo en `publicar/`, que se sube a mano a Cloudflare Pages (proyecto `caudal`):
+La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálculos y datos de Android, con pantallas propias para el ordenador) y un servidor mínimo en `/api` (`functions/` y `compose/intermediario/`: precios y permiso de Google). `montar.mjs` lo junta todo en `publicar/`, que se sube a mano a Cloudflare Pages (proyecto `caudal`):
 
-    node compose/web/montar.mjs      # unos 2 minutos
+    node compose/sitio/montar.mjs      # unos 2 minutos
     npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch develop   # pruebas: https://develop.caudal-6vi.pages.dev
     npx --yes wrangler@latest pages deploy publicar --project-name caudal --branch main      # producción: caudal.adriloma.com
 
 - Sube siempre `publicar`, no `sitio`, y desde la raíz del repo: si no, desaparecen `/demo` o `/api`.
 - Los cambios van a `develop` y se prueban allí. Con el visto bueno de Adrián se pasan a `main` con un PR y se despliegan en producción.
 - Ese PR se fusiona con «merge», no con «squash»: si no, las dos ramas se separan.
+- La web tiene su diseño: menú a la izquierda, calendario a todo lo ancho y ventanas centradas. No se cambia por el del móvil. Una pantalla o un ajuste nuevo en Android hay que hacerlo también en `compose/sitio`, con sus textos.
+- `compose/web` no se publica: solo pasa los tests del móvil sobre el navegador.
 - El servidor se prueba con `node --test compose/intermediario/probar.mjs`.
 
 ## Reparto del trabajo
@@ -41,7 +43,7 @@ El agente principal (Opus) planifica, reparte, revisa el diff, ejecuta las prueb
 
 - Cada encargo dice objetivo, archivos permitidos, qué no debe cambiar, datos exactos, criterio de aceptación y comando de comprobación. Si falta un dato, el subagente pregunta.
 - Dos a la vez solo si uno no edita o cada uno tiene su worktree. Aun así, **un solo Gradle en marcha en todo el equipo**, y un solo agente con el emulador.
-- El código común (`compose/app/src/main`) es también el de la web: un encargo «solo de Android» puede romperla.
+- La web usa los cálculos, los datos y el modelo de `compose/app/src/main`: un encargo «solo de Android» puede romperla. Si se tocan, compila también `compose/sitio`.
 - Publicar, desplegar, fusionar, tocar DNS o secretos y reescribir historial no se delega. Salvo desplegar en `develop`, necesita el visto bueno de Adrián.
 - Ningún subagente abre `android/signing/`, copias de seguridad reales ni archivos `.env`.
 - Si un encargo falla dos veces, pasa al modelo superior.
