@@ -58,7 +58,6 @@ import com.suscripciones.calendario.patrimonio.Patrimonio
 import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion
-import com.suscripciones.calendario.patrimonio.Venta
 import com.suscripciones.calendario.patrimonio.clave
 import com.suscripciones.calendario.patrimonio.evolucion
 import com.suscripciones.calendario.patrimonio.otroLado

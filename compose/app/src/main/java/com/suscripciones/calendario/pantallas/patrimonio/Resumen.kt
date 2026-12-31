@@ -53,7 +53,6 @@ import com.suscripciones.calendario.cobros.repartir
 import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
-import com.suscripciones.calendario.patrimonio.Parte
 import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.Posicion

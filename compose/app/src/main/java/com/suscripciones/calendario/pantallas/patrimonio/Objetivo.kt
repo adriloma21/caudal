@@ -47,7 +47,6 @@ import com.suscripciones.calendario.patrimonio.ponerObjetivos
 import com.suscripciones.calendario.patrimonio.porcentajesDe
 import com.suscripciones.calendario.patrimonio.repartoObjetivo
 import com.suscripciones.calendario.patrimonio.resumenDe
-import com.suscripciones.calendario.patrimonio.siguienteDe
 import com.suscripciones.calendario.ui.CONTROL
 import com.suscripciones.calendario.ui.Escribir
 import com.suscripciones.calendario.ui.Fallo
@@ -61,7 +60,6 @@ import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.anchoDe
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.llevaA
-import kotlin.math.abs
 
 /** En el resumen: lo que pesa cada una frente a lo que se quiere. */
 /** La línea que lleva al reparto, contando cómo va. */

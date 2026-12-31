@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity(), Movil {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ocultar(modelo.datos.bloqueo)
+        ocultar(modelo.datos.ajustes.bloqueo)
         impedirCapturas(modelo.privado)
         ponerAccesos(this)
         if (savedInstanceState == null) atender(intent)

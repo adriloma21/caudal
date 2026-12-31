@@ -22,5 +22,7 @@ interface Movil {
     fun abrirCopia()
     /** Deja elegir la cuenta de Google; la respuesta llega a `Modelo.alConectar`. */
     fun pedirGoogle()
+    /** El navegador no siempre sabe compartir un archivo. */
+    fun puedeCompartir(nombre: String, tipo: String): Boolean = true
     fun irse()
 }

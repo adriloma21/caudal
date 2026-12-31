@@ -66,6 +66,7 @@ private class MovilSitio(private val modelo: Modelo, private val aparato: Aparat
             modelo.alConectar(try { if (no != null) throw FalloNube(no); Result.success(aparato.google.pedir(modelo.nube.enlace?.correo, prueba, irse)) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) })
         }
     }
+    override fun puedeCompartir(nombre: String, tipo: String) = com.suscripciones.calendario.web.puedeCompartir(nombre, tipo)
     override fun irse() {}
 }
 

@@ -1,8 +1,9 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.Confirmar
 import com.suscripciones.calendario.ModeloPatrimonio
 import com.suscripciones.calendario.pantallas.patrimonio.TAPADO
-import org.jetbrains.compose.web.attributes.type
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -13,10 +14,8 @@ import com.suscripciones.calendario.pantallas.patrimonio.sentido
 import com.suscripciones.calendario.pantallas.patrimonio.textoVariacion
 import com.suscripciones.calendario.pantallas.patrimonio.variacionLeida
 import java.time.LocalDate
-import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.placeholder
-import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Label
@@ -26,14 +25,6 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 /* Las piezas de los formularios y de las hojas. */
-
-@Composable
-fun <T> Opciones(opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit) = Div({ classes("chips") }) {
-    for ((valor, nombre) in opciones) Button({
-        classes("chip"); if (valor == elegida) classes("si"); type(ButtonType.Button); attr("aria-pressed", "${valor == elegida}")
-        onClick { alElegir(valor) }
-    }) { Text(nombre) }
-}
 
 @Composable
 fun <T> Elegir(nombre: String, opciones: List<Pair<T, String>>, elegida: T, alElegir: (T) -> Unit) = key(elegida, opciones.size) {
@@ -92,32 +83,11 @@ fun ImporteOculto(debajo: String) = Div({ classes("importe-oculto") }) {
 @Composable
 fun MostrarImportes(p: ModeloPatrimonio) = Principal("Mostrar los importes") { p.tapar(false) }
 
-@Composable
-fun Mal(texto: String?) { if (texto != null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text(texto) } }
-@Composable
-fun Pista(texto: String?) { if (texto != null) Div({ classes("suave", "menor") }) { Text(texto) } }
-
-/** El botón que cierra un formulario. */
-@Composable
-fun Principal(texto: String, puede: Boolean = true, alTocar: () -> Unit) = Button({
-    classes("boton", "negro", "guardar"); type(ButtonType.Button); if (!puede) attr("disabled", ""); onClick { alTocar() }
-}) { Text(texto) }
-
-/** Pregunta en el sitio antes de algo que no se puede deshacer. */
-@Composable
-fun Confirmar(texto: String, si: String, alNo: () -> Unit, alSi: () -> Unit) = Div({ classes("borrar"); attr("role", "alert") }) {
-    Span { Text(texto) }
-    Div({ classes("fila", "fin") }) {
-        Boton(alTocar = alNo) { Text("Conservar") }
-        Boton("boton peligro", alTocar = alSi) { Text(si) }
-    }
-}
-
 /** El enlace que borra algo, con su pregunta. */
 @Composable
 fun Borrable(texto: String, pregunta: String, si: String = texto, alBorrar: () -> Unit) {
     var seguro by remember { mutableStateOf(false) }
-    if (seguro) Confirmar(pregunta, si, { seguro = false }) { seguro = false; alBorrar() }
+    if (seguro) Confirmar(pregunta, si, alNo = { seguro = false }) { seguro = false; alBorrar() }
     else Boton("enlace mal centro-boton", alTocar = { seguro = true }) { Icono("borrar", 16); Text(texto) }
 }
 

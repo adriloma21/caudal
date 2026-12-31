@@ -41,7 +41,6 @@ import com.suscripciones.calendario.patrimonio.Sitio
 import com.suscripciones.calendario.patrimonio.SitioEscrito
 import com.suscripciones.calendario.patrimonio.conMudanza
 import com.suscripciones.calendario.patrimonio.formularioDeMudanza
-import com.suscripciones.calendario.patrimonio.nombreDe
 import com.suscripciones.calendario.patrimonio.porLugar
 import com.suscripciones.calendario.patrimonio.sinMudanza
 import com.suscripciones.calendario.patrimonio.textoCantidad

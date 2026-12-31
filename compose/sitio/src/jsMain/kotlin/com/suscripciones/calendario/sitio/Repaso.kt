@@ -93,7 +93,7 @@ private fun Baja(m: Modelo, sub: Suscripcion, alHecha: () -> Unit, alLuego: () -
 /** Lo ahorrado con las bajas y lo que falta por dar de baja. */
 @Composable
 private fun Resumen(m: Modelo, recienHecho: Boolean, alRepetir: () -> Unit) {
-    val subs = m.datos.subs; val hoy = m.hoy; val cada = m.datos.repasoCada
+    val subs = m.datos.subs; val hoy = m.hoy; val cada = m.datos.ajustes.repasoCada
     val hechas = bajas(subs); val pendientes = porDarDeBaja(subs)
     val proximo = tocaRepaso(subs, cada, m.datos.repasoDesde, m.datos.repasoAplazado)
     if (recienHecho) H2({ attr("aria-live", "polite") }) { Text("Repaso hecho") }

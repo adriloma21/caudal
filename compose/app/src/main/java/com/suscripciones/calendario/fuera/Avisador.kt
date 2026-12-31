@@ -61,11 +61,11 @@ object Avisador {
         // si se atrasa el reloj del móvil, lo visto no puede quedar en el futuro
         val visto = LocalDateTime.ofInstant(Instant.ofEpochMilli(minOf(prefs.getLong(VISTO, ya), ya)), zona)
         avisar(c).createNotificationChannel(NotificationChannel(CANAL, "Próximos cobros", NotificationManager.IMPORTANCE_HIGH))
-        for (a in avisosPorDar(datos.subs, visto, ahora, datos.hora)) avisar(c).notify(a.id, dibujar(c, a))
+        for (a in avisosPorDar(datos.subs, visto, ahora, datos.ajustes.hora)) avisar(c).notify(a.id, dibujar(c, a))
         prefs.edit().putLong(VISTO, ya).commit()
         // una sola alarma: la de lo que llegue antes, un cobro, los saldos o el repaso
         val deSaldos = saldos(c, datos, ahora)
-        val siguiente = listOfNotNull(planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.hora).firstOrNull()?.cuando, deSaldos, repaso(c, datos, ahora, deSaldos)).minOrNull()
+        val siguiente = listOfNotNull(planearAvisos(datos.subs, ahora.toLocalDate(), ahora, datos.ajustes.hora).firstOrNull()?.cuando, deSaldos, repaso(c, datos, ahora, deSaldos)).minOrNull()
         if (siguiente == null) reloj.cancel(alarma)
         else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, siguiente.atZone(zona).toInstant().toEpochMilli(), alarma)
     }
@@ -74,10 +74,10 @@ object Avisador {
      * saber de cuándo es cada saldo: en el aviso no sale ninguna cantidad ni ningún banco.
      */
     private fun saldos(c: Context, datos: Datos, ahora: LocalDateTime): LocalDateTime? {
-        val cuentas = if (datos.avisarSaldos) Boveda(CajaDelMovil(c), CifradorDelMovil("patrimonio")).leer().patrimonio.cuentas else emptyList()
+        val cuentas = if (datos.ajustes.avisarSaldos) Boveda(CajaDelMovil(c), CifradorDelMovil("patrimonio")).leer().patrimonio.cuentas else emptyList()
         val prefs = prefs(c); val hoy = ahora.toLocalDate()
         val avisado = prefs.getString(SALDOS_AVISADO, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        fun proximo(ultimo: LocalDate?) = proximoAvisoDeSaldos(cuentas, datos.hora, hoy, ultimo, datos.saldosAplazados)
+        fun proximo(ultimo: LocalDate?) = proximoAvisoDeSaldos(cuentas, datos.ajustes.hora, hoy, ultimo, datos.saldosAplazados)
         // puestos al día, aplazado o apagado: el que estuviera a la vista sobra
         if (sobraElAvisoDeSaldos(cuentas, datos.saldosAplazados, hoy)) avisar(c).cancel(ID_SALDOS)
         val toca = proximo(avisado) ?: return null
@@ -96,12 +96,12 @@ object Avisador {
     private fun repaso(c: Context, datos: Datos, ahora: LocalDateTime, deSaldos: LocalDateTime?): LocalDateTime? {
         val prefs = prefs(c); val hoy = ahora.toLocalDate()
         fun fecha(clave: String) = prefs.getString(clave, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val toca = tocaRepaso(datos.subs, datos.repasoCada, datos.repasoDesde, datos.repasoAplazado)
+        val toca = tocaRepaso(datos.subs, datos.ajustes.repasoCada, datos.repasoDesde, datos.repasoAplazado)
         // ya hecho, aplazado o apagado: el que estuviera a la vista sobra
         if (toca == null || toca > hoy) avisar(c).cancel(ID_REPASO)
         if (toca == null) return null
         val saldos = listOfNotNull(fecha(SALDOS_AVISADO), deSaldos?.toLocalDate())
-        fun proximo(avisado: LocalDate?) = proximoAvisoDeRepaso(toca, datos.repasoCada, datos.hora, hoy, avisado, saldos)
+        fun proximo(avisado: LocalDate?) = proximoAvisoDeRepaso(toca, datos.ajustes.repasoCada, datos.ajustes.hora, hoy, avisado, saldos)
         val cuando = proximo(fecha(REPASO_AVISADO))
         if (cuando > ahora) return cuando
         avisar(c).createNotificationChannel(NotificationChannel(CANAL_REPASO, "Repaso de suscripciones", NotificationManager.IMPORTANCE_DEFAULT))

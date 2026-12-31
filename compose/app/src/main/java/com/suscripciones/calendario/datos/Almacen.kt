@@ -1,56 +1,41 @@
+@file:UseSerializers(EnDia::class, EnHora::class)
+
 package com.suscripciones.calendario.datos
 
 import com.suscripciones.calendario.cobros.Cambios
 import com.suscripciones.calendario.cobros.HORA
 import com.suscripciones.calendario.cobros.Suscripcion
 import com.suscripciones.calendario.patrimonio.Cifrador
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.encodeToJsonElement
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
-enum class Tema(val clave: String) { SISTEMA("auto"), CLARO("light"), OSCURO("dark") }
+@Serializable
+enum class Tema { @SerialName("auto") SISTEMA, @SerialName("light") CLARO, @SerialName("dark") OSCURO }
+const val REPASO_CADA = 3
 
 /**
- * `hora`: la de los avisos. `tope`: al mes, en céntimos. `bloqueo`: pedir huella o PIN al abrir.
- * `avisarSaldos`: recordar cada mes que se pongan al día los bancos. `saldosAplazados`: la última vez que se dijo «ahora no».
- * `repasoCada`: meses entre repasos de las suscripciones, 0 si no se quiere. `repasoDesde`: desde cuándo se cuentan.
- * `repasoAplazado`: la última vez que se dijo «ahora no».
+ * Lo que se elige en la app y va en la copia. `hora`: la de los avisos. `tope`: al mes, en céntimos. `bloqueo`: pedir huella o PIN al abrir.
+ * `avisarSaldos`: recordar cada mes que se pongan al día los bancos. `repasoCada`: meses entre repasos de las suscripciones, 0 si no se quiere.
  */
-data class Datos(
-    val subs: List<Suscripcion> = emptyList(), val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false,
-    val avisarSaldos: Boolean = true, val saldosAplazados: LocalDate? = null,
-    val repasoCada: Int = REPASO_CADA, val repasoDesde: LocalDate? = null, val repasoAplazado: LocalDate? = null,
-)
-const val REPASO_CADA = 3
-private val HORA_VALIDA = Regex("([01]\\d|2[0-3]):[0-5]\\d")
-
-/** Lo que se elige en la app y va en la copia, con lo mismo que en `Datos`. Lo que solo es de este aparato (lo aplazado) no va. */
+@Serializable
 data class Ajustes(
-    val tema: Tema = Tema.SISTEMA, val hora: LocalTime = HORA, val tope: Long? = null, val bloqueo: Boolean = false,
-    val avisarSaldos: Boolean = true, val repasoCada: Int = REPASO_CADA,
+    @SerialName("theme") val tema: Tema = Tema.SISTEMA, @SerialName("time") val hora: LocalTime = HORA, @SerialName("budget") val tope: Long? = null,
+    @SerialName("lock") val bloqueo: Boolean = false, @SerialName("balanceReminder") val avisarSaldos: Boolean = true,
+    @SerialName("reviewEvery") val repasoCada: Int = REPASO_CADA,
 )
-val Datos.ajustes get() = Ajustes(tema, hora, tope, bloqueo, avisarSaldos, repasoCada)
-fun Datos.con(a: Ajustes) = copy(tema = a.tema, hora = a.hora, tope = a.tope, bloqueo = a.bloqueo, avisarSaldos = a.avisarSaldos, repasoCada = a.repasoCada)
-/** Lo que falte o no se entienda se queda como viene de fábrica. */
-internal fun leerAjustes(o: JsonObject?): Ajustes {
-    fun si(clave: String) = (o?.get(clave) as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
-    return Ajustes(
-        Tema.entries.find { it.clave == o?.get("theme").texto() } ?: Tema.SISTEMA,
-        o?.get("time").texto()?.takeIf(HORA_VALIDA::matches)?.let(LocalTime::parse) ?: HORA,
-        o?.get("budget").entero()?.takeIf { it > 0 }, si("lock") == true, si("balanceReminder") != false,
-        o?.get("reviewEvery").entero()?.takeIf { it in 0..24 }?.toInt() ?: REPASO_CADA,
-    )
-}
-internal fun JsonObjectBuilder.ponerAjustes(a: Ajustes) {
-    put("theme", a.tema.clave); put("time", a.hora.format(DateTimeFormatter.ofPattern("HH:mm"))); put("budget", a.tope); put("lock", a.bloqueo)
-    put("balanceReminder", a.avisarSaldos); put("reviewEvery", a.repasoCada)
-}
+/** `repasoDesde`: desde cuándo se cuentan los repasos. Lo aplazado (la última vez que se dijo «ahora no») es solo de este aparato. */
+@Serializable
+data class Datos(
+    @Transient val subs: List<Suscripcion> = emptyList(), @Transient val ajustes: Ajustes = Ajustes(),
+    @SerialName("balanceSnoozed") val saldosAplazados: LocalDate? = null, @SerialName("reviewSince") val repasoDesde: LocalDate? = null,
+    @SerialName("reviewSnoozed") val repasoAplazado: LocalDate? = null,
+)
 /** `danados`: había algo que no se entiende y se ha dejado aparte. */
 class Lectura(val datos: Datos, val danados: Boolean)
 
@@ -65,28 +50,21 @@ class Almacen(private val caja: Caja, private val cifrador: Cifrador? = null) {
     fun leer(ahora: Long = System.currentTimeMillis()): Lectura = entender().also { if (it.danados) caja.escribir("$DATOS-damaged-$ahora", caja.leer(DATOS)) }
     /** Para los avisos y el widget: lo que se entienda, sin apartar nada. Null si la app aún no ha guardado. */
     fun mirar(): Datos? = if (sinEstrenar) null else entender().datos
+    /** Todo va en el mismo objeto. */
     private fun entender(): Lectura {
         val texto = caja.leer(DATOS)?.takeIf { it.isNotEmpty() } ?: return Lectura(Datos(), false)
-        val o = analizar(texto).objeto(); val lista = o?.get("subs").lista(); val subs = lista.orEmpty().mapNotNull(::leerSub)
-        val danados = lista == null || subs.size != lista.size
-        return Lectura(
-            Datos(subs, saldosAplazados = o?.get("balanceSnoozed").dia(), repasoDesde = o?.get("reviewSince").dia(), repasoAplazado = o?.get("reviewSnoozed").dia()).con(leerAjustes(o)),
-            danados,
-        )
+        val o = analizar(texto).objeto(); val lista = o?.get(SUBS).lista(); val subs = lista.orEmpty().mapNotNull { leerJson<Suscripcion>(it) }
+        return Lectura((leerJson<Datos>(o) ?: Datos()).copy(subs = subs, ajustes = leerJson(o) ?: Ajustes()), subs.size != lista?.size)
     }
-    fun guardar(d: Datos): Boolean = caja.escribir(DATOS, buildJsonObject {
-        put("subs", escribirSubs(d.subs)); ponerAjustes(d.ajustes)
-        d.saldosAplazados?.let { put("balanceSnoozed", "$it") }; d.repasoDesde?.let { put("reviewSince", "$it") }; d.repasoAplazado?.let { put("reviewSnoozed", "$it") }
-    }.toString())
+    fun guardar(d: Datos): Boolean = caja.escribir(DATOS, JsonObject(objetoDe(d) + objetoDe(d.ajustes) + (SUBS to JSON.encodeToJsonElement(d.subs))).toString())
 
     var cambios: Cambios?
-        get() = leerCambios(caja.leer("rates"))
-        set(c) { caja.escribir("rates", c?.let(::escribirCambios)) }
+        get() = leerJson(caja.leer(CAMBIOS))
+        set(c) { caja.escribir(CAMBIOS, c?.let { JSON.encodeToString(it) }) }
     /** Lo que este móvil recuerda de la copia de Drive. */
     var enlace: Enlace?
-        get() = leerEnlaceDrive(caja.leer("backup"), cifrador) ?: leerEnlaceAntiguo(caja.leer("cloud"), cifrador)
-        // lo de antes solo se quita cuando lo nuevo ya está guardado
-        set(e) { if (caja.escribir("backup", e?.let { escribirEnlaceDrive(it, cifrador) })) caja.escribir("cloud", null) }
+        get() = leerEnlaceDrive(caja.leer(ENLACE), cifrador)
+        set(e) { caja.escribir(ENLACE, e?.let { escribirEnlaceDrive(it, cifrador) }) }
 
-    private companion object { const val DATOS = "data" }
+    private companion object { const val DATOS = "data"; const val SUBS = "subs"; const val CAMBIOS = "rates"; const val ENLACE = "backup" }
 }

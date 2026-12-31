@@ -1,5 +1,9 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Pista
+import com.suscripciones.calendario.ui.Principal
+import com.suscripciones.calendario.ui.Fallo
 import com.suscripciones.calendario.pantallas.patrimonio.AVISO_IRPF
 import com.suscripciones.calendario.pantallas.patrimonio.nombreDe
 import org.jetbrains.compose.web.attributes.type
@@ -207,11 +211,11 @@ private fun PonerSaldo(p: ModeloPatrimonio, h: HojaPatrimonio.Saldo) {
         val saldo = leerSaldo(escrito); val tae = leerTae(interes)
         ImporteGrande(escrito, "Saldo en euros", probado && saldo == null, { escrito = it }, foco = true)
         Div({ classes("suave") }) { Text("lo que hay ahora") }
-        if (probado && saldo == null) Mal("Escribe el saldo, por ejemplo 1.250,30")
+        if (probado && saldo == null) Fallo("Escribe el saldo, por ejemplo 1.250,30")
         Campo("Nombre", nombre, if (b == null) "Mi banco" else "Opcional: nómina, ahorro…") { nombre = it }
-        if (probado && b == null && nombre.isBlank()) Mal("Ponle un nombre")
+        if (probado && b == null && nombre.isBlank()) Fallo("Ponle un nombre")
         Campo("Interés (TAE %)", interes, "Si da: 2,02", maximo = 8, teclado = "decimal") { interes = it }
-        if (interes.isNotBlank() && tae == null) Mal("Escribe la TAE de 0 a 20, por ejemplo 2,02")
+        if (interes.isNotBlank() && tae == null) Fallo("Escribe la TAE de 0 a 20, por ejemplo 2,02")
         interesAlMes(saldo ?: 0, tae)?.let { Pista("Da unos ${euros(it, p.tapado)} al mes, antes de impuestos. El saldo no cambia solo.") }
         Mandar(if (c == null) "Añadir" else "Guardar saldo")
         if (c != null) Borrable("Quitar", "Se quitará ${nombreDe(c)}${c.nombre?.takeIf { b != null }?.let { " ($it)" }.orEmpty()} de tu patrimonio. No se puede deshacer.") { p.borrar(c) }
@@ -239,7 +243,7 @@ private fun HojaPlan(p: ModeloPatrimonio, a: Activo) {
         Div({ classes("fuerte") }) { Text(a.nombre) }
         ImporteGrande(escrito, "Cuánto quieres poner cada mes", mal, { escrito = it }, foco = true)
         Div({ classes("suave") }) { Text("cada mes") }
-        if (mal) Mal("Escribe cuánto, por ejemplo 150")
+        if (mal) Fallo("Escribe cuánto, por ejemplo 150")
         CampoElegir("Qué día", DIAS_DEL_MES, dia) { dia = it }
         Pista("Ese día aparecerá un aviso en Patrimonio para que apuntes la compra. En los meses más cortos, el último día. La app no compra nada ni mueve tu dinero.")
         Mandar("Guardar aviso")
@@ -291,7 +295,7 @@ private fun HojaObjetivo(p: ModeloPatrimonio) {
         }
     }
     Div({ classes("fuerte"); if (o.suma > 100) classes("mal"); attr("aria-live", "polite") }) { Text(textoSuma(o.suma)) }
-    if (mal) Mal("Los porcentajes son números enteros de 0 a 100.")
+    if (mal) Fallo("Los porcentajes son números enteros de 0 a 100.")
     if (o.suma == 100 && o.filas.any { it.objetivo == null && (it.peso ?: 0.0) > 0 }) Pista("Las que dejas sin porcentaje cuentan como 0\u00a0%: no se les mete dinero.")
     if (!primeroDinero) DondeMeter(p, o, dinero) { dinero = it }
     Principal("Guardar reparto", !mal && o.suma <= 100 && (porcentajes.isNotEmpty() || guardados.isNotEmpty())) {
@@ -310,7 +314,7 @@ private fun DondeMeter(p: ModeloPatrimonio, o: com.suscripciones.calendario.patr
     }
     val cuanto = leerImporte(escrito); val mal = escrito.isNotBlank() && cuanto == null
     ImporteGrande(escrito, "Dinero que vas a meter, en euros", mal, alCambiar)
-    if (mal) Mal("Escribe una cantidad, por ejemplo 300")
+    if (mal) Fallo("Escribe una cantidad, por ejemplo 300")
     val aportes = cuanto?.let { dondeMeter(o, it) }.orEmpty()
     if (aportes.isEmpty()) Pista(estadoDelReparto(o))
     else Div({ attr("aria-live", "polite") }) {
@@ -344,7 +348,7 @@ private fun HojaMeta(p: ModeloPatrimonio) {
     }) {
         ImporteGrande(escrito, "Cuánto quieres tener, en euros", probado && leido() == null, { escrito = it })
         Div({ classes("suave") }) { Text("lo que quieres llegar a tener") }
-        if (probado && leido() == null) Mal("Escribe la cantidad, por ejemplo 30.000")
+        if (probado && leido() == null) Fallo("Escribe la cantidad, por ejemplo 30.000")
         Campo("Nombre", nombre, "Opcional: entrada del piso…") { nombre = it }
         val dia = fecha
         // una fecha que ya pasó se sigue viendo, para cambiarla
@@ -405,10 +409,10 @@ private fun HojaProyeccion(p: ModeloPatrimonio) {
     Div({ classes("formulario") }) {
         if (elegida == OTRA) {
             Campo("Al año, en %", otra, "4,5", maximo = 6, teclado = "decimal") { otra = it }
-            if (otra.isNotBlank() && alAno == null) Mal("Pon un número de 0 a $RENTABILIDAD_MAXIMA, por ejemplo 4,5")
+            if (otra.isNotBlank() && alAno == null) Fallo("Pon un número de 0 a $RENTABILIDAD_MAXIMA, por ejemplo 4,5")
         }
         Campo("Metes cada mes, en €", escrito, if (p.tapado && aporte.alMes > 0) euros(aporte.alMes, true) else "0", maximo = 12, teclado = "decimal") { escrito = it }
-        if (escrito.isNotBlank() && leido == null && escrito.any { it != '0' && it != ',' && it != '.' }) Mal("Escribe la cantidad, por ejemplo 150")
+        if (escrito.isNotBlank() && leido == null && escrito.any { it != '0' && it != ',' && it != '.' }) Fallo("Escribe la cantidad, por ejemplo 150")
         // si se cambia la cantidad, ya no viene de donde decía
         if (aporte.de == DeDonde.NADA || alMes == aporte.alMes) Pista(origenDe(aporte))
     }
@@ -440,7 +444,7 @@ private fun HojaComparar(p: ModeloPatrimonio) {
     if (c != null) Resultado(c, p.tapado)
     else if (p.actualizando) Div({ classes("suave"); attr("aria-live", "polite") }) { Text("Buscando los precios del índice…") }
     else if (f.preciosDesde == null) {
-        Mal("No se han podido traer los precios del índice. Comprueba la conexión.")
+        Fallo("No se han podido traer los precios del índice. Comprueba la conexión.")
         Div { Boton(alTocar = p::actualizar) { Text("Volver a intentarlo") } }
     } else Pista("No hay ninguna inversión que se pueda comparar.")
     if (f.sinPrecio > 0) Pista("No cuenta ${inversiones(f.sinPrecio)} sin precio.")
@@ -499,11 +503,11 @@ private fun HojaInflacion(p: ModeloPatrimonio) {
     } else {
         ImporteGrande(cantidad, "Dinero quieto en euros", cantidad.isNotBlank() && dinero == null, { puesta = it })
         Div({ classes("suave") }) { Text(if (bancos > 0 && dinero == bancos) "lo que tienes en tus bancos" else "dinero quieto") }
-        if (cantidad.isNotBlank() && dinero == null) Mal("Escribe la cantidad, por ejemplo 5.000")
+        if (cantidad.isNotBlank() && dinero == null) Fallo("Escribe la cantidad, por ejemplo 5.000")
     }
     Div({ classes("formulario") }) {
         Campo("Inflación al año (%)", escrita, "3,5", tasa == null, 6, "decimal") { suya = it }
-        if (tasa == null) Mal("Escribe la inflación, por ejemplo 3,5")
+        if (tasa == null) Fallo("Escribe la inflación, por ejemplo 3,5")
         val dato = "los precios en España subieron un $delIne % en los doce meses hasta ${hasta(ipc)}"
         if (suya == null || suya == delIne) Pista("Dato del INE: $dato." + if (p.ipc == null) " Es el último que conoce la app." else "")
         else {
@@ -597,7 +601,7 @@ private fun HojaSimular(p: ModeloPatrimonio, a: Activo) {
         if (parte) {
             val mal = escrito.isNotBlank() && pedido == null
             ImporteGrande(escrito, "Cuánto quieres sacar", mal, { escrito = it })
-            if (mal) Mal("Escribe cuánto, por ejemplo 500")
+            if (mal) Fallo("Escribe cuánto, por ejemplo 500")
             else if (pedido == null) Pista("Cuánto quieres sacar, antes de impuestos")
             else if (pos.valor != null && pedido > pos.valor!!) Pista("No tienes tanto: se calcula vendiéndolo todo.")
         }
@@ -655,11 +659,11 @@ private fun HojaDividendo(p: ModeloPatrimonio, a: Activo, id: String?) {
     Formu({ probado = true; vista().dividendo?.let { d -> p.guardar { conDividendo(it, a.id, d) }; p.cerrar() } }) {
         Div({ classes("fuerte") }) { Text(a.nombre) }
         CampoDia("Día en que llegó", dia, DIAS_POSIBLES.start..p.hoy) { dia = it }
-        Mal(v.falloDia)
+        Fallo(v.falloDia)
         Campo("Lo que te llegó en euros", neto, "0,00", probado && v.falloNeto != null, 16, "decimal") { neto = it }
-        Mal(v.falloNeto.takeIf { probado })
+        Fallo(v.falloNeto.takeIf { probado })
         Campo("Retención en euros", retencion, "Opcional", probado && v.falloRetencion != null, 16, "decimal") { retencion = it }
-        Mal(v.falloRetencion.takeIf { probado })
+        Fallo(v.falloRetencion.takeIf { probado })
         v.dividendo?.takeIf { it.retencion > 0 && !p.tapado }?.let { Div({ classes("fuerte") }) { Text("Antes de la retención eran ${euros(it.neto + it.retencion)}") } }
         Pista("La retención es lo que Hacienda se quedó antes de que te llegara el dinero. Si no la sabes, déjala en blanco.")
         Mandar(if (antes == null) "Guardar dividendo" else "Guardar cambios")
@@ -687,11 +691,11 @@ private fun HojaMudanza(p: ModeloPatrimonio, a: Activo, id: String?) {
         Div({ classes("fuerte") }) { Text(a.nombre) }
         Pista("Para cuando pasas criptos de un exchange a tu wallet, o al revés. No es una venta: no ganas ni pierdes nada.")
         CampoDia("Día", f.dia, DIAS_POSIBLES.start..p.hoy) { f = f.copy(dia = it) }
-        Mal(v.falloDia.takeIf { probado })
+        Fallo(v.falloDia.takeIf { probado })
         val salen = remember(a, f.de, suyo) { (porLugar(a.copy(mudanzas = a.mudanzas.filter { it.id != suyo })).partes.map { it.first } + f.de).distinct() }
         CampoElegir("Salen de", salen.map<Lugar?, Pair<Lugar?, String>> { it to comoSeLlama(it) }, f.de) { f = f.copy(de = it) }
         Campo("Cuántas salen", f.cantidad, "0", probado && v.falloCantidad != null, 24, "decimal") { f = f.copy(cantidad = it) }
-        Mal(falloTapado(v.falloCantidad, p.tapado).takeIf { probado })
+        Fallo(falloTapado(v.falloCantidad, p.tapado).takeIf { probado })
         Div({ classes("fila", "entre") }) {
             Span({ classes("suave", "menor") }) { Text("Ese día tenías ${cantidadDe(v.disponible, p.tapado)} allí") }
             if (v.disponible.signum() > 0 && !p.tapado) Boton(alTocar = { f = f.copy(cantidad = escrita(v.disponible)) }) { Text("Todas") }
@@ -704,9 +708,9 @@ private fun HojaMudanza(p: ModeloPatrimonio, a: Activo, id: String?) {
             CampoElegir(if (clase == ClaseDeSitio.WALLET) "Wallet" else "Exchange", cuales, s.cual) { f = f.copy(a = f.a.copy(cual = it)) }
             if (s.esOtro) Campo("Nombre", s.nombre, if (clase == ClaseDeSitio.WALLET) "Mi wallet" else "Mi exchange") { f = f.copy(a = f.a.copy(nombre = it)) }
         }
-        Mal(v.falloDestino.takeIf { probado })
+        Fallo(v.falloDestino.takeIf { probado })
         Campo("Comisión de red", f.comision, "Opcional", probado && v.falloComision != null, 24, "decimal") { f = f.copy(comision = it) }
-        Mal(v.falloComision.takeIf { probado })
+        Fallo(v.falloComision.takeIf { probado })
         Pista("Lo que se queda por el camino, en ${a.sigla ?: "la propia cripto"} y contado dentro de las que salen.")
         val mudanza = v.mudanza
         if (mudanza != null && v.llegan != null) Div({ classes("fuerte"); attr("aria-live", "polite") }) { Text("Llegan ${textoCantidad(v.llegan!!)} a ${comoSeLlama(mudanza.a)}") }

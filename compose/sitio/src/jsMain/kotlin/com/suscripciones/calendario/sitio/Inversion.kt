@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Confirmar
+import com.suscripciones.calendario.ui.Fallo
 import com.suscripciones.calendario.patrimonio.dividendos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -242,7 +244,7 @@ private fun SeccionMudanzas(p: ModeloPatrimonio, a: Activo) {
                 }
                 Boton("icono-boton", "Borrar el cambio de sitio del ${fechaCompleta(t.dia)}", { aBorrar = t.id }) { Icono("borrar", 17) }
             }
-            if (aBorrar == t.id) Confirmar("¿Borrar este cambio de sitio? Las criptos vuelven a donde estaban.", "Borrar", { aBorrar = null }) { p.guardar { x -> sinMudanza(x, a.id, t.id) }; aBorrar = null }
+            if (aBorrar == t.id) Confirmar("¿Borrar este cambio de sitio? Las criptos vuelven a donde estaban.", "Borrar", alNo = { aBorrar = null }) { p.guardar { x -> sinMudanza(x, a.id, t.id) }; aBorrar = null }
         }
         if (hay) Ir("renovar", "Mover de sitio", "De un exchange a tu wallet, o al revés") { p.abrir(HojaPatrimonio.Mudanza(a.id)) }
     }
@@ -270,10 +272,10 @@ private fun Historial(p: ModeloPatrimonio, a: Activo) = Div({ classes("bloque") 
         }
         if (aBorrar == o.id) {
             val pregunta = if (traspaso) "¿Borrar este traspaso?${if (otro != null) " Se quitará también de ${otro.nombre}." else ""}" else if (o.tipo == Movimiento.REGALO) "¿Borrar este regalo?" else if (o.tipo == Movimiento.COMPRA) "¿Borrar esta compra?" else "¿Borrar esta venta?"
-            Confirmar(pregunta, "Borrar", { aBorrar = null }) {
+            Confirmar(pregunta, "Borrar", alNo = { aBorrar = null }) {
                 if (p.borrar(a, o)) aBorrar = null else fallo = "No se puede borrar: se habría vendido más de lo que se tenía."
             }
-            Mal(fallo)
+            Fallo(fallo)
         }
     }
 }

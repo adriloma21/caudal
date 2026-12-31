@@ -1,9 +1,16 @@
+@file:UseSerializers(EnDia::class)
+
 package com.suscripciones.calendario.cobros
 
+import com.suscripciones.calendario.datos.EnDia
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
 /** Cuántas unidades de cada moneda vale un euro el día `dia`. `consultado`: cuándo se preguntó, en milisegundos. */
-data class Cambios(val dia: LocalDate, val consultado: Long, val porEuro: Map<String, Double>)
+@Serializable
+data class Cambios(@SerialName("day") val dia: LocalDate, @SerialName("at") val consultado: Long, @SerialName("per") val porEuro: Map<String, Double>)
 private const val SEIS_HORAS = 6 * 3_600_000L
 fun anticuado(c: Cambios?, ahora: Long) = c == null || ahora - c.consultado > SEIS_HORAS || c.consultado > ahora
 

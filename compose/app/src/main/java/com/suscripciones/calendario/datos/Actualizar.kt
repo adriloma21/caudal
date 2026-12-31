@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.datos
 
+import kotlinx.serialization.Serializable
+
 /*
  * Los avisos de versión nueva. Lo que se puede descargar lo dice `sitio/version.json`, que se publica con la web:
  * `ultima`, la que hay; `minima`, desde cuál se puede seguir usando la app; `motivo`, por qué se obliga, si se obliga.
@@ -10,6 +12,7 @@ const val DONDE_DESCARGAR = "https://github.com/adriloma21/caudal/releases/lates
 /** Cada cuánto se pregunta. */
 private const val UN_DIA = 24 * 60 * 60 * 1000L
 
+@Serializable
 data class Publicada(val ultima: String, val minima: String, val motivo: String = "")
 
 enum class Actualizar { NADA, AVISAR, OBLIGAR }
@@ -25,11 +28,8 @@ fun comparar(una: String, otra: String): Int? {
 }
 
 /** null si no se entiende, o si pide una versión que todavía no se puede descargar: nadie se queda fuera por un archivo mal escrito. */
-fun leerPublicada(texto: String?): Publicada? {
-    val o = analizar(texto).objeto() ?: return null
-    val p = Publicada(o["ultima"].texto() ?: return null, o["minima"].texto() ?: return null, o["motivo"].texto().orEmpty().trim().take(300))
-    return p.takeIf { comparar(it.minima, it.ultima).let { d -> d != null && d <= 0 } }
-}
+fun leerPublicada(texto: String?): Publicada? =
+    leerJson<Publicada>(texto)?.let { it.copy(motivo = it.motivo.trim().take(300)) }?.takeIf { p -> comparar(p.minima, p.ultima).let { it != null && it <= 0 } }
 
 /** `noAhora`: la versión a la que ya se ha dicho que no. De una obligatoria no se libra. */
 fun queHacer(instalada: String, p: Publicada?, noAhora: String?): Actualizar {

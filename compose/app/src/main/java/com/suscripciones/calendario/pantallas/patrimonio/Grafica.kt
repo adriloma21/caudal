@@ -64,8 +64,6 @@ import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.contraste
 import com.suscripciones.calendario.ui.tocable
-import java.time.LocalDate
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 

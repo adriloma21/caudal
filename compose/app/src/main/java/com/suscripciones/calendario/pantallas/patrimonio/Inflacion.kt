@@ -20,12 +20,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.cobros.nombreMes
 import com.suscripciones.calendario.pantallas.ImporteGrande
 import com.suscripciones.calendario.pantallas.Signo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.IPC_CONOCIDO
-import com.suscripciones.calendario.patrimonio.Ipc
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.compraDentroDe
 import com.suscripciones.calendario.patrimonio.haraFalta
@@ -42,7 +40,6 @@ import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
-import java.time.LocalDate
 import kotlin.math.abs
 
 /** Lo que pierde en un año el dinero que se queda quieto, porque las cosas suben. */

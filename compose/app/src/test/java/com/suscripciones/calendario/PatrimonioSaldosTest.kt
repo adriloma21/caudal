@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.Respuesta
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.datos.Caja
@@ -93,10 +94,10 @@ class PatrimonioSaldosTest {
 
     @Test fun elAvisoVienePuestoYApagarloSeRecuerda() {
         val caja = CajaDeSaldos()
-        assertTrue(Datos().avisarSaldos)
-        Almacen(caja).guardar(Datos(avisarSaldos = false, saldosAplazados = dia(12, 5)))
+        assertTrue(Ajustes().avisarSaldos)
+        Almacen(caja).guardar(Datos(ajustes = Ajustes(avisarSaldos = false), saldosAplazados = dia(12, 5)))
         val d = Almacen(caja).leer().datos
-        assertFalse(d.avisarSaldos); assertEquals(dia(12, 5), d.saldosAplazados)
+        assertFalse(d.ajustes.avisarSaldos); assertEquals(dia(12, 5), d.saldosAplazados)
     }
 
     // en la app
@@ -136,7 +137,7 @@ class PatrimonioSaldosTest {
 
     @Test fun apagadoNoSale() {
         val m = con(cuenta("a", hoy.minusMonths(2)))
-        m.cambiar { it.copy(avisarSaldos = false) }
+        m.cambiar { it.copy(ajustes = Ajustes(avisarSaldos = false)) }
         assertFalse(m.patrimonio!!.tocanSaldos)
     }
 

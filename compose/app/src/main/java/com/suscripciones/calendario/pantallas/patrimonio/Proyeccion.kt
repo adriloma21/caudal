@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.leerImporte
-import com.suscripciones.calendario.patrimonio.AlMes
 import com.suscripciones.calendario.patrimonio.DeDonde
 import com.suscripciones.calendario.patrimonio.Futuro
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio

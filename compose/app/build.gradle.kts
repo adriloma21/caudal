@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // La misma clave que la app actual: sin ella, la 2.0 no podría instalarse encima.
@@ -49,6 +50,7 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions.unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(1, 6) }
 }
 
 dependencies {

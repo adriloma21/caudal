@@ -9,7 +9,6 @@ import com.suscripciones.calendario.patrimonio.*
 import com.suscripciones.calendario.ui.CLARA
 import com.suscripciones.calendario.ui.OSCURA
 import com.suscripciones.calendario.ui.contraste
-import com.suscripciones.calendario.ui.tintaSobre
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

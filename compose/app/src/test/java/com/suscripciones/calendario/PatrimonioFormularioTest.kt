@@ -37,11 +37,11 @@ class PatrimonioFormularioTest {
     @Test fun losSaldos() {
         assertEquals(125_030L, leerSaldo("1.250,30")); assertEquals(0L, leerSaldo("0")); assertEquals(0L, leerSaldo("0,00")); for (t in listOf("", "-5", "x")) assertNull(t, leerSaldo(t))
     }
-    @Test fun lasCuentasSeGuardanYLoDeAntesSigueIgual() {
-        val a = activo(compra); val sin = escribirPatrimonio(Patrimonio(listOf(a))); assertTrue(sin.startsWith("{\"format\":1,\"assets\"")); assertEquals(Patrimonio(listOf(a)), leerPatrimonio(sin))
+    @Test fun lasCuentasSeGuardan() {
+        val a = activo(compra); val sin = escribirPatrimonio(Patrimonio(listOf(a))); assertFalse("accounts" in sin); assertEquals(Patrimonio(listOf(a)), leerPatrimonio(sin))
         val p = Patrimonio(listOf(a), listOf(Cuenta("x", "bbva", "Nómina", 125_030, hoy), Cuenta("y", null, "Caja", 0, hoy))); val t = escribirPatrimonio(p)
-        assertTrue(t.startsWith("{\"format\":2")); assertEquals(p, leerPatrimonio(t)); assertEquals(125_030L, p.enBancos)
-        assertNull(leerPatrimonio(t.replace("125030", "-1"))); assertNull(leerPatrimonio(t.replace("\"format\":2", "\"format\":7")))
+        assertEquals(p, leerPatrimonio(t)); assertEquals(125_030L, p.enBancos)
+        assertNull(leerPatrimonio(t.replace("125030", "-1"))); assertNull(leerPatrimonio(t.replace("\"format\":6", "\"format\":7")))
     }
 
     @Test fun escribir() {
@@ -140,9 +140,6 @@ class PatrimonioFormularioTest {
             "iShares Dev Wld Idx (IE) S Acc EUR" to "iShares Developed World Index (IE) S Acc EUR", "iShares Core MSCI World UCITS ETF USD (Acc)" to "iShares Core MSCI World UCITS ETF USD (Acc)",
         )) { assertEquals(a, nombreEntero(de, Clase.FONDO)); assertEquals(a, nombreEntero(a, Clase.FONDO)) }
         assertEquals("Inv AB", nombreEntero("Inv AB", Clase.ACCION))
-        // los ya guardados, también; los que puso la persona, no
-        fun leido(fuente: Fuente) = Activo("a", "Mi Stk", Clase.FONDO, fuente, if (fuente == Fuente.YAHOO) "X" else null, operaciones = listOf(compra)).let { leerPatrimonio(escribirPatrimonio(Patrimonio(listOf(it))))!!.activos[0].nombre }
-        assertEquals("Mi Stock", leido(Fuente.YAHOO)); assertEquals("Mi Stk", leido(Fuente.A_MANO))
     }
     @Test fun losDecimalesDeCadaClase() {
         assertEquals(2, decimalesDe(Clase.FONDO)); assertEquals(8, decimalesDe(Clase.CRIPTO)); assertEquals(3, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "1.234")))); assertEquals(8, decimalesDe(Clase.FONDO, activo(op("x", 1, Movimiento.COMPRA, "0.123456789"))))

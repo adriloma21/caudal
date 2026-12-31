@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Pista
+import com.suscripciones.calendario.ui.Fallo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -102,5 +104,5 @@ private fun RenglonDeSaldo(c: Cuenta, p: ModeloPatrimonio, fallo: String? = null
         }
         saldo()
     }
-    if (fallo != null) Mal(fallo)
+    if (fallo != null) Fallo(fallo)
 }

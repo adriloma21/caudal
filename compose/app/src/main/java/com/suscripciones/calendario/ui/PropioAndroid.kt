@@ -38,7 +38,11 @@ const val AVISOS_CUANDO = "Android puede retrasarlos hasta una hora para ahorrar
 const val AVISO_DE_SALDOS = "Cuando algún saldo lleve un mes sin tocar, sale un recordatorio arriba de Patrimonio y un aviso en el móvil, como mucho una vez al mes."
 const val AVISO_DE_REPASO = "Cuando toque, sale un recordatorio arriba de Cuotas y un aviso en el móvil, para preguntarte si las sigues usando."
 const val AVISOS_BLOQUEADOS = "Android los tiene bloqueados. Actívalos en los ajustes del móvil."
-const val AVISOS_AJUSTES = "Abrir ajustes del móvil"
+/** Por qué aquí no puede haber avisos, si no puede. */
+val SIN_AVISOS: String? = null
+const val SIN_LLAVE = "Tu móvil no tiene huella, PIN ni patrón. Ponlo primero en los ajustes del móvil."
+@Composable
+fun DesbloquearAvisos() = Boton("Abrir ajustes del móvil", alTocar = sistema()::ajustesDeAvisos)
 const val LO_DE_FUERA = "Los avisos y el widget"
 const val TEXTO_SIN_ALTA = "Google todavía no reconoce esta app. Revisa el paquete, la huella SHA-1 y que la API de Drive esté activada en Google Cloud."
 

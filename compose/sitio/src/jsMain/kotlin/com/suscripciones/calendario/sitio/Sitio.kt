@@ -1,7 +1,7 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.datos.Motivo
-import com.suscripciones.calendario.ui.APARATO
+import com.suscripciones.calendario.comun.avisoDeLaCopia
+import com.suscripciones.calendario.ui.SIN_AVISOS
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,18 +47,18 @@ fun Entrada(m: Modelo, movil: Movil, v: Vista, google: Google) {
 
 @Composable
 private fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google, velada: Boolean) {
-    LaunchedEffect(m.datos.tema) { document.documentElement?.setAttribute("data-tema", when (m.datos.tema) { Tema.CLARO -> "claro"; Tema.OSCURO -> "oscuro"; Tema.SISTEMA -> "sistema" }) }
+    LaunchedEffect(m.datos.ajustes.tema) { document.documentElement?.setAttribute("data-tema", when (m.datos.ajustes.tema) { Tema.CLARO -> "claro"; Tema.OSCURO -> "oscuro"; Tema.SISTEMA -> "sistema" }) }
     // la barra del navegador y la de la app instalada siguen el aspecto elegido
-    LaunchedEffect(m.datos.tema) {
+    LaunchedEffect(m.datos.ajustes.tema) {
         val barras = document.querySelectorAll("meta[name=theme-color]").asList().filterIsInstance<HTMLMetaElement>()
-        for ((i, barra) in barras.withIndex()) barra.content = when (m.datos.tema) { Tema.CLARO -> "#ffffff"; Tema.OSCURO -> "#0E0F11"; Tema.SISTEMA -> if (i == 0) "#ffffff" else "#0E0F11" }
+        for ((i, barra) in barras.withIndex()) barra.content = when (m.datos.ajustes.tema) { Tema.CLARO -> "#ffffff"; Tema.OSCURO -> "#0E0F11"; Tema.SISTEMA -> if (i == 0) "#ffffff" else "#0E0F11" }
     }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     // aquí no se pide la llave sola al entrar: varios navegadores solo la dan al pulsar un botón
     LaunchedEffect(m.enPatrimonio, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar() }
     if (!velada) Atajos(m, v)
     if (v.relevada) Aviso("Caudal está abierto en otra pestaña", "Para no perder cambios, solo guarda una.", "Usar esta") { window.location.reload() }
-    else if (m.tapada && m.datos.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else if (m.negada) NEGADA else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
+    else if (m.tapada && m.datos.ajustes.bloqueo) Aviso("Caudal está bloqueado", if (m.sinLlave) "Este aparato no tiene huella, cara ni PIN que pedir." else if (m.negada) NEGADA else "Ábrelo con tu huella, tu cara o el PIN del aparato.", "Desbloquear") { m.desbloquear(movil) }
     else {
         Div({ classes("app"); if (velada) attr("inert", "") }) {
             Lado(m)
@@ -85,7 +85,7 @@ private fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google, velada: Boo
         // durante el tour, lo abierto se mira y no se toca
         Div({ if (velada) attr("inert", "") }) { Capas(m, movil) }
         // en el móvil una página no puede sacar avisos: no se ofrecen
-        if (m.pedir && !velada && !sinAvisos()) Div({ classes("flota", "ancha-flota") }) {
+        if (m.pedir && !velada && SIN_AVISOS == null) Div({ classes("flota", "ancha-flota") }) {
             Span { Text("¿Quieres que Caudal te mande avisos? Llegan mientras esté abierto en el navegador.") }
             Boton("boton negro", alTocar = { m.pedir = false; movil.pedirPermiso() }) { Text("Avisarme") }
             Boton("boton", alTocar = { m.pedir = false }) { Text("Ahora no") }
@@ -103,15 +103,7 @@ private fun Sitio(m: Modelo, movil: Movil, v: Vista, google: Google, velada: Boo
 /** La copia de Drive parada o en conflicto se avisa en las otras pestañas, como en el móvil, y lleva a Ajustes. */
 @Composable
 private fun CopiaParada(m: Modelo) {
-    if (m.nube.enlace == null) return
-    val texto = when {
-        m.nube.choque != null -> "La copia de Drive no coincide con este $APARATO. Elige cuál conservar."
-        m.nube.problema == Motivo.SIN_PERMISO -> "La copia en Drive está parada. Vuelve a conectar tu cuenta."
-        m.nube.problema == Motivo.CIFRADA -> "La copia en Drive está parada. Falta su contraseña."
-        m.nube.problema == Motivo.SIN_CONTRASENA -> "La copia en Drive está parada. Ponle una contraseña."
-        m.nube.problema == Motivo.ANTIGUA -> "La copia en Drive está parada. Una copia de antes tiene otra contraseña."
-        else -> return
-    }
+    val texto = avisoDeLaCopia(m.nube) ?: return
     Boton("cinta mal parada", alTocar = { m.pestana = Pestana.AJUSTES }) { Text(texto) }
 }
 

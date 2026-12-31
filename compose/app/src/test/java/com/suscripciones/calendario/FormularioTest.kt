@@ -16,18 +16,18 @@ import org.junit.Test
 /** El formulario en 1.500 estados: lo que se lee, lo que se guarda y lo que cambia al tocar otro tipo, igual que en la app web. */
 class FormularioTest {
     private val datos = recurso("formularios.json"); private val hoy = datos["today"].dia()!!
-    private val grupos = recurso("completo.json")["groups"].lista()!!.map { leerSubs(it.objeto()!!["subs"])!! }
+    private val grupos = recurso("completo.json")["groups"].lista()!!.map { leerJson<List<Suscripcion>>(it.objeto()!!["subs"])!! }
     private fun si(e: Any?) = (e as? JsonPrimitive)?.booleanOrNull == true
     private fun tipo(t: String?) = when (t) { "once" -> Tipo.UNICO; "trial" -> Tipo.PRUEBA; else -> Tipo.RENUEVA }
     private fun aspecto(o: JsonObject) = Aspecto(o["brand"].texto(), o["glyph"].texto(), o["color"].texto()!!)
-    private fun inicio(o: JsonObject) = Inicio(o["name"].texto()!!, Categoria.entries.first { it.clave == o["category"].texto() }, aspecto(o["look"].objeto()!!))
+    private fun inicio(o: JsonObject) = Inicio(o["name"].texto()!!, leerJson(o["category"])!!, aspecto(o["look"].objeto()!!))
     private fun sub(c: JsonObject) = c["sub"].entero()?.let { grupos[c["group"].entero()!!.toInt()][it.toInt()] }
 
     private fun abrir(c: JsonObject): Formulario {
         var f = sub(c)?.let { formularioDe(it, si(c["again"]), hoy) } ?: formularioNuevo(inicio(c["start"].objeto()!!), hoy)
         for ((k, v) in c["preset"].objeto()!!) f = when (k) {
             "name" -> f.copy(nombre = v.texto()!!); "amount" -> f.copy(importe = v.texto()!!); "mine" -> f.copy(parte = v.texto()!!); "code" -> f.copy(moneda = v.texto()!!)
-            "category" -> f.copy(categoria = Categoria.entries.first { it.clave == v.texto() })
+            "category" -> f.copy(categoria = leerJson(v)!!)
             "share" -> f.copy(comparte = if (v == JsonNull) Comparte.NO else v.entero()?.let { n -> Comparte.entries.first { it.personas == n.toInt() } } ?: Comparte.OTRA)
             "choice" -> f.copy(habitual = Habitual.entries.find { it.clave == v.texto() }); "count" -> f.copy(cantidad = v.texto()!!); "unit" -> f.copy(unidad = Unidad.entries.first { it.clave == v.texto()!![0] })
             "kind" -> f.copy(tipo = tipo(v.texto())); "day" -> f.copy(dia = v.dia()!!); "touched" -> f.copy(diaTocado = si(v)); "warned" -> f.copy(avisoTocado = si(v)); "remind" -> f.copy(aviso = v.entero()?.toInt())
@@ -55,7 +55,7 @@ class FormularioTest {
 
     @Test fun comoEnLaWeb() = datos["forms"].lista()!!.forEachIndexed { n, e ->
         val c = e.objeto()!!; val f = abrir(c); val subs = grupos[c["group"].entero()!!.toInt()]
-        val cambios = c["rates"].objeto()?.let { leerCambios(it.toString())!! }
+        val cambios = c["rates"].objeto()?.let { leerJson<Cambios>(it)!! }
         val v = vistaDe(f, subs, c["budget"].entero(), cambios, hoy)
         assertEquals("formulario $n", c["text"].lista()!!.map { it.texto() }, textos(f, v, si(c["failed"])))
 
@@ -65,7 +65,7 @@ class FormularioTest {
             // la misma suscripción, creada con lo que guarda la web y con lo que guarda esta
             val fx = g["fx"].objeto(); val split = g["split"].objeto()
             assertEquals("formulario $n, guardado", Borrador(
-                g["name"].texto()!!, Categoria.entries.first { it.clave == g["category"].texto() }, aspecto(g["look"].objeto()!!), g["remind"].entero()?.toInt(), g["cents"].entero()!!, Periodo.de(g["every"].texto()!!), g["day"].dia()!!, tipo(g["kind"].texto()),
+                g["name"].texto()!!, leerJson(g["category"])!!, aspecto(g["look"].objeto()!!), g["remind"].entero()?.toInt(), g["cents"].entero()!!, Periodo.de(g["every"].texto()!!), g["day"].dia()!!, tipo(g["kind"].texto()),
                 split?.let { Reparto(it["total"].entero()!!, it["people"].entero()?.toInt()) }, fx?.let { Divisa(it["code"].texto()!!, it["cents"].entero()!!, it["total"].entero(), it["rate"].numero()!!, it["day"].dia()!!) }, g["account"].texto(), g["link"].texto(), g["note"].texto(),
             ), v.borrador)
         }
@@ -76,7 +76,7 @@ class FormularioTest {
     @Test fun mismasListas() {
         fun pares(k: String) = datos[k].lista()!!.map { it.lista()!! }
         assertEquals(pares("remind").map { it[0].entero()?.toInt() to it[1].texto() }, AVISOS)
-        assertEquals(pares("categories").map { it[0].texto() to it[1].texto() }, Categoria.entries.map { it.clave to it.nombre })
+        assertEquals(pares("categories").map { it[0].texto() to it[1].texto() }, Categoria.entries.map { enJson(it) to it.nombre })
         assertEquals(pares("currencies").map { it[0].texto() to (it[1] as JsonArray).map { t -> t.texto() } }, MONEDAS.map { (k, m) -> k to listOf(m.first, m.second) })
         for (b in pares("finds")) assertEquals("buscar ${b[0]}", b[1].lista()!!.map { inicio(it.objeto()!!) }, buscarServicios(b[0].texto()!!))
     }

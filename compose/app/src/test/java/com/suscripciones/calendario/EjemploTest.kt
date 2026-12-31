@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Inicio
@@ -92,7 +93,7 @@ class EjemploTest {
         val guardado = LinkedHashMap(aparato.caja.cosas); val escrituras = aparato.caja.escrituras; val fuera = aparato.fuera; val mias = m.datos
         m.verEjemplo(); val e = m.ejemploAbierto!!
         e.nueva(gimnasio); e.escribir(e.formulario!!.copy(importe = "99")); e.guardarFormulario(); e.cerrada()
-        e.cambiar { it.copy(subs = emptyList(), tema = Tema.OSCURO, tope = 1, bloqueo = true) }
+        e.cambiar { it.copy(subs = emptyList(), ajustes = Ajustes(tema = Tema.OSCURO, tope = 1, bloqueo = true)) }
         e.pestana = Pestana.PATRIMONIO; e.abrirBoveda(); e.patrimonio!!.alMirar(); e.patrimonio!!.borrar(e.patrimonio!!.patrimonio.activos.first())
         e.mirarFecha()
         assertEquals(guardado, aparato.caja.cosas)
@@ -125,9 +126,9 @@ class EjemploTest {
     }
 
     @Test fun conservaElTemaYNoPideAvisos() {
-        val m = modelo(); m.cambiar { it.copy(tema = Tema.OSCURO) }; m.verEjemplo()
+        val m = modelo(); m.cambiar { it.copy(ajustes = Ajustes(tema = Tema.OSCURO)) }; m.verEjemplo()
         val e = m.ejemploAbierto!!
-        assertEquals(Tema.OSCURO, e.datos.tema)
+        assertEquals(Tema.OSCURO, e.datos.ajustes.tema)
         assertEquals(Permiso.SI, e.permiso)
         e.nueva(gimnasio); e.escribir(e.formulario!!.copy(importe = "9")); e.guardarFormulario()
         assertFalse(e.pedir)

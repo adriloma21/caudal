@@ -13,6 +13,7 @@ import com.suscripciones.calendario.datos.FalloNube
 import com.suscripciones.calendario.datos.Motivo
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.patrimonio.Cifrador
+import com.suscripciones.calendario.patrimonio.SinCifrar
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.coroutines.CoroutineContext
@@ -21,12 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/** La caja ya lo cifra todo: hacerlo otra vez no añade nada. */
-private object SinCifrar : Cifrador {
-    override fun cifrar(claro: ByteArray) = claro
-    override fun descifrar(cifrado: ByteArray) = cifrado
-}
 
 private fun milisegundos(): Double = js("performance.now()") as Double
 private fun estadoDeAvisos(): String = js("('Notification' in window) ? Notification.permission : 'denied'") as String
@@ -63,7 +58,7 @@ class AparatoSitio(override val caja: CajaCifrada, override val prueba: Boolean,
         val ahora = LocalDateTime.now()
         // si se atrasa el reloj, lo visto no puede quedar en el futuro
         val visto = caja.leer(VISTO)?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }?.let { minOf(it, ahora) } ?: ahora
-        for (a in avisosPorDar(datos.subs, visto, ahora, datos.hora)) try {
+        for (a in avisosPorDar(datos.subs, visto, ahora, datos.ajustes.hora)) try {
             val n = nuevoAviso(a.titulo, a.texto, "caudal-${a.id}")
             avisosPuestos[a.id] = n
             n.onclick = { window.focus(); n.close(); alTocarAviso(a.sub, a.dia) }
@@ -77,12 +72,12 @@ class AparatoSitio(override val caja: CajaCifrada, override val prueba: Boolean,
     }
     /** Como el del móvil: el día que toca y, mientras no se haga, una vez al mes. En el aviso no sale ninguna cantidad ni ningún banco. */
     private fun saldos(datos: Datos, ahora: LocalDateTime) {
-        val cuentas = if (datos.avisarSaldos) Boveda(caja, SinCifrar).leer().patrimonio.cuentas else emptyList()
+        val cuentas = if (datos.ajustes.avisarSaldos) Boveda(caja, SinCifrar).leer().patrimonio.cuentas else emptyList()
         val hoy = ahora.toLocalDate()
         // puestos al día, aplazado o apagado: el que estuviera a la vista sobra
         if (sobraElAvisoDeSaldos(cuentas, datos.saldosAplazados, hoy)) { avisoDeSaldos?.close(); avisoDeSaldos = null }
         val avisado = caja.leer(SALDOS_AVISADO)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val toca = proximoAvisoDeSaldos(cuentas, datos.hora, hoy, avisado, datos.saldosAplazados) ?: return
+        val toca = proximoAvisoDeSaldos(cuentas, datos.ajustes.hora, hoy, avisado, datos.saldosAplazados) ?: return
         if (toca > ahora) return
         try {
             val n = nuevoAviso("Actualiza tus saldos", "Hace un mes o más que no los pones al día.", "caudal-saldos")
@@ -97,13 +92,13 @@ class AparatoSitio(override val caja: CajaCifrada, override val prueba: Boolean,
     private fun repaso(datos: Datos, ahora: LocalDateTime) {
         val hoy = ahora.toLocalDate()
         fun fecha(clave: String) = caja.leer(clave)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val toca = tocaRepaso(datos.subs, datos.repasoCada, datos.repasoDesde, datos.repasoAplazado)
+        val toca = tocaRepaso(datos.subs, datos.ajustes.repasoCada, datos.repasoDesde, datos.repasoAplazado)
         // ya hecho, aplazado o apagado: el que estuviera a la vista sobra
         if (toca == null || toca > hoy) { avisoDeRepaso?.close(); avisoDeRepaso = null }
         if (toca == null) return
-        val cuentas = if (datos.avisarSaldos) Boveda(caja, SinCifrar).leer().patrimonio.cuentas else emptyList()
-        val saldos = listOfNotNull(fecha(SALDOS_AVISADO), proximoAvisoDeSaldos(cuentas, datos.hora, hoy, fecha(SALDOS_AVISADO), datos.saldosAplazados)?.toLocalDate())
-        if (proximoAvisoDeRepaso(toca, datos.repasoCada, datos.hora, hoy, fecha(REPASO_AVISADO), saldos) > ahora) return
+        val cuentas = if (datos.ajustes.avisarSaldos) Boveda(caja, SinCifrar).leer().patrimonio.cuentas else emptyList()
+        val saldos = listOfNotNull(fecha(SALDOS_AVISADO), proximoAvisoDeSaldos(cuentas, datos.ajustes.hora, hoy, fecha(SALDOS_AVISADO), datos.saldosAplazados)?.toLocalDate())
+        if (proximoAvisoDeRepaso(toca, datos.ajustes.repasoCada, datos.ajustes.hora, hoy, fecha(REPASO_AVISADO), saldos) > ahora) return
         try {
             val n = nuevoAviso("¿Las sigues usando todas?", "Toca repasar tus suscripciones.", "caudal-repaso")
             avisoDeRepaso = n

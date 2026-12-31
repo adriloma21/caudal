@@ -18,8 +18,8 @@ import com.suscripciones.calendario.cobros.salidas
 import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.cobros.vistaDe
 import com.suscripciones.calendario.datos.analizar
-import com.suscripciones.calendario.datos.escribirSub
-import com.suscripciones.calendario.datos.leerSub
+import com.suscripciones.calendario.datos.objetoDe
+import com.suscripciones.calendario.datos.leerJson
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -35,14 +35,14 @@ private fun sub(nombre: String, centimos: Long, ancla: String, pago: String? = n
 class PagosTest {
     @Test fun seGuardaYSeVuelveALeer() {
         val s = sub("Netflix", 999, "2026-01-05", "Visa")
-        assertEquals("Visa", leerSub(escribirSub(s))!!.pago)
+        assertEquals("Visa", leerJson<Suscripcion>(objetoDe(s))!!.pago)
     }
 
     @Test fun loGuardadoAntesSeAbreSinElla() {
         val viejo = """{"id":"a","name":"A","category":"other","look":{"color":"#000000"},"remind":null,"terms":[{"from":"2026-01-01","anchor":"2026-01-01","every":"month","cents":100}],"gaps":[],"marks":{}}"""
-        val s = leerSub(analizar(viejo)!!)
+        val s = leerJson<Suscripcion>(analizar(viejo)!!)
         assertNotNull(s); assertNull(s!!.pago)
-        assertEquals(false, "paidWith" in escribirSub(s).keys)
+        assertEquals(false, "paidWith" in objetoDe(s).keys)
     }
 
     @Test fun seEscribeEnElFormularioYSeConservaAlEditar() {

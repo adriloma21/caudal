@@ -44,7 +44,7 @@ private fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
 @Composable
 fun Cuotas(m: Modelo, v: Vista) {
     val subs = m.datos.subs; val hoy = m.hoy
-    val l = remember(subs, hoy, m.datos.tope) { listadoDe(subs, hoy, m.datos.tope) }
+    val l = remember(subs, hoy, m.datos.ajustes.tope) { listadoDe(subs, hoy, m.datos.ajustes.tope) }
     val busca = if (subs.size >= CON_BUSCADOR && v.filtro.isNotBlank()) v.filtro else ""
     val grupos = listOf("Por fecha de cobro" to l.activas, "Caducadas" to l.caducadas, "En pausa o canceladas" to l.paradas)
         .map { (titulo, filas) -> titulo to if (busca.isEmpty()) filas else filtrar(filas, busca) }.filter { it.second.isNotEmpty() }

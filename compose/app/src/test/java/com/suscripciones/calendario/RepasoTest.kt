@@ -1,13 +1,14 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.Almacen
 import com.suscripciones.calendario.datos.Caja
 import com.suscripciones.calendario.datos.Datos
 import com.suscripciones.calendario.datos.Drive
 import com.suscripciones.calendario.datos.analizar
-import com.suscripciones.calendario.datos.escribirSub
-import com.suscripciones.calendario.datos.leerSub
+import com.suscripciones.calendario.datos.objetoDe
+import com.suscripciones.calendario.datos.leerJson
 import com.suscripciones.calendario.patrimonio.Cifrador
 import java.time.LocalDate
 import java.time.LocalTime
@@ -141,22 +142,22 @@ class RepasoTest {
 
     @Test fun laRespuestaSeGuardaConLaSuscripcion() {
         for (s in listOf(sub("a", 100, repaso = Repaso(dia(12, 1), false)), sub("b", 100, repaso = Repaso(dia(12, 1), true)), sub("c", 100)))
-            assertEquals(s, leerSub(escribirSub(s)))
-        assertNull("lo de antes se abre igual", leerSub(escribirSub(sub("c", 100)))!!.repaso)
-        val mala = escribirSub(sub("a", 100)).toString().dropLast(1) + ""","review":{"day":"ayer","used":true}}"""
-        assertNull(leerSub(analizar(mala)!!))
+            assertEquals(s, leerJson<Suscripcion>(objetoDe(s)))
+        assertNull("lo de antes se abre igual", leerJson<Suscripcion>(objetoDe(sub("c", 100)))!!.repaso)
+        val mala = objetoDe(sub("a", 100)).toString().dropLast(1) + ""","review":{"day":"ayer","used":true}}"""
+        assertNull(leerJson<Suscripcion>(analizar(mala)!!))
     }
 
     @Test fun losAjustesDelRepasoSeGuardan() {
-        assertEquals(3, Datos().repasoCada)
+        assertEquals(3, Ajustes().repasoCada)
         val caja = CajaDeRepaso()
-        val d = Datos(repasoCada = 6, repasoDesde = dia(12, 1), repasoAplazado = dia(12, 5))
+        val d = Datos(ajustes = Ajustes(repasoCada = 6), repasoDesde = dia(12, 1), repasoAplazado = dia(12, 5))
         Almacen(caja).guardar(d)
         assertEquals(d, Almacen(caja).leer().datos)
         caja.cosas["data"] = """{"subs":[]}"""
         assertEquals(Datos(), Almacen(caja).leer().datos)
-        Almacen(caja).guardar(Datos(repasoCada = 0))
-        assertEquals(0, Almacen(caja).leer().datos.repasoCada)
+        Almacen(caja).guardar(Datos(ajustes = Ajustes(repasoCada = 0)))
+        assertEquals(0, Almacen(caja).leer().datos.ajustes.repasoCada)
     }
 
     // el modelo

@@ -1,25 +1,19 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Fallo
 import com.suscripciones.calendario.pantallas.patrimonio.nombreDe
 import com.suscripciones.calendario.ui.COMO_SE_GUARDA
 import com.suscripciones.calendario.patrimonio.netoDe
 import com.suscripciones.calendario.patrimonio.tieneDe
 import com.suscripciones.calendario.patrimonio.dividendos
-import com.suscripciones.calendario.Excel
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Modelo
-import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.ModeloPatrimonio
 import com.suscripciones.calendario.cobros.cuando
-import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.pantallas.patrimonio.atrasado
 import com.suscripciones.calendario.pantallas.patrimonio.bancoDe
-import com.suscripciones.calendario.pantallas.patrimonio.cantidadDe
 import com.suscripciones.calendario.pantallas.patrimonio.cuandoEs
 import com.suscripciones.calendario.pantallas.patrimonio.cuandoSeLlega
 import com.suscripciones.calendario.pantallas.patrimonio.cuandoToca
@@ -28,7 +22,6 @@ import com.suscripciones.calendario.pantallas.patrimonio.euros
 import com.suscripciones.calendario.pantallas.patrimonio.inversiones
 import com.suscripciones.calendario.pantallas.patrimonio.parteDeHoy
 import com.suscripciones.calendario.pantallas.patrimonio.peso
-import com.suscripciones.calendario.pantallas.patrimonio.precioDe
 import com.suscripciones.calendario.pantallas.patrimonio.repartoCon
 import com.suscripciones.calendario.pantallas.patrimonio.soloTraspasada
 import com.suscripciones.calendario.pantallas.patrimonio.textoDelPrecio
@@ -37,12 +30,9 @@ import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.patrimonio.Clase
 import com.suscripciones.calendario.patrimonio.Cuenta
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
-import com.suscripciones.calendario.patrimonio.Movimiento
-import com.suscripciones.calendario.patrimonio.Plazo
 import com.suscripciones.calendario.patrimonio.Posicion
 import com.suscripciones.calendario.patrimonio.Resumen
 import com.suscripciones.calendario.patrimonio.aportacionesPendientes
-import com.suscripciones.calendario.patrimonio.aporteDe
 import com.suscripciones.calendario.patrimonio.avanceDe
 import com.suscripciones.calendario.patrimonio.cambioEnPlazo
 import com.suscripciones.calendario.patrimonio.clave
@@ -51,7 +41,6 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.interesAlMes
 import com.suscripciones.calendario.patrimonio.nombreDe
 import com.suscripciones.calendario.patrimonio.porcentajesDe
-import com.suscripciones.calendario.patrimonio.proyectar
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.patrimonio.repartoObjetivo
 import com.suscripciones.calendario.patrimonio.resumenDe
@@ -120,7 +109,7 @@ private fun Lleno(m: Modelo, p: ModeloPatrimonio, v: Vista) {
                     Div({ classes("avisos-resumen") }) { AvisoSaldos(p); Aportaciones(p) }
                     Evolucion(r, p, v)
                     Meta(r, p)
-                    if (p.sinPrecios && !p.actualizando) Mal("No se han podido actualizar los precios. Se usan los últimos que se saben.")
+                    if (p.sinPrecios && !p.actualizando) Fallo("No se han podido actualizar los precios. Se usan los últimos que se saben.")
                 }
                 Apartado.TENGO -> { Tengo(r, p, v); Precios(r, p) }
                 Apartado.ANALIZAR -> {
@@ -354,7 +343,7 @@ private fun Precios(r: Resumen, p: ModeloPatrimonio) {
         Div({ classes("suave", "menor") }) {
             Text((if (consultado > 0) "Precios consultados el ${cuando(Instant.ofEpochMilli(consultado).toString())}." else "Los precios aún no se han consultado.") + if (viejo != null && atrasado(viejo, p.hoy)) " El más antiguo es ${cuandoEs(viejo, p.hoy)}: algunos fondos lo publican con días de retraso." else "")
         }
-        if (p.sinPrecios && !p.actualizando) Mal("No se han podido actualizar. Se usan los últimos que se saben.")
+        if (p.sinPrecios && !p.actualizando) Fallo("No se han podido actualizar. Se usan los últimos que se saben.")
         Boton("boton", alTocar = { if (!p.actualizando) p.actualizar() }) { Icono("actualizar", 16); Text(if (p.actualizando) "Actualizando…" else "Actualizar precios") }
         Div({ classes("suave", "menor") }) { Text("Son orientativos: vienen de Yahoo Finance y CoinGecko y pueden llegar con retraso.") }
     }

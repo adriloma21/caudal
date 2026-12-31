@@ -24,9 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.cobros.leerImporte
-import com.suscripciones.calendario.cobros.nombreMes
 import com.suscripciones.calendario.pantallas.ImporteGrande
 import com.suscripciones.calendario.pantallas.Signo
 import com.suscripciones.calendario.patrimonio.Avance
@@ -34,7 +32,6 @@ import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Mesa
 import com.suscripciones.calendario.patrimonio.Meta
 import com.suscripciones.calendario.patrimonio.Resumen
-import com.suscripciones.calendario.patrimonio.Ritmo
 import com.suscripciones.calendario.patrimonio.avanceDe
 import com.suscripciones.calendario.patrimonio.resumenDe
 import com.suscripciones.calendario.patrimonio.ritmoDeAhorro

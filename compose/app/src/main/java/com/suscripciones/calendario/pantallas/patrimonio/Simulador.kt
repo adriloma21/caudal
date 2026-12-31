@@ -57,7 +57,6 @@ import com.suscripciones.calendario.ui.Titulo
 import com.suscripciones.calendario.ui.estiloDe
 import com.suscripciones.calendario.ui.tocable
 import java.math.RoundingMode
-import kotlin.math.abs
 
 /** Las compras que se enseñan una a una. */
 private const val COMPRAS = 8

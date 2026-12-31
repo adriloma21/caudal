@@ -1,5 +1,8 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Pista
+import com.suscripciones.calendario.ui.Fallo
 import org.jetbrains.compose.web.attributes.type
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -145,7 +148,7 @@ fun ApuntarInversion(p: ModeloPatrimonio) {
         } else {
             if (f.hallazgo == null) {
                 Campo("Nombre", f.nombre, "Mi fondo", maximo = 80) { x -> cambiar { it.copy(nombre = x) } }
-                Mal(fallo(v.falloNombre))
+                Fallo(fallo(v.falloNombre))
                 H3 { Text("Clase") }
                 Opciones(CLASES, f.clase) { x -> cambiar { it.copy(clase = x, decimales = decimalesDe(x), tipo = if (x != it.clase) Movimiento.COMPRA else it.tipo) } }
             }
@@ -158,12 +161,12 @@ fun ApuntarInversion(p: ModeloPatrimonio) {
         if (traspaso) DeDonde(p, f, v, probado)
 
         CampoDia(if (traspaso) "Día del traspaso" else "Día", f.dia, DIAS_POSIBLES.start..p.hoy) { x -> cambiar { it.copy(dia = x) } }
-        Mal(fallo(v.falloDia))
+        Fallo(fallo(v.falloDia))
         H3 { Text("Lo que sabes") }
         Opciones(MODOS, f.modo) { x -> cambiar { it.con(x) } }
         if (!calculada) {
             Campo(if (venta) "Cuántas vendiste" else if (traspaso) "Cuántas llegaron" else if (regalo) "Cuántas te dieron" else "Cuántas compraste", f.cantidad, "0", fallo(v.falloCantidad) != null, 24, "decimal") { x -> cambiar { it.copy(cantidad = x) } }
-            Mal(fallo(falloTapado(v.falloCantidad, p.tapado && venta)))
+            Fallo(fallo(falloTapado(v.falloCantidad, p.tapado && venta)))
         }
         val hay = v.disponible
         if (venta && hay != null) Div({ classes("fila", "entre") }) {
@@ -177,13 +180,13 @@ fun ApuntarInversion(p: ModeloPatrimonio) {
             else if (f.modo == Modo.PRECIO) "Precio en euros" else if (regalo) "Lo que valía en euros" else "Total en euros",
             f.importe, "0,00", fallo(v.falloImporte) != null, 24, "decimal",
         ) { x -> cambiar { it.copy(importe = x) } }
-        Mal(fallo(v.falloImporte))
+        Fallo(fallo(v.falloImporte))
         if (calculada) {
             Campo(if (fondo) "Valor liquidativo" else "Precio de cada una", f.otro, "0,00", fallo(v.falloPrecio) != null, 24, "decimal") { x -> cambiar { it.copy(otro = x) } }
-            Mal(fallo(v.falloPrecio))
+            Fallo(fallo(v.falloPrecio))
         }
         if (!traspaso && !regalo) Campo("Comisión en euros", f.comision, "Opcional", fallo(v.falloComision) != null, 16, "decimal") { x -> cambiar { it.copy(comision = x) } }
-        Mal(fallo(v.falloComision))
+        Fallo(fallo(v.falloComision))
         Pista(
             if (traspaso) "Lo que llegó a este fondo, como sale en la orden. Algunos bancos la llaman «Alta switch»."
             else if (fondo) if (calculada) "El valor liquidativo sale en la orden ya ejecutada." else "Sale en la orden ya ejecutada. No es lo que pediste invertir: el banco puede invertir algo menos."
@@ -195,18 +198,18 @@ fun ApuntarInversion(p: ModeloPatrimonio) {
         val o = v.operacion; val real = o?.let { precioQueNoCuadra(it, p.serieDelFormulario) }
         if (o != null && real != null) {
             val valia = "el ${diaCorto(o.dia)} cada una valía unos ${textoPrecio(real)}"
-            Mal(if (f.modo == Modo.TOTAL) "No cuadra: $valia. Con ese total serían unas ${textoCantidad(cuantasSalen(o, real))}, no ${textoCantidad(o.cantidad)}." else "Ese precio no cuadra: $valia.")
+            Fallo(if (f.modo == Modo.TOTAL) "No cuadra: $valia. Con ese total serían unas ${textoCantidad(cuantasSalen(o, real))}, no ${textoCantidad(o.cantidad)}." else "Ese precio no cuadra: $valia.")
             Div { Boton(alTocar = { cambiar { it.conPrecio(real) } }) { Text(if (f.modo == Modo.TOTAL) "Calcular la cantidad" else "Usar ese precio") } }
-        } else if (o != null && f.modo == Modo.TOTAL && esElImportePedido(o, f.clase, p.serieDelFormulario)) Mal("Ese total parece lo que pediste invertir. Pon el importe neto de la orden, que suele ser algo menos.")
+        } else if (o != null && f.modo == Modo.TOTAL && esElImportePedido(o, f.clase, p.serieDelFormulario)) Fallo("Ese total parece lo que pediste invertir. Pon el importe neto de la orden, que suele ser algo menos.")
         if (calculada) {
-            Mal(fallo(falloTapado(v.falloCantidad, p.tapado && venta)))
+            Fallo(fallo(falloTapado(v.falloCantidad, p.tapado && venta)))
             H3 { Text("Decimales") }
             Opciones(CUANTOS, f.decimales) { x -> cambiar { it.copy(decimales = x) } }
             Pista(if (cripto) "Los mismos con los que tu exchange enseña la cantidad, para que cuadre." else "Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.")
         }
         if (cripto) DondeEsta(p, f, fallo(v.falloSitio))
         // con algo mal más arriba, que se note al pulsar
-        if (probado && v.operacion == null) Mal("Falta algo: revisa lo marcado arriba.")
+        if (probado && v.operacion == null) Fallo("Falta algo: revisa lo marcado arriba.")
         Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) {
             Text(if (f.corrige != null) "Guardar cambios" else if (venta) "Guardar venta" else if (regalo) "Guardar regalo" else if (traspaso) "Guardar traspaso" else "Guardar compra")
         }
@@ -224,7 +227,7 @@ private fun DondeEsta(p: ModeloPatrimonio, f: FormularioInversion, fallo: String
         val cuales = Sitio.entries.filter { it.clase == clase }.map<Sitio, Pair<String?, String>> { it.clave to it.nombre } + (clase.clave to clase.otro)
         CampoElegir(if (clase == ClaseDeSitio.WALLET) "Wallet" else "Exchange", cuales, s.cual) { x -> cambiar { it.copy(cual = x) } }
         if (s.esOtro) Campo("Nombre", s.nombre, if (clase == ClaseDeSitio.WALLET) "Mi wallet" else "Mi exchange") { x -> cambiar { it.copy(nombre = x) } }
-        Mal(fallo)
+        Fallo(fallo)
     }
     if (f.tipo != Movimiento.VENTA) Pista("Si luego las mueves, apúntalo en «Mover de sitio», en su ficha. No cuenta como venta.")
 }
@@ -241,7 +244,7 @@ private fun DeDonde(p: ModeloPatrimonio, f: FormularioInversion, v: VistaInversi
     }
     if (f.desde != null) {
         Campo("Cuántas salieron", f.salen, "0", probado && v.falloSalen != null, 24, "decimal") { x -> cambiar { it.copy(salen = x) } }
-        Mal(falloTapado(v.falloSalen, p.tapado).takeIf { probado })
+        Fallo(falloTapado(v.falloSalen, p.tapado).takeIf { probado })
         val hay = v.enOrigen
         if (hay != null) Div({ classes("fila", "entre") }) {
             Span({ classes("suave", "menor") }) { Text("Ese día tenías ${cantidadDe(hay, p.tapado)}") }
@@ -258,10 +261,10 @@ private fun DeDonde(p: ModeloPatrimonio, f: FormularioInversion, v: VistaInversi
                 CampoDia(if (varias) "Día de la compra ${i + 1}" else "Día de la compra", c.dia, DIAS_POSIBLES.start..p.hoy) { x -> poner(i) { it.copy(dia = x) } }
                 Campo("Lo que te costó en euros", c.coste, "0,00", fallos?.coste != null, 24, "decimal") { x -> poner(i) { it.copy(coste = x) } }
             }
-            Mal(fallos?.dia); Mal(fallos?.coste)
+            Fallo(fallos?.dia); Fallo(fallos?.coste)
             if (varias) {
                 Campo("Participaciones de aquel fondo", c.cantidad, "0", fallos?.cantidad != null, 24, "decimal") { x -> poner(i) { it.copy(cantidad = x) } }
-                Mal(fallos?.cantidad)
+                Fallo(fallos?.cantidad)
                 Div { Boton("enlace", alTocar = { cambiar { x -> x.copy(compras = x.compras.filterIndexed { n, _ -> n != i }) } }) { Text("Quitar esta compra") } }
             }
         }
@@ -298,7 +301,7 @@ fun PonerPrecio(p: ModeloPatrimonio, a: Activo) {
         Div({ classes("fuerte") }) { Text(a.nombre) }
         ImporteGrande(escrito, "Precio de cada una en euros", mal, { escrito = it }, foco = true)
         Div({ classes("suave") }) { Text("lo que vale hoy cada una") }
-        if (mal) Mal("Escribe un precio, por ejemplo 12,50")
+        if (mal) Fallo("Escribe un precio, por ejemplo 12,50")
         actual?.let { Pista("Ahora se usa ${precioDe(it.precio, p.tapado)}. ${textoDelPrecio(it, p.hoy)}.") }
         Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar precio") }
     }

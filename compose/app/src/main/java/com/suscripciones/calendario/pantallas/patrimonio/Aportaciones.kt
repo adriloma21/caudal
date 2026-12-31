@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suscripciones.calendario.cobros.diaCorto
 import com.suscripciones.calendario.cobros.fechaCompleta
 import com.suscripciones.calendario.cobros.leerImporte
 import com.suscripciones.calendario.pantallas.ImporteGrande

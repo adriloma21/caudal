@@ -1,10 +1,14 @@
 package com.suscripciones.calendario.patrimonio
 
 import com.suscripciones.calendario.datos.Caja
+import com.suscripciones.calendario.datos.JSON
+import com.suscripciones.calendario.datos.leerJson
 import java.util.Base64
 
 /** Cifra con una clave que no sale de este móvil. */
 interface Cifrador { fun cifrar(claro: ByteArray): ByteArray; fun descifrar(cifrado: ByteArray): ByteArray }
+/** Para lo inventado del ejemplo y para la web, donde la caja ya lo cifra todo. */
+object SinCifrar : Cifrador { override fun cifrar(claro: ByteArray) = claro; override fun descifrar(cifrado: ByteArray) = cifrado }
 
 /** `ilegible`: hay algo guardado que no se puede abrir; no se debe guardar encima. */
 class LecturaBoveda(val patrimonio: Patrimonio, val ilegible: Boolean)
@@ -28,14 +32,11 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
     /** false si no se ha guardado: no hay sitio, lo de antes no se puede abrir o esto no se podría volver a leer. */
     fun guardar(p: Patrimonio): Boolean { val texto = escribirPatrimonio(p); return leerPatrimonio(texto) != null && meter(PATRIMONIO, texto) }
     /** Vacío si no se entiende: los precios se pueden volver a pedir. */
-    fun leerMercado(): Mercado = leerMercado(abrir(MERCADO)) ?: Mercado()
-    fun guardarMercado(m: Mercado): Boolean = meter(MERCADO, escribirMercado(m))
+    fun leerMercado(): Mercado = leerJson<Mercado>(abrir(MERCADO)) ?: Mercado()
+    fun guardarMercado(m: Mercado): Boolean = meter(MERCADO, JSON.encodeToString(m))
     /** El patrimonio que tenía la copia de Drive la última vez, para saber quién ha cambiado desde entonces. */
     fun leerBase(): Patrimonio? = leerPatrimonio(abrir(BASE))
     fun guardarBase(p: Patrimonio?): Boolean = if (p == null) caja.escribir(BASE, null) else meter(BASE, escribirPatrimonio(p))
-    /** Lo que recordaban hasta la 4.0 de la copia del patrimonio, con su llave. null: no había. */
-    fun leerEnlace(): String? = abrir(ENLACE)
-    fun guardarEnlace(texto: String?): Boolean = if (texto == null) caja.escribir(ENLACE, null) else meter(ENLACE, texto)
 
     /** El ojo: si los importes están tapados. Es de este aparato y no dice nada, así que va sin cifrar. */
     fun leerTapado(): Boolean = caja.leer(TAPADOS) == "1"
@@ -49,9 +50,9 @@ class Boveda(private val caja: Caja, private val cifrador: Cifrador) {
         val texto = guardado(PATRIMONIO) ?: return true
         if (!leer().ilegible) return false
         var ms = System.currentTimeMillis(); while (caja.leer("$PATRIMONIO-damaged-$ms") != null) ms++
-        // el enlace antes que el patrimonio: si se corta a medias, no parecerá que se ha borrado todo a propósito y hay que subirlo
-        return caja.escribir("$PATRIMONIO-damaged-$ms", texto) && caja.escribir(ENLACE, null) && caja.escribir(BASE, null) && caja.escribir(MERCADO, null) && caja.escribir(PATRIMONIO, null)
+        // la base antes que el patrimonio: si se corta a medias, no parecerá que se ha borrado todo a propósito y hay que subirlo
+        return caja.escribir("$PATRIMONIO-damaged-$ms", texto) && caja.escribir(BASE, null) && caja.escribir(MERCADO, null) && caja.escribir(PATRIMONIO, null)
     }
 
-    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val ENLACE = "wealth-cloud"; const val BASE = "wealth-base"; const val TAPADOS = "wealth-hidden" }
+    private companion object { const val PATRIMONIO = "wealth"; const val MERCADO = "wealth-market"; const val BASE = "wealth-base"; const val TAPADOS = "wealth-hidden" }
 }

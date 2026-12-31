@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import com.suscripciones.calendario.datos.Ajustes
 import com.suscripciones.calendario.cobros.Aspecto
 import com.suscripciones.calendario.cobros.Categoria
 import com.suscripciones.calendario.cobros.Estado
@@ -30,7 +31,7 @@ class BloqueoDeAppTest {
 
     @Test fun pagadoConLaAppBloqueadaEsperaALaLlave() {
         val m = conGimnasio(); val id = m.datos.subs.single().id; val movil = MovilQueContesta(Respuesta.NO)
-        m.cambiar { it.copy(bloqueo = true) }; assertTrue(m.tapada)
+        m.cambiar { it.copy(ajustes = Ajustes(bloqueo = true)) }; assertTrue(m.tapada)
         val antes = m.datos
         m.atender(Toque(id, hoy, 7)); m.desbloquear(movil); assertEquals(antes, m.datos)
         movil.respuesta = Respuesta.SI; m.desbloquear(movil); assertFalse(m.tapada)
@@ -55,7 +56,7 @@ class BloqueoDeAppTest {
         val m = modelo(); m.abrir(Abierta.DeAjustes.DRIVE); m.abrirContrasena(MovilQueContesta(Respuesta.SI))
         assertEquals(listOf(Abierta.DeAjustes.DRIVE, Abierta.Contrasena), m.pila)
         m.cerrar(); m.cerrada(); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
-        m.verVersiones(); m.cerrar(); m.cerrada(); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
+        m.verVersiones(MovilQueContesta(Respuesta.SI)); m.cerrar(); m.cerrada(); assertEquals(Abierta.DeAjustes.DRIVE, m.abierta)
         m.cerrar(); m.cerrada(); assertNull(m.abierta)
     }
 

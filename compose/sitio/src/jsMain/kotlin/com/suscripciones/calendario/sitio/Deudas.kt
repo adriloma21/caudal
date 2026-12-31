@@ -1,5 +1,8 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.ui.Opciones
+import com.suscripciones.calendario.ui.Pista
+import com.suscripciones.calendario.ui.Fallo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +60,7 @@ internal fun HojaDeuda(p: ModeloPatrimonio, h: HojaPatrimonio.Deuda) {
         val pendiente = leerSaldo(escrito)
         ImporteGrande(escrito, "Lo que queda por pagar, en euros", probado && pendiente == null, { escrito = it })
         Div({ classes("suave") }) { Text("lo que te queda por pagar") }
-        if (probado && pendiente == null) Mal("Escribe la cantidad, por ejemplo 85.000")
+        if (probado && pendiente == null) Fallo("Escribe la cantidad, por ejemplo 85.000")
         Campo("Nombre", nombre, "Opcional: piso, coche…") { nombre = it }
         Pista("Se resta de tu total. Vuelve a escribirlo cuando vayas pagando: lo de antes se recuerda. Cuando la termines, pon 0.")
         Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text(if (d == null) "Añadir" else "Guardar") }

@@ -1,5 +1,9 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.comun.ContrasenaDeCopias
+import com.suscripciones.calendario.comun.GuardarCopia
+import com.suscripciones.calendario.comun.RestaurarCopia
+import com.suscripciones.calendario.comun.Versiones
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +71,6 @@ fun Capas(m: Modelo, movil: Movil) {
                 // las que enseñan el patrimonio tampoco se ven con él bloqueado
                 Abierta.Versiones -> if (!m.tapada) Dialogo("Versiones anteriores", m) { Versiones(m) }
                 Abierta.Contrasena -> Dialogo("Contraseña de la copia", m) { ContrasenaDeCopias(m) }
-                Abierta.ContrasenaAntigua -> Dialogo("Copia de antes", m) { ContrasenaDeAntes(m) }
                 Abierta.GuardarCopia -> if (!m.tapada) Dialogo("Guardar en un archivo", m) { GuardarCopia(m, movil) }
                 Abierta.Restaurar -> if (!m.tapada) Dialogo("Restaurar copia", m) { RestaurarCopia(m) }
                 // en la web los apartados de Ajustes están todos a la vista
@@ -120,7 +123,7 @@ private fun Ventana(titulo: String, clase: String, alCerrar: () -> Unit, conteni
 
 @Composable
 private fun Topar(m: Modelo) {
-    var texto by remember { mutableStateOf(topeEscrito(m.datos.tope)) }
+    var texto by remember { mutableStateOf(topeEscrito(m.datos.ajustes.tope)) }
     var probado by remember { mutableStateOf(false) }
     // se lee al momento: la pantalla puede ir un paso por detrás de lo escrito
     fun valor() = leerImporte(texto)?.takeIf { it > 0 }
@@ -132,6 +135,6 @@ private fun Topar(m: Modelo) {
         if (probado && valor() == null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text("Escribe un importe, por ejemplo 50") }
         Div({ classes("suave", "menor") }) { Text(notaDelTope(gastoMensual(m.datos.subs, m.hoy))) }
         Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar tope") }
-        if (m.datos.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar tope") }
+        if (m.datos.ajustes.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar tope") }
     }
 }

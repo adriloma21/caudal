@@ -1,6 +1,7 @@
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     id("org.jetbrains.compose") version "1.13.0"
 }
 
@@ -12,7 +13,7 @@ val app = file("../app")
 val delMovil = tasks.register<Sync>("codigoDelMovil") {
     from(app.resolve("src/main/java")) {
         val c = "com/suscripciones/calendario"
-        include("$c/cobros/**", "$c/datos/**", "$c/patrimonio/*.kt", "$c/Modelo.kt", "$c/ModeloPatrimonio.kt", "$c/Aparato.kt", "$c/Movil.kt", "$c/Ejemplo.kt", "$c/EjemploParaVer.kt",
+        include("$c/cobros/**", "$c/datos/**", "$c/comun/**", "$c/patrimonio/*.kt", "$c/Modelo.kt", "$c/ModeloPatrimonio.kt", "$c/Aparato.kt", "$c/Movil.kt", "$c/Ejemplo.kt", "$c/EjemploParaVer.kt",
             "$c/ui/Marcas.kt", "$c/ui/Iconos.kt", "$c/ui/Servicios.kt", "$c/fuera/Toque.kt", "$c/pantallas/patrimonio/Textos.kt", "$c/pantallas/patrimonio/ListaBancos.kt", "$c/pantallas/patrimonio/ListaLogos.kt", "$c/pantallas/patrimonio/Frases.kt")
         exclude("**/*Android.kt", "**/*Jvm.kt", "**/CifradorDelMovil.kt")
     }
