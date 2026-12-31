@@ -27,7 +27,7 @@ La portada (`sitio/`) va en `/`, la app en `/demo` (`compose/sitio`: los cálcul
 - La web tiene su diseño: menú a la izquierda, calendario a todo lo ancho y ventanas centradas. No se cambia por el del móvil. Una pantalla o un ajuste nuevo en Android hay que hacerlo también en `compose/sitio`, con sus textos.
 - `compose/web` no se publica: solo pasa los tests del móvil sobre el navegador.
 - La imagen para compartir (`sitio/miniatura-2.jpg`) lleva lo importante en el cuadrado central, porque WhatsApp a veces la recorta. Si cambia, cámbiale el nombre: guardan la anterior.
-- El tráiler de la portada va en trozos (`sitio/trailer-1/`, para Safari, Chrome y Edge) y entero (`sitio/trailer-1.mp4`, para Firefox): Cloudflare Pages no sirve partes de un archivo y Safari las exige. No uses una función para eso: gasta de las 100.000 peticiones gratis al día, que son para `/api`. Si cambia el vídeo, rehaz los trozos con `ffmpeg -c copy -f hls -hls_time 4 -hls_playlist_type vod -hls_segment_type fmp4` y cambia el número en todos.
+- El tráiler de la portada (`sitio/trailer-1.mp4`) es un archivo normal, sin función: así no gasta de las 100.000 peticiones gratis al día, que son para `/api`. Safari lo pide por partes, y eso solo lo hace Cloudflare en un dominio con el proxy activado (nube naranja), no en `pages.dev`: `caudal.adriloma.com` tiene que tenerlo. Si cambia el vídeo, cámbiale el número a él y a la carátula.
 - `sitio/version.json` es lo que lee la app para avisar de una versión nueva u obligar a actualizar. `ultima` se sube cuando el APK ya está publicado, y `minima` solo si Adrián lo pide: deja sin app a quien tenga una anterior. Solo cuenta lo que hay en producción.
 - El servidor se prueba con `node --test compose/intermediario/probar.mjs`.
 
