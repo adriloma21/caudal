@@ -1,5 +1,6 @@
 package com.suscripciones.calendario
 
+import java.io.File
 import com.suscripciones.calendario.cobros.*
 import com.suscripciones.calendario.datos.*
 import kotlinx.serialization.json.JsonObject
@@ -39,7 +40,7 @@ class CobrosTest {
         assertEquals(listOf("diciembre", "24 de diciembre", "jue, 24 dic", "jueves, 24 de diciembre"), listOf(nombreMes(dia), diaYMes(dia), diaFila(dia), diaLargo(dia)))
     }
 }
-internal fun recurso(nombre: String) = analizar(CobrosTest::class.java.getResource("/$nombre")!!.readText()).objeto()!!
+internal fun recurso(nombre: String) = analizar(File("src/test/resources/$nombre").readText()).objeto()!!
 
 /** Cómo se guarda un valor suelto. */
 internal inline fun <reified T> enJson(valor: T): String = JSON.encodeToJsonElement(valor).texto()!!

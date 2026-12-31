@@ -31,7 +31,7 @@ beforeSettings { ajustes ->
 }
 // la web declara sus repositorios en el proyecto, no en los ajustes
 gradle.beforeProject { proyecto ->
-    if (proyecto.rootProject.name in ['caudal-web', 'caudal-sitio']) {
+    if (proyecto.rootProject.name == 'caudal-sitio') {
         proyecto.repositories { maven { url = espejo }; google(); mavenCentral() }
     }
 }

@@ -35,7 +35,7 @@ val recursosDelMovil = tasks.register<Sync>("recursosDelMovil") {
 kotlin {
     js(IR) {
         outputModuleName = "caudal"
-        // aquí no hay tests (los pasa compose/web): sin esto se bajan Karma y Mocha, con sus alertas de seguridad
+        // los tests los lanza probar.mjs: sin esto se bajan Karma y Mocha, con sus alertas de seguridad
         browser { commonWebpackConfig { outputFileName = "caudal.js" }; testTask { enabled = false } }
         // los Long como BigInt del navegador: sin esto cada uno es un objeto, y los cálculos de Patrimonio y Compose crean millones
         compilerOptions { target.set("es2015"); freeCompilerArgs.add("-Xes-long-as-bigint") }
@@ -45,7 +45,6 @@ kotlin {
         all { languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop") }
         jsMain {
             kotlin.srcDir(delMovil)
-            kotlin.srcDir("../web/src/wasmJsMain/kotlin/java")
             resources.srcDir(recursosDelMovil)
             dependencies {
                 implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
@@ -53,6 +52,12 @@ kotlin {
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             }
+        }
+        // los mismos tests del móvil, menos los de lo que aquí no está: sus pantallas y lo que solo sabe hacer una máquina de Java
+        jsTest {
+            kotlin.srcDir(app.resolve("src/test/java"))
+            kotlin.exclude("**/*Jvm*.kt", "**/pantallas/*Test.kt")
+            dependencies { implementation(kotlin("test")) }
         }
     }
 }

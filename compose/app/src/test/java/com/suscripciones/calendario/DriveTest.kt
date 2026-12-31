@@ -45,24 +45,24 @@ internal class Estante(val prefijo: String = "") {
 private inline fun motivo(f: () -> Unit) = try { f(); null } catch (e: FalloNube) { e.motivo }
 
 class DriveTest {
-    @Test fun guardaListaSustituyeYBorra(): Unit = runBlocking<Unit> {
+    @Test fun guardaListaSustituyeYBorra() = enPrueba {
         val e = Estante(); val d = e.drive(); assertTrue(d.todos().isEmpty())
         d.crearTexto("uno.json", "1"); val f = d.todos().single(); assertEquals("uno.json" to "1", f.nombre to d.leerTexto(f.id))
         d.sustituirTexto(f.id, "2"); assertEquals("2", d.leerTexto(f.id)); d.borrarTexto(f.id); assertTrue(d.todos().isEmpty())
         assertEquals("x@example.com", d.correo())
     }
-    @Test fun renuevaUnPermisoCaducadoUnaSolaVez(): Unit = runBlocking<Unit> {
+    @Test fun renuevaUnPermisoCaducadoUnaSolaVez() = enPrueba {
         val e = Estante(); assertTrue(e.drive { if (it != null) "nuevo" else "viejo" }.todos().isEmpty()); assertEquals(2, e.visto.size)
         assertEquals(Motivo.SIN_PERMISO, motivo { e.drive { "viejo" }.todos() }); assertEquals(4, e.visto.size)
     }
-    @Test fun distingueLosFallos(): Unit = runBlocking<Unit> {
+    @Test fun distingueLosFallos() = enPrueba {
         val e = Estante(); val d = e.drive(); suspend fun con(codigo: Int, texto: String = "") = run { e.codigo = codigo; e.texto = texto; motivo { d.todos() } }
         assertEquals(listOf(Motivo.SIN_ALTA, Motivo.RECHAZADO, Motivo.SIN_RED, Motivo.SIN_RED, Motivo.OTRO), listOf(con(403, "accessNotConfigured"), con(403), con(503), con(429), con(404)))
         // si no se sabe qué hay, no vale suponer que no hay copia
         assertEquals(Motivo.OTRO, con(200, "{}")); assertEquals(Motivo.OTRO, con(200, "<html>"))
         e.caido = true; assertEquals(Motivo.SIN_RED, motivo { d.todos() })
     }
-    @Test fun laDePruebaNoSeMezclaConLaDeVerdad(): Unit = runBlocking<Unit> {
+    @Test fun laDePruebaNoSeMezclaConLaDeVerdad() = enPrueba {
         val e = Estante(); e.drive("").crearTexto("caudal.json", "buena"); val prueba = e.drive("prueba-")
         assertTrue(prueba.todos().isEmpty()); prueba.crearTexto("caudal.json", "de prueba")
         assertEquals(listOf("caudal.json"), prueba.todos().map { it.nombre }); assertEquals("de prueba", prueba.leerTexto(prueba.todos().single().id))
@@ -73,8 +73,8 @@ class DriveTest {
 class NotasTest {
     private val casos = recurso("notas.json"); private val notas = leerNotas(File("src/main/assets/notas.json").readText())
     @Test fun laPrimeraEsLaVersionQueSeCompila() = assertEquals(Regex("versionName = \"(.+?)\"").find(File("build.gradle.kts").readText())!!.groupValues[1], notas[0].version)
-    @Test fun todasTienenAlgoQueContar(): Unit = runBlocking<Unit> { assertTrue(notas.size >= 19); for (n in notas) { assertTrue(n.titulo.isNotEmpty()); assertTrue(n.cambios.isNotEmpty() && n.cambios.all { it.second.isNotEmpty() }) } }
-    @Test fun fechasComoEnLaWeb(): Unit = runBlocking<Unit> {
+    @Test fun todasTienenAlgoQueContar() = enPrueba { assertTrue(notas.size >= 19); for (n in notas) { assertTrue(n.titulo.isNotEmpty()); assertTrue(n.cambios.isNotEmpty() && n.cambios.all { it.second.isNotEmpty() }) } }
+    @Test fun fechasComoEnLaWeb() = enPrueba {
         for (f in casos["moments"].lista()!!) assertEquals(f.lista()!![1].texto(), cuando(f.lista()!![0].texto()!!))
         for (f in casos["days"].lista()!!) assertEquals(f.lista()!![1].texto(), fechaCompleta(f.lista()!![0].dia()!!))
     }

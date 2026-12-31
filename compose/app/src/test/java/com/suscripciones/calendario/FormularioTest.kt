@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -81,7 +80,7 @@ class FormularioTest {
         for (b in pares("finds")) assertEquals("buscar ${b[0]}", b[1].lista()!!.map { inicio(it.objeto()!!) }, buscarServicios(b[0].texto()!!))
     }
 
-    @Test fun primeraFuenteQueResponda(): Unit = runBlocking<Unit> {
+    @Test fun primeraFuenteQueResponda() = enPrueba {
         val bueno = """{"base":"EUR","date":"2026-12-23","rates":{"USD":1.1}}"""; val pedidas = mutableListOf<String>()
         assertEquals(1.1, consultarCambios { pedidas += it; if (pedidas.size == 1) "<html>" else bueno }!!.porEuro["USD"]!!, 0.0)
         assertEquals(FUENTES, pedidas); assertNull(consultarCambios { null })

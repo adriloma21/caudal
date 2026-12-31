@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.pantallas
 
+import com.suscripciones.calendario.cobros.CON_BUSCADOR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

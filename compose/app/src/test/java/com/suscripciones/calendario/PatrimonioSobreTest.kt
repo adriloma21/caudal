@@ -7,27 +7,27 @@ import com.suscripciones.calendario.patrimonio.*
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.Base64
 
 class PatrimonioSobreTest {
-    private val claro = "IE00B4L5Y983 ñ €"; private val llave = runBlocking { nuevaLlave("contraseña larga", 1000) }; private val sobre = runBlocking { cerrar(claro, llave) }
+    private val claro = "IE00B4L5Y983 ñ €"; private lateinit var llave: Llave; private lateinit var sobre: String
+    private fun probar(hacer: suspend () -> Unit) = enPrueba { llave = nuevaLlave("contraseña larga", 1000); sobre = cerrar(claro, llave); hacer() }
     private fun con(clave: String, valor: JsonElement) = JsonObject(analizar(sobre).objeto()!! + (clave to valor)).toString()
     /** Como lo abriría quien solo sabe la contraseña. */
     private suspend fun abrir(texto: String, contrasena: String = "contraseña larga") = leerSobre(texto)!!.let { s -> s.llaveDe(contrasena)?.let { s.abrir(it) } }
 
-    @Test fun idaYVuelta(): Unit = runBlocking<Unit> { assertEquals(claro, leerSobre(sobre)!!.abrir(llave)); assertEquals(claro, abrir(sobre)); assertFalse("IE00" in sobre) }
-    @Test fun cadaVezEsDistinto(): Unit = runBlocking<Unit> {
+    @Test fun idaYVuelta() = probar { assertEquals(claro, leerSobre(sobre)!!.abrir(llave)); assertEquals(claro, abrir(sobre)); assertFalse("IE00" in sobre) }
+    @Test fun cadaVezEsDistinto() = probar {
         val varios = List(50) { analizar(cerrar(claro, llave)).objeto()!! }; assertEquals(50, varios.map { it["iv"].texto() }.toSet().size); assertEquals(50, varios.map { it["data"].texto() }.toSet().size)
         assertFalse(nuevaLlave("contraseña larga", 1000).sal.contentEquals(llave.sal))
     }
     /** Un caso conocido (los de RFC 6070, pasados a SHA-256), para que otro móvil u otra versión de Android saque lo mismo. */
-    @Test fun laClaveEsLaDelEstandar(): Unit = runBlocking<Unit> { assertEquals("348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1", derivar("passwordPASSWORDpassword", "saltSALTsaltSALTsaltSALTsaltSALTsalt".toByteArray(), 4096).bytes.joinToString("") { "%02x".format(it) }) }
-    @Test fun contrasenaMala(): Unit = runBlocking<Unit> { assertNull(abrir(sobre, "contraseña Larga")); assertNull(leerSobre(sobre)!!.abrir(nuevaLlave("contraseña larga", 1000))) }
-    @Test fun laEneEsLaMismaEnTodosLosTeclados(): Unit = runBlocking<Unit> { assertEquals(claro, abrir(sobre, "contrasen\u0303a larga")); assertTrue(esCorta("n\u0303".repeat(9))); assertFalse(esCorta("ñ".repeat(10))); assertTrue(esCorta("123456789")) }
-    @Test fun nadaSePuedeTocar(): Unit = runBlocking<Unit> {
+    @Test fun laClaveEsLaDelEstandar() = probar { assertEquals("348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1", derivar("passwordPASSWORDpassword", "saltSALTsaltSALTsaltSALTsaltSALTsalt".toByteArray(), 4096).bytes.joinToString("") { "%02x".format(it) }) }
+    @Test fun contrasenaMala() = probar { assertNull(abrir(sobre, "contraseña Larga")); assertNull(leerSobre(sobre)!!.abrir(nuevaLlave("contraseña larga", 1000))) }
+    @Test fun laEneEsLaMismaEnTodosLosTeclados() = probar { assertEquals(claro, abrir(sobre, "contrasen\u0303a larga")); assertTrue(esCorta("n\u0303".repeat(9))); assertFalse(esCorta("ñ".repeat(10))); assertTrue(esCorta("123456789")) }
+    @Test fun nadaSePuedeTocar() = probar {
         for (clave in listOf("salt", "iv", "data")) {
             val b = Base64.getDecoder().decode(analizar(sobre).objeto()!![clave].texto())
             for (i in b.indices) { val otro = b.copyOf().also { it[i] = (it[i].toInt() xor 1).toByte() }; assertNull("$clave $i", abrir(con(clave, JsonPrimitive(Base64.getEncoder().encodeToString(otro))))) }
@@ -39,6 +39,6 @@ class PatrimonioSobreTest {
         for (n in listOf(999L, 0L, -1L, 5_000_001L, 4_294_968_296L)) assertNull(leerSobre(con("iterations", JsonPrimitive(n))))
         assertNull(leerSobre(con("kdf", JsonPrimitive("PBKDF2-HMAC-SHA1")))); assertNull(leerSobre(con("format", JsonPrimitive(0))))
     }
-    @Test fun unoMasNuevoNoSeAbre(): Unit = runBlocking<Unit> { assertNull(leerSobre(con("format", JsonPrimitive(2)))); assertNull(leerSobre("""{"format":7}""")) }
-    @Test fun loQueNoEsUnSobre(): Unit = runBlocking<Unit> { for (t in listOf("", "{", "[]", "{}", """{"format":1}""", sobre.dropLast(1))) assertNull(leerSobre(t)) }
+    @Test fun unoMasNuevoNoSeAbre() = probar { assertNull(leerSobre(con("format", JsonPrimitive(2)))); assertNull(leerSobre("""{"format":7}""")) }
+    @Test fun loQueNoEsUnSobre() = probar { for (t in listOf("", "{", "[]", "{}", """{"format":1}""", sobre.dropLast(1))) assertNull(leerSobre(t)) }
 }

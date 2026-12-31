@@ -298,7 +298,12 @@ private fun punto(ms: Long, zona: ZoneId, precio: JsonElement?, partes: Int = 0)
     return Punto(Instant.ofEpochMilli(ms).atZone(zona).toLocalDate(), p.sinCeros())
 }
 /** Los cierres de Yahoo son Float escritos como Double: 342.42999267578125 es 342,43. Lo demás, a 8 cifras. */
-private fun BigDecimal.sinRuido(): BigDecimal { val f = toFloat(); return if (f > 0 && f.isFinite() && f.toDouble() == toDouble()) BigDecimal(f.toString()) else round(REDONDEO) }
+private fun BigDecimal.sinRuido(): BigDecimal {
+    val f = toFloat()
+    // el número más corto que da ese mismo Float
+    val corto = if (f.toDouble() == toDouble()) (1..9).firstNotNullOfOrNull { n -> round(MathContext(n)).takeIf { it.toFloat() == f } } else null
+    return corto ?: round(REDONDEO)
+}
 /** La moneda y cuántos decimales hay que correr: Londres cotiza en peniques, Johannesburgo en céntimos y Tel Aviv en agorot. */
 private fun moneda(t: String?): Pair<String, Int>? = when (t) { "GBp", "GBX" -> "GBP" to 2; "ZAc" -> "ZAR" to 2; "ILA" -> "ILS" to 2; else -> t?.takeIf { Regex("[A-Z]{3}").matches(it) }?.let { it to 0 } }
 

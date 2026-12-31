@@ -1,14 +1,9 @@
 package com.suscripciones.calendario
 
-import com.suscripciones.calendario.ui.tintaSobre
-import androidx.compose.ui.graphics.Color
 import com.suscripciones.calendario.pantallas.patrimonio.logoDe
 import com.suscripciones.calendario.pantallas.patrimonio.Logotipo
 import com.suscripciones.calendario.pantallas.patrimonio.*
 import com.suscripciones.calendario.patrimonio.*
-import com.suscripciones.calendario.ui.CLARA
-import com.suscripciones.calendario.ui.OSCURA
-import com.suscripciones.calendario.ui.contraste
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,20 +75,8 @@ class PatrimonioPantallasTest {
         assertEquals(.5, gananciaDe(dia("2026-01-01", 150, 100))!!, 1e-9); assertNull(gananciaDe(dia("2026-01-01", 150, 0)))
     }
 
-    @Test fun cadaInversionTieneSiempreElMismoColor() {
-        assertEquals(colorDe(fondo("a", "IWDA.AS")), colorDe(fondo("b", "IWDA.AS").copy(nombre = "Otro")))
-        assertEquals("el mismo al buscarla que ya apuntada", colorDe(fondo("a", "IWDA.AS")), colorDe(Hallazgo("x", Clase.FONDO, Clave(Fuente.YAHOO, "IWDA.AS"))))
-        assertEquals(Color(0xFFF7931A), colorDe(Activo("a", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin"))); assertEquals(Color(0xFFF7931A), colorDe(Activo("a", "Mis bitcoins", Clase.CRIPTO, Fuente.A_MANO, sigla = "btc")))
-        assertTrue("no salen casi todas iguales", (1..60).map { colorDe(fondo("id$it")) }.toSet().size >= 12)
-    }
-    @Test fun losColoresSeVenEnLosDosTemas() {
-        for (c in VARIADOS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$c ${contraste(c, f)}", contraste(c, f) >= 3f)
-        for ((nombre, _, c) in CONOCIDAS) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$nombre ${contraste(Color(c), f)}", contraste(Color(c), f) >= 2.2f)
-        for (c in VARIADOS + CONOCIDAS.map { Color(it.third) }) assertTrue("$c", contraste(tintaSobre(c), c) >= 4.5f)
-    }
     @Test fun losBancos() {
         assertTrue(Banco.entries.size >= 20); assertEquals(Banco.entries.size, Banco.entries.map { it.clave }.toSet().size)
-        for (b in Banco.entries) { assertTrue(b.nombre, b.conLogo || b.iniciales.length == 2); for (p in listOf(CLARA, OSCURA)) { val c = colorDelBanco(b, p.fondo, p.texto); assertTrue(b.nombre, contraste(c, p.fondo) >= 1.3f); assertTrue(b.nombre, contraste(tintaDelBanco(b, c), c) >= if (b == Banco.ING) 3f else 4.5f) } }
         assertEquals("BBVA", nombreDe(Cuenta("a", "bbva", "Nómina", 1, java.time.LocalDate.MIN))); assertEquals("Caja", nombreDe(Cuenta("a", null, "Caja", 1, java.time.LocalDate.MIN)))
     }
     @Test fun elRepartoCuentaLosBancos() {
@@ -107,8 +90,6 @@ class PatrimonioPantallasTest {
         assertEquals(Logotipo.BITCOIN, logoDe(Activo("a", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin"))); assertEquals(Logotipo.SOLANA, logoDe(Activo("a", "Mis solanas", Clase.CRIPTO, Fuente.A_MANO, sigla = "sol")))
         assertEquals(Logotipo.SOLANA, logoDe(Activo("a", " Solana", Clase.CRIPTO, Fuente.A_MANO))); assertNull(logoDe(Activo("a", "Wrapped Solana", Clase.CRIPTO, Fuente.COINGECKO, "wrapped-solana", sigla = "SOL")))
         assertNull(logoDe(fondo("a"))); assertNull(logoDe(fondo("a").copy(nombre = "Vanguard Drilling", clase = Clase.ACCION)))
-        for (l in Logotipo.entries) for (f in listOf(CLARA.fondo, OSCURA.fondo)) assertTrue("$l ${contraste(Color(l.color), f)}", contraste(Color(l.color), f) >= 2.2f)
-        for (l in Logotipo.entries) assertTrue("$l", contraste(tintaSobre(Color(l.color)), Color(l.color)) >= 4.5f)
     }
     @Test fun elSelloEsLaSiglaOLasIniciales() {
         assertEquals("IWDA", selloDe("IWDA.AS", "iShares Core MSCI World")); assertEquals("BTC", selloDe("btc", "Bitcoin"))

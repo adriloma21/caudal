@@ -7,7 +7,6 @@ import com.suscripciones.calendario.pantallas.patrimonio.costeDe
 import com.suscripciones.calendario.pantallas.patrimonio.queEs
 import com.suscripciones.calendario.pantallas.patrimonio.soloTraspasada
 import com.suscripciones.calendario.patrimonio.*
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
@@ -165,10 +164,10 @@ class PatrimonioTraspasosTest {
         val con = p.copy(cuentas = listOf(Cuenta("x", "bbva", null, 100, hoy))); assertEquals(con, leerPatrimonio(escribirPatrimonio(con)))
         assertEquals(p, leerContenido(escribirContenido(Contenido("s", "2026-12-24T10:00:00Z", null, p)))!!.patrimonio)
         fun mal(de: String, a: String) { assertTrue(de, de in t); assertNull(de, leerPatrimonio(t.replaceFirst(de, a))) }
-        mal("\"origin\"", "\"otra\""); mal("\"cost\":\"1001.00\"", "\"cost\":-1"); mal("\"format\":6", "\"format\":7"); mal("\"kind\":\"in\"", "\"kind\":\"buy\""); assertNull(leerPatrimonio(Regex("\"origin\":\\[.*?]").replace(t, "\"origin\":[]")))
+        mal("\"origin\"", "\"otra\""); mal("\"cost\":\"1001.00\"", "\"cost\":-1"); mal("\"format\":6", "\"format\":7"); mal("\"kind\":\"in\"", "\"kind\":\"buy\""); assertNull(leerPatrimonio(Regex("\"origin\":\\[.*?\\]").replace(t, "\"origin\":[]")))
     }
 
-    @Test fun loGuardadoPorLa37SeAbreYNoCambia(): Unit = runBlocking<Unit> {
+    @Test fun loGuardadoPorLa37SeAbreYNoCambia() = enPrueba {
         // tal cual los escribe la 3.7: sin cuentas y con ellas, y con un precio de la 3.6
         val uno = """{"format":1,"assets":[{"id":"a1","name":"Mi fondo","class":"fund","source":"manual","manual":{"day":"2026-12-01","price":"15"},"moves":[{"id":"o1","day":"2026-01-09","kind":"buy","amount":"0.07","price":"260.44","fee":0},{"id":"o2","day":"2026-02-09","kind":"buy","amount":"0.08","price":"250","fee":150,"quoted":"260.44"},{"id":"o3","day":"2026-03-09","kind":"sell","amount":"0.05","price":"270","fee":0}]}]}"""
         val otro = uno.replace("{\"format\":1,", """{"format":2,"accounts":[{"id":"c1","bank":"bbva","balance":125030,"day":"2026-12-24"}],""")

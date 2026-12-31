@@ -33,7 +33,7 @@ class CompletoTest {
     @Test fun cadaSuscripcion() = cadaGrupo { donde, g, subs ->
         g["each"].lista()!!.forEachIndexed { i, e ->
             val o = e.objeto()!!; val s = subs[i]; val t = s.tramo
-            assertEquals("$donde $i", listOf(o["state"].texto(), o["next"].texto(), o["nextDay"].dia(), o["last"].dia(), o["expiry"].dia(), llano(o["expired"]!!), llano(o["trial"]!!), o["monthly"].numero()),
+            assertEquals("$donde $i", listOf(o["state"].texto(), o["next"].texto(), o["nextDay"].dia(), o["last"].dia(), o["expiry"].dia(), llano(o["expired"]!!), llano(o["trial"]!!), numeroExacto(o["monthly"])),
                 listOf(enJson(s.situacion), proximoCobro(s, hoy)?.clave, proximoDia(s, hoy), ultimoCobrado(s, hoy), caducidad(s), caducada(s, hoy), enPrueba(s, hoy), alMes(t)))
             assertEquals("$donde $i", o["texts"].lista()!!.map { it.texto() }, listOf(precio(t), coste(t), textoPeriodo(t.cada), textoFrecuencia(t.cada), textoDuracion(t.cada), t.reparto?.let { textoReparto(it, t.divisa) } ?: ""))
         }

@@ -1,5 +1,6 @@
 package com.suscripciones.calendario.cobros
 
+import com.suscripciones.calendario.ui.simple
 import java.time.LocalDate
 import java.time.Month
 
@@ -111,3 +112,12 @@ fun lineasDeCambios(subs: List<Suscripcion>, hoy: LocalDate) = cambiosDePrecio(s
 /** El tope tal como se escribe: "50,00". */
 fun topeEscrito(tope: Long?) = tope?.let { "${it / 100},${(it % 100).toString().padStart(2, '0')}" } ?: ""
 fun notaDelTope(gastado: Long) = "Ahora gastas ${dinero(gastado)} al mes de media. Los pagos anuales o más largos se reparten entre sus meses."
+
+/** Con menos, se ven de un vistazo y el buscador estorbaría. */
+const val CON_BUSCADOR = 8
+
+/** Las que llevan en el nombre todo lo escrito, en cualquier orden y sin mirar tildes ni mayúsculas. */
+fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
+    val palabras = simple(texto).split(" ")
+    return filas.filter { f -> simple(f.sub.nombre).let { nombre -> palabras.all { it in nombre } } }
+}

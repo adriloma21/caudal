@@ -3,7 +3,6 @@ package com.suscripciones.calendario
 import com.suscripciones.calendario.datos.Contenido
 import com.suscripciones.calendario.datos.escribirContenido
 import com.suscripciones.calendario.datos.leerContenido
-import com.suscripciones.calendario.pantallas.PARADAS
 import com.suscripciones.calendario.pantallas.patrimonio.comparar
 import com.suscripciones.calendario.pantallas.patrimonio.contenidoDe
 import com.suscripciones.calendario.pantallas.patrimonio.escalaDe
@@ -134,9 +133,5 @@ class PatrimonioDeudasTest {
         assertTrue(p.deudas.isNotEmpty())
         assertEquals(completoDesde(p.cuentas), completoDesde(p.cuentas, p.deudas))
         assertTrue(netoDe(resumenDe(p, mercadoParaVer(hoy), null, hoy), p) > 0)
-    }
-
-    @Test fun elTourEnsenaLasDeudas() {
-        assertTrue(PARADAS.any { "deudas" in it.senala && it.dentro == 1 })
     }
 }

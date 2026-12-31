@@ -33,7 +33,7 @@ private class Carpeta {
     var caido = false; var alPedir: (Peticion) -> Unit = {}
     /** El cambio llega a Drive, pero la respuesta se pierde. */
     var sinRespuesta: (Peticion) -> Boolean = { false }
-    @Synchronized fun red(p: Peticion): Contestacion {
+    fun red(p: Peticion): Contestacion {
         if (caido) throw IOException("red")
         alPedir(p)
         val r = contestar(p); if (sinRespuesta(p)) throw IOException("red"); return r
@@ -79,7 +79,7 @@ private class Telefono(val e: Carpeta, override var subs: List<Suscripcion>, var
     override fun driveCon(permiso: String) = e.drive()
     override fun alAcabar() {}
     var reloj = 0L
-    val nube = Nube(this, inicial, ambito, Dispatchers.IO, 1000) { reloj }
+    val nube = Nube(this, inicial, ambito, Dispatchers.Default, 1000) { reloj }
     suspend fun quieta() { yield(); while (nube.ocupada) delay(2); yield() }
     suspend fun conectar() { nube.conectar { "p" }; quieta() }
     suspend fun mirar() { nube.sincronizar(); quieta() }
@@ -89,7 +89,7 @@ private class Telefono(val e: Carpeta, override var subs: List<Suscripcion>, var
     suspend fun todas() = nube.versiones().map { nube.abrir(it)!! }
 }
 
-private fun prueba(f: suspend CoroutineScope.(Carpeta) -> Unit) = runBlocking { withTimeout(30_000) { val s = CoroutineScope(coroutineContext + SupervisorJob()); try { s.f(Carpeta()) } finally { s.cancel() } } }
+private fun prueba(f: suspend CoroutineScope.(Carpeta) -> Unit) = enPrueba { withTimeout(30_000) { val s = CoroutineScope(coroutineContext + SupervisorJob()); try { s.f(Carpeta()) } finally { s.cancel() } } }
 private suspend fun motivo(f: suspend () -> Unit) = try { f(); null } catch (e: FalloNube) { e.motivo }
 
 class CopiaUnicaTest {

@@ -14,12 +14,11 @@ import kotlin.random.Random
 private const val DIAS = 760
 
 /** Un precio que va de `a` a `b` subiendo y bajando. La misma semilla da siempre lo mismo. */
-private fun camino(a: Double, b: Double, vaiven: Double, semilla: Int): DoubleArray {
+private fun camino(a: Double, b: Double, vaiven: Double, semilla: Int): List<BigDecimal> {
     val azar = Random(semilla); val w = DoubleArray(DIAS + 1)
     for (i in 1..DIAS) w[i] = w[i - 1] + sqrt(-2 * ln(1 - azar.nextDouble())) * cos(2 * PI * azar.nextDouble()) * vaiven
-    return DoubleArray(DIAS + 1) { i -> val t = i.toDouble() / DIAS; exp(ln(a) + (ln(b) - ln(a)) * t + w[i] - w[DIAS] * t) }
+    return List(DIAS + 1) { i -> val t = i.toDouble() / DIAS; BigDecimal(exp(ln(a) + (ln(b) - ln(a)) * t + w[i] - w[DIAS] * t).toString()).setScale(2, RoundingMode.HALF_UP) }
 }
-private fun d(x: Double) = BigDecimal(x.toString()).setScale(2, RoundingMode.HALF_UP)
 
 private val FONDO = Clave(Fuente.YAHOO, "EJEMPLO.FONDO")
 private val ETF = Clave(Fuente.YAHOO, "EJEMPLO.ETF")
@@ -34,15 +33,15 @@ private val CAMINOS by lazy {
 }
 
 fun mercadoParaVer(hoy: LocalDate): Mercado {
-    val ahora = System.currentTimeMillis()
-    val series = CAMINOS.mapValues { (_, v) -> Serie("EUR", v.mapIndexed { i, x -> Punto(hoy.minusDays((DIAS - i).toLong()), d(x)) }) }
-    val cotizaciones = CAMINOS.mapValues { (_, v) -> Cotizacion(d(v[DIAS]), "EUR", ahora, d(v[DIAS - 1])) }
+    val ahora = System.currentTimeMillis(); val dias = List(DIAS + 1) { hoy.minusDays((DIAS - it).toLong()) }
+    val series = CAMINOS.mapValues { (_, v) -> Serie("EUR", dias.zip(v, ::Punto)) }
+    val cotizaciones = CAMINOS.mapValues { (_, v) -> Cotizacion(v[DIAS], "EUR", ahora, v[DIAS - 1]) }
     return Mercado(ahora, cotizaciones, series)
 }
 
 fun patrimonioParaVer(hoy: LocalDate): Patrimonio {
     fun activo(id: String, nombre: String, clase: Clase, k: Clave, sigla: String?, compras: List<Pair<Int, String>>, lugar: Lugar? = null) =
-        Activo(id, nombre, clase, k.fuente, k.codigo, null, sigla, compras.mapIndexed { i, (hace, n) -> Operacion("$id-$i", hoy.minusDays(hace.toLong()), Movimiento.COMPRA, BigDecimal(n), d(CAMINOS.getValue(k)[DIAS - hace]), if (clase == Clase.FONDO) 0 else 100, lugar = lugar) })
+        Activo(id, nombre, clase, k.fuente, k.codigo, null, sigla, compras.mapIndexed { i, (hace, n) -> Operacion("$id-$i", hoy.minusDays(hace.toLong()), Movimiento.COMPRA, BigDecimal(n), CAMINOS.getValue(k)[DIAS - hace], if (clase == Clase.FONDO) 0 else 100, lugar = lugar) })
     val activos = listOf(
         activo("e1", "Fondo índice mundial", Clase.FONDO, FONDO, null, listOf(700 to "220", 520 to "90", 390 to "85", 250 to "70", 120 to "60", 30 to "11"))
             .copy(plan = Plan(15_000, minOf(hoy.dayOfMonth, 28), hoy.minusMonths(6)), objetivo = 40),

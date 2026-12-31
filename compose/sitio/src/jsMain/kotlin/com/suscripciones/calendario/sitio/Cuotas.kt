@@ -1,5 +1,7 @@
 package com.suscripciones.calendario.sitio
 
+import com.suscripciones.calendario.cobros.CON_BUSCADOR
+import com.suscripciones.calendario.cobros.filtrar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.suscripciones.calendario.Abierta
@@ -10,7 +12,6 @@ import com.suscripciones.calendario.cobros.Tope
 import com.suscripciones.calendario.cobros.bajas
 import com.suscripciones.calendario.cobros.repasables
 import com.suscripciones.calendario.cobros.listadoDe
-import com.suscripciones.calendario.ui.simple
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.placeholder
@@ -31,15 +32,6 @@ import org.jetbrains.compose.web.dom.Thead
 import org.jetbrains.compose.web.dom.Tr
 
 /* Lo mismo que la pestaña del móvil (pantallas/Lista.kt), con sus nombres; la lista a la izquierda y las cifras a la derecha. */
-
-/** Con menos, se ven de un vistazo y el buscador estorbaría. */
-private const val CON_BUSCADOR = 8
-
-/** Las que llevan en el nombre todo lo escrito, en cualquier orden y sin mirar tildes ni mayúsculas. */
-private fun filtrar(filas: List<Fila>, texto: String): List<Fila> {
-    val palabras = simple(texto).split(" ")
-    return filas.filter { f -> simple(f.sub.nombre).let { nombre -> palabras.all { it in nombre } } }
-}
 
 @Composable
 fun Cuotas(m: Modelo, v: Vista) {

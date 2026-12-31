@@ -7,12 +7,7 @@ import com.suscripciones.calendario.patrimonio.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
-import java.security.GeneralSecurityException
-import java.security.SecureRandom
 import java.time.LocalDate
-import javax.crypto.Cipher
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 private val DIA = LocalDate.of(2026, 12, 1)
 internal val FONDO = Activo(
@@ -22,15 +17,6 @@ internal val FONDO = Activo(
 )
 internal val MONEDA = Activo("a2", "Bitcoin", Clase.CRIPTO, Fuente.COINGECKO, "bitcoin")
 
-/** AES de verdad, con la clave en memoria en vez de en el Keystore. */
-internal class CifradorDePrueba : Cifrador {
-    var clave = nueva(); var roto = false
-    private fun nueva() = ByteArray(32).also { SecureRandom().nextBytes(it) }
-    fun otraClave() { clave = nueva() }
-    private fun con(modo: Int, iv: ByteArray) = Cipher.getInstance("AES/GCM/NoPadding").apply { if (roto) throw GeneralSecurityException(); init(modo, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, iv)) }
-    override fun cifrar(claro: ByteArray): ByteArray { val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }; return iv + con(Cipher.ENCRYPT_MODE, iv).doFinal(claro) }
-    override fun descifrar(cifrado: ByteArray): ByteArray = con(Cipher.DECRYPT_MODE, cifrado.copyOf(12)).doFinal(cifrado, 12, cifrado.size - 12)
-}
 private class CajaDePrueba : Caja {
     val cosas = LinkedHashMap<String, String>(); var llena: (String) -> Boolean = { false }
     override fun leer(clave: String) = cosas[clave]
