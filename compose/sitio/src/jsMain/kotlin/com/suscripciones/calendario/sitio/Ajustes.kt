@@ -1,36 +1,20 @@
 package com.suscripciones.calendario.sitio
 
-import com.suscripciones.calendario.comun.Avisos
-import com.suscripciones.calendario.comun.Bloqueo
-import com.suscripciones.calendario.comun.CopiaEnArchivo
-import com.suscripciones.calendario.comun.CopiaEnDrive
-import com.suscripciones.calendario.comun.ElegirTema
-import com.suscripciones.calendario.comun.ExportarPatrimonio
-import com.suscripciones.calendario.comun.ExportarSuscripciones
 import com.suscripciones.calendario.comun.LICENCIAS
+import com.suscripciones.calendario.comun.ListaDeAjustes
 import com.suscripciones.calendario.ui.Pista
 import androidx.compose.runtime.Composable
-import com.suscripciones.calendario.Abierta
-import com.suscripciones.calendario.Excel
 import com.suscripciones.calendario.Instalar
 import com.suscripciones.calendario.Modelo
-import com.suscripciones.calendario.Movil
 import com.suscripciones.calendario.cobros.abre
-import com.suscripciones.calendario.datos.Tema
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.H2
-import org.jetbrains.compose.web.dom.Hr
-import org.jetbrains.compose.web.dom.H3
 import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
-private fun Seccion(titulo: String, clase: String = "", contenido: @Composable () -> Unit) = Section({ classes("apartado"); if (clase.isNotEmpty()) classes(clase) }) { H2 { Text(titulo) }; contenido() }
-
-@Composable
-fun Ajustes(m: Modelo, movil: Movil) {
-    val datos = m.datos
+fun Ajustes(m: Modelo) {
     Div({ classes("ajustes") }) {
         H1 { Text("Ajustes") }
         // en el ejemplo no hay nada que ajustar: avisos, bloqueo y copias son de lo tuyo
@@ -41,26 +25,7 @@ fun Ajustes(m: Modelo, movil: Movil) {
             }
             return@Div
         }
-        Div({ classes("apartados") }) {
-            Seccion("Tema", "de-aspecto") { ElegirTema(m) }
-            Seccion("Avisos", "de-avisos") { Avisos(m, movil) }
-            Seccion("Bloqueo", "de-bloqueo") { Bloqueo(m, movil) }
-            Seccion("Copia de seguridad", "de-copia") {
-                H3 { Text("En Google Drive") }
-                CopiaEnDrive(m, movil)
-                Hr()
-                H3 { Text("En un archivo") }
-                CopiaEnArchivo(m, movil)
-            }
-            Seccion("Exportar a Excel", "de-excel") {
-                Pista("El Excel es para mirar y hacer cuentas, no para recuperar tus datos: para eso está la copia de seguridad.")
-                ExportarSuscripciones(m, movil)
-            }
-            m.patrimonio?.let { p -> Seccion("Exportar el patrimonio a Excel") { ExportarPatrimonio(m, p.patrimonio, movil) } }
-            Seccion("Ejemplo") { Pista("La app llena de datos inventados, para ver todo lo que hace. Lo tuyo no se toca."); Div { Boton(alTocar = m::verEjemplo) { Text("Ver un ejemplo") } } }
-            Seccion("Tour por la app") { Pista("Un paseo por toda la app, por apartados, con datos inventados."); Div { Boton(alTocar = m::empezarTour) { Text("Repetir el tour") } } }
-            Seccion("Novedades") { Pista("Tienes la versión ${m.version}."); Div { Boton(alTocar = { m.abrir(Abierta.Hoja.NOTAS) }) { Text("Ver qué ha cambiado") } } }
-        }
+        ListaDeAjustes(m)
         if (!Instalar.puesta) Section({ classes("solo-web") }) {
             Div({ classes("suave", "menor") }) { Text("Solo en la web") }
             H2 { Text("Tenerla como una app") }

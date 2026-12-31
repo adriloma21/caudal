@@ -17,9 +17,11 @@ import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Form
+import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.H3
 import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Label
+import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
@@ -77,6 +79,15 @@ fun Fila(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) =
     Span({ classes("linea-texto") }) { Span({ classes("fuerte") }) { Text(titulo) }; Span({ classes("suave", "menor") }) { Text(detalle) } }
     Icono("seguir", 16)
 }
+/** Una línea de Ajustes: qué es y cómo está. `clave`: por la que la señala el tour. `mal`: hay algo que arreglar. */
+@Composable
+fun LineaDeAjustes(titulo: String, clave: String? = null, estado: String = "", mal: Boolean = false, alTocar: () -> Unit) = Pulsable(listOfNotNull("linea", clave?.let { "de-$it" }), true, alTocar) {
+    Span({ classes("linea-texto", "fuerte") }) { Text(titulo) }
+    if (estado.isNotEmpty()) Span({ classes(if (mal) "mal" else "suave") }) { Text(estado) }
+    Icono("seguir", 16)
+}
+@Composable
+fun GrupoDeAjustes(titulo: String?, lineas: @Composable () -> Unit) = Section({ classes("grupo") }) { if (titulo != null) H2 { Text(titulo) }; lineas() }
 /** Las líneas de una lista, seguidas. */
 @Composable
 fun Filas(contenido: @Composable () -> Unit) = Div { contenido() }

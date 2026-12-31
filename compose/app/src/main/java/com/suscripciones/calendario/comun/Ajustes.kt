@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.suscripciones.calendario.Abierta
+import com.suscripciones.calendario.Abierta.DeAjustes
 import com.suscripciones.calendario.Excel
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
@@ -22,8 +24,47 @@ import com.suscripciones.calendario.ui.*
 val TEMAS = listOf(Tema.SISTEMA to "Automático", Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro")
 const val LICENCIAS = "Caudal es software libre, con licencia GPL-3.0. Calendario adaptado de Curve UI (licencia MIT). Los nombres y logotipos pertenecen a sus dueños y solo se usan para identificar cada servicio. Caudal no tiene relación con ellos ni cuenta con su patrocinio."
 
+/** Las líneas de Ajustes: qué es cada cosa y cómo está. Al tocarla se abre su apartado. */
 @Composable
-fun ElegirTema(m: Modelo) = Opciones(TEMAS, m.datos.ajustes.tema) { t -> m.ajustar { it.copy(tema = t) } }
+fun ListaDeAjustes(m: Modelo) {
+    val a = m.datos.ajustes
+    @Composable fun linea(que: DeAjustes, clave: String? = null, estado: String = "", mal: Boolean = false) = LineaDeAjustes(que.titulo, clave, estado, mal) { m.abrir(que) }
+    GrupoDeAjustes(null) {
+        linea(DeAjustes.TEMA, "aspecto", TEMAS.first { it.first == a.tema }.second)
+        linea(DeAjustes.AVISOS, "avisos", if (SIN_AVISOS != null) "No disponibles" else when (m.permiso) { Permiso.SI -> "A las ${a.hora}"; Permiso.NO -> "Bloqueados"; Permiso.PREGUNTAR -> "Sin activar" }, SIN_AVISOS == null && m.permiso == Permiso.NO)
+        linea(DeAjustes.BLOQUEO, "bloqueo", if (a.bloqueo) "Puesto" else "Sin poner")
+    }
+    GrupoDeAjustes("Tus datos") {
+        val drive = estadoDeDrive(m.nube, m.hoy)
+        linea(DeAjustes.DRIVE, "copia", drive.texto, drive.mal)
+        linea(DeAjustes.ARCHIVO)
+        linea(DeAjustes.EXCEL, "excel")
+    }
+    GrupoDeAjustes("Ayuda") {
+        LineaDeAjustes("Tour por la app", alTocar = m::empezarTour)
+        LineaDeAjustes("Ver un ejemplo", alTocar = m::verEjemplo)
+        LineaDeAjustes("Novedades", estado = m.version) { m.abrir(Abierta.Hoja.NOTAS) }
+    }
+}
+
+/** Lo que hay dentro de cada línea. */
+@Composable
+fun ApartadoDeAjustes(que: DeAjustes, m: Modelo, movil: Movil) = when (que) {
+    DeAjustes.TEMA -> { ElegirTema(m); Pista("Automático usa el mismo que tu $APARATO.") }
+    DeAjustes.AVISOS -> Avisos(m, movil)
+    DeAjustes.BLOQUEO -> Bloqueo(m, movil)
+    DeAjustes.DRIVE -> CopiaEnDrive(m, movil)
+    DeAjustes.ARCHIVO -> CopiaEnArchivo(m, movil)
+    DeAjustes.EXCEL -> {
+        Pista("El Excel es para mirar y hacer cuentas, no para recuperar tus datos: para eso está la copia.")
+        Subtitulo("Suscripciones")
+        ExportarSuscripciones(m, movil)
+        m.patrimonio?.let { Subtitulo("Patrimonio"); ExportarPatrimonio(m, it.patrimonio, movil) }
+    }
+}
+
+@Composable
+private fun ElegirTema(m: Modelo) = Opciones(TEMAS, m.datos.ajustes.tema) { t -> m.ajustar { it.copy(tema = t) } }
 
 @Composable
 fun Avisos(m: Modelo, movil: Movil) {

@@ -520,17 +520,12 @@ button.linea:hover { background: var(--sup); }
 
 /* ── Ajustes ── */
 .ajustes { flex: 1; min-height: 0; overflow: auto; padding: 24px 30px; }
-.ajustes > * { max-width: 2100px; margin-left: auto; margin-right: auto; }
-.ajustes > .suave { margin-top: 12px; }
-.apartados { columns: 360px 4; column-gap: 40px; margin-top: 16px; }
-.apartado { display: flex; flex-direction: column; gap: 12px; break-inside: avoid; border-top: 1px solid var(--tinta); padding: 14px 0 28px; }
-.apartado .chips { margin: 0; }
-.apartado h3 { margin: 4px 0 0; font-size: 15px; }
-.apartado hr { width: 100%; margin: 8px 0 0; border: 0; border-top: 1px solid var(--borde); }
-.apartado .campo input { width: 160px; }
-.apartado .botones, .exportar .botones { margin-top: 0; flex-wrap: wrap; }
-.apartado .enlace { align-self: flex-start; }
-.solo-web { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding: 16px; border: 1px dashed var(--borde); border-radius: 12px; }
+.ajustes > * { max-width: 720px; }
+.ajustes > .suave { margin-top: 20px; }
+.grupo { margin-top: 16px; }
+.grupo + .grupo { margin-top: 28px; }
+.grupo h2 { margin-bottom: 4px; }
+.solo-web { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; padding: 16px; border: 1px dashed var(--borde); border-radius: 12px; }
 .eleccion { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 10px; }
 .eleccion:hover { background: var(--sup); }
 .borrar.fijo { margin-top: 16px; }
@@ -542,7 +537,6 @@ button.linea:hover { background: var(--sup); }
 .cambio { padding-left: 26px; }
 @media (max-width: 760px) {
     .ajustes { flex: none; overflow: visible; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
-    .apartados { columns: auto; }
 }
 
 /* ── respuesta al pasar, al pulsar y con el teclado ── */
@@ -623,7 +617,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .tour-pico.abajo { bottom: -9px; border-width: 0 1px 1px 0; }
 .tour-pico.izquierda { left: -9px; border-width: 0 0 1px 1px; }
 .tour-pico.derecha { right: -9px; border-width: 1px 1px 0 0; }
-@media (prefers-reduced-motion: no-preference) { .tour-globo { transition: left .2s ease, top .2s ease; } }
+@media (prefers-reduced-motion: no-preference) { .tour-globo:not(.de-bienvenida) { transition: left .2s ease, top .2s ease; } }
 /* las ventanas entran: el velo se funde y la ventana sube un poco. Quien pide menos movimiento las ve de golpe */
 @media (prefers-reduced-motion: no-preference) {
     .velo { animation: velo-entra .18s ease-out; }

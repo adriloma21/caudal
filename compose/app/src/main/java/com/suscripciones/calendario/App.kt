@@ -71,7 +71,7 @@ import com.suscripciones.calendario.comun.emblemaDe
 import com.suscripciones.calendario.datos.Actualizar
 import com.suscripciones.calendario.datos.Tema
 import com.suscripciones.calendario.pantallas.Ajustes
-import com.suscripciones.calendario.pantallas.ApartadoDeAjustes
+import com.suscripciones.calendario.comun.ApartadoDeAjustes
 import com.suscripciones.calendario.pantallas.Candado
 import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.HayQueActualizar
@@ -257,7 +257,7 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, cerrando: Boolean) = 
             Pliego(a.nombre, LocalPaleta.current.fondoDe(emblemaDe(a)), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) }
         } else Hoja(tituloDe(hoja, mesa), que, cerrando, m::cerrar, m::cerrada, desplaza = hoja != HojaPatrimonio.Buscar) { HojaDe(hoja, mesa) }
     }
-    is Abierta.DeAjustes -> Hoja(que.titulo, que, cerrando, m::cerrar, m::cerrada) { ApartadoDeAjustes(que, m, movil) }
+    is Abierta.DeAjustes -> Hoja(que.titulo, que, cerrando, m::cerrar, m::cerrada) { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { ApartadoDeAjustes(que, m, movil) } }
     is Abierta.Comun -> Hoja(que.titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Hoja.BUSCAR) { LoAbierto(que, m, movil) }
 }
 

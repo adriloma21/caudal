@@ -30,12 +30,11 @@ import org.w3c.dom.asList
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
-/** Dónde está en la página lo que señala el tour. Lo que no sale aquí se marca con `Hito`. */
+/** Dónde está en la página lo que señala el tour. Lo que no sale aquí se marca con `Hito` o es una línea de Ajustes. */
 private val SITIOS = mapOf(
     "proximo" to ".mes .proximo", "calendario" to ".mes .semana.nombres, .mes .calendario", "mas" to ".lado .anadir, .abajo .mas",
     "cuotas" to ".cuotas .al-mes", "cuotas-mapa" to ".cuotas .en-mapa", "cuotas-mas" to ".cuotas .en-tope, .cuotas .en-estadisticas, .cuotas .en-prevision",
     "patrimonio" to ".patrimonio .portada", "meta" to ".patrimonio .la-meta", "analizar" to ".patrimonio .analisis",
-    "aspecto" to ".apartado.de-aspecto", "avisos" to ".apartado.de-avisos", "bloqueo" to ".apartado.de-bloqueo", "excel" to ".apartado.de-excel", "copia" to ".apartado.de-copia",
 )
 
 /** Un rectángulo de la pantalla. */
@@ -97,7 +96,7 @@ private fun velo(p: Plano, tenue: Boolean): String {
 
 /** Mide una y otra vez dónde está lo que se señala: la pantalla de detrás se va pintando, se desplaza y cambia de tamaño. */
 private suspend fun seguir(paso: Int, tenue: Boolean, globo: () -> HTMLElement?, alMedir: (Plano) -> Unit) {
-    val parada = PARADAS[paso]; val selector = parada.senala.joinToString { SITIOS[it] ?: ".hito.$it" }
+    val parada = PARADAS[paso]; val selector = parada.senala.joinToString { SITIOS[it] ?: ".hito.$it, .ajustes .de-$it" }
     var traido = false; var enfocado = false; var vueltas = 0; var plano: Plano? = null
     while (true) {
         delay(if (vueltas++ < 20) 50 else 200)
@@ -162,10 +161,7 @@ private fun EnElGlobo(m: Modelo, paso: Int) {
         Div({ classes("tour-directo") }) {
             for (c in Capitulo.entries) Boton(alTocar = { m.irEnElTour(PARADAS.indexOfFirst { it.capitulo == c }) }) { Text(c.nombre) }
         }
-        Boton(alTocar = {
-            m.acabarTour(); m.pestana = Pestana.AJUSTES
-            window.setTimeout({ (document.querySelector(".apartado.de-copia") as? HTMLElement)?.asDynamic()?.scrollIntoView(js("({ block: 'center' })")) }, 200)
-        }) { Text("Ya tengo una copia de seguridad") }
+        Boton(alTocar = { m.acabarTour(); m.pestana = Pestana.AJUSTES }) { Text("Ya tengo una copia de seguridad") }
         Boton("enlace centro-boton", alTocar = m::acabarTour) { Text("Ahora no") }
     } else Div({ classes("tour-botones") }) {
         siguienteCapitulo(paso)?.let { sig -> Boton("enlace", alTocar = { m.irEnElTour(sig) }) { Text("Saltar apartado") } } ?: Span()

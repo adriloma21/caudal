@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +91,21 @@ fun Fila(titulo: String, detalle: String, puede: Boolean, alTocar: () -> Unit) {
     }
     Raya()
 }
+/** Una línea de Ajustes: qué es y cómo está. `clave`: por la que la señala el tour. `mal`: hay algo que arreglar. */
+@Composable
+fun LineaDeAjustes(titulo: String, clave: String? = null, estado: String = "", mal: Boolean = false, alTocar: () -> Unit) {
+    val color = LocalPaleta.current
+    // con la letra del móvil muy grande no caben uno al lado del otro
+    val debajo = LocalDensity.current.fontScale > 1.3f
+    val como = @Composable { if (estado.isNotEmpty()) Texto(estado, tamano = 15.sp, color = if (mal) color.mal else color.textoSuave, peso = if (mal) 600 else 400, cifras = true) }
+    Row((if (clave == null) Modifier else Modifier.hito(clave)).fillMaxWidth().tocable(alTocar = alTocar).heightIn(min = 52.dp).padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Texto(titulo, peso = 500, alto = 1.3f); if (debajo) como() }
+        if (!debajo) como()
+        Icono("seguir", color.textoSuave, lado = 18.dp)
+    }
+}
+@Composable
+fun GrupoDeAjustes(titulo: String?, lineas: @Composable () -> Unit) = Column { if (titulo != null) Titulo(titulo, Modifier.padding(bottom = 4.dp)); lineas() }
 /** Las líneas de una lista, seguidas. */
 @Composable
 fun Filas(contenido: @Composable () -> Unit) = Column { contenido() }

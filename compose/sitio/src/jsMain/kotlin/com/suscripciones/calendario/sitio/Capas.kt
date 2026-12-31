@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
+import com.suscripciones.calendario.comun.ApartadoDeAjustes
 import com.suscripciones.calendario.comun.HojaDe
 import com.suscripciones.calendario.comun.LoAbierto
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
@@ -35,8 +36,7 @@ fun Capas(m: Modelo, movil: Movil) {
                     else if (hoja is HojaPatrimonio.Inversion) SiEsta(mesa.patrimonio.activos.find { it.id == hoja.id }, m) { a -> Ventana(a.nombre, "ficha", m::cerrar) { FichaInversion(mesa, a) } }
                     else Dialogo(tituloDe(hoja, mesa), m) { HojaDe(hoja, mesa) }
                 }
-                // en la web los apartados de Ajustes están todos a la vista
-                is Abierta.DeAjustes -> LaunchedEffect(que) { m.cerrada() }
+                is Abierta.DeAjustes -> Dialogo(que.titulo, m) { ApartadoDeAjustes(que, m, movil) }
                 is Abierta.Comun -> if (!m.tapada || que !is Abierta.Hoja || !que.privada) Dialogo(que.titulo, m) { LoAbierto(que, m, movil) }
             }
         }

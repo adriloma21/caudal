@@ -98,7 +98,7 @@ private fun Centro(m: Modelo, movil: Movil, v: Vista) {
         Pestana.CALENDARIO -> Mes(m, v)
         Pestana.LISTA -> Cuotas(m, v)
         Pestana.PATRIMONIO -> Patrimonio(m)
-        Pestana.AJUSTES -> Ajustes(m, movil)
+        Pestana.AJUSTES -> Ajustes(m)
     }
 }
 
