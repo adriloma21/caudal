@@ -86,6 +86,22 @@ La firma está en el entorno `publicar` (*Settings > Environments*), que solo se
 necesita verificación en dos pasos.
 `build-apk.sh` sigue sirviendo para compilar en el ordenador.
 
+## Avisar de una versión nueva
+
+La app (desde la 4.10) lee una vez al día `https://caudal.adriloma.com/version.json`, que es `sitio/version.json`:
+
+    { "ultima": "4.11", "minima": "4.8", "motivo": "" }
+
+- `ultima`: quien tenga una anterior ve «Hay una versión nueva», con **Actualizar** y **Ahora no**. Súbela cuando la release
+  ya esté publicada, no antes.
+- `minima`: quien tenga una anterior no puede usar la app hasta actualizar, aunque se quede sin conexión. Solo puede guardar
+  una copia en un archivo, y su copia de Drive no se toca. Para no obligar a nadie, déjala como está.
+- `motivo`: la frase que se enseña al obligar, hasta 300 caracteres. Vacía, dice «Esta versión ya no funciona bien.».
+
+El cambio vale al desplegar la web en producción. Para dejar de obligar, baja `minima` y despliega otra vez: la app
+bloqueada lo mira cada vez que se abre. Si el archivo no se puede leer o está mal escrito, la app sigue como estaba.
+Las versiones anteriores a la 4.10 no lo leen: a ellas no les llega ningún aviso.
+
 ## No pierdas la firma
 
 `android/signing` contiene la clave con la que se firma la app. Sin ella no podrás actualizarla

@@ -59,6 +59,8 @@ interface Aqui {
     /** Con un permiso recién dado. */
     fun driveCon(permiso: String): Drive
     fun alAcabar()
+    /** Con una versión que ya no se puede usar, la copia ni se mira ni se cambia. */
+    val parada: Boolean get() = false
 }
 
 /** NO_ES: la contraseña no abre la copia. */
@@ -313,10 +315,10 @@ class Nube(private val aqui: Aqui, inicial: Enlace?, private val ambito: Corouti
     /** Solo por ver si hay algo nuevo, como al entrar en Patrimonio: sobra si ya se está en ello o se acaba de hacer. */
     fun asomarse() {
         // se decide ya dentro del trabajo: así lo pedido justo antes ya se ve en marcha
-        if (enlace != null) ambito.launch { if (!ocupada && !recienComprobada()) hacer(::comprobar) }
+        if (enlace != null && !aqui.parada) ambito.launch { if (!ocupada && !recienComprobada()) hacer(::comprobar) }
     }
     private fun recienComprobada() = problema == null && comprobada?.let { reloj() - it < RECIEN } == true
-    fun sincronizar() { if (enlace != null) ambito.launch { hacer(::comprobar) } }
+    fun sincronizar() { if (enlace != null && !aqui.parada) ambito.launch { hacer(::comprobar) } }
     /** Tras un cambio espera un poco, para no subir una copia por cada toque. */
     fun alCambiar() {
         espera?.cancel()

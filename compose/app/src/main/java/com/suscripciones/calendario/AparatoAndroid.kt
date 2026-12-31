@@ -12,7 +12,9 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.suscripciones.calendario.datos.Caja
+import com.suscripciones.calendario.datos.DONDE_ESTA_LA_VERSION
 import com.suscripciones.calendario.datos.Drive
+import com.suscripciones.calendario.datos.leerWeb
 import com.suscripciones.calendario.fuera.Avisador
 import com.suscripciones.calendario.fuera.Google
 import com.suscripciones.calendario.patrimonio.CifradorDelMovil
@@ -70,6 +72,8 @@ class AparatoAndroid(private val app: Application) : Aparato {
         val aviso = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(network: Network) { pantalla.post(hacer) } }
         try { conexion.registerDefaultNetworkCallback(aviso); alHaberRed = aviso } catch (e: RuntimeException) { Log.e("copia", "", e) }
     }
+
+    override suspend fun versionPublicada() = leerWeb(if (BuildConfig.DRIVE_FALSO.isEmpty()) DONDE_ESTA_LA_VERSION else BuildConfig.DRIVE_FALSO + "/version.json")
 
     override fun notas() = app.assets.open("notas.json").bufferedReader().use { it.readText() }
 

@@ -1,9 +1,10 @@
 // Un Google Drive de mentira para probar la copia en el móvil virtual, sin cuenta ni internet:
 //   node compose/drive-falso.mjs   y   gradlew assembleRelease -Pdrive=http://10.0.2.2:8799
+// /_version?ultima=9.0&minima=4.8&motivo=… cambia lo que la app lee para avisar de una versión nueva.
 // /_ver enseña los archivos, /_falla?n=503 hace fallar todo (n=0 lo arregla) y /_otro cambia la copia como si fuera otro móvil.
 import { createServer } from "node:http";
 
-const files = new Map(); let n = 0, fail = 0, turn = 0;
+const files = new Map(); let n = 0, fail = 0, turn = 0, version = { ultima: "0", minima: "0", motivo: "" };
 const add = (name, body) => { files.set(`f${++n}`, { name, body, at: ++turn }); return `f${n}`; };
 createServer(async (q, r) => {
   let sent = ""; for await (const part of q.setEncoding("utf8")) sent += part;
@@ -13,6 +14,8 @@ createServer(async (q, r) => {
   if (q.method === "OPTIONS") return r.writeHead(204).end();
   const json = (x) => r.setHeader("Content-Type", "application/json").end(JSON.stringify(x));
   if (pathname === "/_ver") return json([...files].map(([k, f]) => ({ id: k, name: f.name, subs: JSON.parse(f.body).subs?.map((s) => s.name), cifrado: JSON.parse(f.body).kdf ? f.body : undefined })));
+  if (pathname === "/_version") return json(version = { ...version, ...Object.fromEntries(searchParams) });
+  if (pathname === "/version.json") return json(version);
   if (pathname === "/_falla") { fail = Number(searchParams.get("n")); return json({ fail }); }
   if (pathname === "/_otro") {
     const f = [...files.values()].find((x) => x.name.endsWith("suscripciones.json")), c = JSON.parse(f.body);
