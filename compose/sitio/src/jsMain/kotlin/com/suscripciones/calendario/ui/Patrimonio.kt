@@ -71,8 +71,8 @@ fun Lista(titulo: String, clave: String, enlaces: List<Pulsador> = emptyList(), 
 fun Mapa(valoradas: List<Posicion>, todo: Long, p: Mesa) {
     // en ancho se reparte con las medidas del hueco, para que las parcelas no salgan aplastadas
     val ancha = window.innerWidth > 760
-    MosaicoDe(valoradas.map { it.valor!!.toDouble() }, if (ancha) (window.innerWidth - 290).coerceIn(500, 2000).toFloat() else (window.innerWidth - 32).coerceIn(280, 700).toFloat(), if (ancha && window.innerWidth >= 1400) 270f else 232f) { i, parcela, escrita ->
-        val pos = valoradas[i]; val a = pos.activo; val logo = emblemaDe(a); val cuanto = euros(pos.valor!!, p.tapado); val suPeso = peso(pos.valor!!.toDouble() / todo)
+    MosaicoDe(valoradas.map { (it.valor ?: 0L).toDouble() }, if (ancha) (window.innerWidth - 290).coerceIn(500, 2000).toFloat() else (window.innerWidth - 32).coerceIn(280, 700).toFloat(), if (ancha && window.innerWidth >= 1400) 270f else 232f) { i, parcela, escrita ->
+        val pos = valoradas[i]; val valor = pos.valor ?: 0L; val a = pos.activo; val logo = emblemaDe(a); val cuanto = euros(valor, p.tapado); val suPeso = peso(valor.toDouble() / todo)
         Parcela(parcela, tonoDe(logo), "${a.nombre}, $cuanto, $suPeso", escrita, { p.abrir(HojaPatrimonio.Inversion(a.id)) }) {
             Sello(logo, if (parcela.alto >= 100 && escrita) 34 else 20)
             if (escrita) Span({ classes("parcela-letras") }) { Span { Text(a.nombre) }; Span({ classes("parcela-valor") }) { Text(if (p.tapado) suPeso else cuanto) } }

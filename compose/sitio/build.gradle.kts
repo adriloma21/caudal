@@ -33,6 +33,7 @@ val recursosDelMovil = tasks.register<Sync>("recursosDelMovil") {
 }
 
 kotlin {
+    compilerOptions { allWarningsAsErrors = true }
     js(IR) {
         outputModuleName = "caudal"
         // los tests los lanza probar.mjs: sin esto se bajan Karma y Mocha, con sus alertas de seguridad

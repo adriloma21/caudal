@@ -139,7 +139,7 @@ fun Secreto(nombre: String, escrito: Escrito, ver: Boolean, mal: Boolean, nueva:
     Suave(nombre, Modifier.clearAndSetSemantics { }, 14.sp)
     BasicSecureTextField(
         escrito, Modifier.fillMaxWidth().semantics { contentDescription = nombre }, textStyle = estiloDe(17.sp),
-        keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Password, if (alAcabar == null) ImeAction.Next else ImeAction.Done),
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = if (alAcabar == null) ImeAction.Next else ImeAction.Done),
         onKeyboardAction = { seguir -> if (alAcabar == null) seguir() else alAcabar() },
         cursorBrush = SolidColor(color.texto), textObfuscationMode = if (ver) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
         decorator = { interior ->

@@ -24,7 +24,8 @@ fun convertir(centimos: Long, reparto: Reparto?, codigo: String, cambio: Double,
 /** Pone al día los euros de lo que falta por cobrar. Lo ya cobrado se queda con el cambio que tenía. */
 fun ponerAlDia(subs: List<Suscripcion>, cambios: Cambios, hoy: LocalDate): List<Suscripcion> = subs.map { sub ->
     val t = sub.tramo; val d = t.divisa; val cambio = d?.let { cambios.porEuro[it.codigo] }
-    if (d == null || cambio == null || d.dia >= cambios.dia || sub.situacion != Situacion.ACTIVA || (t.tipo == Tipo.UNICO && t.ancla < hoy)) return@map sub
+    val acabada = sub.situacion != Situacion.ACTIVA || (t.tipo == Tipo.UNICO && t.ancla < hoy)
+    if (d == null || cambio == null || d.dia >= cambios.dia || acabada) return@map sub
     val c = convertir(d.centimos, t.reparto?.copy(total = d.total ?: d.centimos), d.codigo, cambio, cambios.dia)
     val nuevo = t.copy(centimos = c.centimos, reparto = c.reparto, divisa = c.divisa)
     val igual = nuevo.centimos == t.centimos && nuevo.reparto?.total == t.reparto?.total

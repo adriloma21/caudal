@@ -66,7 +66,7 @@ class PatrimonioFormularioTest {
     @Test fun conElTotalYElPrecio() {
         fun de(total: String, precio: String, clase: Clase = Clase.FONDO) = FormularioInversion(hallazgo = mundo, clase = clase, dia = hoy, modo = Modo.CALCULADA, importe = total, otro = precio)
         val v = vista(de("236,41", "71,176")); igual("3.32", v.operacion!!.cantidad); assertEquals("Participaciones: 3,32, por 236,30\u00a0€", v.calculo)
-        assertEquals("lo que da para 3,32", 23630L, posicionDe(activo(v.operacion!!), Mercado(), null, hoy).puesto)
+        assertEquals("lo que da para 3,32", 23630L, posicionDe(activo(v.operacion), Mercado(), null, hoy).puesto)
         igual("3.3215", vista(de("236,41", "71,176").copy(decimales = 4)).operacion!!.cantidad); igual("0.00163385", vista(de("100", "61205", Clase.CRIPTO)).operacion!!.cantidad)
         assertNotNull(vista(de("0,10", "71,176")).fallos[Dato.CANTIDAD]); assertNotNull(vista(de("100", "")).fallos[Dato.PRECIO]); assertNotNull(vista(de("", "10")).fallos[Dato.IMPORTE]); assertNull(vista(de("100", "")).operacion)
         assertNull(vista(de("999999999", "0,000000000000000000000000000001").copy(decimales = 8)).operacion)

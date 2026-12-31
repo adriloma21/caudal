@@ -28,7 +28,7 @@ private const val ALTA = 112f
 /** Lo que mide un nombre escrito en una casilla. */
 private fun largoDe(texto: String): Double {
     val c = document.createElement("canvas").asDynamic().getContext("2d")
-    c.font = "600 12px " + window.getComputedStyle(document.body!!).fontFamily
+    c.font = "600 12px " + document.body?.let { window.getComputedStyle(it).fontFamily }
     return c.measureText(texto).width as Double
 }
 

@@ -79,3 +79,11 @@ fun leerImporte(texto: String): Long? {
     if (!IMPORTE.matches(t)) return null
     return Math.round(t.replace(',', '.').toDouble() * 100).takeIf { it > 0 }
 }
+
+/* Un cobro en el calendario y en la lista de cada mes, igual en el móvil y en la web. */
+fun tituloDe(mes: YearMonth, hoy: LocalDate) = nombreMes(mes).replaceFirstChar(Char::uppercase) + if (mes.year == hoy.year) "" else " ${mes.year}"
+fun importeDe(c: Cobro, hoy: LocalDate) = if (c.estado != Estado.CADUCA) dinero(c.centimos) else if (c.dia > hoy) "Caduca" else if (c.dia == hoy) "Caduca hoy" else "Caducó"
+fun cuandoEs(c: Cobro, hoy: LocalDate) = when (c.dia) { hoy -> "Hoy"; hoy.plusDays(1) -> "Mañana"; else -> diaFila(c.dia).replaceFirstChar(Char::uppercase) } + if (c.estado == Estado.FALLIDO) ", falló" else ""
+/** Un día, para quien lo oye. */
+fun dichoDe(dia: LocalDate, cobros: List<Cobro>, hoy: LocalDate) = (listOf((if (dia == hoy) "Hoy, " else "") + diaLargo(dia)) +
+    cobros.map { "${it.sub.nombre} " + if (it.estado == Estado.CADUCA) "caduca" else "${dinero(it.centimos)}, ${it.estado.name.lowercase()}" }).joinToString(". ")

@@ -21,7 +21,7 @@ private fun vivas(subs: List<Suscripcion>, hoy: LocalDate) =
 /** «Visa» y «visa » son la misma. */
 private fun igual(nombre: String) = nombre.trim().lowercase()
 /** Cómo se enseña: como más veces se haya escrito. */
-private fun escrito(subs: List<Suscripcion>) = subs.groupingBy { it.pago!!.trim() }.eachCount().maxBy { it.value }.key
+private fun escrito(subs: List<Suscripcion>) = subs.mapNotNull { it.pago?.trim() }.groupingBy { it }.eachCount().maxBy { it.value }.key
 private fun porPago(subs: List<Suscripcion>) = subs.groupBy { s -> s.pago?.let(::igual)?.ifEmpty { null } }
 
 /** Los nombres que ya se usan, para volver a elegirlos sin escribirlos. */

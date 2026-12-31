@@ -7,11 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Pestana
 import com.suscripciones.calendario.comun.Capitulo
 import com.suscripciones.calendario.comun.PARADAS
+import com.suscripciones.calendario.comun.porDondeVa
 import com.suscripciones.calendario.comun.siguienteCapitulo
 import com.suscripciones.calendario.datos.entero
 import com.suscripciones.calendario.datos.texto
@@ -93,29 +95,30 @@ private fun velo(p: Plano, tenue: Boolean): String {
         (p.senalado?.let { "<rect x=\"${it.x}\" y=\"${it.y}\" width=\"${it.ancho}\" height=\"${it.alto}\" rx=\"16\" fill=\"none\" stroke=\"white\" stroke-width=\"2\"/>" } ?: "") + "</svg>"
 }
 
+/** Mide una y otra vez dónde está lo que se señala: la pantalla de detrás se va pintando, se desplaza y cambia de tamaño. */
+private suspend fun seguir(paso: Int, tenue: Boolean, globo: () -> HTMLElement?, alMedir: (Plano) -> Unit) {
+    val parada = PARADAS[paso]; val selector = parada.senala.joinToString { SITIOS[it] ?: ".hito.$it" }
+    var traido = false; var enfocado = false; var vueltas = 0; var plano: Plano? = null
+    while (true) {
+        delay(if (vueltas++ < 20) 50 else 200)
+        val g = globo() ?: continue
+        val elementos = if (selector.isEmpty()) emptyList() else visibles(selector)
+        if (!traido && elementos.isNotEmpty()) { traido = true; traer(elementos, g.offsetHeight); continue }
+        // si algo no llegara a aparecer, el globo sale igual
+        if (selector.isNotEmpty() && elementos.isEmpty() && vueltas < 14) continue
+        val pestana = if (paso > 0 && !tenue && "mas" !in parada.senala) zonaDe(visibles(".lado nav button.si, .abajo button.pestana.si"), 2) else null
+        val nuevo = planoDe(zonaDe(elementos), pestana, g.offsetHeight)
+        if (nuevo != plano) { plano = nuevo; alMedir(nuevo) } else if (!enfocado) { enfocado = true; (g.querySelector(".boton.negro") as? HTMLElement)?.focus() }
+    }
+}
+
 /** El velo y el globo. Lo de detrás queda quieto: ni se pulsa ni recibe el foco. `detras`: lo que se está enseñando. */
 @Composable
 internal fun Tour(m: Modelo, paso: Int, detras: Modelo) {
-    val parada = PARADAS[paso]; val ultimo = paso == PARADAS.lastIndex; val tenue = detras.abierta != null
+    val tenue = detras.abierta != null; val velado by rememberUpdatedState(tenue)
     var plano by remember { mutableStateOf<Plano?>(null) }
     var globo by remember { mutableStateOf<HTMLElement?>(null) }
-    val selector = parada.senala.joinToString { SITIOS[it] ?: ".hito.$it" }
-    // se mide una y otra vez: la pantalla de detrás se va pintando, se desplaza y cambia de tamaño
-    LaunchedEffect(paso, detras) {
-        var traido = false; var enfocado = false; var vueltas = 0
-        while (true) {
-            delay(if (vueltas++ < 20) 50 else 200)
-            val g = globo ?: continue
-            val elementos = if (selector.isEmpty()) emptyList() else visibles(selector)
-            if (!traido && elementos.isNotEmpty()) { traido = true; traer(elementos, g.offsetHeight); continue }
-            // si algo no llegara a aparecer, el globo sale igual
-            if (selector.isNotEmpty() && elementos.isEmpty() && vueltas < 14) continue
-            val pestana = if (paso > 0 && !tenue && "mas" !in parada.senala) zonaDe(visibles(".lado nav button.si, .abajo button.pestana.si"), 2) else null
-            val nuevo = planoDe(zonaDe(elementos), pestana, g.offsetHeight)
-            if (nuevo != plano) plano = nuevo
-            else if (!enfocado) { enfocado = true; (g.querySelector(".boton.negro") as? HTMLElement)?.focus() }
-        }
-    }
+    LaunchedEffect(paso, detras) { seguir(paso, velado, { globo }) { plano = it } }
     DisposableEffect(paso) {
         val tecla: (Event) -> Unit = { e -> if ((e as KeyboardEvent).key == "Escape") { if (paso > 0) m.irEnElTour(paso - 1) else m.acabarTour() } }
         window.addEventListener("keydown", tecla)
@@ -135,34 +138,37 @@ internal fun Tour(m: Modelo, paso: Int, detras: Modelo) {
                 classes("tour-pico", p.pico); attr("aria-hidden", "true")
                 style { property(if (p.pico == "arriba" || p.pico == "abajo") "left" else "top", "${p.picoEn - 8}px") }
             })
-            key(paso) {
-                parada.capitulo?.let { c ->
-                    val suyas = PARADAS.indices.filter { PARADAS[it].capitulo == c }
-                    Div({ classes("tour-cabeza") }) {
-                        Span({ classes("suave", "menor") }) { Text("${c.nombre} · ${suyas.indexOf(paso) + 1} de ${suyas.size}") }
-                        if (!ultimo) Boton("enlace", alTocar = m::acabarTour) { Text("Salir") }
-                    }
-                }
-                Div({ classes("tour-texto"); attr("aria-live", "polite") }) {
-                    H2 { Text(parada.titulo) }
-                    Div { Text(parada.texto) }
-                }
-                if (paso == 0) Div({ classes("tour-bienvenida") }) {
-                    Boton("boton negro", alTocar = { m.irEnElTour(1) }) { Text("Empezar") }
-                    Div({ classes("suave", "menor") }) { Text("O ve directo a:") }
-                    Div({ classes("tour-directo") }) {
-                        for (c in Capitulo.entries) Boton(alTocar = { m.irEnElTour(PARADAS.indexOfFirst { it.capitulo == c }) }) { Text(c.nombre) }
-                    }
-                    Boton(alTocar = {
-                        m.acabarTour(); m.pestana = Pestana.AJUSTES
-                        window.setTimeout({ (document.querySelector(".apartado.de-copia") as? HTMLElement)?.asDynamic()?.scrollIntoView(js("({ block: 'center' })")) }, 200)
-                    }) { Text("Ya tengo una copia de seguridad") }
-                    Boton("enlace centro-boton", alTocar = m::acabarTour) { Text("Ahora no") }
-                } else Div({ classes("tour-botones") }) {
-                    siguienteCapitulo(paso)?.let { sig -> Boton("enlace", alTocar = { m.irEnElTour(sig) }) { Text("Saltar apartado") } } ?: Span()
-                    Boton("boton negro", alTocar = { if (ultimo) m.acabarTour() else m.irEnElTour(paso + 1) }) { Text(if (ultimo) "Terminar" else "Siguiente") }
-                }
-            }
+            key(paso) { EnElGlobo(m, paso) }
         }
+    }
+}
+
+@Composable
+private fun EnElGlobo(m: Modelo, paso: Int) {
+    val parada = PARADAS[paso]; val ultimo = paso == PARADAS.lastIndex
+    porDondeVa(paso)?.let { va ->
+        Div({ classes("tour-cabeza") }) {
+            Span({ classes("suave", "menor") }) { Text(va) }
+            if (!ultimo) Boton("enlace", alTocar = m::acabarTour) { Text("Salir") }
+        }
+    }
+    Div({ classes("tour-texto"); attr("aria-live", "polite") }) {
+        H2 { Text(parada.titulo) }
+        Div { Text(parada.texto) }
+    }
+    if (paso == 0) Div({ classes("tour-bienvenida") }) {
+        Boton("boton negro", alTocar = { m.irEnElTour(1) }) { Text("Empezar") }
+        Div({ classes("suave", "menor") }) { Text("O ve directo a:") }
+        Div({ classes("tour-directo") }) {
+            for (c in Capitulo.entries) Boton(alTocar = { m.irEnElTour(PARADAS.indexOfFirst { it.capitulo == c }) }) { Text(c.nombre) }
+        }
+        Boton(alTocar = {
+            m.acabarTour(); m.pestana = Pestana.AJUSTES
+            window.setTimeout({ (document.querySelector(".apartado.de-copia") as? HTMLElement)?.asDynamic()?.scrollIntoView(js("({ block: 'center' })")) }, 200)
+        }) { Text("Ya tengo una copia de seguridad") }
+        Boton("enlace centro-boton", alTocar = m::acabarTour) { Text("Ahora no") }
+    } else Div({ classes("tour-botones") }) {
+        siguienteCapitulo(paso)?.let { sig -> Boton("enlace", alTocar = { m.irEnElTour(sig) }) { Text("Saltar apartado") } } ?: Span()
+        Boton("boton negro", alTocar = { if (ultimo) m.acabarTour() else m.irEnElTour(paso + 1) }) { Text(if (ultimo) "Terminar" else "Siguiente") }
     }
 }

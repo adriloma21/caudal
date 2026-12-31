@@ -167,7 +167,7 @@ fun Notas(notas: List<Nota>, instalada: String) = Column(verticalArrangement = A
                 Texto(n.version, Modifier.semantics { heading() }, 22.sp, peso = 700, familia = Ancha)
                 if (n.version == instalada) Texto("Tu versión", Modifier.clip(CONTROL).background(color.superficie).padding(12.dp, 2.dp), 14.sp)
             }
-            Suave(listOfNotNull(n.titulo, n.dia?.let(::fechaCompleta)).joinToString(" · "), Modifier.padding(top = 4.dp), 14.sp)
+            Suave(listOfNotNull(n.titulo, fechaCompleta(n.dia)).joinToString(" · "), Modifier.padding(top = 4.dp), 14.sp)
             for ((clase, lineas) in n.cambios) Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icono(clase.icono, color.textoSuave, lado = 16.dp); Texto(clase.nombre, tamano = 14.sp, peso = 600) }
                 for (l in lineas) Texto(l, Modifier.padding(start = 24.dp))

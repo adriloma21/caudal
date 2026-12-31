@@ -108,7 +108,7 @@ fun main() {
             aparato.alTocar = modelo::atender
             alRelevar = { vista.relevada = true }; vista.relevada = relevada()
             document.getElementById("espera")?.remove()
-            renderComposable("raiz") { Entrada(modelo, movil, vista, aparato.google) }
+            renderComposable("raiz") { Entrada(modelo, movil, vista) }
             modelo.alEntrar(); modelo.alVolver(permisoDeAvisos())
             document.addEventListener("visibilitychange", {
                 if (document.asDynamic().visibilityState == "visible") { modelo.alEntrar(); modelo.alVolver(permisoDeAvisos()) } else modelo.alSalir()

@@ -98,6 +98,10 @@ private fun tuParteDe(f: Formulario): TuParte? {
     return TuParte(tuyo, if (tuyo == total) null else Reparto(total, f.comparte.personas))
 }
 
+/** null: no se sabe el cambio. */
+private fun enEuros(p: TuParte, f: Formulario, cambios: Cambios?): EnEuros? =
+    if (f.moneda == EURO) EnEuros(p.tuyo, p.reparto, null) else cambioDe(f, cambios)?.let { convertir(p.tuyo, p.reparto, f.moneda, it.porEuro, it.dia) }
+
 private fun periodoDe(f: Formulario) = f.habitual?.let { Periodo(it.clave) } ?: Periodo.propio(f.cantidad, f.unidad)
 private fun String.oNada() = trim().ifEmpty { null }
 
@@ -118,26 +122,33 @@ private fun pistaDelDia(f: Formulario, nueva: Suscripcion?, hoy: LocalDate): Str
     Tipo.RENUEVA -> if (f.sub != null) null else if (nueva != null && f.dia < hoy) "El siguiente será el ${largo(proximoDia(nueva, hoy), hoy)}." else "Si ya lo pagaste, pon el día en que lo compraste."
 }
 
+private fun borradorDe(f: Formulario, pagas: EnEuros?): Borrador? = periodoDe(f)?.let {
+    Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, pagas?.centimos ?: 0, it, f.dia, f.tipo, pagas?.reparto, pagas?.divisa, f.cuenta.oNada(), leerEnlace(f.web), f.notas.oNada(), f.pago.oNada())
+}
+
+private fun signoDe(moneda: String) = if (moneda == EURO) "€" else MONEDAS[moneda]?.second ?: moneda
+/** A quien se apunta ahora se le cuenta desde el último cobro que ya ha pasado. */
+private fun Borrador.conGente(f: Formulario, sub: Suscripcion, hoy: LocalDate): Borrador {
+    val desde = ultimoCobrado(sub, hoy) ?: hoy
+    return copy(gente = genteDe(f, desde), laPago = laPagoDe(f), idos = idosDe(f, desde))
+}
+
 fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambios?, hoy: LocalDate): VistaFormulario {
-    val sub = f.sub; val enEuros = f.moneda == EURO; val cambio = if (enEuros) null else cambioDe(f, cambios); val fallos = fallosDe(f, hoy)
-    val parte = tuParteDe(f)
-    val pagas = if (parte == null) null else if (enEuros) EnEuros(parte.tuyo, parte.reparto, null) else cambio?.let { convertir(parte.tuyo, parte.reparto, f.moneda, it.porEuro, it.dia) }
-    val borrador = periodoDe(f)?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, pagas?.centimos ?: 0, it, f.dia, f.tipo, pagas?.reparto, pagas?.divisa, f.cuenta.oNada(), leerEnlace(f.web), f.notas.oNada(), f.pago.oNada()) }
+    val sub = f.sub; val enEuros = f.moneda == EURO; val fallos = fallosDe(f, hoy); val parte = tuParteDe(f); val pagas = parte?.let { enEuros(it, f, cambios) }
+    val borrador = borradorDe(f, pagas)
     val nueva = borrador?.let { crear(sub?.id ?: "", it) }
-    // a quien se apunta ahora se le cuenta desde el último cobro que ya ha pasado
-    val desde = (sub ?: nueva)?.let { ultimoCobrado(it, hoy) } ?: hoy
-    val exceso = if (nueva == null || pagas == null || Fallo.DIA in fallos) 0 else excesoCon(subs, if (sub != null) nueva.copy(pausas = sub.pausas) else nueva, tope, hoy)
+    val exceso = if (nueva == null || pagas == null || Fallo.DIA in fallos) 0 else excesoCon(subs, nueva.copy(pausas = sub?.pausas.orEmpty()), tope, hoy)
     return VistaFormulario(
-        signo = if (enEuros) "€" else MONEDAS[f.moneda]?.second ?: f.moneda,
+        signo = signoDe(f.moneda),
         etiquetaPeriodo = when (f.tipo) { Tipo.RENUEVA -> "Se cobra cada"; Tipo.UNICO -> "Dura"; Tipo.PRUEBA -> "Después se cobra cada" },
         etiquetaDia = when (f.tipo) { Tipo.PRUEBA -> "La prueba acaba el"; Tipo.UNICO -> "Fecha de pago"; Tipo.RENUEVA -> if (sub == null) "Fecha de pago" else "Próximo cobro" },
-        cambio = if (cambio != null && pagas != null) "${if (pagas.reparto != null) "Tu parte: unos" else "Unos"} ${dinero(pagas.centimos)}, al cambio del ${largo(cambio.dia, hoy)}" else null,
-        faltaCambio = !enEuros && cambio == null,
-        tuParte = if (f.comparte.personas != null && parte != null) "Tu parte: ${if (enEuros) dinero(parte.tuyo) else enDivisa(parte.tuyo, f.moneda)}. Es lo que cuenta en la app." else null,
+        cambio = pagas?.divisa?.let { "${if (pagas.reparto != null) "Tu parte: unos" else "Unos"} ${dinero(pagas.centimos)}, al cambio del ${largo(it.dia, hoy)}" },
+        faltaCambio = !enEuros && cambioDe(f, cambios) == null,
+        tuParte = parte?.takeIf { f.comparte.personas != null }?.let { "Tu parte: ${if (enEuros) dinero(it.tuyo) else enDivisa(it.tuyo, f.moneda)}. Es lo que cuenta en la app." },
         pistaDia = pistaDelDia(f, nueva, hoy),
-        nota = if (sub != null && !f.renueva && f.tipo == Tipo.RENUEVA) "Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban." else null,
-        exceso = if (tope != null && exceso > 0) "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(tope)}." else null,
+        nota = "Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban.".takeIf { sub != null && !f.renueva && f.tipo == Tipo.RENUEVA },
+        exceso = tope?.takeIf { exceso > 0 }?.let { "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(it)}." },
         boton = if (f.renueva) "Guardar renovación" else if (sub != null) "Guardar cambios" else "Añadir suscripción",
-        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && pagas != null }?.copy(gente = genteDe(f, desde), laPago = laPagoDe(f), idos = idosDe(f, desde)),
+        fallos = fallos, borrador = if (nueva == null || pagas == null || fallos.isNotEmpty()) null else borrador.conGente(f, sub ?: nueva, hoy),
     )
 }

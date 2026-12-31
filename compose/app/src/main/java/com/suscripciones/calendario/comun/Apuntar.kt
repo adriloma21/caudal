@@ -77,59 +77,74 @@ internal fun Apuntar(f: FormularioInversion, m: Mesa) {
     val relleno = rememberSaveable { f.corrige != null || f.importe.isNotBlank() || f.cantidad.isNotBlank() }
     if (relleno && m.tapado) return Tapado("lo que hay apuntado", m)
     val v = remember(f, m.hoy) { vistaDe(f, m.hoy, "nueva") }; val palabras = f.tipo.palabras
-    val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA; val traspaso = f.tipo == Movimiento.ENTRADA; val regalo = f.tipo == Movimiento.REGALO
-    val cripto = f.clase == Clase.CRIPTO; val fondo = f.clase == Clase.FONDO && !venta
+    val venta = f.tipo == Movimiento.VENTA; val calculada = f.modo == Modo.CALCULADA; val traspaso = f.tipo == Movimiento.ENTRADA
     // sobre lo último escrito: dos pulsaciones seguidas no deben pisarse
     fun cambiar(t: (FormularioInversion) -> FormularioInversion) { m.formulario?.let { m.escribir(t(it)) } }
     val fallos = v.fallos.si(f.intentos > 0); val falloCantidad = falloTapado(fallos[Dato.CANTIDAD], m.tapado && venta)
 
     Formulario("Guardar ${if (f.corrige != null) "cambios" else palabras.nombre}", alMandar = m::guardarFormulario) {
-        if (f.activo == null && f.hallazgo == null) {
-            Campo("Nombre", f.nombre, "Mi fondo", fallos[Dato.NOMBRE], 80) { x -> cambiar { it.copy(nombre = x) } }
-            Seccion("Clase") { Opciones(CLASES, f.clase) { x -> cambiar { it.copy(clase = x, decimales = decimalesDe(x), tipo = if (x != it.clase) Movimiento.COMPRA else it.tipo) } } }
-        }
-        val tipos = listOfNotNull(
-            Movimiento.COMPRA to "Compra", (Movimiento.VENTA to "Venta").takeIf { f.activo != null },
-            when (f.clase) { Clase.FONDO -> Movimiento.ENTRADA to "Traspaso"; Clase.CRIPTO -> Movimiento.REGALO to "Regalo"; Clase.ETF, Clase.ACCION, Clase.OTRO -> null },
-        )
-        if (tipos.size > 1) Seccion("Tipo") { Opciones(tipos, f.tipo) { x -> cambiar { it.conTipo(x) } } }
-        if (regalo) Pista("Para bonos y promociones: criptos que te dieron sin pagarlas. No suman a lo que has puesto; todo lo que valgan cuenta como ganancia.")
+        QueEs(f, fallos, ::cambiar)
+        if (f.tipo == Movimiento.REGALO) Pista("Para bonos y promociones: criptos que te dieron sin pagarlas. No suman a lo que has puesto; todo lo que valgan cuenta como ganancia.")
         if (traspaso) DeDonde(f, v, m, ::cambiar)
         CampoDia(if (traspaso) "Día del traspaso" else "Día", f.dia, m.hoy, DIAS_POSIBLES.start..m.hoy, fallos[Dato.DIA]) { x -> cambiar { it.copy(dia = x) } }
         Seccion("Lo que sabes") { Opciones(MODOS, f.modo) { x -> cambiar { it.con(x) } } }
-        Campos {
-            if (!calculada) Campo(palabras.cuantas, f.cantidad, "0", falloCantidad, 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(cantidad = x) } }
-            // «todo» escribiría la cantidad que está oculta
-            v.disponible?.takeIf { venta }?.let { hay -> Tenias(hay, "", "Vender todo".takeUnless { calculada }, m) { x -> cambiar { it.copy(cantidad = x) } } }
-            val importe = when (f.modo) {
-                Modo.PRECIO -> if (fondo) "Valor liquidativo" else "Precio en euros"
-                Modo.TOTAL -> if (fondo) "Importe neto en euros" else if (regalo) "Lo que valía en euros" else "Total en euros"
-                Modo.CALCULADA -> if (fondo && traspaso) "Importe del traspaso" else if (fondo) "Lo que pediste invertir" else if (regalo) "Lo que valía en euros" else "Total en euros"
-            }
-            Campo(importe, f.importe, "0,00", fallos[Dato.IMPORTE], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(importe = x) } }
-            if (calculada) Campo(if (fondo) "Valor liquidativo" else "Precio de cada una", f.otro, "0,00", fallos[Dato.PRECIO], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(otro = x) } }
-            if (!traspaso && !regalo) Campo("Comisión en euros", f.comision, "Opcional", fallos[Dato.COMISION], 16, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(comision = x) } }
-            Nota(
-                if (traspaso) "Lo que llegó a este fondo, como sale en la orden. Algunos bancos la llaman «Alta switch»."
-                else if (fondo && calculada) "El valor liquidativo sale en la orden ya ejecutada."
-                else if (fondo) "Sale en la orden ya ejecutada. No es lo que pediste invertir: el banco puede invertir algo menos."
-                else if (regalo) "Lo que valía el día que te lo dieron, por ejemplo 50 € en BTC."
-                else "El total, sin la comisión.".takeIf { f.modo != Modo.PRECIO },
-            )
-            // lo que costó en el otro fondo no se ha escrito aquí: con los importes tapados, no se enseña
-            v.calculo?.takeUnless { m.tapado && f.desde != null }?.let { Fuerte(it, vivo = true) }
-            v.operacion?.let { NoCuadra(it, f, m, ::cambiar) }
-        }
-        if (calculada) Seccion("Decimales") {
-            Fallo(falloCantidad)
-            Opciones(CUANTOS, f.decimales) { x -> cambiar { it.copy(decimales = x) } }
-            Nota(if (cripto) "Los mismos con los que tu exchange enseña la cantidad, para que cuadre." else "Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.")
-        }
-        if (cripto) Seccion(if (venta) "Desde dónde vendiste" else "Dónde están") {
+        Cifras(f, v, fallos, falloCantidad, m, ::cambiar)
+        if (calculada) Decimales(f, falloCantidad, ::cambiar)
+        if (f.clase == Clase.CRIPTO) Seccion(if (venta) "Desde dónde vendiste" else "Dónde están") {
             ElegirSitio(f.sitio, true, fallos[Dato.SITIO]) { t -> cambiar { it.copy(sitio = t(it.sitio)) } }
             if (!venta) Nota("Si luego las mueves, apúntalo en «Mover de sitio», en su ficha. No cuenta como venta.")
         }
     }
+}
+
+/** Cómo se llama y qué es, si aún no está en la app, y qué se apunta. */
+@Composable
+private fun QueEs(f: FormularioInversion, fallos: Fallos, cambiar: ((FormularioInversion) -> FormularioInversion) -> Unit) {
+    if (f.activo == null && f.hallazgo == null) {
+        Campo("Nombre", f.nombre, "Mi fondo", fallos[Dato.NOMBRE], 80) { x -> cambiar { it.copy(nombre = x) } }
+        Seccion("Clase") { Opciones(CLASES, f.clase) { x -> cambiar { it.copy(clase = x, decimales = decimalesDe(x), tipo = if (x != it.clase) Movimiento.COMPRA else it.tipo) } } }
+    }
+    val tipos = listOfNotNull(
+        Movimiento.COMPRA to "Compra", (Movimiento.VENTA to "Venta").takeIf { f.activo != null },
+        when (f.clase) { Clase.FONDO -> Movimiento.ENTRADA to "Traspaso"; Clase.CRIPTO -> Movimiento.REGALO to "Regalo"; Clase.ETF, Clase.ACCION, Clase.OTRO -> null },
+    )
+    if (tipos.size > 1) Seccion("Tipo") { Opciones(tipos, f.tipo) { x -> cambiar { it.conTipo(x) } } }
+}
+
+@Composable
+private fun Cifras(f: FormularioInversion, v: VistaInversion, fallos: Fallos, falloCantidad: String?, m: Mesa, cambiar: ((FormularioInversion) -> FormularioInversion) -> Unit) = Campos {
+    val calculada = f.modo == Modo.CALCULADA
+    if (!calculada) Campo(f.tipo.palabras.cuantas, f.cantidad, "0", falloCantidad, 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(cantidad = x) } }
+    // «todo» escribiría la cantidad que está oculta
+    v.disponible?.let { hay -> Tenias(hay, "", "Vender todo".takeUnless { calculada }, m) { x -> cambiar { it.copy(cantidad = x) } } }
+    Campo(nombreDelImporte(f), f.importe, "0,00", fallos[Dato.IMPORTE], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(importe = x) } }
+    if (calculada) Campo(if (f.deBanco) "Valor liquidativo" else "Precio de cada una", f.otro, "0,00", fallos[Dato.PRECIO], 24, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(otro = x) } }
+    if (f.tipo == Movimiento.COMPRA || f.tipo == Movimiento.VENTA) Campo("Comisión en euros", f.comision, "Opcional", fallos[Dato.COMISION], 16, teclado = Teclado.DECIMAL) { x -> cambiar { it.copy(comision = x) } }
+    Nota(notaDelImporte(f))
+    // lo que costó en el otro fondo no se ha escrito aquí: con los importes tapados, no se enseña
+    v.calculo?.takeUnless { m.tapado && f.desde != null }?.let { Fuerte(it, vivo = true) }
+    v.operacion?.let { NoCuadra(it, f, m, cambiar) }
+}
+
+@Composable
+private fun Decimales(f: FormularioInversion, fallo: String?, cambiar: ((FormularioInversion) -> FormularioInversion) -> Unit) = Seccion("Decimales") {
+    Fallo(fallo)
+    Opciones(CUANTOS, f.decimales) { x -> cambiar { it.copy(decimales = x) } }
+    Nota(if (f.clase == Clase.CRIPTO) "Los mismos con los que tu exchange enseña la cantidad, para que cuadre." else "Los mismos con los que tu banco enseña la cantidad, para que cuadre. Lo que no llega para otra más no se invierte.")
+}
+
+/** Lo que llega a un fondo: se escribe con las palabras de la orden del banco. */
+private val FormularioInversion.deBanco get() = clase == Clase.FONDO && tipo != Movimiento.VENTA
+private fun nombreDelImporte(f: FormularioInversion) = when (f.modo) {
+    Modo.PRECIO -> if (f.deBanco) "Valor liquidativo" else "Precio en euros"
+    Modo.TOTAL -> if (f.deBanco) "Importe neto en euros" else if (f.tipo == Movimiento.REGALO) "Lo que valía en euros" else "Total en euros"
+    Modo.CALCULADA -> if (f.deBanco) { if (f.tipo == Movimiento.ENTRADA) "Importe del traspaso" else "Lo que pediste invertir" } else if (f.tipo == Movimiento.REGALO) "Lo que valía en euros" else "Total en euros"
+}
+private fun notaDelImporte(f: FormularioInversion) = when {
+    f.tipo == Movimiento.ENTRADA -> "Lo que llegó a este fondo, como sale en la orden. Algunos bancos la llaman «Alta switch»."
+    f.deBanco -> if (f.modo == Modo.CALCULADA) "El valor liquidativo sale en la orden ya ejecutada." else "Sale en la orden ya ejecutada. No es lo que pediste invertir: el banco puede invertir algo menos."
+    f.tipo == Movimiento.REGALO -> "Lo que valía el día que te lo dieron, por ejemplo 50 € en BTC."
+    else -> "El total, sin la comisión.".takeIf { f.modo != Modo.PRECIO }
 }
 
 /** Lo escrito no casa con lo que valía ese día. */

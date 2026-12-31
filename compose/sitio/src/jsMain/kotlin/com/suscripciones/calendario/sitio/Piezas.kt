@@ -87,11 +87,11 @@ private fun recorteDe(trazo: String, ocupa: Float): String = recortes.getOrPut(t
     caja.setAttribute("style", "position:absolute;left:-9999px;top:0")
     // se miden juntos: un logo puede ser varios trazos
     caja.innerHTML = "<svg width=\"10\" height=\"10\"><g>${trazos(trazo)}</g></svg>"
-    document.body!!.appendChild(caja)
+    document.body?.appendChild(caja)
     val b = caja.asDynamic().firstChild.firstChild.getBBox()
     val ancho = b.width as Double; val alto = b.height as Double; val lado = maxOf(ancho, alto) / ocupa
     val vista = "${(b.x as Double) + ancho / 2 - lado / 2} ${(b.y as Double) + alto / 2 - lado / 2} $lado $lado"
-    document.body!!.removeChild(caja)
+    document.body?.removeChild(caja)
     vista
 }
 

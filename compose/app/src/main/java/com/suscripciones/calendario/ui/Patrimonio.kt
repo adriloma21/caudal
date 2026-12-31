@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.cobros.altoDelMapa
@@ -70,6 +71,7 @@ import com.suscripciones.calendario.comun.*
 import com.suscripciones.calendario.comun.AltoGrafica
 import com.suscripciones.calendario.comun.Cuanto
 import com.suscripciones.calendario.comun.Curva
+import com.suscripciones.calendario.cobros.Parcela
 import com.suscripciones.calendario.comun.Emblema
 import com.suscripciones.calendario.comun.Pulsador
 import com.suscripciones.calendario.comun.cuantoDe
@@ -138,31 +140,37 @@ private const val HUECO = 4f
 /** En qué está el dinero: cada inversión ocupa según lo que vale. */
 @Composable
 fun Mapa(posiciones: List<Posicion>, total: Long, m: Mesa) {
-    val color = LocalPaleta.current; val alto = altoDelMapa(posiciones.size); val letra = LocalDensity.current.fontScale
+    val alto = altoDelMapa(posiciones.size); val letra = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto.dp)) {
         val ancho = maxWidth.value
         val parcelas = remember(posiciones, ancho, letra) { repartir(posiciones.map { (it.valor ?: 0).toDouble() }, ancho + HUECO, alto + HUECO, letra) }; val escritas = conLetras(parcelas, letra)
         // el importe en grande, solo mientras quepa en todas las que valen más
         val grandes = parcelas.takeWhile { it.alto - HUECO >= 110 * letra }.size
-        for (parcela in parcelas) key(posiciones[parcela.i].activo.id) {
-            val p = posiciones[parcela.i]; val a = p.activo; val logo = emblemaDe(a); val fondo = color.fondoDe(logo); val tinta = color.tintaDe(logo); val suPeso = peso((p.valor ?: 0).toDouble() / total); val importe = euros(p.valor ?: 0)
-            val w = parcela.ancho - HUECO; val h = parcela.alto - HUECO; val escrito = parcela.i < escritas
-            val salida = salida(); val abrir = { m.abrir(HojaPatrimonio.Inversion(a.id)) }
-            Box(
-                Modifier.offset(parcela.x.dp, parcela.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable(alTocar = abrir).clip(RoundedCornerShape(12.dp)).background(fondo)
-                    .clearAndSetSemantics { contentDescription = if (m.tapado) "${a.nombre}, $suPeso" else "${a.nombre}, $importe, $suPeso"; role = Role.Button; onClick { abrir(); true } }.padding(if (escrito) 10.dp else 0.dp),
-                if (escrito) Alignment.TopStart else Alignment.Center,
-            ) {
-                // en una parcela sin letras, dos de la misma gestora no se distinguirían por el logo: allí va la sigla
-                val repetido = logo.trazo != null && posiciones.count { emblemaDe(it.activo).trazo == logo.trazo } > 1
-                // el logo, si cabe encima de las letras
-                val lado = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
-                if (lado >= 15) Sello(if (escrito || !repetido) logo else logo.copy(trazo = null), lado.dp, salida.parte("logo"), tinta)
-                if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
-                    Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1 + ((h - 70 - 46 * letra) / (17 * letra)).toInt().coerceIn(0, 2), alto = 1.15f, alMedir = salida.nombre.alMedir)
-                    BasicText(if (m.tapado) suPeso else importe, salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, if (parcela.i < grandes) 28.sp else 20.sp, 1.sp))
-                }
-            }
+        // en una parcela sin letras, dos de la misma gestora no se distinguirían por el logo: allí va la sigla
+        val trazos = posiciones.mapNotNull { emblemaDe(it.activo).trazo }.groupingBy { it }.eachCount()
+        for (p in parcelas) key(posiciones[p.i].activo.id) {
+            val pos = posiciones[p.i]; val logo = emblemaDe(pos.activo); val escrito = p.i < escritas
+            Casilla(pos, p, if (escrito || (trazos[logo.trazo] ?: 0) < 2) logo else logo.copy(trazo = null), escrito, if (p.i < grandes) 28.sp else 20.sp, total, m)
+        }
+    }
+}
+
+@Composable
+private fun Casilla(pos: Posicion, p: Parcela, logo: Emblema.Logo, escrito: Boolean, mayor: TextUnit, total: Long, m: Mesa) {
+    val color = LocalPaleta.current; val a = pos.activo; val tinta = color.tintaDe(logo); val letra = LocalDensity.current.fontScale; val salida = salida()
+    val valor = pos.valor ?: 0; val suPeso = peso(valor.toDouble() / total); val w = p.ancho - HUECO; val h = p.alto - HUECO
+    val abrir = { m.abrir(HojaPatrimonio.Inversion(a.id)) }
+    Box(
+        Modifier.offset(p.x.dp, p.y.dp).size(w.dp, h.dp).then(salida.hueco).then(salida.toque).tocable(alTocar = abrir).clip(RoundedCornerShape(12.dp)).background(color.fondoDe(logo))
+            .clearAndSetSemantics { contentDescription = if (m.tapado) "${a.nombre}, $suPeso" else "${a.nombre}, ${euros(valor)}, $suPeso"; role = Role.Button; onClick { abrir(); true } }.padding(if (escrito) 10.dp else 0.dp),
+        if (escrito) Alignment.TopStart else Alignment.Center,
+    ) {
+        // el logo, si cabe encima de las letras
+        val lado = if (escrito) minOf(42f, h - 28 - 46 * letra) else minOf(34f, w * .8f, h * .8f)
+        if (lado >= 15) Sello(logo, lado.dp, salida.parte("logo"), tinta)
+        if (escrito) Column(Modifier.align(Alignment.BottomStart)) {
+            Texto(a.nombre, salida.parte("nombre"), 14.sp, tinta, peso = 600, lineas = 1 + ((h - 70 - 46 * letra) / (17 * letra)).toInt().coerceIn(0, 2), alto = 1.15f, alMedir = salida.nombre.alMedir)
+            BasicText(if (m.tapado) suPeso else euros(valor), salida.parte("precio"), style = estiloDe(28.sp, tinta, 700, Ancha, cifras = true, alto = 1.1f, juntar = -.03f), onTextLayout = salida.precio.alMedir, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased((12 / letra.coerceAtLeast(1f)).sp, mayor, 1.sp))
         }
     }
 }

@@ -98,8 +98,8 @@ import java.time.YearMonth
 /** La app está bloqueada: lo que se abre en su propia ventana quedaría por encima del candado. */
 val LocalTapada = compositionLocalOf { false }
 
-val CORREO = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Email)
-val ENLACE = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Uri)
+val CORREO = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email)
+val ENLACE = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
 val DECIMAL = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 val FRASE = KeyboardOptions(KeyboardCapitalization.Sentences)
 

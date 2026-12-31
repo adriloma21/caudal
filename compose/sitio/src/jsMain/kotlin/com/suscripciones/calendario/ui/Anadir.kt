@@ -14,7 +14,6 @@ import com.suscripciones.calendario.datos.texto
 import com.suscripciones.calendario.sitio.Boton
 import com.suscripciones.calendario.sitio.Icono
 import com.suscripciones.calendario.sitio.Logo
-import com.suscripciones.calendario.sitio.importe
 import com.suscripciones.calendario.sitio.tonoDe
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
@@ -111,7 +110,7 @@ fun Notas(notas: List<Nota>, instalada: String) {
             H2 { Text(n.version) }
             if (n.version == instalada) Span({ classes("marca-tuya") }) { Text("Tu versión") }
         }
-        Div({ classes("suave", "menor") }) { Text(listOfNotNull(n.titulo, n.dia?.let(::fechaCompleta)).joinToString(" · ")) }
+        Div({ classes("suave", "menor") }) { Text(listOfNotNull(n.titulo, fechaCompleta(n.dia)).joinToString(" · ")) }
         for ((clase, lineas) in n.cambios) Div({ classes("cambios") }) {
             Div({ classes("fila", "suave", "fuerte", "menor") }) { Icono(clase.icono, 16); Span { Text(clase.nombre) } }
             for (l in lineas) Div({ classes("cambio") }) { Text(l) }

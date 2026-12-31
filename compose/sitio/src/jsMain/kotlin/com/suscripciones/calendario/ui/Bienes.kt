@@ -21,7 +21,6 @@ import com.suscripciones.calendario.sitio.Icono
 import com.suscripciones.calendario.sitio.Medidor
 import com.suscripciones.calendario.sitio.Tono
 import com.suscripciones.calendario.sitio.Trazo
-import com.suscripciones.calendario.sitio.importe
 import com.suscripciones.calendario.sitio.tonoDe
 import java.time.LocalDate
 import org.jetbrains.compose.web.attributes.InputType
@@ -164,7 +163,7 @@ internal fun Linea(valor: String, ejemplo: String, maximo: Int, teclado: String,
     value(valor); placeholder(ejemplo); attr("maxlength", "$maximo"); attr("autocomplete", "off"); attr("inputmode", teclado)
     if (etiqueta != null) attr("aria-label", etiqueta)
     if (mal) attr("aria-invalid", "true")
-    if (marcarTodo) onFocus { it.target.asDynamic().select(); Unit }
+    if (marcarTodo) onFocus { it.target.asDynamic().select() }
     onInput { alEscribir(it.value) }
 }
 /** La cantidad que se viene a escribir, en grande. */

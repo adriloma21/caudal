@@ -33,7 +33,7 @@ class PatrimonioCuentasTest {
         igual("10", p.cantidad); igual("100.5", p.medio)
         assertEquals(100_500, p.puesto); assertEquals(110_000L, p.valor); assertEquals(9_500L, p.ganancia); assertEquals(95.0 / 1005, p.rentabilidad!!, 1e-12)
         assertEquals(2_000L, p.hoy); assertEquals(0, p.realizado); assertEquals(500, p.comisiones); assertEquals(hoy.minusDays(30), p.primera)
-        assertNull(p.alAno); assertFalse(p.cerrada); assertEquals(hoy, p.precio!!.dia); assertFalse(p.precio!!.aMano)
+        assertNull(p.alAno); assertFalse(p.cerrada); assertEquals(hoy, p.precio!!.dia); assertFalse(p.precio.aMano)
     }
 
     @Test fun ventaParcialPorOrdenDeCompra() {
@@ -78,7 +78,7 @@ class PatrimonioCuentasTest {
 
     @Test fun precioAMano() {
         val mano = PrecioAMano(hoy.minusDays(2), n("95")); val a = activo(compra(30, "10", "90"), aMano = mano)
-        val sin = posicion(a); assertEquals(95_000L, sin.valor); assertTrue(sin.precio!!.aMano); assertEquals(mano.dia, sin.precio!!.dia); assertNull(sin.hoy)
+        val sin = posicion(a); assertEquals(95_000L, sin.valor); assertTrue(sin.precio!!.aMano); assertEquals(mano.dia, sin.precio.dia); assertNull(sin.hoy)
         assertEquals(95_000L, posicion(a, mercado("a" to cotiza("110", "USD")), null).valor)
         assertEquals(80_000L, posicion(a, mercado("a" to cotiza("80", hace = 3))).valor)
         assertEquals(95_000L, posicion(a.copy(fuente = Fuente.A_MANO), mercado("a" to cotiza("80"))).valor)

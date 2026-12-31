@@ -74,3 +74,5 @@ private fun ejemploDeAlta() = Inicio("Revista", Categoria.OTROS, Aspecto(dibujo 
 
 /** La primera parada del apartado que sigue al de `paso`, o null si era el último. */
 fun siguienteCapitulo(paso: Int): Int? = (paso + 1..PARADAS.lastIndex).firstOrNull { PARADAS[it].capitulo != PARADAS[paso].capitulo }
+/** «Cuotas · 2 de 5». */
+fun porDondeVa(paso: Int): String? = PARADAS[paso].capitulo?.let { c -> val suyas = PARADAS.indices.filter { PARADAS[it].capitulo == c }; "${c.nombre} · ${suyas.indexOf(paso) + 1} de ${suyas.size}" }

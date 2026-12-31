@@ -32,7 +32,7 @@ internal fun descargar(nombre: String, tipo: String, contenido: ByteArray) {
     val a = document.createElement("a") as HTMLAnchorElement
     val u = url(contenido, tipo)
     a.href = u; a.asDynamic().download = nombre
-    document.body!!.appendChild(a); a.click(); a.remove()
+    document.body?.appendChild(a); a.click(); a.remove()
     window.setTimeout({ js("URL.revokeObjectURL(u)") }, 60_000)
 }
 

@@ -76,12 +76,12 @@ class PatrimonioIndiceTest {
         val viejo = activo(op(365, "100", "10"), op(180, "50", "12.50", tipo = Movimiento.SALIDA, id = "t"), id = "viejo")
         val sinPrecio = activo(op(180, "30", "20", tipo = Movimiento.ENTRADA, id = "t").copy(origen = listOf(Origen(hoy.minusDays(365), n("50"), n("500")))), id = "nuevo")
         val f = frente(mercado("viejo" to "13"), viejo, sinPrecio)
-        assertEquals(1, f.sinPrecio); assertEquals(62_500, f.comparacion!!.sacado); assertEquals(65_000, f.comparacion!!.valor); assertEquals(75_000, f.comparacion!!.indice)
+        assertEquals(1, f.sinPrecio); assertEquals(62_500, f.comparacion!!.sacado); assertEquals(65_000, f.comparacion.valor); assertEquals(75_000, f.comparacion.indice)
     }
 
     @Test fun lasCompradasAntesDeQueHayaPreciosDelIndiceNoEntran() {
         val f = frente(mercado("a" to "20", "b" to "20"), activo(op(500, "10", "10")), activo(op(365, "100", "10"), id = "b"))
-        assertEquals(1, f.antiguas); assertEquals(100_000, f.comparacion!!.metido); assertEquals(200_000, f.comparacion!!.valor); assertEquals(hoy.minusDays(370), f.preciosDesde)
+        assertEquals(1, f.antiguas); assertEquals(100_000, f.comparacion!!.metido); assertEquals(200_000, f.comparacion.valor); assertEquals(hoy.minusDays(370), f.preciosDesde)
     }
 
     @Test fun lasQueYaSeVendieronEnterasTambienCuentan() {

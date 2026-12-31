@@ -51,10 +51,10 @@ class ChargesWidget : AppWidgetProvider() {
             val gestor = AppWidgetManager.getInstance(c); val ids = gestor.getAppWidgetIds(ComponentName(c, ChargesWidget::class.java))
             if (ids.isEmpty()) return
             val subs = Almacen(CajaDelMovil(c)).mirar()?.subs; val hoy = LocalDate.now()
-            val lineas = lineasWidget(subs.orEmpty(), hoy); val iconos = HashMap<String, Bitmap>()
+            val lineas = lineasWidget(subs.orEmpty(), hoy); val iconos = HashMap<String, Bitmap>(); val porId = subs.orEmpty().associateBy { it.id }
             val vacio = if (subs == null) "Abre la app para ver aquí tus cobros." else if (subs.isEmpty()) "Añade tu primera suscripción." else "No hay más cobros a la vista."
-            fun icono(id: String) = iconos.getOrPut(id) { subs!!.first { it.id == id }.let { pintarFicha(c, it.aspecto, it.nombre, 96) } }
-            for (id in ids) gestor.updateAppWidget(id, medidas(gestor.getAppWidgetOptions(id)) { ancho, alto -> dibujar(c, lineas, vacio, hoy, { id -> subs!!.first { it.id == id } }, ::icono, ancho, alto) })
+            fun icono(id: String) = iconos.getOrPut(id) { porId.getValue(id).let { pintarFicha(c, it.aspecto, it.nombre, 96) } }
+            for (id in ids) gestor.updateAppWidget(id, medidas(gestor.getAppWidgetOptions(id)) { ancho, alto -> dibujar(c, lineas, vacio, hoy, porId::getValue, ::icono, ancho, alto) })
             // a medianoche «Mañana» pasa a ser «Hoy»; sin despertar el móvil
             val medianoche = hoy.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             c.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, medianoche + 1000, 10 * 60_000, otroDia(c))

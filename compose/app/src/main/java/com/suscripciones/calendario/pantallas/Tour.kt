@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.comun.Capitulo
 import com.suscripciones.calendario.comun.PARADAS
 import com.suscripciones.calendario.comun.Parada
+import com.suscripciones.calendario.comun.porDondeVa
 import com.suscripciones.calendario.comun.siguienteCapitulo
 import com.suscripciones.calendario.ui.AlVolver
 import com.suscripciones.calendario.ui.Ancha
@@ -82,7 +83,7 @@ private val VELO_TENUE = Color(0x8C000000)
  `detras`: lo que se está enseñando; al cambiar, «atrás» tiene que volver a ser del tour. `tenue`: hay algo abierto encima. */
 @Composable
 fun Tour(paso: Int, detras: Any, tenue: Boolean, hitos: Hitos, alIr: (Int) -> Unit, alAcabar: () -> Unit, alRestaurar: () -> Unit) {
-    val color = LocalPaleta.current; val parada = PARADAS[paso]; val densidad = LocalDensity.current; val foco = LocalFocusManager.current
+    val parada = PARADAS[paso]; val densidad = LocalDensity.current; val foco = LocalFocusManager.current
     LaunchedEffect(paso) { foco.clearFocus(); hitos.buscado = parada.senala }
     // lo que llega tarde (al abrir el patrimonio) también se trae a la vista
     LaunchedEffect(paso, detras) { delay(400); hitos.buscado = parada.senala }
@@ -114,52 +115,59 @@ fun Tour(paso: Int, detras: Any, tenue: Boolean, hitos: Hitos, alIr: (Int) -> Un
     DisposableEffect(hitos) { onDispose { hitos.globo = 0 } }
 
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-            val redondo = CornerRadius(16.dp.toPx())
-            val velo = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(Rect(0f, 0f, size.width, size.height))
-                if (parada.senala.isNotEmpty() && movido.width > 0f) addRoundRect(RoundRect(movido, redondo))
-                pestana?.let { addRoundRect(RoundRect(it, redondo)) }
-            }
-            drawPath(velo, if (tenue) VELO_TENUE else VELO)
-            if (parada.senala.isNotEmpty() && movido.width > 0f) drawRoundRect(Color.White, movido.topLeft, movido.size, redondo, Stroke(2.dp.toPx()))
-        }
+        Velo(movido.takeIf { parada.senala.isNotEmpty() && it.width > 0f }, pestana, tenue)
+        Colocado(donde, salida.value, { hitos.globo = it }) { Globo(paso, parada, alIr, alAcabar, alRestaurar) }
+    }
+}
 
-        // el pico del globo: hacia dónde y en qué punto de su ancho
-        var pico by remember { mutableStateOf(0f to 0f) }
-        val arriba = WindowInsets.safeDrawing.getTop(densidad); val abajo = WindowInsets.safeDrawing.getBottom(densidad)
-        Layout({
-            Box(
-                Modifier.graphicsLayer {
-                    val t = salida.value; alpha = t; scaleX = .85f + .15f * t; scaleY = .85f + .15f * t
-                    transformOrigin = TransformOrigin(if (size.width > 0 && pico.first != 0f) pico.second / size.width else .5f, when { pico.first < 0 -> 0f; pico.first > 0 -> 1f; else -> .5f })
-                }.drawBehind {
-                    val (hacia, x) = pico
-                    if (hacia != 0f) {
-                        val base = if (hacia < 0) 1f else size.height - 1f; val punta = if (hacia < 0) -9.dp.toPx() else size.height + 9.dp.toPx()
-                        drawPath(Path().apply { moveTo(x - 11.dp.toPx(), base); lineTo(x, punta); lineTo(x + 11.dp.toPx(), base); close() }, color.tarjeta)
-                    }
-                },
-            ) { Globo(paso, parada, alIr, alAcabar, alRestaurar) }
-        }, Modifier.fillMaxSize()) { medibles, limites ->
-            val lado = 16.dp.roundToPx(); val junto = 14.dp.roundToPx(); val techo = arriba + lado; val suelo = limites.maxHeight - abajo - lado
-            val ancho = minOf(limites.maxWidth - 2 * lado, 420.dp.roundToPx())
-            val globo = medibles.first().measure(Constraints(minWidth = ancho, maxWidth = ancho, maxHeight = (suelo - techo).coerceAtLeast(0)))
-            hitos.globo = globo.height + junto + lado + margen.toInt()
-            val x = (limites.maxWidth - globo.width) / 2
-            val t = donde; var hacia = 0f
-            val y = when {
-                t == null -> (techo + suelo - globo.height) / 2
-                t.bottom + junto + globo.height <= suelo -> { hacia = -1f; t.bottom.toInt() + junto }
-                t.top - junto - globo.height >= techo -> { hacia = 1f; t.top.toInt() - junto - globo.height }
-                // no cabe ni encima ni debajo: al fondo, pisando lo señalado
-                else -> suelo - globo.height
-            }
-            val esquina = 34.dp.toPx()
-            pico = hacia to if (t == null) 0f else (t.center.x - x).coerceIn(esquina, (globo.width - esquina).coerceAtLeast(esquina))
-            layout(limites.maxWidth, limites.maxHeight) { globo.place(x, y) }
+/** Todo oscuro menos lo señalado y la pestaña. */
+@Composable
+private fun Velo(senalado: Rect?, pestana: Rect?, tenue: Boolean) = Canvas(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
+    val redondo = CornerRadius(16.dp.toPx())
+    val velo = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(Rect(0f, 0f, size.width, size.height))
+        for (hueco in listOfNotNull(senalado, pestana)) addRoundRect(RoundRect(hueco, redondo))
+    }
+    drawPath(velo, if (tenue) VELO_TENUE else VELO)
+    if (senalado != null) drawRoundRect(Color.White, senalado.topLeft, senalado.size, redondo, Stroke(2.dp.toPx()))
+}
+
+/** El pico del globo: en qué lado sale y en qué punto de su ancho. */
+private enum class Lado(val origen: Float) { ARRIBA(0f), ABAJO(1f) }
+private data class Pico(val lado: Lado, val x: Float)
+
+/** El globo, debajo de `donde`; si no cabe, encima; y si tampoco, al fondo. `llega`: de 0 a 1, lo que lleva de aparecer. `alMedir`: el sitio que ocupa. */
+@Composable
+private fun Colocado(donde: Rect?, llega: Float, alMedir: (Int) -> Unit, globo: @Composable () -> Unit) {
+    val densidad = LocalDensity.current; val fondo = LocalPaleta.current.tarjeta; var pico by remember { mutableStateOf<Pico?>(null) }
+    val arriba = WindowInsets.safeDrawing.getTop(densidad); val abajo = WindowInsets.safeDrawing.getBottom(densidad)
+    Layout({
+        Box(
+            Modifier.graphicsLayer {
+                alpha = llega; scaleX = .85f + .15f * llega; scaleY = .85f + .15f * llega
+                transformOrigin = pico?.takeIf { size.width > 0 }?.let { TransformOrigin(it.x / size.width, it.lado.origen) } ?: TransformOrigin.Center
+            }.drawBehind {
+                val (lado, x) = pico ?: return@drawBehind; val medio = 11.dp.toPx(); val largo = 9.dp.toPx()
+                val (base, punta) = when (lado) { Lado.ARRIBA -> 1f to -largo; Lado.ABAJO -> size.height - 1f to size.height + largo }
+                drawPath(Path().apply { moveTo(x - medio, base); lineTo(x, punta); lineTo(x + medio, base); close() }, fondo)
+            },
+        ) { globo() }
+    }, Modifier.fillMaxSize()) { medibles, limites ->
+        val margen = 16.dp.roundToPx(); val junto = 14.dp.roundToPx(); val techo = arriba + margen; val suelo = limites.maxHeight - abajo - margen
+        val ancho = minOf(limites.maxWidth - 2 * margen, 420.dp.roundToPx())
+        val caja = medibles.first().measure(Constraints(minWidth = ancho, maxWidth = ancho, maxHeight = (suelo - techo).coerceAtLeast(0)))
+        alMedir(caja.height + junto + margen + 6.dp.roundToPx())
+        val x = (limites.maxWidth - caja.width) / 2; val esquina = 34.dp.toPx()
+        val (y, lado) = when {
+            donde == null -> (techo + suelo - caja.height) / 2 to null
+            donde.bottom + junto + caja.height <= suelo -> donde.bottom.toInt() + junto to Lado.ARRIBA
+            donde.top - junto - caja.height >= techo -> donde.top.toInt() - junto - caja.height to Lado.ABAJO
+            // no cabe ni encima ni debajo: al fondo, pisando lo señalado
+            else -> suelo - caja.height to null
         }
+        pico = if (donde == null || lado == null) null else Pico(lado, (donde.center.x - x).coerceIn(esquina, (caja.width - esquina).coerceAtLeast(esquina)))
+        layout(limites.maxWidth, limites.maxHeight) { caja.place(x, y) }
     }
 }
 
@@ -172,10 +180,9 @@ private fun Globo(paso: Int, parada: Parada, alIr: (Int) -> Unit, alAcabar: () -
             .semantics { paneTitle = "Tour por la app" }.verticalScroll(rememberScrollState()).padding(20.dp),
         Arrangement.spacedBy(8.dp),
     ) {
-        parada.capitulo?.let { c ->
-            val suyas = PARADAS.indices.filter { PARADAS[it].capitulo == c }
+        porDondeVa(paso)?.let { va ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Suave("${c.nombre} · ${suyas.indexOf(paso) + 1} de ${suyas.size}", tamano = 14.sp, cifras = true) }
+                Box(Modifier.weight(1f)) { Suave(va, tamano = 14.sp, cifras = true) }
                 if (!ultimo) Salir("Salir", Modifier, alAcabar)
             }
         }

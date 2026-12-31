@@ -59,7 +59,7 @@ data class FormularioInversion(
         if (modo == Modo.CALCULADA) {
             val unitario = leerDecimal(otro); val sale = calculada(i, unitario, decimales)
             // del total queda lo que se invierte de verdad
-            val total = if (sale == null) importe else escrito((sale * unitario!!).setScale(2, RoundingMode.HALF_UP))
+            val total = if (sale == null || unitario == null) importe else escrito((sale * unitario).setScale(2, RoundingMode.HALF_UP))
             return copy(modo = m, cantidad = sale?.let(::escrito) ?: cantidad, importe = if (m == Modo.PRECIO) otro else total, otro = if (m == Modo.PRECIO) total else otro)
         }
         if (n == null || i == null || m == Modo.CALCULADA) return copy(modo = m, importe = otro, otro = importe)
@@ -94,13 +94,13 @@ fun formularioDe(a: Activo, tipo: Movimiento, hoy: LocalDate, corrige: Operacion
     if (corrige == null) return f.conTipo(tipo)
     val total = totalEscrito(corrige)
     // el de un fondo, siempre por el total, que es lo que da el banco; de lo demás, si el precio salió de dividirlo: con sus dieciséis cifras no hay quien lo corrija
-    val porTotal = total != null && (a.clase == Clase.FONDO || corrige.precio.stripTrailingZeros().precision() >= 12)
+    val porTotal = total?.takeIf { a.clase == Clase.FONDO || corrige.precio.stripTrailingZeros().precision() >= 12 }
     // las de la 3.6, con el total pedido y el precio del banco: así, al guardarla, queda lo que se invirtió
     if (total != null && corrige.cotizado != null) DECIMALES.firstOrNull { it >= corrige.cantidad.stripTrailingZeros().scale() }?.let { d ->
         return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = total, otro = escrito(corrige.cotizado), decimales = d, comision = escrita(corrige.comision), modo = Modo.CALCULADA)
     }
-    val precio = if (porTotal) escrito(precioQueCuadra(corrige.cantidad * corrige.precio, corrige.cantidad)) else escrito(corrige.precio)
-    return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = if (porTotal) total!! else precio, otro = if (porTotal) precio else total.orEmpty(), comision = escrita(corrige.comision), modo = if (porTotal) Modo.TOTAL else Modo.PRECIO)
+    val precio = if (porTotal != null) escrito(precioQueCuadra(corrige.cantidad * corrige.precio, corrige.cantidad)) else escrito(corrige.precio)
+    return f.copy(tipo = corrige.tipo, dia = corrige.dia, cantidad = escrito(corrige.cantidad), importe = porTotal ?: precio, otro = if (porTotal != null) precio else total.orEmpty(), comision = escrita(corrige.comision), modo = if (porTotal != null) Modo.TOTAL else Modo.PRECIO)
 }
 /** Cuántas da el banco por ese total: con dos decimales, 20 € a 260,44 son 0,07, y lo que sobra no se invierte. Si el total ya es el de esas participaciones, las justas. */
 private fun calculada(total: BigDecimal?, precio: BigDecimal?, decimales: Int): BigDecimal? {
