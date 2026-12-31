@@ -6,7 +6,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,14 +35,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -58,64 +57,56 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suscripciones.calendario.calendario.Calendario
-import com.suscripciones.calendario.cobros.Accion
 import com.suscripciones.calendario.cobros.Cobro
 import com.suscripciones.calendario.cobros.Estado
-import com.suscripciones.calendario.cobros.Marca
-import com.suscripciones.calendario.cobros.Situacion
 import com.suscripciones.calendario.cobros.Suscripcion
-import com.suscripciones.calendario.cobros.cobrar
 import com.suscripciones.calendario.cobros.cobrosDelMes
 import com.suscripciones.calendario.cobros.desmarcar
 import com.suscripciones.calendario.cobros.formasDePago
-import com.suscripciones.calendario.cobros.gastoMensual
 import com.suscripciones.calendario.cobros.marcar
 import com.suscripciones.calendario.cobros.proximoDeTodas
-import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.cobros.vistaDe
+import com.suscripciones.calendario.comun.ContrasenaDeCopias
+import com.suscripciones.calendario.comun.GuardarCopia
+import com.suscripciones.calendario.comun.HojaDe
+import com.suscripciones.calendario.comun.LasEstadisticas
+import com.suscripciones.calendario.comun.Pagos
+import com.suscripciones.calendario.comun.RepasoDeSubs
+import com.suscripciones.calendario.comun.RestaurarCopia
+import com.suscripciones.calendario.comun.Topar
+import com.suscripciones.calendario.comun.Versiones
+import com.suscripciones.calendario.comun.avisoDeLaCopia
+import com.suscripciones.calendario.comun.emblemaDe
 import com.suscripciones.calendario.datos.Actualizar
 import com.suscripciones.calendario.datos.Tema
-import com.suscripciones.calendario.pantallas.PARADAS
-import com.suscripciones.calendario.pantallas.Tour
 import com.suscripciones.calendario.pantallas.Ajustes
 import com.suscripciones.calendario.pantallas.ApartadoDeAjustes
 import com.suscripciones.calendario.pantallas.Buscador
 import com.suscripciones.calendario.pantallas.Candado
-import com.suscripciones.calendario.comun.ContrasenaDeCopias
-import com.suscripciones.calendario.comun.GuardarCopia
+import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.HayQueActualizar
 import com.suscripciones.calendario.pantallas.HayVersionNueva
-import com.suscripciones.calendario.comun.RestaurarCopia
-import com.suscripciones.calendario.pantallas.Detalle
 import com.suscripciones.calendario.pantallas.Lista
 import com.suscripciones.calendario.pantallas.Notas
-import com.suscripciones.calendario.pantallas.Pagado
-import com.suscripciones.calendario.pantallas.Pagos
+import com.suscripciones.calendario.pantallas.PARADAS
 import com.suscripciones.calendario.pantallas.Proximo
-import com.suscripciones.calendario.pantallas.RepasoDeSubs
 import com.suscripciones.calendario.pantallas.Rellenar
-import com.suscripciones.calendario.pantallas.Topar
+import com.suscripciones.calendario.pantallas.Tour
 import com.suscripciones.calendario.pantallas.Varias
-import com.suscripciones.calendario.comun.Versiones
-import com.suscripciones.calendario.comun.avisoDeLaCopia
-import com.suscripciones.calendario.comun.HojaDe
-import com.suscripciones.calendario.comun.emblemaDe
-import com.suscripciones.calendario.ui.fondoDe
 import com.suscripciones.calendario.pantallas.patrimonio.DetalleInversion
 import com.suscripciones.calendario.pantallas.patrimonio.PestanaPatrimonio
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.Activo
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
-import com.suscripciones.calendario.cobros.tocaRepaso
-import com.suscripciones.calendario.ui.Hitos
-import com.suscripciones.calendario.ui.LocalHitos
-import com.suscripciones.calendario.ui.hito
-import com.suscripciones.calendario.ui.Boton
+import com.suscripciones.calendario.ui.APARATO
 import com.suscripciones.calendario.ui.AlVolver
+import com.suscripciones.calendario.ui.Boton
 import com.suscripciones.calendario.ui.CLARA
 import com.suscripciones.calendario.ui.CONTROL
+import com.suscripciones.calendario.ui.Hitos
 import com.suscripciones.calendario.ui.Hoja
 import com.suscripciones.calendario.ui.Icono
+import com.suscripciones.calendario.ui.LocalHitos
 import com.suscripciones.calendario.ui.LocalOrigen
 import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.LocalTapada
@@ -128,13 +119,14 @@ import com.suscripciones.calendario.ui.Raya
 import com.suscripciones.calendario.ui.Suave
 import com.suscripciones.calendario.ui.Texto
 import com.suscripciones.calendario.ui.anchoDePantalla
+import com.suscripciones.calendario.ui.fondoDe
+import com.suscripciones.calendario.ui.hito
 import com.suscripciones.calendario.ui.recordarDedo
 import com.suscripciones.calendario.ui.tintaSobre
 import com.suscripciones.calendario.ui.tocable
 import com.suscripciones.calendario.ui.vivo
 import java.time.YearMonth
 import kotlinx.coroutines.delay
-import com.suscripciones.calendario.ui.APARATO
 
 @Composable
 fun App(m: Modelo, movil: Movil) {
@@ -212,10 +204,7 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
                                         if (!m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
                                     }
                                 }
-                                Pestana.LISTA -> Lista(
-                                    subs, hoy, m.datos.ajustes.tope, { m.abrir(Abierta.Detalle(it.id)) }, { m.abrir(Abierta.Tope) }, { m.abrir(Abierta.Estadisticas) }, { m.abrir(Abierta.Pagos) }, if (m.ejemplo) null else m::verEjemplo,
-                                    { m.abrir(Abierta.Repaso) }, if (m.tocaRepaso) m::aplazarRepaso else null,
-                                )
+                                Pestana.LISTA -> Lista(m)
                                 Pestana.PATRIMONIO -> {
                                     if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
                                     if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
@@ -257,7 +246,7 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
     if (que is Abierta.DePatrimonio) return DePatrimonio(que.hoja, que, titulo, m, cerrando)
     if (que is Abierta.Detalle) {
         if (sub == null) return LaunchedEffect(que) { m.cerrada() }
-        key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { DetalleDe(sub, que, m) } }
+        key(que) { Pliego(titulo, LocalPaleta.current.vivo(sub.aspecto), cerrando, m::cerrar, m::cerrada) { Detalle(m, sub, que.dia) } }
     } else Hoja(titulo, que, cerrando, m::cerrar, m::cerrada, desplaza = que != Abierta.Buscar) {
         if (que == Abierta.Buscar) Buscador(m.marcadas, m::elegirVarias, m::marcar, m::seguirConLasMarcadas, m::nueva)
         else if (que == Abierta.Varias) Varias(m.varias, m.intentosVarias, m.hoy, m::escribirRapida, m::quitarRapida, m::guardarVarias)
@@ -265,14 +254,10 @@ private fun Abierto(que: Abierta, m: Modelo, movil: Movil, subs: List<Suscripcio
             val v = remember(f, subs, m.datos.ajustes.tope, m.cambios, m.hoy) { vistaDe(f, subs, m.datos.ajustes.tope, m.cambios, m.hoy) }
             val formas = remember(subs, m.hoy) { formasDePago(subs, m.hoy) }
             Rellenar(f, v, formas, m.sinCambios, m.hoy, m::pedirCambios, m::guardarFormulario, m::escribir)
-        } else if (que == Abierta.Estadisticas) Pagado(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
-        else if (que == Abierta.Repaso) {
-            // hecho el repaso, el siguiente se cuenta desde hoy
-            val proximo = tocaRepaso(subs, m.datos.ajustes.repasoCada, m.datos.repasoDesde, m.datos.repasoAplazado)
-            RepasoDeSubs(subs, m.hoy, m.datos.ajustes.repasoCada, proximo, m::repasar, m::acabarRepaso) { m.encima(Abierta.Detalle(it.id)) }
-        }
-        else if (que == Abierta.Pagos) Pagos(subs, m.hoy) { m.encima(Abierta.Detalle(it.id)) }
-        else if (que == Abierta.Tope) Topar(m.datos.ajustes.tope, remember(subs, m.hoy) { gastoMensual(subs, m.hoy) }, m::ponerTope)
+        } else if (que == Abierta.Estadisticas) LasEstadisticas(m)
+        else if (que == Abierta.Repaso) RepasoDeSubs(m)
+        else if (que == Abierta.Pagos) Pagos(m)
+        else if (que == Abierta.Tope) Topar(m)
         else if (que == Abierta.Versiones) Versiones(m)
         else if (que == Abierta.Contrasena) ContrasenaDeCopias(m)
         else if (que == Abierta.GuardarCopia) GuardarCopia(m, movil)
@@ -291,25 +276,6 @@ private fun DePatrimonio(h: HojaPatrimonio, llave: Any, titulo: String, m: Model
     val a = (mesa.patrimonio.activos.find { it.id == h.id } ?: ultima[0])?.also { ultima[0] = it } ?: return LaunchedEffect(llave) { m.cerrada() }
     key(llave) { Pliego(titulo.ifEmpty { a.nombre }, LocalPaleta.current.fondoDe(emblemaDe(a)), cerrando, m::cerrar, m::cerrada) { DetalleInversion(a, mesa) } }
 }
-
-@Composable
-private fun ColumnScope.DetalleDe(sub: Suscripcion, que: Abierta.Detalle, m: Modelo) =
-    Detalle(
-        sub, que.dia, m.hoy, m::cerrar,
-        { a ->
-            when (a) {
-                Accion.EDITAR -> m.corregir(sub)
-                Accion.RENOVAR -> m.renovarla(sub)
-                Accion.PAUSAR -> m.cambiarSub(sub.id) { situar(it, Situacion.PAUSADA, m.hoy) }
-                Accion.REACTIVAR -> m.cambiarSub(sub.id) { situar(it, Situacion.ACTIVA, m.hoy) }
-                Accion.BAJA -> m.cambiarSub(sub.id) { situar(it, Situacion.CANCELADA, m.hoy) }
-            }
-        },
-        { dia, x -> m.cambiarSub(sub.id) { when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) } } },
-        { persona, dias, pagado -> m.cambiarSub(sub.id) { cobrar(it, persona, dias, pagado) } },
-        { yo -> m.cambiarSub(sub.id) { it.copy(laPago = yo) } },
-        { m.cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; m.cerrar() },
-    )
 
 /** Lo que se acaba de hacer, unos segundos, por si no se quería. */
 @Composable

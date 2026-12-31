@@ -10,6 +10,8 @@ import com.suscripciones.calendario.comun.*
 import com.suscripciones.calendario.pantallas.patrimonio.*
 import com.suscripciones.calendario.patrimonio.*
 import com.suscripciones.calendario.ui.*
+import com.suscripciones.calendario.ui.Acciones
+import com.suscripciones.calendario.ui.Hito
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.Span
@@ -22,7 +24,7 @@ fun FichaInversion(p: ModeloPatrimonio, a: Activo) {
     Cabeza(p, pos)
     Div({ classes("ficha-cuerpo") }) {
         MediaFicha {
-            Div({ classes("acciones") }) { for (x in accionesDe(pos, p)) Boton("accion", alTocar = x.hacer) { Icono(x.icono, 18); Span { Text(x.nombre) } } }
+            Hito("inversion") { Acciones(accionesDe(pos, p)) }
             if (!pos.cerrada) {
                 var plazo by remember(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, p.mercado, p.cambios, p.hoy, plazo) { evolucion(Patrimonio(listOf(a)), p.mercado, p.cambios, p.hoy, plazo, a.id) }

@@ -25,12 +25,11 @@ fun portadaDe(p: Posicion, m: Mesa): Portada {
     }
 }
 
-class Accion(val icono: String, val nombre: String, val hacer: () -> Unit)
-fun accionesDe(p: Posicion, m: Mesa): List<Accion> = listOfNotNull(
-    Accion("mas", "Comprar") { m.apuntarEn(p.activo, Movimiento.COMPRA) },
-    Accion("regalo", "Regalo") { m.apuntarEn(p.activo, Movimiento.REGALO) }.takeIf { p.activo.clase == Clase.CRIPTO },
-    Accion("moneda", "Vender") { m.apuntarEn(p.activo, Movimiento.VENTA) }.takeUnless { p.cerrada },
-    Accion("editar", "Poner precio") { m.abrir(HojaPatrimonio.Precio(p.activo.id)) }.takeUnless { p.cerrada },
+fun accionesDe(p: Posicion, m: Mesa): List<Pulsador> = listOfNotNull(
+    Pulsador("Comprar", "mas") { m.apuntarEn(p.activo, Movimiento.COMPRA) },
+    Pulsador("Regalo", "regalo") { m.apuntarEn(p.activo, Movimiento.REGALO) }.takeIf { p.activo.clase == Clase.CRIPTO },
+    Pulsador("Vender", "moneda") { m.apuntarEn(p.activo, Movimiento.VENTA) }.takeUnless { p.cerrada },
+    Pulsador("Poner precio", "editar") { m.abrir(HojaPatrimonio.Precio(p.activo.id)) }.takeUnless { p.cerrada },
 )
 
 /** Cómo va y lo que se puede calcular con ella. */

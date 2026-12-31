@@ -2,38 +2,26 @@ package com.suscripciones.calendario.sitio
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.suscripciones.calendario.Abierta
 import com.suscripciones.calendario.Modelo
 import com.suscripciones.calendario.Movil
-import com.suscripciones.calendario.cobros.gastoMensual
-import com.suscripciones.calendario.cobros.leerImporte
-import com.suscripciones.calendario.cobros.notaDelTope
-import com.suscripciones.calendario.cobros.topeEscrito
 import com.suscripciones.calendario.comun.ContrasenaDeCopias
 import com.suscripciones.calendario.comun.GuardarCopia
 import com.suscripciones.calendario.comun.HojaDe
+import com.suscripciones.calendario.comun.LasEstadisticas
+import com.suscripciones.calendario.comun.Pagos
+import com.suscripciones.calendario.comun.RepasoDeSubs
 import com.suscripciones.calendario.comun.RestaurarCopia
+import com.suscripciones.calendario.comun.Topar
 import com.suscripciones.calendario.comun.Versiones
 import com.suscripciones.calendario.pantallas.patrimonio.tituloDe
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import kotlinx.browser.document
 import kotlinx.browser.window
-import org.jetbrains.compose.web.attributes.ButtonType
-import org.jetbrains.compose.web.attributes.InputType
-import org.jetbrains.compose.web.attributes.onSubmit
-import org.jetbrains.compose.web.attributes.placeholder
-import org.jetbrains.compose.web.attributes.type
-import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
-import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.H2
-import org.jetbrains.compose.web.dom.Input
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.asList
@@ -49,13 +37,13 @@ fun Capas(m: Modelo, movil: Movil) {
                 is Abierta.Detalle -> {
                     val sub = m.datos.subs.find { it.id == que.id }
                     if (sub == null) LaunchedEffect(que) { m.cerrada() }
-                    else Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que) }
+                    else Ventana(sub.nombre, "ficha", m::cerrar) { FichaDe(m, sub, que.dia) }
                 }
                 Abierta.Buscar -> Dialogo("Nueva suscripción", m) { Buscador(m) }
                 Abierta.Varias -> Dialogo("Varias de golpe", m) { Varias(m) }
                 is Abierta.Rellenar -> Dialogo(que.titulo, m) { Rellenar(m) }
                 Abierta.Tope -> Dialogo("Tope al mes", m) { Topar(m) }
-                Abierta.Estadisticas -> Dialogo("Estadísticas", m) { Estadisticas(m) }
+                Abierta.Estadisticas -> Dialogo("Estadísticas", m) { LasEstadisticas(m) }
                 Abierta.Repaso -> Dialogo("Repaso", m) { RepasoDeSubs(m) }
                 Abierta.Pagos -> Dialogo("Tarjetas y cuentas", m) { Pagos(m) }
                 is Abierta.DePatrimonio -> {
@@ -119,23 +107,5 @@ private fun Ventana(titulo: String, clase: String, alCerrar: () -> Unit, conteni
                 onDispose { window.setTimeout({ antes?.takeIf { it.isConnected }?.focus() }, 0) }
             }
         }) { contenido() }
-    }
-}
-
-@Composable
-private fun Topar(m: Modelo) {
-    var texto by remember { mutableStateOf(topeEscrito(m.datos.ajustes.tope)) }
-    var probado by remember { mutableStateOf(false) }
-    // se lee al momento: la pantalla puede ir un paso por detrás de lo escrito
-    fun valor() = leerImporte(texto)?.takeIf { it > 0 }
-    Form(attrs = { classes("formulario"); onSubmit { it.preventDefault(); probado = true; valor()?.let(m::ponerTope) } }) {
-        Div({ classes("fila", "corta") }) {
-            Input(InputType.Text) { value(texto); placeholder("0,00"); attr("inputmode", "decimal"); attr("maxlength", "16"); attr("aria-label", "Tope al mes en euros"); onInput { texto = it.value }; ref { it.focus(); onDispose { } } }
-            Span({ classes("suave") }) { Text("€ al mes") }
-        }
-        if (probado && valor() == null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text("Escribe un importe, por ejemplo 50") }
-        Div({ classes("suave", "menor") }) { Text(notaDelTope(gastoMensual(m.datos.subs, m.hoy))) }
-        Button({ classes("boton", "negro", "guardar"); type(ButtonType.Submit) }) { Text("Guardar tope") }
-        if (m.datos.ajustes.tope != null) Boton(alTocar = { m.ponerTope(null) }) { Text("Quitar tope") }
     }
 }

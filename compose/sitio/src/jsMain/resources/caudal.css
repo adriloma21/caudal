@@ -136,7 +136,7 @@ h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
 .bloque > .menor + .menor, .bloque > .cifra + .menor, .al-mes > h2 + * { margin-top: 4px; }
 .bloque > * + .boton, .bloque > .boton + *, .bloque > * + div:has(> .boton), .bloque > * + .enlace { margin-top: 12px; }
 .bloque > .linea + .linea { margin-top: 0; }
-.bloque:not(:last-child) > .linea:last-child { border-bottom: 0; }
+.bloque > .linea:last-child { border-bottom: 0; }
 .renglon { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 3px 0; border-radius: 10px; }
 .renglon:hover { background: var(--sup); }
 .renglon.pagado { color: var(--suave); }
@@ -352,8 +352,6 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .plegable { display: flex; align-items: center; gap: 12px; width: 100%; }
 .barra .raya.floja { background: var(--borde); }
 .bajo { display: block; }
-.estadisticas { display: flex; flex-direction: column; gap: 12px; }
-.estadisticas h3 { margin-top: 12px; }
 .ano { flex: 1; font-size: 22px; }
 .apagado { opacity: .3; display: inline-flex; }
 .cifra.grande { font-size: 46px; line-height: 1.1; }
@@ -380,7 +378,7 @@ input[aria-invalid="true"] { border-color: var(--mal); }
 .bien { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 6px 8px; border-bottom: 1px solid var(--linea); border-radius: 0; }
 .bien > .nombre-tabla { flex: 1; min-width: 0; text-align: left; }
 .cuanto-bien { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-weight: 700; }
-.bienes > .renglon { margin: 0; padding: 8px; min-height: 58px; border-bottom: 1px solid var(--linea); border-radius: 0; text-align: left; }
+.bienes > .renglon { width: 100%; margin: 0; padding: 8px; min-height: 58px; border-bottom: 1px solid var(--linea); border-radius: 0; text-align: left; }
 @media (min-width: 1200px) {
     /* la gráfica a lo grande y, a su lado, el aviso y la meta */
     .resumen:has(> .evolucion) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto auto 1fr; align-content: start; column-gap: 32px; }
@@ -646,10 +644,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @keyframes ventana-sube { from { transform: translateY(14px); } }
 
 /* tarjetas y cuentas, quién te debe y el repaso */
-.pagos > * + *, .repaso > * + * { margin-top: 20px; }
-.pagos > .menor + .menor { margin-top: 8px; }
-.salida h3 { margin: 0; overflow-wrap: anywhere; }
-.salida > .fila > .monto { font-size: 16px; }
 .renglon.de-sub { text-align: left; }
 .renglon-fin { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .persona { padding: 12px 0; border-bottom: 1px solid var(--linea); }
@@ -657,14 +651,22 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .persona .quien { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pedir { display: flex; flex-wrap: wrap; gap: 8px; }
 .pedir > .boton { flex: 1; }
-.pregunta > * + * { margin-top: 12px; }
-.pregunta h2, .repaso > h2 { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
-.pregunta .cifra { overflow-wrap: anywhere; }
 .apilado { display: flex; flex-direction: column; gap: 8px; }
 .apilado > .boton { min-height: 44px; }
 .ahorro { padding: 16px; border-radius: 16px; background: var(--sup); }
-.repaso h3 { margin-bottom: 4px; }
 .los-nombres > * + *, .se-paga > * + * { margin-top: 8px; }
 .en-aviso-repaso > .aviso-aporte { margin: 0; }
 .persona:last-child { border-bottom: 0; padding-bottom: 0; }
-.pregunta .cifra { font-size: clamp(26px, 8.5vw, 42px); }
+/* lo que el tour señala, y las hojas de Cuotas */
+.hito { display: flex; flex-direction: column; gap: 12px; }
+.hito.repaso, .hito.pagos { gap: 20px; }
+.hito > .bloque + .bloque { margin: 0; }
+.media-ficha > :is(.bloque, .hito) + .hito:has(> .bloque) { border-top: 1px solid var(--linea); padding-top: 18px; }
+.media-ficha > .hito:not(:first-child) + .bloque { border-top: 1px solid var(--linea); }
+.media-ficha > .hito > .bloque { padding: 0; margin: 0; }
+.encabezado h2 { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.bloque > .fila.entre > h3 { margin: 0; overflow-wrap: anywhere; }
+.bloque > .fila.entre > .monto { font-size: 16px; }
+.repaso .respuesta .cifra { font-size: clamp(26px, 8.5vw, 42px); overflow-wrap: anywhere; }
+.apilado > div { text-align: center; }
+.bloque > .barra { margin-top: 12px; }

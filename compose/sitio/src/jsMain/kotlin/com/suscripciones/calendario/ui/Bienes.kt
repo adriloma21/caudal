@@ -86,13 +86,16 @@ fun Pareja(contenido: @Composable () -> Unit) = Div({ classes("pareja") }) { con
 @Composable
 fun Bloque(contenido: @Composable () -> Unit) = Div({ classes("bloque") }) { contenido() }
 @Composable
-fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Bloque { H3 { Text(titulo) }; contenido() }
+fun Seccion(titulo: String, valor: String? = null, contenido: @Composable () -> Unit) = Bloque {
+    if (valor == null) H3 { Text(titulo) } else Div({ classes("fila", "entre") }) { H3 { Text(titulo) }; Trozo(valor, "monto") }
+    contenido()
+}
 /** Para elegir entre muchos. */
 @Composable
 fun Rejilla(contenido: @Composable () -> Unit) = Div({ classes("rejilla") }) { contenido() }
-/** Lo que el tour del móvil señala. El de la web lo busca por su clase. */
+/** Lo que el tour señala: lo busca por su clase. */
 @Composable
-fun Hito(@Suppress("UNUSED_PARAMETER") clave: String, contenido: @Composable () -> Unit) = contenido()
+fun Hito(clave: String, contenido: @Composable () -> Unit) = Div({ classes("hito", clave) }) { contenido() }
 @Composable
 fun Tocable(etiqueta: String, alTocar: () -> Unit, contenido: @Composable () -> Unit) = Boton("meta", etiqueta, alTocar) { contenido() }
 
@@ -260,8 +263,8 @@ fun Cartel(emblema: Emblema, nombre: String, detalle: String? = null) = tonoDe(e
 }
 /** Algo que toca hacer, con sus dos respuestas. */
 @Composable
-fun Aviso(emblema: Emblema, titulo: String, detalle: String, si: String, alSi: () -> Unit, no: String, alNo: () -> Unit, nota: String? = null) = Div({ classes("aviso-aporte") }) {
-    Div({ classes("fila") }) { Insignia(emblema, 38); Span({ classes("linea-texto") }) { Letras(titulo, listOf(detalle)) } }
+fun Aviso(emblema: Emblema?, titulo: String, detalle: String, si: String, alSi: () -> Unit, no: String, alNo: () -> Unit, nota: String? = null) = Div({ classes("aviso-aporte") }) {
+    Div({ classes("fila") }) { if (emblema != null) Insignia(emblema, 38); Span({ classes("linea-texto") }) { Letras(titulo, listOf(detalle)) } }
     Div({ classes("fila") }) { BotonFuerte(si, alTocar = alSi); Boton("boton claro", alTocar = alNo) { Text(no) } }
     Pista(nota)
 }

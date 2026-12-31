@@ -2,6 +2,8 @@ package com.suscripciones.calendario.ui
 
 import androidx.compose.runtime.Composable
 import com.suscripciones.calendario.Instalar
+import com.suscripciones.calendario.web.compartirTexto
+import com.suscripciones.calendario.web.copiarTexto
 import kotlinx.browser.window
 
 /* Las palabras que cambian según dónde corre Caudal. En la web vale para cualquier ordenador o teléfono. */
@@ -25,3 +27,12 @@ const val AL_BUSCAR = "Al buscar se envía ese texto a Yahoo Finance (a través 
 /** Los avisos bloqueados solo se cambian en el propio navegador. */
 @Composable
 fun DesbloquearAvisos() {}
+
+/** Lo que las pantallas le piden al navegador. */
+object Sistema {
+    /** false si no se ha podido. */
+    fun copiar(texto: String): Boolean = copiarTexto(texto)
+    /** Para que lo envíe quien usa la app. `alDecir`: lo que hay que contarle si no se ha abierto el menú de compartir. */
+    fun compartir(texto: String, alDecir: (String) -> Unit) = compartirTexto(texto) { alDecir("Copiado") }
+}
+fun sistema() = Sistema

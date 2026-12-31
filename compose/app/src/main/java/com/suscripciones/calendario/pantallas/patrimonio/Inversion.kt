@@ -4,14 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -27,12 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -48,8 +42,9 @@ import com.suscripciones.calendario.patrimonio.gananciaConDividendos
 import com.suscripciones.calendario.patrimonio.posicionDe
 import com.suscripciones.calendario.patrimonio.rentabilidadConDividendos
 import com.suscripciones.calendario.ui.*
+import com.suscripciones.calendario.ui.Acciones
+import com.suscripciones.calendario.ui.Hito
 import kotlin.math.max
-import kotlin.math.min
 
 /** La ficha de una inversión. Va dentro de un Pliego de `colorDe(a)`. */
 @Composable
@@ -59,9 +54,7 @@ fun DetalleInversion(a: Activo, m: Mesa) {
     Portada(p, m, logo, fondo, color.tintaDe(logo))
     Box(Modifier.fillMaxWidth().asomar().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(28.dp)) {
-            val acciones = @Composable { cada: Modifier -> for (x in accionesDe(p, m)) Hacer(x, cada) }
-            if (letraGrande()) Column(Modifier.fillMaxWidth().hito("inversion"), Arrangement.spacedBy(8.dp)) { acciones(Modifier.fillMaxWidth()) }
-            else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).hito("inversion"), Arrangement.spacedBy(8.dp)) { acciones(Modifier.weight(1f).fillMaxHeight()) }
+            Hito("inversion") { Acciones(accionesDe(p, m)) }
             if (!p.cerrada) {
                 var plazo by rememberSaveable(a.id) { mutableStateOf(Plazo.ANO) }
                 val dias = remember(a, m.mercado, m.cambios, m.hoy, plazo) { evolucion(Patrimonio(listOf(a)), m.mercado, m.cambios, m.hoy, plazo, a.id) }
@@ -94,12 +87,5 @@ private fun Portada(p: Posicion, m: Mesa, logo: Emblema, fondo: Color, tinta: Co
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Hacer(a: Accion, modifier: Modifier) = LocalPaleta.current.let { color ->
-    Column(modifier.tocable(alTocar = a.hacer).clip(CONTROL).background(color.superficie).heightIn(min = 68.dp).padding(4.dp), Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Icono(a.icono, color.texto, grosor = 1.75f); Texto(a.nombre, tamano = 14.sp, peso = 600, alinear = TextAlign.Center, alto = 1.2f)
     }
 }

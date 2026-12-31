@@ -25,3 +25,7 @@ internal fun emblemaDe(b: Banco?, nombre: String): Emblema.Logo =
 enum class TipoCasilla { IMPORTE, PORCENTAJE }
 /** El teclado que saca un campo. */
 enum class Teclado { FRASE, DECIMAL, CORREO, ENLACE }
+/** Algo que se puede pulsar, para las piezas que reciben varios. */
+class Pulsador(val texto: String, val icono: String? = null, val fuerte: Boolean = false, val alTocar: () -> Unit)
+/** Cuánto se tiene que ver una barra entre las demás. */
+enum class Realce { NORMAL, FLOJO, FUERTE }

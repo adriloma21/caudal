@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,11 +59,12 @@ fun Parrafo(texto: String, vivo: Boolean = false) = Suave(texto, if (vivo) Modif
 fun Subtitulo(texto: String) = Texto(texto, Modifier.padding(top = 12.dp).semantics { heading() }, peso = 700)
 /** Un dato y lo que lo explica, leídos juntos. */
 @Composable
-fun Doble(texto: String, detalle: String, vivo: Boolean = false) =
-    Column(Modifier.semantics(mergeDescendants = true) { if (vivo) liveRegion = LiveRegionMode.Polite }) { Texto(texto, peso = 500); Suave(detalle) }
+fun Doble(texto: String, detalle: String, vivo: Boolean = false, mal: Boolean = false) = LocalPaleta.current.let { color ->
+    Column(Modifier.semantics(mergeDescendants = true) { if (vivo) liveRegion = LiveRegionMode.Polite }) { Texto(texto, peso = 500); Texto(detalle, tamano = 13.sp, color = if (mal) color.mal else color.textoSuave) }
+}
 /** Un nombre pequeño y, debajo, lo que importa. */
 @Composable
-fun Grupo(nombre: String, texto: String) = Column(Modifier.semantics(mergeDescendants = true) { }) { Suave(nombre, tamano = 14.sp); Texto(texto, peso = 500) }
+fun Grupo(nombre: String, texto: String) = Column(Modifier.semantics(mergeDescendants = true) { }) { Suave(nombre, tamano = 14.sp); SelectionContainer { Texto(texto, peso = 500) } }
 
 @Composable
 fun Botones(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) = FlowRow(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { contenido() }

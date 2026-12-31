@@ -44,10 +44,10 @@ fun Subtitulo(texto: String) = H3 { Text(texto) }
 fun Fallo(texto: String?) { if (texto != null) Div({ classes("mal", "menor"); attr("role", "alert") }) { Text(texto) } }
 /** Un dato y lo que lo explica, leídos juntos. */
 @Composable
-fun Doble(texto: String, detalle: String, vivo: Boolean = false) = Div({ if (vivo) attr("aria-live", "polite") }) { Letra(texto, "fuerte"); Letra(detalle, "suave", "menor") }
+fun Doble(texto: String, detalle: String, vivo: Boolean = false, mal: Boolean = false) = Div({ if (vivo) attr("aria-live", "polite") }) { Letra(texto, "fuerte"); Letra(detalle, if (mal) "mal" else "suave", "menor") }
 /** Un nombre pequeño y, debajo, lo que importa. */
 @Composable
-fun Grupo(nombre: String, texto: String) = Div { Letra(nombre, "suave", "menor"); Letra(texto, "fuerte") }
+fun Grupo(nombre: String, texto: String) = Div { Letra(nombre, "suave", "menor"); Letra(texto, "fuerte", "notas") }
 
 @Composable
 private fun Pulsable(clases: List<String>, puede: Boolean, alTocar: () -> Unit, contenido: @Composable () -> Unit) = Button({

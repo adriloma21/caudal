@@ -1,16 +1,24 @@
 package com.suscripciones.calendario
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.suscripciones.calendario.patrimonio.libroDelPatrimonio
 import com.suscripciones.calendario.cobros.*
+import com.suscripciones.calendario.cobros.Accion
+import com.suscripciones.calendario.cobros.Estado
+import com.suscripciones.calendario.cobros.Marca
+import com.suscripciones.calendario.cobros.Situacion
+import com.suscripciones.calendario.cobros.desmarcar
+import com.suscripciones.calendario.cobros.marcar
+import com.suscripciones.calendario.cobros.situar
 import com.suscripciones.calendario.datos.*
 import com.suscripciones.calendario.fuera.Permiso
 import com.suscripciones.calendario.fuera.Toque
 import com.suscripciones.calendario.patrimonio.Boveda
 import com.suscripciones.calendario.patrimonio.HojaPatrimonio
 import com.suscripciones.calendario.patrimonio.Patrimonio
+import com.suscripciones.calendario.patrimonio.libroDelPatrimonio
 import com.suscripciones.calendario.patrimonio.patrimonioDeEjemplo
 import java.io.IOException
 import java.time.LocalDate
@@ -19,7 +27,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,6 +173,20 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
     fun ajustar(f: (Ajustes) -> Ajustes) = cambiar { it.copy(ajustes = f(it.ajustes)) }
     fun cambiarSub(id: String, f: (Suscripcion) -> Suscripcion) = cambiar { d -> d.copy(subs = d.subs.map { if (it.id == id) f(it) else it }) }
+
+    fun hacer(sub: Suscripcion, a: Accion) = when (a) {
+        Accion.EDITAR -> corregir(sub)
+        Accion.RENOVAR -> renovarla(sub)
+        Accion.PAUSAR -> poner(sub, Situacion.PAUSADA)
+        Accion.REACTIVAR -> poner(sub, Situacion.ACTIVA)
+        Accion.BAJA -> poner(sub, Situacion.CANCELADA)
+    }
+    private fun poner(sub: Suscripcion, s: Situacion) = cambiarSub(sub.id) { situar(it, s, hoy) }
+    /** Cómo acabó el cobro de ese día. */
+    fun apuntar(sub: Suscripcion, dia: LocalDate, x: Marca) = cambiarSub(sub.id) {
+        when (x) { Marca.PAGADO -> marcar(it, dia, Estado.PAGADO); Marca.FALLIDO -> marcar(it, dia, Estado.FALLIDO); Marca.DESHACER -> desmarcar(it, dia) }
+    }
+    fun eliminar(sub: Suscripcion) { cambiar { d -> d.copy(subs = d.subs.filter { it.id != sub.id }) }; cerrar() }
 
     /** La copia en Google Drive: una sola, con las suscripciones, el patrimonio y los ajustes. */
     val nube: Nube = Nube(object : Aqui {
@@ -352,7 +373,9 @@ class Modelo(private val aparato: Aparato, internal val ambito: CoroutineScope) 
     }
 
     /* El repaso de las suscripciones */
-    val tocaRepaso get() = tocaRepaso(datos.subs, datos.ajustes.repasoCada, datos.repasoDesde, datos.repasoAplazado).let { it != null && it <= hoy }
+    /** Cuándo se volverá a preguntar, si se sabe. */
+    val proximoRepaso: LocalDate? get() = tocaRepaso(datos.subs, datos.ajustes.repasoCada, datos.repasoDesde, datos.repasoAplazado)
+    val tocaRepaso get() = proximoRepaso.let { it != null && it <= hoy }
     /** Los meses hasta el primero se cuentan desde que hay algo que preguntar. */
     private fun contarRepaso() { if (datos.repasoDesde == null && repasables(datos.subs).isNotEmpty()) cambiar { it.copy(repasoDesde = hoy) } }
     /** `baja`: ya se ha dado de baja en el servicio, y aquí se apunta. */

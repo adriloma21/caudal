@@ -150,7 +150,13 @@ fun Pareja(contenido: @Composable () -> Unit) = Column(Modifier.padding(top = 8.
 @Composable
 fun Bloque(contenido: @Composable () -> Unit) = Column { contenido() }
 @Composable
-fun Seccion(titulo: String, contenido: @Composable () -> Unit) = Column { Titulo(titulo, Modifier.padding(bottom = 8.dp)); contenido() }
+fun Seccion(titulo: String, valor: String? = null, contenido: @Composable () -> Unit) = Column {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(12.dp)) {
+        Titulo(titulo, Modifier.weight(1f).alignByBaseline())
+        if (valor != null) Texto(valor, Modifier.alignByBaseline(), 18.sp, peso = 700, cifras = true)
+    }
+    contenido()
+}
 /** Para elegir entre muchos. */
 @Composable
 fun Rejilla(contenido: @Composable () -> Unit) = Column { contenido() }
@@ -312,7 +318,7 @@ fun Apunte(titulo: String, detalles: List<String>, cual: String = "", corregir: 
 
 /* ── tarjetas y botones ── */
 
-private val TARJETA = RoundedCornerShape(20.dp)
+internal val TARJETA = RoundedCornerShape(20.dp)
 
 /** De qué se trata, con su color. */
 @Composable
@@ -325,9 +331,9 @@ fun Cartel(emblema: Emblema, nombre: String, detalle: String? = null) = LocalPal
 }
 /** Algo que toca hacer, con sus dos respuestas. */
 @Composable
-fun Aviso(emblema: Emblema, titulo: String, detalle: String, si: String, alSi: () -> Unit, no: String, alNo: () -> Unit, nota: String? = null) = LocalPaleta.current.let { color ->
+fun Aviso(emblema: Emblema?, titulo: String, detalle: String, si: String, alSi: () -> Unit, no: String, alNo: () -> Unit, nota: String? = null) = LocalPaleta.current.let { color ->
     Column(Modifier.fillMaxWidth().clip(TARJETA).background(color.superficie).padding(14.dp), Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Insignia(emblema); Letras(titulo, listOf(detalle), Modifier.weight(1f)) }
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { if (emblema != null) Insignia(emblema); Letras(titulo, listOf(detalle), Modifier.weight(1f)) }
         Botones { Boton(si, fondo = color.marcador, tinta = color.sobreMarcador, alTocar = alSi); Boton(no, fondo = color.tarjeta, alTocar = alNo) }
         if (nota != null) Suave(nota)
     }
@@ -346,7 +352,7 @@ fun Borrable(texto: String, pregunta: String, si: String = texto, alBorrar: () -
 /* ── barras ── */
 
 @Composable
-private fun Barra(parte: Float, alto: Dp, tono: Color = LocalPaleta.current.marcador, modifier: Modifier = Modifier) =
+internal fun Barra(parte: Float, alto: Dp, tono: Color = LocalPaleta.current.marcador, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxWidth(parte.coerceIn(0f, 1f)).widthIn(min = alto).height(alto).clip(RoundedCornerShape(alto / 2)).background(tono))
 
 @Composable
