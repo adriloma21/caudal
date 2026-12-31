@@ -31,6 +31,10 @@ h1, h2, h3, .cifra { font-stretch: 120%; font-weight: 700; line-height: 1.08; le
 .parte p, .parte ul { margin-top: 1.2rem; max-width: 46ch; }
 .parte ul { padding-left: 1.1rem; } .parte li { margin-top: .5rem; }
 .moviles { display: flex; gap: 1.25rem; justify-content: center; } .moviles img { width: min(47%, 260px); height: auto; }
+.parte.trailer { display: block; }
+.trailer video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 2rem; border-radius: 14px; background: #101214; box-shadow: 0 0 0 1px var(--linea); }
+.trailer video:focus-visible { outline: 3px solid var(--foco); outline-offset: 4px; }
+.trailer p { color: var(--suave); }
 .privado { background: var(--banda); color: #fff; padding: 5rem 0; }
 .privado dl { margin-top: 2.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
 .privado dt { font-weight: 700; font-size: 1.2rem; font-stretch: 112%; } .privado dd { margin: .6rem 0 0; color: #ced3d8; }
