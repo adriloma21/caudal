@@ -15,10 +15,11 @@ private const val SEIS_HORAS = 6 * 3_600_000L
 fun anticuado(c: Cambios?, ahora: Long) = c == null || ahora - c.consultado > SEIS_HORAS || c.consultado > ahora
 
 private fun euros(centimos: Long, cambio: Double) = maxOf(1L, Math.round(centimos / cambio))
-class Convertido(val centimos: Long, val reparto: Reparto?, val divisa: Divisa)
+/** Lo que pagas tú, en euros. `divisa`: null si ya se escribió en euros. */
+class EnEuros(val centimos: Long, val reparto: Reparto?, val divisa: Divisa?)
 /** De lo escrito en otra moneda a lo que guarda la app: euros, y al lado el importe original. */
 fun convertir(centimos: Long, reparto: Reparto?, codigo: String, cambio: Double, dia: LocalDate) =
-    Convertido(euros(centimos, cambio), reparto?.copy(total = euros(reparto.total, cambio)), Divisa(codigo, centimos, reparto?.total, cambio, dia))
+    EnEuros(euros(centimos, cambio), reparto?.copy(total = euros(reparto.total, cambio)), Divisa(codigo, centimos, reparto?.total, cambio, dia))
 
 /** Pone al día los euros de lo que falta por cobrar. Lo ya cobrado se queda con el cambio que tenía. */
 fun ponerAlDia(subs: List<Suscripcion>, cambios: Cambios, hoy: LocalDate): List<Suscripcion> = subs.map { sub ->

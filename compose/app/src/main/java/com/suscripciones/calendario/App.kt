@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -96,6 +97,7 @@ import com.suscripciones.calendario.ui.LocalPaleta
 import com.suscripciones.calendario.ui.LocalTapada
 import com.suscripciones.calendario.ui.OSCURA
 import com.suscripciones.calendario.ui.Origen
+import com.suscripciones.calendario.ui.Paleta
 import com.suscripciones.calendario.ui.Pliego
 import com.suscripciones.calendario.ui.Principal
 import com.suscripciones.calendario.ui.Problema
@@ -124,8 +126,7 @@ fun App(m: Modelo, movil: Movil) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.detras(paso != null)) { key(visto) { Pantalla(visto, movil, velada = paso != null) } }
             if (paso != null) {
-                val oscura = when (m.datos.ajustes.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-                CompositionLocalProvider(LocalPaleta provides if (oscura) OSCURA else CLARA) {
+                CompositionLocalProvider(LocalPaleta provides if (oscura(m)) OSCURA else CLARA) {
                     Tour(paso, listOf(visto, visto.pila, visto.patrimonio), visto.abierta != null, hitos, m::irEnElTour, m::acabarTour) { m.acabarTour(); m.pestana = Pestana.AJUSTES; hitos.buscado = listOf("copia") }
                 }
             }
@@ -134,68 +135,59 @@ fun App(m: Modelo, movil: Movil) {
 }
 
 @Composable
-private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
-    val oscura = when (m.datos.ajustes.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
-    val secreto = m.datos.ajustes.bloqueo || m.privado || m.pila.any { it == Abierta.Hoja.CONTRASENA || it == Abierta.Hoja.GUARDAR_COPIA || it == Abierta.Hoja.RESTAURAR }
+private fun oscura(m: Modelo) = when (m.datos.ajustes.tema) { Tema.SISTEMA -> isSystemInDarkTheme(); Tema.CLARO -> false; Tema.OSCURO -> true }
+
+/** Dónde se escribe la contraseña de la copia. */
+private val CON_CONTRASENA = setOf(Abierta.Hoja.CONTRASENA, Abierta.Hoja.GUARDAR_COPIA, Abierta.Hoja.RESTAURAR)
+
+/** Lo que la app le pide al móvil según lo que se ve. */
+@Composable
+private fun Efectos(m: Modelo, movil: Movil) {
+    val secreto = m.datos.ajustes.bloqueo || m.privado || m.pila.any { it in CON_CONTRASENA }
     LaunchedEffect(secreto) { movil.ocultar(secreto) }
     LaunchedEffect(m.privado) { movil.impedirCapturas(m.privado) }
     LaunchedEffect(m.pestana) { if (m.pestana == Pestana.PATRIMONIO || m.pestana == Pestana.AJUSTES) m.abrirBoveda() }
     LaunchedEffect(m.enPatrimonio, m.privado, m.tapada) { if (m.enPatrimonio && !m.tapada) m.patrimonio?.alMirar(); if (m.privado && m.cerrada) m.preguntarSiHaceFalta(movil) }
     LaunchedEffect(m.pedir) { if (m.pedir) { m.pedir = false; movil.pedirPermiso() } }
     LaunchedEffect(m) { while (true) { m.mirarFecha(); delay(60_000) } }
-    val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val hoy = m.hoy
-    val cobrosDe = remember(subs, hoy) { val hechos = HashMap<YearMonth, List<Cobro>>(); { mes: YearMonth -> hechos.getOrPut(mes) { cobrosDelMes(subs, mes, hoy) } } }
-    val origen = remember { Origen() }
+    AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
+    AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
+}
+
+/** El color de la ficha abierta, que llega hasta la hora. */
+private fun fondoDeLaFicha(m: Modelo, color: Paleta): Color? = (if (m.cerrando) m.pila.dropLast(1) else m.pila).firstNotNullOfOrNull { a ->
+    when (a) {
+        is Abierta.Detalle -> m.datos.subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }
+        is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { color.fondoDe(emblemaDe(it)) }
+        is Abierta.DeAjustes, is Abierta.Comun -> null
+    }
+}
+
+@Composable
+private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
+    Efectos(m, movil)
+    val oscura = oscura(m); val color = if (oscura) OSCURA else CLARA; val subs = m.datos.subs; val origen = remember { Origen() }
     CompositionLocalProvider(LocalPaleta provides color, LocalTapada provides m.tapada, LocalOrigen provides origen) {
-        val siguiente = remember(subs, hoy) { proximoDeTodas(subs, hoy) }.takeIf { m.pestana == Pestana.CALENDARIO }
+        val siguiente = remember(subs, m.hoy) { proximoDeTodas(subs, m.hoy) }.takeIf { m.pestana == Pestana.CALENDARIO }
         // Patrimonio se queda como estaba al ir a otra pestaña y volver: por dónde iba y lo elegido dentro
         val rolloPatrimonio = rememberScrollState(); val dePatrimonio = rememberSaveableStateHolder()
         val rollo = if (m.pestana == Pestana.PATRIMONIO) rolloPatrimonio else key(m.pestana) { rememberScrollState() }
         // mientras el próximo cobro toca el borde de arriba, su color llega hasta la hora
         var altoProximo by remember { mutableIntStateOf(0) }; val altoHora = WindowInsets.safeDrawing.getTop(LocalDensity.current)
         val alBorde by remember(siguiente == null, altoHora) { derivedStateOf { siguiente != null && rollo.value < altoProximo - altoHora } }
-        // la ficha también llega hasta la hora
-        val ficha = (if (m.cerrando) m.pila.dropLast(1) else m.pila).firstNotNullOfOrNull { a ->
-            when (a) { is Abierta.Detalle -> subs.find { it.id == a.id }?.let { color.vivo(it.aspecto) }; is Abierta.DePatrimonio -> (a.hoja as? HojaPatrimonio.Inversion)?.let { h -> m.patrimonio?.patrimonio?.activos?.find { it.id == h.id } }?.let { color.fondoDe(emblemaDe(it)) }; else -> null }
-        }
-        val arriba = if (ficha != null && !m.tapada) tintaSobre(ficha) == Color.White else if (alBorde && !m.tapada && !m.obligada && siguiente != null) tintaSobre(color.vivo(siguiente.sub.aspecto)) == Color.White else oscura
-        // el candado invierte los colores
-        // bajo el velo del tour, todo es oscuro
+        val bajoLaHora = if (m.tapada) null else fondoDeLaFicha(m, color) ?: siguiente?.takeIf { alBorde && !m.obligada }?.let { color.vivo(it.sub.aspecto) }
+        val arriba = bajoLaHora?.let { tintaSobre(it) == Color.White } ?: oscura
+        // el candado invierte los colores; bajo el velo del tour, todo es oscuro
         LaunchedEffect(arriba, oscura, m.cerrada, velada) { if (m.cerrada) movil.pintarBarras(!oscura, !oscura) else movil.pintarBarras(arriba || velada, oscura || velada) }
         var pagado by remember { mutableStateOf<Cobro?>(null) }
-        AlVolver(m.pestana != Pestana.CALENDARIO) { m.pestana = Pestana.CALENDARIO }
-        AlVolver(m.ejemplo && m.pestana == Pestana.CALENDARIO) { m.salirDelEjemplo() }
         Box(Modifier.fillMaxSize().background(color.fondo).recordarDedo(origen).detras(m.tapada)) {
             Box(Modifier.fillMaxSize().detras(m.abierta != null || m.obligada), Alignment.TopCenter) {
                 key(m.pestana) {
                     Column(Modifier.fillMaxSize().verticalScroll(rollo).padding(bottom = if (m.ejemplo) 164.dp else 104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (siguiente != null) Proximo(siguiente, hoy, Modifier.onSizeChanged { altoProximo = it.height }.hito("proximo"), { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
+                        if (siguiente != null) Proximo(siguiente, m.hoy, Modifier.onSizeChanged { altoProximo = it.height }.hito("proximo"), { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }) { c ->
                             m.cambiarSub(c.sub.id) { marcar(it, c.dia, Estado.PAGADO) }; pagado = c
                         }
-                        val lados = if (siguiente != null) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing
-                        Column(Modifier.windowInsetsPadding(lados).padding(if (m.pestana == Pestana.CALENDARIO) 8.dp else 20.dp, if (siguiente != null) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (m.pestana == Pestana.CALENDARIO) 16.dp else 32.dp)) {
-                            if (m.problema.isNotEmpty()) Problema(m.problema)
-                            if (m.actualizar == Actualizar.AVISAR) m.publicada?.let { HayVersionNueva(it.ultima, m::dejarVersion) }
-                            if (m.pestana != Pestana.AJUSTES) avisoDeLaCopia(m.nube)?.let { Problema(it) { m.verCopiaDeDrive() } }
-                            when (m.pestana) {
-                                Pestana.CALENDARIO -> {
-                                    Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
-                                    if (subs.isEmpty()) {
-                                        Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Hoja.BUSCAR) }
-                                        if (!m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
-                                    }
-                                }
-                                Pestana.LISTA -> Lista(m)
-                                Pestana.PATRIMONIO -> {
-                                    if (m.sinLlave) Suave("Tu ${APARATO} no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
-                                    if (m.patrimonioIlegible) { Problema("Este ${APARATO} no puede descifrar el patrimonio guardado."); Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo."); Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio) }
-                                    else m.patrimonio?.let {
-                                        dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(m, it, rollo) }
-                                    }
-                                }
-                                Pestana.AJUSTES -> Ajustes(m)
-                            }
-                        }
+                        DeLaPestana(m, siguiente != null) { patrimonio -> dePatrimonio.SaveableStateProvider("patrimonio") { PestanaPatrimonio(m, patrimonio, rollo) } }
                     }
                 }
                 // que lo que se desplaza no se mezcle con la hora
@@ -212,6 +204,43 @@ private fun Pantalla(m: Modelo, movil: Movil, velada: Boolean) {
         }
         if (m.tapada) Candado(m.cerrada, m.datos.ajustes.bloqueo, { m.desbloquear(movil) }) { if (m.datos.ajustes.bloqueo) movil.irse() else m.salirDePatrimonio() }
     }
+}
+
+/** Los avisos y lo que toca en cada pestaña. `bajoProximo`: va debajo del próximo cobro, que ya deja sitio a la hora. */
+@Composable
+private fun DeLaPestana(m: Modelo, bajoProximo: Boolean, patrimonio: @Composable (ModeloPatrimonio) -> Unit) {
+    val calendario = m.pestana == Pestana.CALENDARIO
+    val lados = if (bajoProximo) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing
+    Column(Modifier.windowInsetsPadding(lados).padding(if (calendario) 8.dp else 20.dp, if (bajoProximo) 16.dp else 32.dp).widthIn(max = 464.dp).fillMaxWidth(), Arrangement.spacedBy(if (calendario) 16.dp else 32.dp)) {
+        if (m.problema.isNotEmpty()) Problema(m.problema)
+        if (m.actualizar == Actualizar.AVISAR) m.publicada?.let { HayVersionNueva(it.ultima, m::dejarVersion) }
+        if (m.pestana != Pestana.AJUSTES) avisoDeLaCopia(m.nube)?.let { Problema(it) { m.verCopiaDeDrive() } }
+        when (m.pestana) {
+            Pestana.CALENDARIO -> DelMes(m)
+            Pestana.LISTA -> Lista(m)
+            Pestana.PATRIMONIO -> DePatrimonio(m, patrimonio)
+            Pestana.AJUSTES -> Ajustes(m)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DelMes(m: Modelo) {
+    val subs = m.datos.subs; val hoy = m.hoy
+    val cobrosDe = remember(subs, hoy) { val hechos = HashMap<YearMonth, List<Cobro>>(); { mes: YearMonth -> hechos.getOrPut(mes) { cobrosDelMes(subs, mes, hoy) } } }
+    Calendario(cobrosDe, hoy) { m.abrir(Abierta.Detalle(it.sub.id, it.dia)) }
+    if (subs.isNotEmpty()) return
+    Principal("Añade tu primera suscripción", Modifier.align(Alignment.CenterHorizontally)) { m.abrir(Abierta.Hoja.BUSCAR) }
+    if (!m.ejemplo) Boton("Ver un ejemplo", Modifier.align(Alignment.CenterHorizontally)) { m.verEjemplo() }
+}
+
+@Composable
+private fun DePatrimonio(m: Modelo, pintar: @Composable (ModeloPatrimonio) -> Unit) {
+    if (m.sinLlave) Suave("Tu $APARATO no tiene PIN ni huella, así que cualquiera que lo coja puede ver esto.", tamano = 14.sp)
+    if (!m.patrimonioIlegible) { m.patrimonio?.let { pintar(it) }; return }
+    Problema("Este $APARATO no puede descifrar el patrimonio guardado.")
+    Suave("Si tenías copia en Drive, empieza de nuevo y ábrela con tu contraseña desde Ajustes. Lo de ahora se deja aparte, sin borrarlo.")
+    Boton("Empezar de nuevo", alTocar = m::empezarPatrimonio)
 }
 
 /** Con algo encima, esto ni se lee ni recibe teclas, tampoco las de un teclado conectado al móvil. */

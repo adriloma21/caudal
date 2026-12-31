@@ -110,7 +110,7 @@ fun lineasDeCambios(subs: List<Suscripcion>, hoy: LocalDate) = cambiosDePrecio(s
 }
 
 /** El tope tal como se escribe: "50,00". */
-fun topeEscrito(tope: Long?) = tope?.let { "${it / 100},${(it % 100).toString().padStart(2, '0')}" } ?: ""
+fun topeEscrito(tope: Long?) = tope?.let(::escrito).orEmpty()
 fun notaDelTope(gastado: Long) = "Ahora gastas ${dinero(gastado)} al mes de media. Los pagos anuales o más largos se reparten entre sus meses."
 
 /** Con menos, se ven de un vistazo y el buscador estorbaría. */

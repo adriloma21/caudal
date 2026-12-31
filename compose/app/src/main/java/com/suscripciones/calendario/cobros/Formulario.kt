@@ -17,7 +17,7 @@ val DIAS_POSIBLES: ClosedRange<LocalDate> = LocalDate.of(2000, 1, 1)..LocalDate.
 fun monedasDe(f: Formulario): List<Pair<String, String>> =
     listOf(EURO to "Euros (€)") + MONEDAS.map { (clave, m) -> clave to "${m.first} (${m.second})" } + listOf(f.moneda to f.moneda).filter { f.moneda != EURO && f.moneda !in MONEDAS }
 
-private fun escrito(centimos: Long) = "${centimos / 100},${"%02d".format(centimos % 100)}"
+internal fun escrito(centimos: Long) = "${centimos / 100},${"%02d".format(centimos % 100)}"
 
 /** Lo escrito en el formulario, tal cual. `habitual` es null con una frecuencia personalizada. */
 data class Formulario(
@@ -54,11 +54,11 @@ fun formularioNuevo(i: Inicio, hoy: LocalDate) = Formulario(null, false, i.nombr
 /** `renueva`: es la renovación de un pago único, no una corrección. */
 fun formularioDe(sub: Suscripcion, renueva: Boolean, hoy: LocalDate): Formulario {
     val t = sub.tramo; val propio = t.cada.habitual == null
+    val comparte = t.reparto?.let { r -> Comparte.entries.find { it.personas != null && it.personas == r.personas } ?: Comparte.OTRA } ?: Comparte.NO
     return Formulario(
         sub, renueva, sub.nombre, sub.categoria, sub.aspecto,
         escrito(t.divisa?.let { it.total ?: it.centimos } ?: t.reparto?.total ?: t.centimos), t.divisa?.codigo ?: EURO,
-        t.reparto?.let { r -> Comparte.entries.find { it.personas != null && it.personas == r.personas } ?: Comparte.OTRA } ?: Comparte.NO,
-        if (t.reparto != null && Comparte.entries.none { it.personas != null && it.personas == t.reparto.personas }) escrito(t.divisa?.centimos ?: t.centimos) else "",
+        comparte, if (comparte == Comparte.OTRA) escrito(t.divisa?.centimos ?: t.centimos) else "",
         if (sub.tipo != Tipo.PRUEBA || enPrueba(sub, hoy)) sub.tipo else Tipo.RENUEVA,
         t.cada.habitual, if (propio) "${t.cada.numero}" else "2", if (propio) t.cada.unidad else Unidad.ANOS,
         if (renueva) hoy else proximoDia(sub, hoy), sub.aviso, sub.cuenta ?: "", sub.web ?: "", sub.notas ?: "", pago = sub.pago ?: "",
@@ -81,54 +81,63 @@ class VistaFormulario(
     val borrador: Borrador?,
 )
 
-fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambios?, hoy: LocalDate): VistaFormulario {
-    val sub = f.sub; val divisaVieja = sub?.tramo?.divisa?.takeIf { it.codigo == f.moneda }
-    val enEuros = f.moneda == EURO
-    val cambio = if (enEuros) null else cambios?.porEuro?.get(f.moneda)?.let { it to cambios.dia } ?: divisaVieja?.let { it.cambio to it.dia }
-    val cada = f.habitual?.let { Periodo(it.clave) } ?: Periodo.propio(f.cantidad, f.unidad)
-    val web = leerEnlace(f.web)
+/** Un euro en esa moneda, y de qué día es. Si hoy no se sabe, vale el que ya tenía guardado. */
+private class Cambio(val porEuro: Double, val dia: LocalDate)
+private fun cambioDe(f: Formulario, cambios: Cambios?): Cambio? = cambios?.porEuro?.get(f.moneda)?.let { Cambio(it, cambios.dia) }
+    ?: f.sub?.tramo?.divisa?.takeIf { it.codigo == f.moneda }?.let { Cambio(it.cambio, it.dia) }
 
-    // el importe grande es siempre el precio completo; `centimos`, lo que pagas tú
+/** Lo que pagas tú, en la moneda elegida. El importe grande es siempre el precio completo. */
+private class TuParte(val tuyo: Long, val reparto: Reparto?)
+private fun tuParteDe(f: Formulario): TuParte? {
+    val total = leerImporte(f.importe) ?: return null
+    val tuyo = when (f.comparte) {
+        Comparte.NO -> return TuParte(total, null)
+        Comparte.OTRA -> leerImporte(f.parte)?.takeIf { it <= total }
+        Comparte.ENTRE2, Comparte.ENTRE3, Comparte.ENTRE4, Comparte.ENTRE5, Comparte.ENTRE6 -> f.comparte.personas?.let { parteDe(total, it) }
+    } ?: return null
+    return TuParte(tuyo, if (tuyo == total) null else Reparto(total, f.comparte.personas))
+}
+
+private fun periodoDe(f: Formulario) = f.habitual?.let { Periodo(it.clave) } ?: Periodo.propio(f.cantidad, f.unidad)
+private fun String.oNada() = trim().ifEmpty { null }
+
+private fun fallosDe(f: Formulario, hoy: LocalDate): Map<Fallo, String> = buildMap {
     val total = leerImporte(f.importe); val parte = leerImporte(f.parte)
-    val malaParte = f.comparte == Comparte.OTRA && (parte == null || (total != null && parte > total))
-    // en la moneda elegida; a euros se pasa justo después
-    val tuyo = if (total == null || malaParte) null else when (f.comparte) { Comparte.NO -> total; Comparte.OTRA -> parte; else -> parteDe(total, f.comparte.personas!!) }
-    val repartido = if (total == null || f.comparte == Comparte.NO || tuyo == total) null else Reparto(total, f.comparte.personas)
-    val convertido = if (tuyo != null && cambio != null) convertir(tuyo, repartido, f.moneda, cambio.first, cambio.second) else null
-    val centimos = if (enEuros) tuyo else convertido?.centimos; val reparto = if (enEuros) repartido else convertido?.reparto
+    if (total == null) put(Fallo.IMPORTE, "Escribe un importe, por ejemplo 12,99")
+    if (periodoDe(f) == null) put(Fallo.PERIODO, "Escribe un número del 1 al 99")
+    if (f.comparte == Comparte.OTRA) {
+        if (parte == null) put(Fallo.PARTE, "Escribe cuánto pagas tú") else if (total != null && parte > total) put(Fallo.PARTE, "Tu parte no puede ser mayor que el precio")
+    }
+    if (f.nombre.isBlank()) put(Fallo.NOMBRE, "Ponle un nombre")
+    if (f.tipo == Tipo.PRUEBA && f.dia < hoy) put(Fallo.DIA, "Elige una fecha que no haya pasado")
+    if (f.web.isNotBlank() && leerEnlace(f.web) == null) put(Fallo.WEB, "Escribe una web, por ejemplo netflix.com, o déjalo vacío")
+}
+private fun pistaDelDia(f: Formulario, nueva: Suscripcion?, hoy: LocalDate): String? = when (f.tipo) {
+    Tipo.PRUEBA -> "Ese día será el primer cobro si no la cancelas antes."
+    Tipo.UNICO -> nueva?.let(::caducidad)?.let { "${if (it > hoy) "Caduca" else "Caducó"} el ${largo(it, hoy)}." }
+    Tipo.RENUEVA -> if (f.sub != null) null else if (nueva != null && f.dia < hoy) "El siguiente será el ${largo(proximoDia(nueva, hoy), hoy)}." else "Si ya lo pagaste, pon el día en que lo compraste."
+}
 
-    val borrador = cada?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, centimos ?: 0, it, f.dia, f.tipo, reparto, convertido?.divisa, f.cuenta.trim().ifEmpty { null }, web, f.notas.trim().ifEmpty { null }, f.pago.trim().ifEmpty { null }) }
+fun vistaDe(f: Formulario, subs: List<Suscripcion>, tope: Long?, cambios: Cambios?, hoy: LocalDate): VistaFormulario {
+    val sub = f.sub; val enEuros = f.moneda == EURO; val cambio = if (enEuros) null else cambioDe(f, cambios); val fallos = fallosDe(f, hoy)
+    val parte = tuParteDe(f)
+    val pagas = if (parte == null) null else if (enEuros) EnEuros(parte.tuyo, parte.reparto, null) else cambio?.let { convertir(parte.tuyo, parte.reparto, f.moneda, it.porEuro, it.dia) }
+    val borrador = periodoDe(f)?.let { Borrador(f.nombre.trim(), f.categoria, f.aspecto, f.aviso, pagas?.centimos ?: 0, it, f.dia, f.tipo, pagas?.reparto, pagas?.divisa, f.cuenta.oNada(), leerEnlace(f.web), f.notas.oNada(), f.pago.oNada()) }
     val nueva = borrador?.let { crear(sub?.id ?: "", it) }
     // a quien se apunta ahora se le cuenta desde el último cobro que ya ha pasado
     val desde = (sub ?: nueva)?.let { ultimoCobrado(it, hoy) } ?: hoy
-    val tarde = f.tipo == Tipo.PRUEBA && f.dia < hoy
-    val exceso = if (nueva == null || centimos == null || tarde) 0 else excesoCon(subs, if (sub != null) nueva.copy(pausas = sub.pausas) else nueva, tope, hoy)
-
-    val fallos = buildMap {
-        if (total == null) put(Fallo.IMPORTE, "Escribe un importe, por ejemplo 12,99")
-        if (cada == null) put(Fallo.PERIODO, "Escribe un número del 1 al 99")
-        if (malaParte) put(Fallo.PARTE, if (parte == null) "Escribe cuánto pagas tú" else "Tu parte no puede ser mayor que el precio")
-        if (f.nombre.isBlank()) put(Fallo.NOMBRE, "Ponle un nombre")
-        if (tarde) put(Fallo.DIA, "Elige una fecha que no haya pasado")
-        if (f.web.isNotBlank() && web == null) put(Fallo.WEB, "Escribe una web, por ejemplo netflix.com, o déjalo vacío")
-    }
+    val exceso = if (nueva == null || pagas == null || Fallo.DIA in fallos) 0 else excesoCon(subs, if (sub != null) nueva.copy(pausas = sub.pausas) else nueva, tope, hoy)
     return VistaFormulario(
         signo = if (enEuros) "€" else MONEDAS[f.moneda]?.second ?: f.moneda,
         etiquetaPeriodo = when (f.tipo) { Tipo.RENUEVA -> "Se cobra cada"; Tipo.UNICO -> "Dura"; Tipo.PRUEBA -> "Después se cobra cada" },
-        etiquetaDia = if (f.tipo == Tipo.PRUEBA) "La prueba acaba el" else if (f.tipo == Tipo.UNICO || sub == null) "Fecha de pago" else "Próximo cobro",
-        cambio = if (cambio != null && centimos != null) "${if (reparto != null) "Tu parte: unos" else "Unos"} ${dinero(centimos)}, al cambio del ${largo(cambio.second, hoy)}" else null,
+        etiquetaDia = when (f.tipo) { Tipo.PRUEBA -> "La prueba acaba el"; Tipo.UNICO -> "Fecha de pago"; Tipo.RENUEVA -> if (sub == null) "Fecha de pago" else "Próximo cobro" },
+        cambio = if (cambio != null && pagas != null) "${if (pagas.reparto != null) "Tu parte: unos" else "Unos"} ${dinero(pagas.centimos)}, al cambio del ${largo(cambio.dia, hoy)}" else null,
         faltaCambio = !enEuros && cambio == null,
-        tuParte = if (f.comparte.personas != null && tuyo != null) "Tu parte: ${if (enEuros) dinero(tuyo) else enDivisa(tuyo, f.moneda)}. Es lo que cuenta en la app." else null,
-        pistaDia = when {
-            f.tipo == Tipo.PRUEBA -> "Ese día será el primer cobro si no la cancelas antes."
-            f.tipo == Tipo.UNICO -> nueva?.let(::caducidad)?.let { "${if (it > hoy) "Caduca" else "Caducó"} el ${largo(it, hoy)}." }
-            sub != null -> null
-            nueva != null && f.dia < hoy -> "El siguiente será el ${largo(proximoDia(nueva, hoy), hoy)}."
-            else -> "Si ya lo pagaste, pon el día en que lo compraste."
-        },
+        tuParte = if (f.comparte.personas != null && parte != null) "Tu parte: ${if (enEuros) dinero(parte.tuyo) else enDivisa(parte.tuyo, f.moneda)}. Es lo que cuenta en la app." else null,
+        pistaDia = pistaDelDia(f, nueva, hoy),
         nota = if (sub != null && !f.renueva && f.tipo == Tipo.RENUEVA) "Si cambias el precio, la frecuencia o la fecha, los cobros anteriores se quedan como estaban." else null,
-        exceso = if (exceso > 0) "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(tope!!)}." else null,
+        exceso = if (tope != null && exceso > 0) "Con esto te pasarás ${dinero(exceso)} al mes de tu tope de ${dinero(tope)}." else null,
         boton = if (f.renueva) "Guardar renovación" else if (sub != null) "Guardar cambios" else "Añadir suscripción",
-        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && centimos != null }?.copy(gente = genteDe(f, desde), laPago = laPagoDe(f), idos = idosDe(f, desde)),
+        fallos = fallos, borrador = borrador?.takeIf { fallos.isEmpty() && pagas != null }?.copy(gente = genteDe(f, desde), laPago = laPagoDe(f), idos = idosDe(f, desde)),
     )
 }
