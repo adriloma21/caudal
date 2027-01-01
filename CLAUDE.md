@@ -68,7 +68,8 @@ El agente principal (Opus) planifica, reparte, revisa el diff, ejecuta las prueb
 |---|---|---|
 | Buscar, renombrar, textos, `notas.json` | Haiku | `git diff` |
 | Función o corrección con el plan decidido (`compose/`) | `builder` (Sonnet) | `testDebugUnitTest` y, si es código común, `node sitio/probar.mjs` |
-| Portada y privacidad (`sitio/`) | `builder` (Sonnet) | abrirla a 320, 390 y 1280 px, en claro y oscuro |
+| Pantallas y estilos de la app web (`compose/sitio`), con el plan decidido | `builder` (Sonnet); en el equipo de Orca, DeepSeek por Vercel | `node sitio/probar.mjs` y abrirla en claro y oscuro |
+| Portada y privacidad (`sitio/`) | `builder` (Sonnet); en el equipo de Orca, DeepSeek por Vercel | abrirla a 320, 390 y 1280 px, en claro y oscuro |
 | Copias, cifrado, bloqueo, Google, `/api`, `_headers`, permisos | `builder` y después `seguridad` (Opus) | `compose/intermediario/probar.mjs` y los tests |
 | Portada antes de producción | `seo-aeo` (Sonnet) | su informe |
 | Plan, formato de los datos guardados, revisión final | Opus, sin delegar | |
