@@ -67,13 +67,14 @@ El agente principal (Opus) planifica, reparte, revisa el diff, ejecuta las prueb
 | Trabajo | Quién | Cómo se comprueba |
 |---|---|---|
 | Buscar, renombrar, textos, `notas.json` | Haiku | `git diff` |
-| Función o corrección con el plan decidido (`compose/`) | `builder` (Sonnet) | `testDebugUnitTest` y, si es código común, `node sitio/probar.mjs` |
+| Función o corrección con el plan decidido (`compose/`) | `builder` (Sonnet); en el equipo de Orca, DeepSeek por Vercel | `testDebugUnitTest` y, si es código común, `node sitio/probar.mjs` |
 | Pantallas y estilos de la app web (`compose/sitio`), con el plan decidido | `builder` (Sonnet); en el equipo de Orca, DeepSeek por Vercel | `node sitio/probar.mjs` y abrirla en claro y oscuro |
 | Portada y privacidad (`sitio/`) | `builder` (Sonnet); en el equipo de Orca, DeepSeek por Vercel | abrirla a 320, 390 y 1280 px, en claro y oscuro |
 | Copias, cifrado, bloqueo, Google, `/api`, `_headers`, permisos | `builder` y después `seguridad` (Opus) | `compose/intermediario/probar.mjs` y los tests |
 | Portada antes de producción | `seo-aeo` (Sonnet) | su informe |
 | Plan, formato de los datos guardados, revisión final | Opus, sin delegar | |
 
+- En el equipo de Orca, el código lo escribe DeepSeek, con el encargo masticado por Claude: archivos y funciones exactas, pasos, valores decididos y pruebas esperadas. Copias, cifrado, bloqueo, Google y `/api` siguen en Claude.
 - Cada encargo dice objetivo, archivos permitidos, qué no debe cambiar, datos exactos, criterio de aceptación y comando de comprobación. Si falta un dato, el subagente pregunta.
 - Dos a la vez solo si uno no edita o cada uno tiene su worktree. Aun así, **un solo Gradle en marcha en todo el equipo**, y un solo agente con el emulador.
 - La web usa los cálculos, los datos y el modelo de `compose/app/src/main`: un encargo «solo de Android» puede romperla. Si se tocan, compila también `compose/sitio`.
